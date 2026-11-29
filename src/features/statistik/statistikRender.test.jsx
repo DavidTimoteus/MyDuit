@@ -46,6 +46,12 @@ cek('kartu memakai token teks yang lolos kontras (bukan hex mentah)', html, (s) 
 // Fase 6 (G01): grafik canvas punya alternatif teks — tabel sr-only dengan
 // data yang sama + canvas berlabel role=img.
 cek('canvas grafik berlabel role=img', html, (s) => s.includes('role="img"'))
+// Kartu "Cek pengeluaran kata kunci" (29 Nov 2026, opsi A): dirender
+// sebagai komponen asli — judul, input, dan petunjuknya tampil.
+cek('kartu cek kata kunci ter-render (judul)', html, 'Cek Pengeluaran Kata Kunci')
+cek('input kata kunci ter-render', html, 'id="cek-kata-kunci"')
+cek('petunjuk kata kunci tampil', html, 'Ketik kata kunci untuk melihat totalnya.')
+cek('chip Semua rekening tampil', html, 'Semua rekening')
 cek(
   'tabel alternatif grafik ter-render (sr-only, berisi kolom Pemasukan)',
   html,

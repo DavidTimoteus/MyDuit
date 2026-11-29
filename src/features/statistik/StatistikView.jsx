@@ -28,6 +28,7 @@ import {
 import { EVENT_BASIS_MATA_UANG, EVENT_KURS } from "../../lib/kurs.js";
 
 import { aturanAnalitik, hitungPersenPerubahan } from "./_aturan.js";
+import { filterKataKunci } from "./kataKunci.js";
 const NAMA_BULAN_SINGKAT = [
   "Jan",
   "Feb",
@@ -135,6 +136,13 @@ export default function StatistikView({ user }) {
   const [bulan, setBulan] = useState(new Date().getMonth());
   const [tahun, setTahun] = useState(new Date().getFullYear());
   const [detail, setDetail] = useState(null); // {kategori, items, total, jenis, label}
+
+  // Cek pengeluaran kata kunci (29 Nov 2026, opsi A): total dari dokumen
+  // rentang aktif yang SUDAH dimuat (sebulan penuh), kata utuh di catatan,
+  // pengeluaran saja; per rekening hanya rincian sekunder.
+  const [kataKunci, setKataKunci] = useState("");
+  const [akunKunci, setAkunKunci] = useState("semua");
+  const { currency, locale } = uangAktif();
 
   // Deteksi currency & locale pengguna: pilihan lokasi manual (foto profil →
   // modal Lokasi) menang atas timezone perangkat. Nilai disimpan di window agar
@@ -286,6 +294,42 @@ export default function StatistikView({ user }) {
       },
     };
   }, [docs, katById, kursVer]);
+
+  // Cek pengeluaran kata kunci — total dari dokumen rentang aktif yang
+  // sudah dimuat (sebulan penuh, maks 1000 dokumen), BUKAN dari daftar
+  // transaksi yang dipaginasi. Nilai tampil dikonversi per transaksi
+  // memakai kursSnapshot masing-masing (sama seperti ringkas).
+  const hasilKataKunci = useMemo(() => {
+    void kursVer;
+    const cocok = filterKataKunci(docs, kataKunci, akunKunci).sort((a, b) =>
+      (b.tanggal || "").localeCompare(a.tanggal || ""),
+    );
+    const perAkunMap = {};
+    let total = 0;
+    for (const t of cocok) {
+      const n = konversiUntukTampil(Number(t.jumlah) || 0, t.kursSnapshot);
+      total += n;
+      const id = t.akunId || "tanpa_rekening";
+      if (!perAkunMap[id]) {
+        perAkunMap[id] = {
+          id,
+          nama: akunById[id]?.nama || id,
+          total: 0,
+          jumlah: 0,
+        };
+      }
+      perAkunMap[id].total += n;
+      perAkunMap[id].jumlah += 1;
+    }
+    const perAkun = Object.values(perAkunMap).sort((a, b) => b.total - a.total);
+    return {
+      cocok,
+      total,
+      jumlah: cocok.length,
+      rata: cocok.length ? total / cocok.length : 0,
+      perAkun,
+    };
+  }, [docs, kataKunci, akunKunci, akunById, kursVer]);
 
   // Tren bulanan: per-hari dalam bulan aktif (label "Tren Bulan Ini")
   // Tren tahunan: 12 bulan (label "Tren Tahun Ini")
@@ -1044,6 +1088,157 @@ export default function StatistikView({ user }) {
             jenis="out"
             onDblClick={bukaDetailKategori}
           />
+        </div>
+
+        {/* CEK PENGELUARAN KATA KUNCI — total dari dokumen rentang aktif
+            (sebulan penuh), kata utuh di catatan, pengeluaran saja.
+            Per rekening hanya rincian sekunder. */}
+        <div data-reveal="" className="clay clay-card clay-key-primary overflow-hidden">
+          <div className="flex items-center gap-3 border-b border-slate-200/60 px-5 py-4">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl clay-icon-tile clay-key-primary">
+              <span className="material-symbols-outlined icon-md text-primary">
+                search
+              </span>
+            </div>
+            <div className="min-w-0">
+              <h4 className="text-sm font-bold text-slate-800">
+                {tr("cek_kata_kunci")}
+              </h4>
+              <p className="mt-0.5 text-xs text-textSecondary">
+                {tr("cek_kata_kunci_desc")}
+              </p>
+            </div>
+          </div>
+          <div className="space-y-3 px-5 py-4">
+            <div>
+              <label
+                htmlFor="cek-kata-kunci"
+                className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500"
+              >
+                {tr("cek_kata_kunci_label")}
+              </label>
+              <input
+                id="cek-kata-kunci"
+                type="text"
+                value={kataKunci}
+                onChange={(e) => setKataKunci(e.target.value)}
+                placeholder={tr("cek_kata_kunci_placeholder")}
+                className="clay-input field-lg w-full text-sm"
+                autoComplete="off"
+              />
+            </div>
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="group"
+              aria-label={tr("cek_kata_kunci_rekening")}
+            >
+              {[{ id: "semua", nama: tr("cek_kata_kunci_semua") }, ...akunList].map(
+                (a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => setAkunKunci(a.id)}
+                    aria-pressed={akunKunci === a.id}
+                    className={`rounded-full px-3 py-1.5 text-xs font-bold transition-all ${
+                      akunKunci === a.id
+                        ? "bg-primary text-white shadow-sm"
+                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    }`}
+                  >
+                    {a.nama}
+                  </button>
+                ),
+              )}
+            </div>
+            {kataKunci.trim() === "" ? (
+              <p className="text-center text-sm text-slate-500">
+                {tr("cek_kata_kunci_kosong")}
+              </p>
+            ) : hasilKataKunci.jumlah === 0 ? (
+              <p className="text-center text-sm text-slate-500">
+                {tr("cek_kata_kunci_tidak_cocok", { kata: kataKunci.trim() })}
+              </p>
+            ) : (
+              <>
+                <div className="text-center">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    {tr("cek_kata_kunci_total")}
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold text-slate-800">
+                    {formatCurrency(hasilKataKunci.total, currency, locale)}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {tr("cek_kata_kunci_ringkasan", {
+                      n: hasilKataKunci.jumlah,
+                      rata: formatCurrency(hasilKataKunci.rata, currency, locale),
+                    })}
+                  </p>
+                </div>
+                {akunKunci === "semua" && hasilKataKunci.perAkun.length > 1 && (
+                  <div>
+                    <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      {tr("cek_kata_kunci_per_rekening")}
+                    </p>
+                    {hasilKataKunci.perAkun.map((p) => {
+                      const max = hasilKataKunci.perAkun[0].total;
+                      const pct = Math.round((p.total / Math.max(1, max)) * 100);
+                      const pctTotal =
+                        hasilKataKunci.total > 0
+                          ? Math.round((p.total / hasilKataKunci.total) * 100)
+                          : 0;
+                      return (
+                        <div key={p.id} className="rounded-xl px-2.5 py-2">
+                          <div className="flex min-w-0 items-center justify-between text-[11px] font-semibold">
+                            <span className="truncate text-slate-700">{p.nama}</span>
+                            <span className="text-slate-500">{pctTotal}%</span>
+                          </div>
+                          <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
+                            <div
+                              className="progress-bar-fill h-full rounded-full bg-red-500"
+                              style={{ width: `${pct}%` }}
+                            ></div>
+                          </div>
+                          <p className="mt-0.5 text-right font-mono text-[10px] font-bold text-slate-500">
+                            {formatCurrency(p.total || 0, currency, locale)}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                <ul className="divide-y divide-slate-200/60">
+                  {hasilKataKunci.cocok.slice(0, 5).map((t) => (
+                    <li
+                      key={t.id}
+                      className="flex items-center justify-between gap-3 py-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-800">
+                          {t.catatan || katById[t.kategoriId] || "—"}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {(t.tanggal || "").slice(0, 10)}
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-mono text-xs font-bold text-slate-700">
+                        {formatRupiah(t.jumlah || 0, {
+                          kursSnapshot: t.kursSnapshot,
+                        })}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {hasilKataKunci.jumlah > 5 && (
+                  <p className="text-center text-xs text-slate-500">
+                    {tr("cek_kata_kunci_tampil", {
+                      n: 5,
+                      total: hasilKataKunci.jumlah,
+                    })}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
         </div>
 
         {/* INSIGHT KEUANGAN — hasil dari aturan deterministik.

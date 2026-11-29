@@ -21,9 +21,9 @@
 - [ ] **App Category**: `Finance` (`IARC` Content Rating questionnaire completed — expected **Everyone / 3+**).
 
 ## 3. Store Listing Assets
-- [ ] App Icon: `512 × 512 px` PNG (`public/icons/icon-512.png`)
-- [ ] Feature Graphic: `1024 × 500 px` PNG/JPG
-- [ ] Phone Screenshots: at least **2–4** clear screenshots showing Transactions, Statistics, Budgets/Accounts, and Debts/PDF export.
+- [x] App Icon: `512 × 512 px` PNG (`public/icons/icon-512.png`)
+- [x] Feature Graphic: `1024 × 500 px` PNG (`mobile/twa/store-assets/feature-graphic.png`, dibuat 26 Nov 2026 — ikon asli + screenshot Transaksi asli)
+- [x] Phone Screenshots: 4 screenshot `1080 × 1920` (`mobile/twa/store-assets/screenshot-{transaksi,statistik,budget,utang}.png`, dibuat 26 Nov 2026 dari build asli mode demo, bahasa Indonesia, Rupiah)
 - [ ] 7-inch & 10-inch Tablet Screenshots (recommended).
 
 ## 4. Closed Testing Requirement (Personal Developer Accounts)
