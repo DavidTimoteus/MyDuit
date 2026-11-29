@@ -29,6 +29,7 @@ import { EVENT_BASIS_MATA_UANG, EVENT_KURS } from "../../lib/kurs.js";
 
 import { aturanAnalitik, hitungPersenPerubahan } from "./_aturan.js";
 import { filterKataKunci } from "./kataKunci.js";
+import { ClaySelect } from "../../components/clay-ui.jsx";
 const NAMA_BULAN_SINGKAT = [
   "Jan",
   "Feb",
@@ -1127,28 +1128,25 @@ export default function StatistikView({ user }) {
                 autoComplete="off"
               />
             </div>
-            <div
-              className="flex flex-wrap gap-1.5"
-              role="group"
-              aria-label={tr("cek_kata_kunci_rekening")}
-            >
-              {[{ id: "semua", nama: tr("cek_kata_kunci_semua") }, ...akunList].map(
-                (a) => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    onClick={() => setAkunKunci(a.id)}
-                    aria-pressed={akunKunci === a.id}
-                    className={`rounded-full px-3 py-1.5 text-xs font-bold transition-all ${
-                      akunKunci === a.id
-                        ? "bg-primary text-white shadow-sm"
-                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                    }`}
-                  >
-                    {a.nama}
-                  </button>
-                ),
-              )}
+            {/* Rekening sebagai dropdown (ClaySelect), bukan chip: daftar
+                chip membengkak jadi 3 baris di 7 rekening dan makin jelek
+                di atas 10 — dropdown membuka daftar yang bisa di-scroll. */}
+            <div>
+              <label
+                htmlFor="cek-kata-kunci-rekening"
+                className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500"
+              >
+                {tr("cek_kata_kunci_rekening")}
+              </label>
+              <ClaySelect
+                id="cek-kata-kunci-rekening"
+                value={akunKunci}
+                onChange={setAkunKunci}
+                options={[
+                  { value: "semua", label: tr("cek_kata_kunci_semua") },
+                  ...akunList.map((a) => ({ value: a.id, label: a.nama })),
+                ]}
+              />
             </div>
             {kataKunci.trim() === "" ? (
               <p className="text-center text-sm text-slate-500">
