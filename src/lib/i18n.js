@@ -247,6 +247,7 @@ export const KAMUS = {
     transaksi_hari_ini: '{n} transaksi · Hari ini',
     top_kategori: 'Top Kategori',
     aksi_cepat: 'Aksi Cepat',
+    shortcut_transaksi_hint: 'Ctrl+Alt+I · Pemasukan   Ctrl+Alt+E · Pengeluaran',
     tambah_pengeluaran: 'Tambah Pengeluaran',
 
     // ==== Budget & Rekening ====
@@ -781,6 +782,7 @@ export const KAMUS = {
     transaksi_hari_ini: '{n} transactions · Today',
     top_kategori: 'Top Category',
     aksi_cepat: 'Quick Actions',
+    shortcut_transaksi_hint: 'Ctrl+Alt+I · Income   Ctrl+Alt+E · Expense',
     tambah_pengeluaran: 'Add Expense',
 
     // ==== Budget & Rekening ====

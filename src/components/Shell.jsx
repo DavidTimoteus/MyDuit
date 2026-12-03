@@ -27,6 +27,7 @@ import {
 } from "../lib/kurs.js";
 import { BAHASAS, useBahasa } from "../lib/i18n.js";
 import { hapusAppLockPaksa, isAppLockAktif } from "../lib/appLock.js";
+import { aksiTransaksiDariKeyboard } from "../lib/shortcutTransaksi.js";
 import { AppLockSetupModal } from "./AppLockGate.jsx";
 
 // Lazy-load per modul. Shell merender 4 tab + 4 aside panel; sebelumnya semuanya
@@ -608,6 +609,37 @@ export default function Shell({ user }) {
   
   const [fabDial, setFabDial] = useState(false);
   useEffect(() => { setFabDial(false); }, [tab]);
+
+  // Pintasan keyboard tambah transaksi (Ctrl+Alt+I pemasukan,
+  // Ctrl+Alt+E pengeluaran) — memakai jalur aksi cepat yang sama dengan
+  // tombol panel kanan, jadi tidak ada logika form yang diduplikasi.
+  // TransaksiView dilepas dari DOM saat tab lain aktif, jadi pindah dulu
+  // ke tab Transaksi lalu dispatch di frame berikutnya setelah listener
+  // `myduit:aksi-cepat` terpasang kembali.
+  useEffect(() => {
+    function onShortcutTransaksi(event) {
+      const aksi = aksiTransaksiDariKeyboard(event);
+      if (!aksi) return;
+
+      // Hindari modal bertumpuk atau perubahan jenis transaksi tanpa sengaja.
+      if (document.querySelector(".modal-backdrop-wrap")) return;
+
+      event.preventDefault();
+      if (tab === "transaksi") {
+        dispatchAksi(aksi);
+        return;
+      }
+      setTab("transaksi");
+      requestAnimationFrame(() => {
+        dispatchAksi(aksi);
+      });
+    }
+
+    window.addEventListener("keydown", onShortcutTransaksi);
+    return () => {
+      window.removeEventListener("keydown", onShortcutTransaksi);
+    };
+  }, [tab]);
   const [filterLabel, setFilterLabel] = useState("Hari Ini");
   const aktif = TABS.find((t) => t.id === tab);
   const mainScrollRef = useRef(null);
