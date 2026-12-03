@@ -1163,13 +1163,19 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
           {/* Grid 2 Kolom di Web (sm:) supaya kartu Catat Pengeluaran/Pemasukan muat 1 layar tanpa scroll */}
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-x-3 sm:gap-y-2">
             <div className="flex flex-col gap-1">
-              <label htmlFor="tx-tanggal" className="block text-[11px] font-semibold text-textSecondary">{tr('tanggal')}</label>
+              {/* Baris label sejajar (Tanggal + Jam satu garis, gaya sama),
+                  lalu baris field sejajar di bawahnya. Sebelumnya label Jam
+                  bersarang di dalam baris field (10px, lebih rendah dari
+                  label Tanggal 11px) sehingga tampilannya tidak rapi. */}
+              <div className="flex items-end gap-2">
+                <label htmlFor="tx-tanggal" className="block min-w-0 flex-1 text-[11px] font-semibold text-textSecondary">{tr('tanggal')}</label>
+                <label htmlFor="tx-jam" className="block w-[96px] shrink-0 text-[11px] font-semibold text-textSecondary">{tr('jam')}</label>
+              </div>
               <div className="flex items-end gap-2">
                 <div className="min-w-0 flex-1">
                   <ClayDateInput id="tx-tanggal" value={tanggal} onChange={setTanggal} />
                 </div>
-                <div className="flex w-[104px] shrink-0 flex-col gap-1">
-                  <label htmlFor="tx-jam" className="block text-[10px] font-semibold text-textSecondary">{tr('jam')}</label>
+                <div className="w-[96px] shrink-0">
                   <ClayTimeInput id="tx-jam" value={jam} onChange={setJam} />
                 </div>
               </div>

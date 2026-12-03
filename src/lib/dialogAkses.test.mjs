@@ -42,16 +42,31 @@ function wadahPalsu(anak) {
     },
   }
 }
-function tombolPalsu(key, shiftKey = false) {
+function tombolPalsu(key, shiftKey = false, target = null) {
   return {
     key,
     shiftKey,
+    target,
     dicegah: false,
     preventDefault() {
       this.dicegah = true
     },
     stopPropagation() {},
   }
+}
+
+// Wadah palsu yang berperan sebagai lapisan popover: closest() mengembalikan
+// dirinya sendiri, querySelectorAll() mengembalikan tombol-tombolnya.
+function lapisanPalsu(anak) {
+  const wadah = wadahPalsu(anak)
+  wadah.closest = () => wadah
+  return wadah
+}
+function targetDiLapisan(lapisan) {
+  return { closest: () => lapisan }
+}
+function targetDiLuar() {
+  return { closest: () => null }
 }
 
 await cek('Tab di elemen terakhir melompat ke pertama', () => {
@@ -112,6 +127,85 @@ await cek('daftarFokusabel membuang disabled dan tersembunyi', () => {
   const sembunyi = elemenPalsu('sembunyi')
   sembunyi.offsetParent = null
   assert.deepEqual(daftarFokusabel(wadahPalsu([a, mati, sembunyi])), [a])
+})
+
+// ---- Lapisan popover di atas dialog (pemilih jam, kalender tanggal) ----
+await cek('Escape di dalam lapisan popover TIDAK menutup dialog', () => {
+  let tutup = 0
+  const lapisan = lapisanPalsu([])
+  const jaga = buatPenjagaDialog(wadahPalsu([]), () => {
+    tutup += 1
+  })
+  jaga(tombolPalsu('Escape', false, targetDiLapisan(lapisan)))
+  assert.equal(tutup, 0)
+})
+
+await cek('Escape di luar lapisan tetap menutup dialog', () => {
+  let tutup = 0
+  const jaga = buatPenjagaDialog(wadahPalsu([]), () => {
+    tutup += 1
+  })
+  jaga(tombolPalsu('Escape', false, targetDiLuar()))
+  assert.equal(tutup, 1)
+})
+
+await cek('Escape di bidang yang popover-nya terbuka TIDAK menutup dialog', () => {
+  let tutup = 0
+  const jaga = buatPenjagaDialog(wadahPalsu([]), () => {
+    tutup += 1
+  })
+  const target = { closest: (sel) => (sel === '[data-popover-terbuka]' ? {} : null) }
+  jaga(tombolPalsu('Escape', false, target))
+  assert.equal(tutup, 0)
+})
+
+await cek('Escape di bidang yang popover-nya tertutup tetap menutup dialog', () => {
+  let tutup = 0
+  const jaga = buatPenjagaDialog(wadahPalsu([]), () => {
+    tutup += 1
+  })
+  const target = { closest: () => null }
+  jaga(tombolPalsu('Escape', false, target))
+  assert.equal(tutup, 1)
+})
+
+await cek('Tab di elemen terakhir lapisan melompat ke pertama lapisan', () => {
+  const a = elemenPalsu('a')
+  const b = elemenPalsu('b')
+  const lapisan = lapisanPalsu([a, b])
+  globalThis.document = { activeElement: b }
+  const jaga = buatPenjagaDialog(wadahPalsu([]), () => {})
+  const ev = tombolPalsu('Tab', false, targetDiLapisan(lapisan))
+  jaga(ev)
+  assert.equal(ev.dicegah, true)
+  assert.equal(a.fokusDipanggil, 1)
+  assert.equal(b.fokusDipanggil, 0)
+})
+
+await cek('Tab di tengah lapisan tidak dicegat, dialog tidak ikut campur', () => {
+  const a = elemenPalsu('a')
+  const b = elemenPalsu('b')
+  const lapisan = lapisanPalsu([a, b])
+  globalThis.document = { activeElement: a }
+  const jaga = buatPenjagaDialog(wadahPalsu([a, b]), () => {})
+  const ev = tombolPalsu('Tab', false, targetDiLapisan(lapisan))
+  jaga(ev)
+  assert.equal(ev.dicegah, false)
+  assert.equal(a.fokusDipanggil, 0)
+  assert.equal(b.fokusDipanggil, 0)
+})
+
+await cek('Tab dari elemen non-Tab di dalam lapisan kembali ke pertama', () => {
+  const a = elemenPalsu('a')
+  const b = elemenPalsu('b')
+  const selHari = elemenPalsu('sel-hari') // mis. sel hari kalender (tabIndex -1)
+  const lapisan = lapisanPalsu([a, b])
+  globalThis.document = { activeElement: selHari }
+  const jaga = buatPenjagaDialog(wadahPalsu([]), () => {})
+  const ev = tombolPalsu('Tab', false, targetDiLapisan(lapisan))
+  jaga(ev)
+  assert.equal(ev.dicegah, true)
+  assert.equal(a.fokusDipanggil, 1)
 })
 
 // ---- Pemindaian sumber: semua modal memakai hook + peran dialog ----

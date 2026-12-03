@@ -1294,10 +1294,19 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   font: inherit;
   color: inherit;
   cursor: pointer !important;
-  caret-color: transparent;
+  /* Kursor teks DIBIARKAN terlihat: field ini bisa diketik (allowInput)
+     dan dicapai Tab — caret transparan membuat pengguna keyboard tidak
+     tahu di mana posisi ketiknya. */
   padding: 0 !important;
   -webkit-appearance: none !important;
   appearance: none !important;
+}
+/* Layar sangat kecil (<=380px): tanggal dd/mm/yyyy berdampingan dengan
+   kolom jam nyaris tidak muat — turunkan 1px supaya tahun tidak terpotong. */
+@media (max-width: 380px) {
+  .clay-date-picker-field {
+    font-size: 13px;
+  }
 }
 .clay-date-picker-field::placeholder { color: inherit; opacity: 0.55; }
 .clay-date-picker-field--accent { color: #1E6B48; font-weight: 700; }

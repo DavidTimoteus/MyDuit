@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import flatpickr from 'flatpickr'
 import { calculatePopupPos } from './popupPos.js'
+import { useBahasa } from '../lib/i18n.js'
 
 export { calculatePopupPos }
 
@@ -355,6 +356,7 @@ export function parseRangeInput(str) {
 // ===== Field tanggal (flatpickr; mendukung pemilihan kalender & pengetikan langsung) =====
 // value: 'YYYY-MM-DD' (single) atau { start, end } (range). onChange mengirim format sama.
 export function ClayDateInput({ id, value, onChange, range = false, accent = false, placeholder = 'Pilih tanggal' }) {
+  const { t: tr } = useBahasa()
   const wrapRef = useRef(null)
   const inputRef = useRef(null)
   const btnRef = useRef(null)
@@ -390,32 +392,73 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
           onChangeRef.current(dateStr)
         }
       },
+      // Penanda untuk penjaga dialog: selama kalender terbuka, Escape di
+      // kolom teks menutup kalender saja (bukan formnya).
+      onOpen: () => {
+        wrapRef.current?.setAttribute('data-popover-terbuka', '')
+      },
+      onClose: () => {
+        wrapRef.current?.removeAttribute('data-popover-terbuka')
+      },
     })
     fpRef.current = fp
 
-    // Komit input teks manual saat Enter atau blur
+    // Kalender di-portal ke body (di luar dialog form): tandai sebagai
+    // lapisan popover supaya penjaga dialog tidak menutup form saat Escape
+    // ditekan di dalam kalender, dan Tab berputar di dalam kalender.
+    fp.calendarContainer?.setAttribute('data-lapisan-popover', '')
+
+    // Komit input teks manual saat Enter atau blur.
+    // PERHATIAN: setDate selalu me-rebuild seluruh sel hari (redraw) —
+    // bila tanggalnya sama dengan yang terpilih, lewati supaya sel hari
+    // yang baru saja difokus keyboard tidak hancur dan fokus tidak jatuh
+    // ke body. Pemulihan tampilan juga tanpa setDate (tulis altInput saja).
+    const tanggalSama = (a, b) => {
+      if (!a || !b) return false
+      return flatpickr.formatDate(a, 'Y-m-d') === flatpickr.formatDate(b, 'Y-m-d')
+    }
+    const pulihkanTampilan = () => {
+      if (!fp.altInput) return
+      if (range) {
+        const [s, e] = fp.selectedDates
+        if (s && e) {
+          const pisah = fp.config.rangeSeparator || ' to '
+          fp.altInput.value = `${flatpickr.formatDate(s, fp.config.altFormat)}${pisah}${flatpickr.formatDate(e, fp.config.altFormat)}`
+        }
+      } else {
+        const kini = fp.selectedDates[0]
+        if (kini) {
+          fp.altInput.value = flatpickr.formatDate(kini, fp.config.altFormat)
+        }
+      }
+    }
     const commitManualInput = () => {
       if (!fp.altInput) return
       const raw = fp.altInput.value.trim()
       if (!raw) {
         if (!range && fp.selectedDates[0]) {
-          fp.setDate(fp.selectedDates[0], false)
+          pulihkanTampilan()
         }
         return
       }
       if (range) {
         const parsed = parseRangeInput(raw)
         if (parsed && parsed.length === 2) {
-          fp.setDate(parsed, true)
+          const kini = fp.selectedDates
+          if (!tanggalSama(parsed[0], kini[0]) || !tanggalSama(parsed[1], kini[1])) {
+            fp.setDate(parsed, true)
+          }
         } else if (fp.selectedDates.length === 2) {
-          fp.setDate(fp.selectedDates, false)
+          pulihkanTampilan()
         }
       } else {
         const parsed = parseTanggalInput(raw)
         if (parsed) {
-          fp.setDate(parsed, true)
+          if (!tanggalSama(parsed, fp.selectedDates[0])) {
+            fp.setDate(parsed, true)
+          }
         } else if (fp.selectedDates[0]) {
-          fp.setDate(fp.selectedDates[0], false)
+          pulihkanTampilan()
         }
       }
     }
@@ -428,6 +471,18 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
         fp.altInput?.blur()
       } else if (e.key === 'Escape') {
         fp.close()
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        // Masuk ke grid kalender: fokus hari terpilih (atau hari ini),
+        // supaya panah bawaan flatpickr bisa menggeser tanggal per hari
+        // (kiri/kanan) atau per minggu (atas/bawah), Enter memilih.
+        // Tanpa ini, panah dari kolom teks tidak mengubah tanggal sama sekali.
+        if (!fp.isOpen) fp.open()
+        const kal = fp.calendarContainer
+        const hari = kal?.querySelector('.flatpickr-day.selected')
+          || kal?.querySelector('.flatpickr-day.today')
+          || kal?.querySelector('.flatpickr-day:not(.flatpickr-disabled)')
+        hari?.focus()
+        e.preventDefault()
       }
     }
 
@@ -445,6 +500,7 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
       fp.altInput.style.boxShadow = 'none'
       fp.altInput.style.webkitBoxShadow = 'none'
       fp.altInput.style.cursor = 'text'
+      fp.altInput.title = tr('tanggal_keyboard_hint')
       if (accent) fp.altInput.classList.add('clay-date-picker-field--accent')
       // Pindahkan id ke elemen altInput supaya <label htmlFor> benar-benar memfokuskan
       // input teks yang tampil.

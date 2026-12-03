@@ -153,13 +153,19 @@ export default function ModalPindahSaldo({ uid, open, onClose, akunList }) {
 
         <form onSubmit={submit} className="min-h-0 space-y-2 overflow-y-auto px-4 pb-4 pt-2">
           <div className="flex flex-col gap-1">
-            <label className="block text-[11px] font-semibold text-slate-600">{tr('tanggal')}</label>
+            {/* Baris label sejajar (Tanggal + Jam satu garis, gaya sama),
+                lalu baris field sejajar di bawahnya — pola yang sama dengan
+                form transaksi (sebelumnya label Jam 10px bersarang di dalam
+                baris field, lebih rendah dari label Tanggal 11px). */}
+            <div className="flex items-end gap-2">
+              <label className="block min-w-0 flex-1 text-[11px] font-semibold text-slate-600">{tr('tanggal')}</label>
+              <label htmlFor="tx-jam" className="block w-[96px] shrink-0 text-[11px] font-semibold text-slate-600">{tr('jam')}</label>
+            </div>
             <div className="flex items-end gap-2">
               <div className="min-w-0 flex-1">
                 <ClayDateInput value={tanggal} onChange={setTanggal} />
               </div>
-              <div className="flex w-[104px] shrink-0 flex-col gap-1">
-                <label htmlFor="tx-jam" className="block text-[10px] font-semibold text-slate-600">{tr('jam')}</label>
+              <div className="w-[96px] shrink-0">
                 <ClayTimeInput id="tx-jam" value={jam} onChange={setJam} />
               </div>
             </div>

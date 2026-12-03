@@ -2,11 +2,21 @@ import { useEffect, useRef, useState } from 'react'
 import { portalBody } from '../lib/portal.js'
 import { useBahasa } from '../lib/i18n.js'
 import { jamSekarang } from '../lib/format.js'
+import { nilaiBerikut } from '../lib/waktuKeyboard.js'
 
 // Pemilih jam bergaya Claymorphism — pengganti <input type="time"> bawaan
 // browser yang tampilannya ditentukan OS (tidak mengikuti tema neumorphism).
 // Field memakai sumur galian .clay-input; popover memakai .clay-sheet dengan
 // dua kolom jam (00-23) & menit (00-59). Kosong diizinkan (opsional).
+//
+// Keyboard (audit akses keyboard, fase 2):
+// - Tab mencapai pemicu; Spasi/Enter membuka popover.
+// - Saat popover terbuka, fokus pindah ke jam aktif; Tab berputar di dalam
+//   popover (penjaga dialog mengenali [data-lapisan-popover]).
+// - Panah Atas/Bawah menggeser jam/menit (membungkus di ujung),
+//   Panah Kiri/Kanan pindah kolom, Enter menyimpan.
+// - Escape menutup popover saja (bukan formnya); fokus kembali ke pemicu.
+// - Hanya opsi aktif tiap kolom yang bisa di-Tab (roving tabIndex).
 const JAM = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
 const MENIT = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'))
 
@@ -17,6 +27,8 @@ export default function ClayTimeInput({ id, value, onChange, placeholder = '--:-
   const [menit, setMenit] = useState('00')
   const jamRef = useRef(null)
   const menitRef = useRef(null)
+  const pemicuRef = useRef(null)
+  const lembarRef = useRef(null)
 
   useEffect(() => {
     const v = typeof value === 'string' ? value : ''
@@ -33,11 +45,17 @@ export default function ClayTimeInput({ id, value, onChange, placeholder = '--:-
     }
     scrollKe(jamRef.current, jam || '00')
     scrollKe(menitRef.current, menit)
+    // Fokus ke jam aktif supaya langsung bisa digeser dengan panah.
+    // focus() sekaligus menggulir opsi ke area terlihat.
+    lembarRef.current
+      ?.querySelector(`[data-kolom="jam"][data-nilai="${jam || '00'}"]`)
+      ?.focus()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   function tutup() {
     setOpen(false)
+    pemicuRef.current?.focus()
   }
   function simpan() {
     onChange(jam ? `${jam}:${menit || '00'}` : '')
@@ -51,6 +69,50 @@ export default function ClayTimeInput({ id, value, onChange, placeholder = '--:-
     const [j, m] = jamSekarang().split(':')
     setJam(j)
     setMenit(m)
+  }
+
+  function fokusOpsi(kolom, nilai) {
+    // Fokus setelah render berikut (state baru + tabIndex baru sudah terpasang).
+    requestAnimationFrame(() => {
+      lembarRef.current
+        ?.querySelector(`[data-kolom="${kolom}"][data-nilai="${nilai}"]`)
+        ?.focus()
+    })
+  }
+
+  function onKeyDownLembar(e) {
+    if (e.key === 'Escape') {
+      // Penjaga dialog sudah mengabaikan Escape di dalam lapisan ini;
+      // di sini popover ditutup dan fokus dikembalikan ke pemicu.
+      e.stopPropagation()
+      tutup()
+      return
+    }
+    const opsi = e.target.closest?.('[data-nilai]')
+    if (!opsi) return
+    const kolom = opsi.dataset.kolom
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      const delta = e.key === 'ArrowDown' ? 1 : -1
+      if (kolom === 'jam') {
+        const berikut = nilaiBerikut(JAM, jam || '00', delta)
+        setJam(berikut)
+        fokusOpsi('jam', berikut)
+      } else {
+        const berikut = nilaiBerikut(MENIT, menit, delta)
+        setMenit(berikut)
+        fokusOpsi('menit', berikut)
+      }
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault()
+      const lawan = kolom === 'jam' ? 'menit' : 'jam'
+      fokusOpsi(lawan, lawan === 'jam' ? jam || '00' : menit)
+    } else if (e.key === 'Enter') {
+      // Enter di atas opsi = simpan (bukan sekadar memilih — pilihan
+      // sudah berubah saat digeser panah; klik mouse tetap memilih saja).
+      e.preventDefault()
+      simpan()
+    }
   }
 
   const label = value || placeholder
@@ -68,6 +130,7 @@ export default function ClayTimeInput({ id, value, onChange, placeholder = '--:-
           <span className="material-symbols-outlined icon-md">schedule</span>
         </button>
         <button
+          ref={pemicuRef}
           id={id}
           type="button"
           onClick={() => setOpen(true)}
@@ -93,6 +156,12 @@ export default function ClayTimeInput({ id, value, onChange, placeholder = '--:-
           onClick={tutup}
         >
           <div
+            ref={lembarRef}
+            data-lapisan-popover
+            role="dialog"
+            aria-modal="true"
+            aria-label={tr('jam')}
+            onKeyDown={onKeyDownLembar}
             className="clay-sheet clay-key-primary flex max-h-[85vh] w-full max-w-xs flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px]"
             onClick={(e) => e.stopPropagation()}
           >
@@ -117,6 +186,7 @@ export default function ClayTimeInput({ id, value, onChange, placeholder = '--:-
             <div className="flex min-h-0 flex-1 items-stretch justify-center gap-3 px-5 py-4">
               <Kolom
                 innerRef={jamRef}
+                kolom="jam"
                 judul={tr('jam')}
                 nilai={JAM}
                 aktif={jam}
@@ -124,6 +194,7 @@ export default function ClayTimeInput({ id, value, onChange, placeholder = '--:-
               />
               <Kolom
                 innerRef={menitRef}
+                kolom="menit"
                 judul={tr('menit')}
                 nilai={MENIT}
                 aktif={menit}
@@ -164,7 +235,11 @@ export default function ClayTimeInput({ id, value, onChange, placeholder = '--:-
   )
 }
 
-function Kolom({ innerRef, judul, nilai, aktif, onPilih }) {
+function Kolom({ innerRef, kolom, judul, nilai, aktif, onPilih }) {
+  // Roving tabIndex: hanya opsi aktif tiap kolom yang bisa di-Tab;
+  // sisanya dicapai dengan panah. Bila belum ada yang aktif (jam kosong),
+  // opsi pertama ('00') yang menjadi pemberhentian Tab.
+  const targetTab = aktif || nilai[0]
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <p className="mb-2 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500">{judul}</p>
@@ -175,7 +250,9 @@ function Kolom({ innerRef, judul, nilai, aktif, onPilih }) {
             <button
               key={n}
               type="button"
+              data-kolom={kolom}
               data-nilai={n}
+              tabIndex={n === targetTab ? 0 : -1}
               onClick={() => onPilih(n)}
               className={`flex h-10 w-full items-center justify-center rounded-xl font-mono text-sm font-extrabold transition-all active:scale-[0.97] ${
                 dipilih
