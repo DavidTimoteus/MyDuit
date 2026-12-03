@@ -471,17 +471,35 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
         fp.altInput?.blur()
       } else if (e.key === 'Escape') {
         fp.close()
-      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        // Masuk ke grid kalender: fokus hari terpilih (atau hari ini),
-        // supaya panah bawaan flatpickr bisa menggeser tanggal per hari
-        // (kiri/kanan) atau per minggu (atas/bawah), Enter memilih.
-        // Tanpa ini, panah dari kolom teks tidak mengubah tanggal sama sekali.
-        if (!fp.isOpen) fp.open()
-        const kal = fp.calendarContainer
-        const hari = kal?.querySelector('.flatpickr-day.selected')
-          || kal?.querySelector('.flatpickr-day.today')
-          || kal?.querySelector('.flatpickr-day:not(.flatpickr-disabled)')
-        hari?.focus()
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        // Panah mengganti tanggal LANGSUNG dari kolom teks (kiri/kanan ±1 hari,
+        // atas/bawah ±7 hari), kalender mengikuti. Ini menggantikan pendekatan
+        // lama (Panah Bawah memindahkan fokus ke sel hari di kalender):
+        // fokus ke sel hari ternyata tidak jalan di Chrome asli Boss —
+        // diuji langsung di browser Boss 4 Des 05:40 WIB, Panah Bawah tidak
+        // memindahkan fokus dan Enter tidak mengganti tanggal — padahal di
+        // headless-shell semua tes lolos. setDate langsung bersifat
+        // deterministik (tidak bergantung pada fokus sel kalender), jadi
+        // panah bekerja di browser apa pun.
+        // Kalender tertutup = mode ketik: panah dibiarkan untuk gerakkan
+        // kursor teks (Panah Bawah/Atas membuka kalender dulu tanpa ubah
+        // tanggal). Mode rentang (filter) tidak diubah: panah tetap
+        // menggerakkan kursor.
+        if (range) return
+        if (!fp.isOpen) {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            fp.open()
+            e.preventDefault()
+          }
+          return
+        }
+        const kini = fp.selectedDates[0]
+        if (!kini) return
+        const delta = e.key === 'ArrowRight' ? 1
+          : e.key === 'ArrowLeft' ? -1
+          : e.key === 'ArrowDown' ? 7 : -7
+        const baru = new Date(kini.getFullYear(), kini.getMonth(), kini.getDate() + delta)
+        fp.setDate(baru, true)
         e.preventDefault()
       }
     }
