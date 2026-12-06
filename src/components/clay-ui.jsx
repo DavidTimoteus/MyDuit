@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import flatpickr from 'flatpickr'
 import { calculatePopupPos } from './popupPos.js'
+import { formatTanggalKetik } from '../lib/tanggalKetik.js'
 import { useBahasa } from '../lib/i18n.js'
 
 export { calculatePopupPos }
@@ -407,6 +408,15 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
     // lapisan popover supaya penjaga dialog tidak menutup form saat Escape
     // ditekan di dalam kalender, dan Tab berputar di dalam kalender.
     fp.calendarContainer?.setAttribute('data-lapisan-popover', '')
+    // Cegah mousedown (sintetis dari ketukan sentuh) di atas kalender
+    // mengaburkan kolom tanggal: ketukan membuka kalender di pointerup,
+    // lalu mousedown sintetis yang jatuh di konten non-fokus kalender
+    // (mis. judul bulan) memindahkan fokus ke BODY — keyboard menutup
+    // dan kalender terasa "tidak terbuka" di HP (butuh ketuk kedua).
+    // Pemilihan hari memakai click (flatpickr), jadi preventDefault di
+    // mousedown tidak mengganggu pemilihan hari. Listener mati bersama
+    // elemennya saat fp.destroy() menghapus kalender dari DOM.
+    fp.calendarContainer?.addEventListener('mousedown', (e) => e.preventDefault())
 
     // Komit input teks manual saat Enter atau blur.
     // PERHATIAN: setDate selalu me-rebuild seluruh sel hari (redraw) —
@@ -508,8 +518,29 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
       commitManualInput()
     }
 
+    // Mask ketik tanggal: "01122026" tampil "01/12/2026" selagi diketik.
+    // Hanya mode tunggal — mode rentang ("01/12/2026 to 05/12/2026")
+    // punya dua tanggal + pemisah, jadi tidak di-mask.
+    const onAltInput = (e) => {
+      if (range || !fp.altInput) return
+      const el = fp.altInput
+      const { nilai, caret } = formatTanggalKetik(el.value, el.selectionStart ?? el.value.length, e.inputType)
+      if (nilai !== el.value) el.value = nilai
+      el.setSelectionRange(caret, caret)
+    }
+
+    // Detektor ketuk: kalender juga harus terbuka saat input SUDAH fokus
+    // (focus tidak terpicu ulang) atau bila click tertelan di HP —
+    // pointerup yang gesernya < 10px adalah ketukan (bukan geser/scroll)
+    // dan membuka kalender lebih awal dari click/focus. Dideklarasikan di
+    // luar blok altInput supaya cleanup bisa melepas listenernya.
+    let ketukPos = null
+    let onPointerDownAlt = null
+    let onPointerUpAlt = null
+
     if (fp.altInput) {
       fp.altInput.readOnly = false
+      fp.altInput.inputMode = 'numeric'
       fp.altInput.style.backgroundColor = 'transparent'
       fp.altInput.style.border = 'none'
       // C01: JANGAN set outline inline 'none' di sini — inline style mengalahkan
@@ -528,6 +559,23 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
       }
       fp.altInput.addEventListener('keydown', onAltKeyDown)
       fp.altInput.addEventListener('blur', onAltBlur)
+      fp.altInput.addEventListener('input', onAltInput)
+      // Detektor ketuk (lihat deklarasi di atas blok ini).
+      onPointerDownAlt = (e) => { ketukPos = { x: e.clientX, y: e.clientY } }
+      onPointerUpAlt = (e) => {
+        const p = ketukPos
+        ketukPos = null
+        if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 10 && !fp.isOpen) {
+          fp.open()
+          // Fokuskan kolomnya: mousedown sintetis dari ketukan bisa jatuh
+          // di atas kalender (bukan di kolom), sehingga kolom tidak pernah
+          // menerima fokus — Escape sesudahnya malah menutup form karena
+          // penjaga dialog melihat target di luar lapisan kalender.
+          fp.altInput?.focus()
+        }
+      }
+      fp.altInput.addEventListener('pointerdown', onPointerDownAlt)
+      fp.altInput.addEventListener('pointerup', onPointerUpAlt)
     }
 
     const btn = btnRef.current
@@ -538,9 +586,18 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
         fp.close()
       } else {
         fp.open()
+        // Fokuskan kolomnya (alasan sama seperti detektor ketuk di atas):
+        // tanpa fokus di kolom, Escape sesudahnya menutup form, bukan kalender.
+        fp.altInput?.focus()
       }
     }
     btn?.addEventListener('click', onBtnClick, true)
+    // Jangan biarkan mousedown memindahkan fokus ke tombol ikon: fokus
+    // harus tetap di kolom teks — flatpickr menutup kalender bila fokus
+    // pindah ke elemen di luar input/kalender (documentClick), dan user
+    // yang sedang mengetik tanggal tidak boleh kehilangan caret-nya.
+    const onBtnMouseDown = (e) => e.preventDefault()
+    btn?.addEventListener('mousedown', onBtnMouseDown)
 
     const wrap = wrapRef.current
     const onWrapClick = (e) => {
@@ -554,10 +611,14 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
 
     return () => {
       btn?.removeEventListener('click', onBtnClick, true)
+      btn?.removeEventListener('mousedown', onBtnMouseDown)
       wrap?.removeEventListener('click', onWrapClick)
       if (fp.altInput) {
         fp.altInput.removeEventListener('keydown', onAltKeyDown)
         fp.altInput.removeEventListener('blur', onAltBlur)
+        fp.altInput.removeEventListener('input', onAltInput)
+        if (onPointerDownAlt) fp.altInput.removeEventListener('pointerdown', onPointerDownAlt)
+        if (onPointerUpAlt) fp.altInput.removeEventListener('pointerup', onPointerUpAlt)
       }
       fp.destroy()
     }
