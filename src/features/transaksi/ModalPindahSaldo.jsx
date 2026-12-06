@@ -159,13 +159,13 @@ export default function ModalPindahSaldo({ uid, open, onClose, akunList }) {
                 baris field, lebih rendah dari label Tanggal 11px). */}
             <div className="flex items-end gap-2">
               <label className="block min-w-0 flex-1 text-[11px] font-semibold text-slate-600">{tr('tanggal')}</label>
-              <label htmlFor="tx-jam" className="block w-[96px] shrink-0 text-[11px] font-semibold text-slate-600">{tr('jam')}</label>
+              <label htmlFor="tx-jam" className="block w-[104px] shrink-0 text-[11px] font-semibold text-slate-600">{tr('jam')}</label>
             </div>
             <div className="flex items-end gap-2">
               <div className="min-w-0 flex-1">
                 <ClayDateInput value={tanggal} onChange={setTanggal} />
               </div>
-              <div className="w-[96px] shrink-0">
+              <div className="w-[104px] shrink-0">
                 <ClayTimeInput id="tx-jam" value={jam} onChange={setJam} />
               </div>
             </div>

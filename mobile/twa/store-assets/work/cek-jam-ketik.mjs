@@ -220,6 +220,15 @@ try {
   k = JSON.parse(await keadaan())
   cek('ketuk tanggal SEKALI (saat sudah fokus) membuka kalender lagi', k.kalender, JSON.stringify(k))
 
+  // ---------- D. lebar kolom jam cukup untuk "HH:MM" ----------
+  // (Regresi: kolom 96px + tombol hapus membuat input cuma 8px sehingga
+  // "01:30" tampil "0". Sekarang tombol hapus dihapus, kolom 104px.)
+  console.log('D. lebar kolom jam')
+  k = JSON.parse(await keadaan())
+  const ukurJam = JSON.parse(await evalJs(`(() => { const el = document.querySelector('#tx-jam'); return JSON.stringify({ client: el.clientWidth, scroll: el.scrollWidth }) })()`))
+  cek('kolom jam muat "HH:MM" tanpa terpotong', ukurJam.client >= ukurJam.scroll, JSON.stringify(ukurJam))
+  cek('nilai jam masih tampil penuh', k.jam === '02:30', JSON.stringify(k))
+
   console.log(`\ncek-jam-ketik: ${lulus} lulus, ${gagal} gagal`)
   if (gagal > 0) process.exitCode = 1
 } finally {

@@ -226,16 +226,6 @@ export default function ClayTimeInput({ id, value, onChange, placeholder = '--:-
           onKeyDown={onKeyDownKolom}
           className={`min-w-0 flex-1 bg-transparent text-left outline-none ${teks ? '' : 'text-slate-400'}`}
         />
-        {value && (
-          <button
-            type="button"
-            onClick={kosongkan}
-            aria-label={tr('hapus_jam')}
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-400 hover:text-slate-600"
-          >
-            <span className="material-symbols-outlined icon-xs">close</span>
-          </button>
-        )}
       </div>
 
       {open && portalBody(
