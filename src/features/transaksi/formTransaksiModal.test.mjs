@@ -23,4 +23,18 @@ cek('ref teks awal diisi saat modal dibuka (edit/salin)', src.includes('jumlahAw
 cek('ref teks awal dikosongkan untuk transaksi baru', src.includes("jumlahAwalTampilRef.current = ''"))
 cek('jalur kalkulator tetap konversi langsung (bukan lewat helper)', src.includes('n = konversiKeBasis(hasilTampil,'))
 
+// Kontrak P7 (audit struk digital 7 Des 2026): chip kandidat nominal +
+// anti-duplikat refStruk. Pola berkas ini: kunci lewat string sumber,
+// karena renderToString tidak bisa menekan tombol simpan.
+cek('modal mengimpor cariTransaksiByRefStruk', src.includes('cariTransaksiByRefStruk'))
+cek('scan mengisi kandidatTotal + refStruk', src.includes('setKandidatTotal(Array.isArray(hasil.kandidat)') && src.includes("setRefStruk(hasil.nomorReferensi || '')"))
+cek('chip kandidat dirender bila lebih dari satu', src.includes('kandidatTotal.length > 1'))
+cek('chip memakai formatInputTampil saat diketuk', src.includes('setJumlah(formatInputTampil(k.nilai))'))
+cek('chip menandai harga coret', src.includes("k.coret ? tr('harga_coret') : k.label"))
+cek('submit mengecek duplikat sebelum simpan optimis', src.includes('await cariTransaksiByRefStruk(uid, refStruk,'))
+cek('duplikat membatalkan submit + kembalikan guard', src.includes('submittedRef.current = false') && src.includes('setDuplikatInfo(duplikat)'))
+cek('peringatan duplikat punya tombol tetap simpan', src.includes("tr('tetap_simpan')"))
+cek('optTx menyimpan refStruk', src.includes('...(refStruk ? { refStruk } : {})'))
+cek('data latar menyimpan refStruk', src.includes("refStruk: refStruk || ''"))
+
 console.log(`formTransaksiModal: ${lulus} cek lulus`)

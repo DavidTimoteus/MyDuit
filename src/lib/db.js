@@ -392,6 +392,33 @@ export function buatTransaksiId(uid) {
   return doc(userCol(uid, 'transaksi')).id
 }
 
+/**
+ * Anti-duplikat struk (P7): cari transaksi aktif dengan nomor referensi
+ * struk yang sama (No. Pesanan / Invoice). Satu filter kesetaraan saja,
+ * jadi tidak butuh indeks komposit. Mengembalikan ringkasan transaksi yang
+ * sudah ada, atau null. `excludeId` dipakai saat edit supaya transaksi
+ * yang sedang diedit tidak dianggap duplikat dirinya sendiri.
+ */
+export async function cariTransaksiByRefStruk(uid, ref, excludeId = null) {
+  const r = String(ref || '').trim()
+  if (!r) return null
+  if (IS_DEMO_UID(uid)) {
+    const ketemu = MOCK_TRANSAKSI.find((t) => t.refStruk === r && !t.deleted && t.id !== excludeId)
+    return ketemu
+      ? { id: ketemu.id, tanggal: ketemu.tanggal, jumlah: ketemu.jumlah, catatan: ketemu.catatan || '' }
+      : null
+  }
+  const q = query(userCol(uid, 'transaksi'), where('refStruk', '==', r), fbLimit(5))
+  const snap = await getDocs(q)
+  for (const d of snap.docs) {
+    const data = d.data()
+    if (data?.deleted) continue
+    if (excludeId && d.id === excludeId) continue
+    return { id: d.id, tanggal: data.tanggal, jumlah: data.jumlah, catatan: data.catatan || '' }
+  }
+  return null
+}
+
 export async function simpanTransaksi(uid, data) {
   const jumlahInt = wajibAngkaPositif(data?.jumlah, 'Nominal transaksi')
   if (data?.jenis !== 'pemasukan' && data?.jenis !== 'pengeluaran') {
@@ -408,6 +435,9 @@ export async function simpanTransaksi(uid, data) {
     tanggal: tglKanonik,
     jam: jamValid(data.jam) || jamSekarang(),
     catatan: potongTeks(data.catatan, 500),
+    // Nomor referensi struk (No. Pesanan / Invoice) untuk anti-duplikat —
+    // hanya disimpan bila ada; dokumen lama tanpa field ini tetap valid.
+    ...(data.refStruk ? { refStruk: String(data.refStruk).slice(0, 40) } : {}),
     kursSnapshot: data.kursSnapshot || buatSnapshotKurs(bacaBasisMataUang() || 'IDR', tglKanonik),
     deleted: false,
     createdAt: IS_DEMO_UID(uid) ? new Date().toISOString() : serverTimestamp(),
@@ -500,6 +530,7 @@ export async function updateTransaksi(uid, lama, data) {
     tanggal: kanonikTanggal(data.tanggal),
     jam: jamValid(data.jam) || jamSekarang(),
     catatan: potongTeks(data.catatan, 500),
+    ...(data.refStruk ? { refStruk: String(data.refStruk).slice(0, 40) } : {}),
   }
   if (IS_DEMO_UID(uid)) {
     const idx = MOCK_TRANSAKSI.findIndex((t) => t.id === lama.id)

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useDialogAkses } from '../../lib/aksesDialog.js'
 import { formatInputTampil, formatNominal, isoHariIni, jamSekarang, jamValid, jumlahSimpanDariTampil, konversiKeBasis, parseInputTampil, sanitizeKetikNominal, simbolUang, uangAktif } from '../../lib/format.js'
 import { bacaBasisMataUang, buatSnapshotKurs, desimalMataUang, konversiNilai } from '../../lib/kurs.js'
-import { ambilAtauBuatKategori, buatTransaksiId, simpanTransaksi, tambahAkun, updateTransaksi } from '../../lib/db.js'
+import { ambilAtauBuatKategori, buatTransaksiId, cariTransaksiByRefStruk, simpanTransaksi, tambahAkun, updateTransaksi } from '../../lib/db.js'
 import { ClayCombobox, ClayDateInput, ClaySelect } from '../../components/clay-ui.jsx'
 import ClayTimeInput from '../../components/ClayTimeInput.jsx'
 import InfoLensaKurs from '../../components/InfoLensaKurs.jsx'
@@ -96,6 +96,10 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
   const [scanProgress, setScanProgress] = useState(0)
   const [scanHasil, setScanHasil] = useState(null) // hasil bacaStruk()
   const [scanPesan, setScanPesan] = useState('') // info/kesalahan OCR
+  const [kandidatTotal, setKandidatTotal] = useState([]) // chip nominal alternatif dari struk (P4+P7)
+  const [refStruk, setRefStruk] = useState('') // No. Pesanan / Invoice untuk anti-duplikat (P7)
+  const [duplikatInfo, setDuplikatInfo] = useState(null) // transaksi yang sudah punya refStruk sama
+  const duplikatDikonfirmasiRef = useRef(false)
   const [ocrEnginePref, setOcrEnginePref] = useState(() => {
     const e = bacaOcrConfig().engine
     return e === 'ppocr' ? 'local' : e
@@ -313,6 +317,10 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
     }
     setScanPesan('')
     setScanHasil(null)
+    setKandidatTotal([])
+    setRefStruk('')
+    setDuplikatInfo(null)
+    duplikatDikonfirmasiRef.current = false
     setSumberSaran(null)
     setSumberBaru('')
     setSumberMenyimpan(false)
@@ -333,6 +341,11 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
       })
       if (!masihTerpasang.current) return
       setScanHasil(hasil)
+      // Kandidat nominal (chip) + nomor referensi (anti-duplikat) dari
+      // pengayaan profil — dilampirkan scanDokumenKeuangan untuk semua tier.
+      setKandidatTotal(Array.isArray(hasil.kandidat) ? hasil.kandidat : [])
+      setRefStruk(hasil.nomorReferensi || '')
+      duplikatDikonfirmasiRef.current = false
 
       // Isi otomatis: hanya timpa field yang belum diisi user (jangan ganggu
       // ketikan manual), kecuali nominal & tanggal yang memang target scan.
@@ -394,6 +407,9 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
 
   function terapkanUlang() {
     if (!scanHasil) return
+    setKandidatTotal(Array.isArray(scanHasil.kandidat) ? scanHasil.kandidat : [])
+    setRefStruk(scanHasil.nomorReferensi || '')
+    duplikatDikonfirmasiRef.current = false
     if (scanHasil.total && scanHasil.total > 0) setJumlah(formatHasilOcrTampil(scanHasil.total))
     if (scanHasil.tanggal) setTanggal(scanHasil.tanggal)
     if (scanHasil.jenis) setJenis(scanHasil.jenis)
@@ -571,6 +587,21 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
         ? (sumberSnap?.kursSnapshot || null)
         : buatSnapshotKurs(bacaBasisMataUang() || 'IDR', tanggalSnap)
 
+    // Anti-duplikat struk (P7): pesanan yang sama (No. Pesanan / Invoice)
+    // jangan tercatat dua kali. Cek hanya bila ada refStruk dari hasil scan;
+    // entri manual tanpa struk tidak pernah kena cek ini. Saat edit, dokumen
+    // yang sedang diedit dikecualikan. Bila duplikat ditemukan dan belum
+    // dikonfirmasi, batalkan submit (kembalikan guard double-submit) dan
+    // tampilkan peringatan di bawah form — user yang memutuskan.
+    if (refStruk) {
+      const duplikat = await cariTransaksiByRefStruk(uid, refStruk, modeSnap === 'edit' ? docId : null)
+      if (duplikat && !duplikatDikonfirmasiRef.current) {
+        submittedRef.current = false
+        setDuplikatInfo(duplikat)
+        return
+      }
+    }
+
     const optTx = {
       id: docId,
       jumlah: n,
@@ -582,6 +613,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
       tanggal: tanggalSnap,
       jam: jamSnap,
       catatan: catatanSnap,
+      ...(refStruk ? { refStruk } : {}),
       kursSnapshot,
       deleted: false,
       createdAt: new Date().toISOString(),
@@ -620,6 +652,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
           tanggal: tanggalSnap,
           jam: jamSnap,
           catatan: catatanSnap,
+          refStruk: refStruk || '',
         }
         if (modeSnap === 'edit' && sumberSnap) await updateTransaksi(uid, sumberSnap, data)
         else await simpanTransaksi(uid, data)
@@ -785,6 +818,31 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 <span className="material-symbols-outlined icon-md">calculate</span>
               </button>
             </div>
+
+            {/* Chip kandidat nominal (P4+P7): struk sering memuat beberapa
+                angka rupiah (harga coret, hemat, total). Satu ketukan untuk
+                mengoreksi nominal, tanpa mengetik ulang. */}
+            {kandidatTotal.length > 1 && (
+              <div className="mt-1 flex flex-wrap gap-1.5" role="group" aria-label={tr('pilih_nominal')}>
+                {kandidatTotal.map((k) => (
+                  <button
+                    key={k.nilai}
+                    type="button"
+                    onClick={() => {
+                      setCalcOpen(false)
+                      setCalcExpr('')
+                      setJumlah(formatInputTampil(k.nilai))
+                      bersihkanError()
+                    }}
+                    className="clay-chip text-[11px]"
+                    title={k.baris}
+                  >
+                    {formatNominal(k.nilai)}
+                    <span className="ml-1 opacity-60">{k.coret ? tr('harga_coret') : k.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
 
             {/* Kalkulator Sederhana (+, -, ×, ÷) selaras tema Neumorphism & Claymorphism */}
             {calcOpen && (() => {
@@ -1337,6 +1395,37 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
             <p id="tx-error" role="alert" aria-live="assertive" className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">
               {error}
             </p>
+          )}
+
+          {/* Peringatan duplikat struk (P7): pesanan ini sudah pernah dicatat.
+              "Tetap simpan" mengirim form lagi — flag konfirmasi sudah diset di
+              onClick sebelum submit berjalan, jadi cek tidak menahan kedua kalinya. */}
+          {duplikatInfo && (
+            <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              <p className="font-bold">{tr('pesanan_sudah_dicatat')}</p>
+              <p className="mt-0.5">
+                {refStruk} · {duplikatInfo.tanggal} · {formatNominal(duplikatInfo.jumlah)}
+              </p>
+              <div className="mt-2 flex gap-2">
+                <button
+                  type="submit"
+                  onClick={() => {
+                    duplikatDikonfirmasiRef.current = true
+                    setDuplikatInfo(null)
+                  }}
+                  className="clay-chip clay-key-amber px-3 py-1.5 text-[11px] font-bold"
+                >
+                  {tr('tetap_simpan')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDuplikatInfo(null)}
+                  className="clay-chip clay-key-neutral px-3 py-1.5 text-[11px] font-bold text-slate-600"
+                >
+                  {tr('batal')}
+                </button>
+              </div>
+            </div>
           )}
 
           <button
