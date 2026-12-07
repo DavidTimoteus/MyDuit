@@ -485,24 +485,6 @@ export default function UtangMobile({
                 <span className="neu-inset min-w-[68px] text-center rounded-full px-3.5 py-1 font-mono text-xs font-bold text-slate-700 bg-[#E5E5E5] tabular-nums">
                   {idx + 1} dari {total}
                 </span>
-                {total <= 6 && (
-                  <div className="flex items-center gap-2.5" role="tablist" aria-label="Pilih kartu">
-                    {terurut.map((item, i) => (
-                      <button
-                        key={item.id || i}
-                        type="button"
-                        onClick={() => pindah(i)}
-                        aria-label={`Ke kartu ${i + 1}`}
-                        aria-current={i === idx ? 'page' : undefined}
-                        className={`h-1.5 w-2 rounded-full transition-[transform,background-color] duration-200 ${
-                          i === idx
-                            ? 'scale-x-[2.2] bg-[#EB5353] shadow-sm'
-                            : 'scale-x-75 bg-slate-400/45'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                )}
               </div>
 
               <button
