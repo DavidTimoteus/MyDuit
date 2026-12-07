@@ -11,6 +11,7 @@ import { createElement as h } from 'react'
 import { renderToString } from 'react-dom/server'
 import RiwayatMutasiModal from './RiwayatMutasiModal.jsx'
 import RekeningPanel from './RekeningPanel.jsx'
+import KategoriPanel from './KategoriPanel.jsx'
 import BudgetView from './BudgetView.jsx'
 
 const galat = []
@@ -78,6 +79,32 @@ cek('panel rekening: modal riwayat tertutup di awal', htmlPanel, (s) => !s.inclu
 const htmlView = renderToString(h(BudgetView, { user: { uid: 'u1' } }))
 cek('budget view: sub-tab Rekening dirender', htmlView, 'Total Semua Saldo')
 cek('budget view: sub-tab Budget tersedia', htmlView, 'Budget')
+cek('budget view: sub-tab Kategori tersedia', htmlView, 'Kategori')
+
+// ===== 4. Panel Kategori (kelola kategori, audit 7 Des 2026) =====
+const kategoriList = [
+  { id: 'k1', nama: 'Makanan', jenis: 'pengeluaran', deleted: false },
+  { id: 'k2', nama: 'Transportasi', jenis: 'pengeluaran', deleted: false },
+  { id: 'k5', nama: 'Gaji', jenis: 'pemasukan', deleted: false },
+]
+const htmlKategori = renderToString(h(KategoriPanel, { uid: 'u1', kategoriList }))
+cek('panel kategori: judul Kategori', htmlKategori, 'Kategori')
+cek('panel kategori: tombol Tambah Kategori', htmlKategori, 'Tambah Kategori')
+cek('panel kategori: nama kategori tampil', htmlKategori, 'Makanan')
+cek('panel kategori: kelompok Pengeluaran tampil', htmlKategori, 'Pengeluaran')
+cek('panel kategori: kelompok Pemasukan tampil', htmlKategori, 'Pemasukan')
+cek(
+  'panel kategori: tiap baris punya tombol ubah + hapus ber-aria-label',
+  htmlKategori,
+  (s) => s.includes('Ubah kategori Makanan') && s.includes('Hapus kategori Makanan'),
+)
+cek(
+  'panel kategori: modal tertutup di awal (tidak ada field nama)',
+  htmlKategori,
+  (s) => !s.includes('Nama kategori'),
+)
+const htmlKategoriKosong = renderToString(h(KategoriPanel, { uid: 'u1', kategoriList: [] }))
+cek('panel kategori: empty state saat daftar kosong', htmlKategoriKosong, 'Belum ada kategori.')
 
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${total - galat.length}/${total} cek lolos`)
 if (galat.length) throw new Error(`Render fitur riwayat rekening gagal: ${galat.join(' | ')}`)

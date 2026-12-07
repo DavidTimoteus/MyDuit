@@ -133,6 +133,21 @@ const PETA_LANGSUNG = {
 // Urutan prioritas: spesifik dulu, umum belakangan.
 const URUTAN_KATEGORI = ['Bahan Makan', 'Makanan', 'Belanja', 'Kesehatan', 'Pendidikan', 'Hiburan', 'Transportasi', 'Tagihan']
 
+// Nama-nama yang bisa dikembalikan kamus OCR (petakanKategori + tentukanPemasukan
+// + fallback 'Lainnya'), per jenis. Rename kategori bernama ini bisa "hidup lagi":
+// scan struk berikutnya menyarankan nama lama, lalu ambilAtauBuatKategori
+// membuatnya lagi bila tidak ditemukan. Dipakai FormKategoriModal sebagai
+// peringatan saat rename — bukan pemblokir.
+const KAMUS_OCR_PER_JENIS = {
+  pengeluaran: new Set([...URUTAN_KATEGORI.map((n) => n.toLowerCase()), 'lainnya']),
+  pemasukan: new Set(['gaji', 'bonus', 'penjualan', 'lainnya']),
+}
+export function apakahNamaKamusOcr(nama, jenis) {
+  const kamus = KAMUS_OCR_PER_JENIS[String(jenis ?? '').toLowerCase()]
+  if (!kamus) return false
+  return kamus.has(String(nama ?? '').trim().toLowerCase())
+}
+
 /** Pecah teks struk jadi baris-baris bersih yang layak dipindai. */
 export function barisStruk(teks) {
   return normalisasiTeks(teks)

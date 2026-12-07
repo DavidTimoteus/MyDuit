@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   deleteField,
+  getCountFromServer,
   getDoc,
   getDocFromCache,
   getDocFromServer,
@@ -21,6 +22,7 @@ import {
   startAfter,
 } from 'firebase/firestore'
 import { getFirebase } from './firebase.js'
+import { cariDuplikatKategori, normalisasiNamaKategori } from './kategori.js'
 import { IS_DEMO_UID, MOCK_AKUN, MOCK_BUDGET, MOCK_KATEGORI, MOCK_TRANSAKSI, MOCK_UTANG } from './mockData.js'
 import { MAX_NOMINAL, jamSekarang, jamValid, kanonikTanggal, negaraUntukMataUang, simpanNegaraManual, uangAktif } from './format.js'
 import { bacaBasisMataUang, bacaStatusBasis, buatSnapshotKurs, desimalMataUang, mataUangDidukung, segarkanKursGlobal, simpanBasisMataUang } from './kurs.js'
@@ -1431,6 +1433,116 @@ export async function ambilAtauBuatKategori(uid, nama, jenis = 'pengeluaran', { 
     })
   }
   return ref.id
+}
+
+// ===== KATEGORI: rename + hapus berpenjaga (audit 7 Des 2026) =====
+// Transaksi & budget hanya menyimpan kategoriId — nama di-resolve saat baca —
+// jadi rename = 1 tulis ke dokumen kategori, tanpa migrasi. Hapus = soft-delete
+// (allow delete sudah dihapus dari rules, R-01) dan HANYA bila tidak dipakai
+// transaksi/budget aktif; penjaganya ditegakkan di sini (bukan cuma di UI)
+// supaya pemanggil mana pun tidak bisa menghapus kategori yang masih dipakai.
+
+/**
+ * Cek pemakaian kategori aktif.
+ * @returns {{ transaksi: { dipakai: boolean, jumlah: number|null },
+ *   budget: { dipakai: boolean, jumlah: number|null } }}
+ * `jumlah` = angka persis bila online (agregasi server, murah: 1 baca per
+ * 1000 entri); null bila offline — `dipakai` tetap terjawab bila cache
+ * kebetulan menyimpan dokumen pemakai, tapi jawaban "tidak dipakai" saat
+ * offline TIDAK bisa dipercaya (cache belum tentu memuat semua bulan).
+ * Karena itu penghapus memakai aturan fail-closed: hapus hanya bila
+ * `jumlah` TERBUKTI 0 di kedua koleksi. Dua filter kesetaraan saja → tanpa
+ * indeks komposit (pola yang sama seperti cariTransaksiByRefStruk).
+ */
+export async function cekPemakaianKategori(uid, kategoriId) {
+  const kosong = {
+    transaksi: { dipakai: false, jumlah: 0 },
+    budget: { dipakai: false, jumlah: 0 },
+  }
+  if (!kategoriId) return kosong
+  if (IS_DEMO_UID(uid)) {
+    const jumlahTransaksi = MOCK_TRANSAKSI.filter((t) => t.kategoriId === kategoriId && !t.deleted).length
+    const jumlahBudget = MOCK_BUDGET.filter((b) => b.kategoriId === kategoriId && !b.deleted).length
+    return {
+      transaksi: { dipakai: jumlahTransaksi > 0, jumlah: jumlahTransaksi },
+      budget: { dipakai: jumlahBudget > 0, jumlah: jumlahBudget },
+    }
+  }
+  const hasil = {
+    transaksi: { dipakai: false, jumlah: null },
+    budget: { dipakai: false, jumlah: null },
+  }
+  for (const [kunci, koleksi] of [
+    ['transaksi', 'transaksi'],
+    ['budget', 'budget'],
+  ]) {
+    const q = query(
+      userCol(uid, koleksi),
+      where('kategoriId', '==', kategoriId),
+      where('deleted', '==', false),
+    )
+    try {
+      const hitung = await getCountFromServer(q)
+      const n = hitung.data().count
+      hasil[kunci] = { dipakai: n > 0, jumlah: n }
+    } catch {
+      // Offline: agregasi butuh server — jawab "dipakai?" dari cache saja.
+      const snap = await getDocs(query(q, fbLimit(1))).catch(() => null)
+      hasil[kunci] = { dipakai: (snap?.size ?? 0) > 0, jumlah: null }
+    }
+  }
+  return hasil
+}
+
+// Rename kategori (nama saja; jenis DIKUNCI — pindah jenis akan membuat
+// transaksi lama menunjuk kategori yang tak muncul di picker jenisnya).
+// Duplikat per jenis diblokir (case-insensitive); nama sama di jenis beda
+// tetap boleh. Nama yang tidak berubah = no-op (tanpa tulis).
+export async function updateKategori(uid, id, { nama }) {
+  const namaBersih = normalisasiNamaKategori(nama)
+  if (!namaBersih) throw new Error('Nama kategori wajib diisi.')
+  if (IS_DEMO_UID(uid)) {
+    const idx = MOCK_KATEGORI.findIndex((k) => k.id === id)
+    if (idx === -1) throw new Error('Kategori tidak ditemukan.')
+    if (MOCK_KATEGORI[idx].nama === namaBersih) return
+    if (cariDuplikatKategori(MOCK_KATEGORI, namaBersih, MOCK_KATEGORI[idx].jenis, id)) {
+      throw new Error('Nama kategori sudah dipakai.')
+    }
+    MOCK_KATEGORI[idx] = { ...MOCK_KATEGORI[idx], nama: namaBersih }
+    return
+  }
+  // Baca ulang daftar kategori agar duplikat terdeteksi walau kategoriList
+  // di UI sudah basi.
+  const snap = await getDocs(query(userCol(uid, 'kategori'), where('deleted', '==', false)))
+  const daftar = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+  const target = daftar.find((k) => k.id === id)
+  if (!target) throw new Error('Kategori tidak ditemukan.')
+  if (target.nama === namaBersih) return
+  if (cariDuplikatKategori(daftar, namaBersih, target.jenis, id)) {
+    throw new Error('Nama kategori sudah dipakai.')
+  }
+  await updateDoc(doc(userCol(uid, 'kategori'), id), { nama: namaBersih, updatedAt: serverTimestamp() })
+}
+
+// Hapus kategori — soft-delete, dan HANYA bila TERBUKTI tidak dipakai
+// (fail-closed: jumlah harus 0, bukan "tidak ketemu"). Bila pemakaian tidak
+// bisa dipastikan (offline), hapus ditolak — coba lagi saat online.
+// Dokumen tetap ada di Firestore sampai purge Cloud Function (Blaze); yang
+// hilang hanya penampakannya di semua query.
+export async function hapusKategori(uid, id) {
+  const pakai = await cekPemakaianKategori(uid, id)
+  if (pakai.transaksi.dipakai || pakai.budget.dipakai) {
+    throw new Error('Kategori masih dipakai.')
+  }
+  if (pakai.transaksi.jumlah !== 0 || pakai.budget.jumlah !== 0) {
+    throw new Error('Tidak bisa memastikan kategori tidak dipakai. Coba lagi saat online.')
+  }
+  if (IS_DEMO_UID(uid)) {
+    const idx = MOCK_KATEGORI.findIndex((k) => k.id === id)
+    if (idx !== -1) MOCK_KATEGORI.splice(idx, 1)
+    return
+  }
+  await updateDoc(doc(userCol(uid, 'kategori'), id), { deleted: true, updatedAt: serverTimestamp() })
 }
 
 // Bayar utang/cicilan: catat pembayaran + transaksi pengeluaran + kurangi sisa + saldo akun.
