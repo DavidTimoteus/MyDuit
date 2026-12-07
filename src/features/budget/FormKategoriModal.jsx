@@ -258,7 +258,7 @@ export default function FormKategoriModal({ open, onClose, uid, edit, kategoriLi
               <button
                 type="button"
                 onClick={() => setLangkah('form')}
-                className="clay-btn clay-key-neutral flex-1 text-sm font-extrabold"
+                className="clay-btn clay-key-neutral btn-lg flex-1 text-sm font-extrabold"
               >
                 {tr('batal')}
               </button>
@@ -266,7 +266,7 @@ export default function FormKategoriModal({ open, onClose, uid, edit, kategoriLi
                 type="button"
                 onClick={konfirmHapus}
                 disabled={menghapus || !pemakaianPastiNol}
-                className="clay-btn clay-key-danger solid-danger flex-1 text-sm font-extrabold text-white disabled:opacity-60"
+                className="clay-btn clay-key-danger solid-danger btn-lg flex-1 text-sm font-extrabold text-white disabled:opacity-60"
               >
                 {menghapus ? 'Menghapus…' : tr('hapus_kategori')}
               </button>
