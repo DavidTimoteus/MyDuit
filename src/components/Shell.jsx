@@ -1277,6 +1277,7 @@ export default function Shell({ user }) {
           <BackupModal
             open={backupOpen}
             uid={user.uid}
+            userName={user.displayName ?? user.email ?? "Pengguna"}
             onClose={() => setBackupOpen(false)}
           />
         )}

@@ -4,7 +4,7 @@ import { exportData, hapusAkunPermanen, hapusSemuaData, restoreData } from './ba
 import { portalBody } from '../../lib/portal.js'
 import { useBahasa } from '../../lib/i18n.js'
 
-export default function BackupModal({ open, onClose, uid }) {
+export default function BackupModal({ open, onClose, uid, userName }) {
   const { t } = useBahasa()
   const [loading, setLoading] = useState(false)
   const [aksi, setAksi] = useState(null)
@@ -35,9 +35,20 @@ export default function BackupModal({ open, onClose, uid }) {
     const blob = new Blob([JSON.stringify(json, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
-    const ts = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')
+    // Nama ringkas: myduit-DT-5Nov26-1013.json (inisial user + tgl ringkas + jam)
+    const inisial = String(userName || 'Pengguna')
+      .replace(/@.*$/, '')
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter(Boolean)
+      .slice(0, 3)
+      .map((kata) => kata[0].toUpperCase())
+      .join('') || 'P'
+    const kini = new Date()
+    const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][kini.getMonth()]
+    const tgl = `${kini.getDate()}${bulan}${String(kini.getFullYear()).slice(2)}`
+    const jam = `${String(kini.getHours()).padStart(2, '0')}${String(kini.getMinutes()).padStart(2, '0')}`
     a.href = url
-    a.download = `myduit-backup-${ts}.json`
+    a.download = `myduit-${inisial}-${tgl}-${jam}.json`
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
