@@ -2,7 +2,6 @@ import { IS_DEMO_UID, MOCK_TRANSAKSI } from '../../lib/mockData.js';
 import { useEffect, useMemo, useRef, useState } from "react";
 import Chart from "chart.js/auto";
 import {
-  onSnapshot,
   query,
   where,
   orderBy,
@@ -11,7 +10,7 @@ import {
   getDocs,
 } from "firebase/firestore";
 import { getFirebase } from "../../lib/firebase.js";
-import { BATAS_DOKUMEN_QUERY } from "../../lib/db.js";
+import { BATAS_DOKUMEN_QUERY, ambilDocsCacheDulu } from "../../lib/db.js";
 import { useAkunKategori } from "../../lib/useAkunKategori.js";
 import { useScrollReveal } from "../../lib/useScrollEffects.js";
 import { portalBody } from "../../lib/portal.js";
@@ -169,7 +168,7 @@ export default function StatistikView({ user }) {
     };
   }, []);
 
-  // Fetch range aktif — onSnapshot supaya offline persistence langsung serve dari cache
+  // Fetch range aktif cache-first: analitik tidak butuh realtime (hemat kuota)
   const [docs, setDocs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -202,19 +201,14 @@ export default function StatistikView({ user }) {
       // pemakaian wajar; selebihnya terpotong (grafik memakai yang terbaru).
       fbLimit(BATAS_DOKUMEN_QUERY),
     );
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        setDocs(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-        setLoading(false);
-      },
-      (e) => {
-        setError(e?.message ?? String(e));
-        setDocs([]);
-        setLoading(false);
-      },
-    );
-    return () => unsub();
+    let hidup = true;
+    const muat = () => ambilDocsCacheDulu(q)
+      .then((snap) => { if (hidup) { setDocs(snap.docs.map((d) => ({ id: d.id, ...d.data() }))); setLoading(false); } })
+      .catch((e) => { if (hidup) { setError(e?.message ?? String(e)); setDocs([]); setLoading(false); } });
+    muat();
+    const acara = ['myduit:transaksi-added', 'myduit:transaksi-updated', 'myduit:transaksi-deleted'];
+    acara.forEach((a) => window.addEventListener(a, muat));
+    return () => { hidup = false; acara.forEach((a) => window.removeEventListener(a, muat)); };
   }, [uid, range.start, range.end]);
 
   // Hitung agregat — nilai per transaksi dikonversi memakai kursSnapshot masing-masing

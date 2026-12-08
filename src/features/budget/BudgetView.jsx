@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { onSnapshot, query, where, orderBy, limit as fbLimit, collection } from 'firebase/firestore'
+import { query, where, orderBy, limit as fbLimit, collection } from 'firebase/firestore'
 import { getFirebase } from '../../lib/firebase.js'
 import { IS_DEMO_UID, MOCK_TRANSAKSI } from '../../lib/mockData.js'
 import { formatRupiah } from '../../lib/format.js'
-import { BATAS_DOKUMEN_QUERY, enrichTransaksi } from '../../lib/db.js'
+import { BATAS_DOKUMEN_QUERY, ambilDocsCacheDulu, enrichTransaksi } from '../../lib/db.js'
 import { useAkunKategori } from '../../lib/useAkunKategori.js'
 import { useKursVersi } from '../../lib/useKurs.js'
 import { useBahasa } from '../../lib/i18n.js'
@@ -71,12 +71,14 @@ export default function BudgetView({ user }) {
       // dalam satu snapshot. 1000 dokumen terbaru jauh di atas pemakaian wajar.
       fbLimit(BATAS_DOKUMEN_QUERY),
     )
-    const unsub = onSnapshot(
-      q,
-      (snap) => setTransBulan(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
-      () => setTransBulan([]),
-    )
-    return () => unsub()
+    let hidup = true
+    const muat = () => ambilDocsCacheDulu(q)
+      .then((snap) => { if (hidup) setTransBulan(snap.docs.map((d) => ({ id: d.id, ...d.data() }))) })
+      .catch(() => { if (hidup) setTransBulan([]) })
+    muat()
+    const acara = ['myduit:transaksi-added', 'myduit:transaksi-updated', 'myduit:transaksi-deleted']
+    acara.forEach((a) => window.addEventListener(a, muat))
+    return () => { hidup = false; acara.forEach((a) => window.removeEventListener(a, muat)) }
   }, [uid, range.start, range.end])
 
   const { akunList, kategoriList } = useAkunKategori(uid)

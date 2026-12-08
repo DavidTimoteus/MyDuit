@@ -1020,6 +1020,17 @@ export async function bersihkanTransaksiRusak(uid) {
 // menaikkan batas ini.
 export const BATAS_DOKUMEN_QUERY = 1000
 
+// Layar analitik tidak butuh realtime: baca cache perangkat dulu, server
+// hanya bila cache kosong. Listener realtime Statistik/Budget/Utang adalah
+// sumber kuota baca terbesar (audit independen 9 Des 2026).
+export async function ambilDocsCacheDulu(q) {
+  try {
+    const dariCache = await getDocsFromCache(q)
+    if (!dariCache.empty) return dariCache
+  } catch { /* cache belum ada, lanjut server */ }
+  return getDocs(q)
+}
+
 export function buildTransQuery(uid, { jenis, range, pageSize, cursor }) {
   const constraints = [where('deleted', '==', false)]
   if (jenis && jenis !== 'semua') constraints.push(where('jenis', '==', jenis))
