@@ -99,12 +99,9 @@ export const TransaksiRow = memo(function TransaksiRow({
   const isPindahSaldo = trans.jenis === 'pindah saldo'
   // Pembayaran dari menu Utang (utang biasa maupun cicilan) wajib tampil
   // sebagai transaksi berpenanda khusus, bukan pengeluaran biasa.
-  // Pembayaran lama (impor/manual) tidak punya utangId/pembayaranUtangId,
-  // jadi kenali juga dari pola catatan baku "Bayar utang/cicilan ...".
-  const isBayarUtang = Boolean(
-    trans.pembayaranUtangId || trans.utangId ||
-    (trans.jenis === 'pengeluaran' && /^bayar (utang|cicilan)\b/i.test(trans.catatan || '')),
-  )
+  // Penanda pembayaran utang murni dari tautan ID; data lama ditautkan
+  // saat restore/backup dinormalisasi, bukan ditebak dari pola catatan.
+  const isBayarUtang = Boolean(trans.pembayaranUtangId || trans.utangId)
   const labelUtang = /^bayar cicilan/i.test(trans.catatan || '') ? 'Cicilan' : 'Utang'
   const sign = isPindahSaldo ? '' : isPemasukan ? '+' : '-'
   const color = isBayarUtang ? 'text-orange-600' : isPindahSaldo ? 'text-blue-600' : isPemasukan ? 'text-incomeText' : 'text-expenseText'

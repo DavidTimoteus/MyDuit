@@ -3,6 +3,7 @@ import { Timestamp, collection, deleteField, doc, getDoc, getDocs, serverTimesta
 import { getFirebase, googleProvider } from '../../lib/firebase.js'
 import { jamValid, kanonikTanggal, parseAngkaEksternal } from '../../lib/format.js'
 import { IS_DEMO_UID } from '../../lib/mockData.js'
+import { normalisasiDataBackup } from './normalisasiBackup.js'
 import { bacaBasisMataUang, bacaStatusBasis, mataUangDidukung, resetBasisMataUang, sanitasiKursSnapshot, simpanBasisMataUang } from '../../lib/kurs.js'
 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
@@ -222,7 +223,9 @@ export async function exportData(uid, deps = {}) {
     baseCurrency,
     exportedAt: new Date().toISOString(),
     uid,
-    data,
+    // Export ikut dinormalisasi supaya file backup tidak membawa duplikat
+    // dua skema / tautan pembayaran yang putus.
+    data: normalisasiDataBackup(data),
   }
 }
 
@@ -289,8 +292,9 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
 
   // Kumpulkan & validasi semua operasi tulis dulu sebelum menyentuh Firestore.
   const ops = []
+  const dataBersih = normalisasiDataBackup(json.data)
   for (const c of KOLEKSI) {
-    const arr = json.data[c]
+    const arr = dataBersih[c]
     if (!Array.isArray(arr)) continue
     for (const item of arr) {
       if (!item || item.id === undefined || item.id === null || item.id === '') continue
