@@ -1,0 +1,113 @@
+# Rancangan Migrasi MyDuit ke Supabase
+
+Status: rancangan, belum dieksekusi. Tujuan akhir MyDuit adalah dipakai banyak
+orang; versi Firestore dipertahankan sebagai rilis unduhan pribadi/testing.
+
+## Prinsip
+
+1. Versi Firestore dibekukan sebagai tag + GitHub Release berisi aset build
+   (zip `dist`) sebelum migrasi dimulai, supaya selalu bisa diunduh ulang.
+2. Migrasi tidak mengubah perilaku pengguna: offline mencatat seharian lalu
+   sinkron, konflik dimunculkan ke pengguna, tidak ada hapus otomatis.
+3. Data keuangan tidak boleh hilang/dobel: setiap tulisan punya ID klien
+   (UUID) dan operasi idempoten.
+4. Saldo dan sisa utang dihitung dari transaksi/pembayaran (sumber kebenaran),
+   bukan disimpan sebagai angka yang bisa menyimpang; kolom saldo hanya cache
+   yang bisa dibangun ulang.
+
+## Skema Postgres
+
+Semua tabel punya `id uuid primary key` (dibuat klien), `user_id uuid`
+referensi `auth.users`, `created_at`, `updated_at`, `deleted_at` (soft delete),
+`version int` untuk deteksi konflik.
+
+- `akun` (nama, tipe, saldo_awal, mata_uang)
+- `kategori` (nama, jenis, ikon, warna)
+- `transaksi` (jenis, jumlah, tanggal, jam, akun_id, dari_id, ke_id,
+  kategori_id, utang_id, pembayaran_utang_id, catatan, kurs_snapshot jsonb)
+- `utang` (arah utang/piutang, nama_pihak, deskripsi, total, tipe,
+  cicilan_per_bulan, tgl_jatuh_tempo, status)
+- `pembayaran_utang` (utang_id, transaksi_id, akun_id, jumlah, kredit,
+  potongan, tanggal)
+- `budget` (kategori_id, bulan, tahun, batas) unik per user+kategori+bulan+tahun
+- `mutasi_log` (transaksi_id, aksi, detail jsonb)
+- `profil` (nama, mata_uang_dasar, pengaturan jsonb)
+
+Indeks: `(user_id, tanggal desc)` di transaksi, `(user_id, deleted_at)` di
+semua tabel, foreign key terindeks.
+
+## Keamanan (RLS)
+
+- RLS aktif di semua tabel publik, tanpa pengecualian.
+- Empat policy per tabel untuk role `authenticated`:
+  `using ((select auth.uid()) = user_id)` dan
+  `with check ((select auth.uid()) = user_id)`.
+- Role `anon` tidak punya akses tabel sama sekali.
+- Service role key hanya di server/CI, tidak pernah di klien.
+- Tes RLS otomatis: dua pengguna uji, pastikan A tidak bisa membaca/menulis
+  baris B lewat API langsung.
+
+## Offline sync
+
+Supabase tidak punya offline bawaan. Dua kandidat:
+
+1. **PowerSync** (rekomendasi utama): mesin sync produksi untuk
+   Postgres/Supabase, data lokal SQLite di perangkat, tulisan antre lokal lalu
+   diunggah lewat endpoint sendiri, partial sync per pengguna. Kekurangan:
+   layanan tambahan (cloud berbayar per GB tersinkron, atau self-host).
+2. **Outbox buatan sendiri + Dexie/IndexedDB**: tanpa layanan tambahan.
+   Klien menulis ke IndexedDB + antrean operasi; saat online, operasi dikirim
+   berurutan ke Supabase (upsert idempoten per UUID), lalu tarik perubahan
+   sejak `updated_at` terakhir. Konflik: `version` tidak cocok = konflik,
+   dimunculkan ke pengguna lewat pop-up Periksa Data yang sudah ada.
+   Kekurangan: semua kasus tepi (retry, urutan, hapus, jam perangkat) tanggung
+   jawab sendiri.
+
+Keputusan diambil sesudah prototipe kecil keduanya diuji dengan skenario:
+offline seharian, dua perangkat mengubah transaksi sama, hapus vs edit,
+restore backup saat offline.
+
+Aturan konflik keuangan:
+- Tambah transaksi tidak pernah konflik (UUID unik).
+- Edit vs edit: pengguna memilih, tidak ada last-write-wins diam-diam untuk
+  nominal/tanggal/akun.
+- Hapus vs edit: dimunculkan sebagai konflik.
+- Pembayaran utang: transaksi + pembayaran satu operasi atomik di server
+  (fungsi Postgres/RPC), idempoten per UUID pembayaran.
+
+## Auth
+
+Supabase Auth dengan Google OAuth (pengguna lama) + email. UID baru; pemetaan
+data lama lewat file backup, bukan migrasi akun otomatis.
+
+## Migrasi data pengguna
+
+1. Pengguna export backup JSON dari versi Firestore (sudah ternormalisasi).
+2. Versi Supabase mengimpor format backup yang sama: ID lama dipetakan ke UUID
+   baru secara deterministik (UUIDv5 dari ID lama) supaya impor ulang tidak
+   dobel.
+3. Verifikasi sesudah impor: jumlah baris per tabel, total pemasukan/
+   pengeluaran, saldo per akun, sisa utang — dibandingkan dengan backup.
+4. Baru sesudah cocok, data dianggap pindah.
+
+## Tahapan
+
+1. Bekukan versi Firestore: tag `v2.3.0-firestore`, GitHub Release + aset
+   zip build + catatan cara menjalankan.
+2. Cabang `supabase`: skema SQL + RLS + tes RLS.
+3. Lapisan data baru di belakang antarmuka yang sama (`src/lib/db.js`
+   diganti implementasi, pemanggil tidak berubah).
+4. Prototipe offline (PowerSync vs outbox), pilih berdasarkan tes skenario.
+5. Impor backup + verifikasi angka.
+6. Uji ketat: offline, konflik, RLS, restore, hapus akun (benar-benar
+   menghapus baris pengguna), beban banyak pengguna.
+7. Rilis: PWA dulu, lalu bungkus untuk Play Store/App Store bila stabil.
+   Kebijakan privasi dan penghapusan akun wajib sebelum listing.
+
+## Biaya skala
+
+- Supabase gratis: 500 MB database, proyek pause setelah seminggu tidak
+  aktif — hanya untuk pengembangan.
+- Produksi publik: paket berbayar Supabase (mulai sekitar $25/bulan) +
+  PowerSync bila dipilih. Biaya tumbuh mengikuti ukuran database dan
+  komputasi, bukan per dokumen dibaca seperti Firestore.
