@@ -175,3 +175,25 @@ Sebisa mungkin gratis. Konsekuensinya:
 - OCR tetap lokal Tesseract/Gundam dan Gemini BYOK, tanpa layanan berbayar.
 - Biaya baru hanya dipertimbangkan saat pengguna nyata membuat tier gratis
   tidak cukup, dan harus disetujui Boss dulu.
+
+## Peta skill untuk migrasi dan pemakaian massal
+
+Dicari dengan kata luas + regex nama (9 Des 2026):
+
+- Skema dan database: `0592_postgres-ops`, `1999_supabase-mcp`,
+  `3880_atlas` (migrasi skema berversi).
+- Migrasi dan porting: `0579_migrate-ops`, `0848_codebase-porting`,
+  `0652_deprecation-and-migration`.
+- App mobile dan PC: `0847_app-development` (PWA, Capacitor/Flutter,
+  mobile-first), `3674_native-feel-cross-platform-desktop` (desktop),
+  `2354_mobile-security-coder`, `1739_ios-security`.
+- Auth dan privasi banyak pengguna: `0534_auth-ops`,
+  `3154_performing-privacy-impact-assessment`,
+  `2911_implementing-gdpr-data-protection-controls`.
+- Rilis dan deploy: `0664_git-deploy-workflow` (MyDuit),
+  `1575_deployment-checklist-generator`, `1915_release-automation-builder`.
+- Tes: `0254_test-driven-development`.
+
+Sinkron mobile dan PC memakai outbox yang sama: database lokal per perangkat
+(IndexedDB di PWA, SQLite/IndexedDB di bungkus Capacitor/Tauri), antrean
+operasi idempoten, server Supabase sebagai sumber kebenaran bersama.
