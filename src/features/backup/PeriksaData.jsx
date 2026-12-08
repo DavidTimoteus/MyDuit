@@ -15,6 +15,7 @@ export default function PeriksaData({ uid, disabled }) {
   const [terbuka, setTerbuka] = useState(false)
   const [grup, setGrup] = useState(null)
   const [tanpaKategori, setTanpaKategori] = useState(0)
+  const [rekonsiliasi, setRekonsiliasi] = useState([])
   const [abaikan, setAbaikan] = useState(() => {
     try { return new Set(JSON.parse(localStorage.getItem(KUNCI_ABAIKAN) || '[]')) } catch { return new Set() }
   })
@@ -36,6 +37,25 @@ export default function PeriksaData({ uid, disabled }) {
       }
       setGrup([...perTanda.entries()].filter(([, v]) => v.length > 1))
       setTanpaKategori(tx.filter((t) => !t.kategoriId).length)
+      // Rekonsiliasi: sisa utang vs total - kredit pembayaran, tautan yatim.
+      const utang = (json.data.utang || []).filter((u) => !u.deleted)
+      const bayar = (json.data.pembayaranUtang || []).filter((b) => !b.deleted)
+      const masalah = []
+      for (const u of utang) {
+        const kredit = bayar.filter((b) => b.utangId === u.id)
+          .reduce((s2, b) => s2 + (Number(b.kredit ?? b.jumlah) || 0), 0)
+        const sisaHitung = Math.max(0, (Number(u.total) || 0) - kredit)
+        if (sisaHitung !== (Number(u.sisa) || 0)) {
+          masalah.push(`Sisa ${u.namaPihak || 'utang'} tercatat ${formatRupiah(u.sisa || 0)}, hitung ulang ${formatRupiah(sisaHitung)}.`)
+        }
+      }
+      const idBayar = new Set(bayar.map((b) => b.id))
+      const yatimTx = tx.filter((t) => t.pembayaranUtangId && !idBayar.has(t.pembayaranUtangId)).length
+      if (yatimTx) masalah.push(`${yatimTx} transaksi pembayaran utang tanpa data pembayaran terkait.`)
+      const idTx = new Set(tx.map((t) => t.id))
+      const yatimBayar = bayar.filter((b) => b.transaksiId && !idTx.has(b.transaksiId)).length
+      if (yatimBayar) masalah.push(`${yatimBayar} pembayaran utang tanpa transaksi terkait.`)
+      setRekonsiliasi(masalah)
     } catch (e) {
       setGalat(e?.message || 'Gagal memeriksa data.')
       setGrup([])
@@ -74,7 +94,7 @@ export default function PeriksaData({ uid, disabled }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-extrabold text-slate-800">Periksa Data</span>
-          <span className="block text-[11px] text-slate-500">Duplikat &amp; transaksi tanpa kategori</span>
+          <span className="block text-[11px] text-slate-500">Duplikat, tanpa kategori &amp; rekonsiliasi utang</span>
         </span>
         {grup && tampil.length > 0 && (
           <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-800">{tampil.length}</span>
@@ -91,7 +111,10 @@ export default function PeriksaData({ uid, disabled }) {
               <strong className="text-slate-800">{tanpaKategori} transaksi</strong> belum punya kategori.
             </p>
           )}
-          {grup && tampil.length === 0 && !galat && (
+          {grup && rekonsiliasi.map((m) => (
+            <p key={m} className="mt-1 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">{m}</p>
+          ))}
+          {grup && tampil.length === 0 && rekonsiliasi.length === 0 && !galat && (
             <p className="mt-1 text-xs font-semibold text-emerald-700">Tidak ada duplikat yang perlu diperiksa.</p>
           )}
           {tampil.map(([tanda, daftar]) => (

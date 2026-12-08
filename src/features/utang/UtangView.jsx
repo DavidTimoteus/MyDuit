@@ -2,7 +2,7 @@ import { IS_DEMO_UID, MOCK_PEMBAYARAN_UTANG, MOCK_UTANG } from '../../lib/mockDa
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore'
 import { formatRupiah, tanggalPendek } from '../../lib/format.js'
-import { hapusUtang } from '../../lib/db.js'
+import { ambilDocsCacheDulu, hapusUtang } from '../../lib/db.js'
 import { getFirebase } from '../../lib/firebase.js'
 import { useAkunKategori } from '../../lib/useAkunKategori.js'
 import { useKursVersi } from '../../lib/useKurs.js'
@@ -61,12 +61,16 @@ function useUtangList(uid) {
       (snap) => { utangDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() })); gabung() },
       () => setList([]),
     )
-    const unsubBayar = onSnapshot(
-      qBayar,
-      (snap) => { bayarDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() })); gabung() },
-      () => { bayarDocs = []; gabung() },
-    )
-    return () => { unsubUtang(); unsubBayar() }
+    // Pembayaran cache-first: riwayat tidak butuh realtime, listener utang
+    // yang kecil tetap live. Muat ulang saat transaksi berubah di perangkat ini.
+    let hidup = true
+    const muatBayar = () => ambilDocsCacheDulu(qBayar)
+      .then((snap) => { if (hidup) { bayarDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() })); gabung() } })
+      .catch(() => { if (hidup) { bayarDocs = []; gabung() } })
+    muatBayar()
+    const acara = ['myduit:transaksi-added', 'myduit:transaksi-updated', 'myduit:transaksi-deleted']
+    acara.forEach((a) => window.addEventListener(a, muatBayar))
+    return () => { hidup = false; unsubUtang(); acara.forEach((a) => window.removeEventListener(a, muatBayar)) }
   }, [uid])
   return list
 }
