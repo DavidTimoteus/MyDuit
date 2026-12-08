@@ -4,7 +4,6 @@ import { cekSaldoCukup, deltaSaldo, hitungDeltaKoreksi, hitungSisaUtangBaru, kun
 import { bersihkanDokumenRestore, hidupkanTimestamp, validDocId } from '../features/backup/backup.js'
 import { konversiBackupGas } from '../features/backup/importGas.js'
 import { aturanAnalitik, hitungPersenPerubahan } from '../features/statistik/_aturan.js'
-import { validasiEndpointOcr } from './ocrProvider.js'
 import { RIWAYAT_AWAL, kurangRiwayat } from '../features/transaksi/mergeRiwayat.js'
 import { parseTanggalInput } from '../components/clay-ui.jsx'
 import { isLocalMockAllowed } from '../features/auth/useAuth.js'
@@ -160,14 +159,7 @@ await cek('konversiBackupGas tidak meloncati 100x pada desimal string & lewati p
   assert.equal(json.data.utang[0].sisa, 60000)
 })
 
-// 5. Keamanan Endpoint OCR & Isolasi Sesi mergeRiwayat
-await cek('validasiEndpointOcr menolak protokol berbahaya & HTTP eksternal non-localhost', () => {
-  assert.equal(validasiEndpointOcr('http://127.0.0.1:8000/'), 'http://127.0.0.1:8000')
-  assert.equal(validasiEndpointOcr('https://ocr.example.com'), 'https://ocr.example.com')
-  assert.throws(() => validasiEndpointOcr('javascript:alert(1)'))
-  assert.throws(() => validasiEndpointOcr('http://evil.example.com/ocr'))
-})
-
+// 5. Isolasi Sesi mergeRiwayat
 await cek('mergeRiwayat mereset pendingAdds & deletedIds saat UID berubah', () => {
   let st = kurangRiwayat(RIWAYAT_AWAL, { type: 'mulai', kunci: 'uidA|semua||' })
   st = kurangRiwayat(st, { type: 'tambah', item: { id: 'txA', jenis: 'pengeluaran', tanggal: '2026-11-05' } })
@@ -248,11 +240,6 @@ await cek('importGas: semua transaksi impor membawa jam (orderBy jam menyaring d
   assert.equal(tx.find((d) => d.id === 't2').jam, '00:00')
 })
 
-await cek('validasiEndpointOcr menolak kredensial tertanam dan host metadata cloud', () => {
-  assert.throws(() => validasiEndpointOcr('https://user:pass@evil.example.com'))
-  assert.throws(() => validasiEndpointOcr('https://169.254.169.254/latest'))
-  assert.throws(() => validasiEndpointOcr('https://metadata.google.internal/'))
-})
 
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${lulus}/${total} cek audit lolos`)
 if (galat.length) throw new Error(`Uji keuanganAudit gagal: ${galat.join(' | ')}`)

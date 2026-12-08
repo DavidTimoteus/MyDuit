@@ -805,8 +805,15 @@ export function cariTotal(teks) {
 /** Heuristik jenis: struk minim kata pemasukan → default pengeluaran. */
 export function cariJenis(teks) {
   const t = String(teks || '').toLowerCase()
-  if (/(refund|pengembalian|pemasukan|cashback masuk|top ?up diterima|gaji|bonus|transfer masuk|diterima dari)/.test(t)) return 'pemasukan'
-  return 'pengeluaran'
+  // Hanya bukti dana benar-benar masuk yang boleh jadi pemasukan. Teks UI
+  // marketplace seperti "Pengembalian barang gratis", "Minta pengembalian
+  // dana", atau nama produk ber kata "bonus" adalah struk belanja biasa.
+  const danaMasuk =
+    /\brefund\b/.test(t) ||
+    /(pengembalian dana|dana kembali|transfer|dana|uang|top ?up|cashback|gaji|bonus)[^\n]{0,30}\b(diterima|masuk|selesai|berhasil)\b/.test(t) ||
+    /\b(diterima|masuk)\b[^\n]{0,30}(pengembalian dana|refund|transfer|top ?up|cashback|gaji|bonus)/.test(t) ||
+    /^\s*pemasukan\s*[:-]/m.test(t)
+  return danaMasuk ? 'pemasukan' : 'pengeluaran'
 }
 
 /**

@@ -38,12 +38,6 @@ export default defineConfig({
               id.includes('/scheduler/')) return 'vendor-react'
           if (id.includes('chart.js')) return 'vendor-chart'
           if (id.includes('xlsx')) return 'vendor-xlsx'
-          // R-02 Fase 5 re-audit: SDK Puter (@heyputer/puter.js, 541 kB)
-          // dulu lolos sebagai chunk `index-*` karena tidak ada cabangnya —
-          // ikut terprecache dan membengkak 37% dari precache. Pisahkan
-          // supaya namanya vendor-puter-* (dikecualikan precache, di-cache
-          // runtime saat OCR Puter pertama dipakai).
-          if (id.includes('@heyputer')) return 'vendor-puter'
           // Pecah Firebase per subsistem agar ukuran chunk tetap < 700 kB dan cache lebih efisien
           if (id.includes('@firebase/firestore') || id.includes('firebase/firestore')) {
             return 'vendor-firebase-firestore'
@@ -135,7 +129,6 @@ export default defineConfig({
           // tetap dipertahankan sebagai jaring pengaman bila pola berubah.
           '**/vendor-*.js',
           '**/vendor-xlsx-*.js',
-          '**/vendor-puter-*.js',
           '**/jspdf*.js',
           '**/autotable*.js',
           '**/purify*.js',

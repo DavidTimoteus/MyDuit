@@ -62,7 +62,6 @@
     "desktop:dist:local": "npm run build && npm --prefix desktop run dist:local"
   },
   "dependencies": {
-    "@heyputer/puter.js": "^2.6.5",
     "chart.js": "^4.5.1",
     "firebase": "^12.18.0",
     "flatpickr": "^4.6.13",

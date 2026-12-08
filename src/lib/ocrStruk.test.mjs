@@ -79,6 +79,11 @@ cek('tanggal tanpa kandidat -> null', cariTanggal('TOTAL 50.000'), null)
 // ---------- cariJenis ----------
 cek('default pengeluaran', cariJenis('TOTAL 50.000'), 'pengeluaran')
 cek('refund -> pemasukan', cariJenis('REFUND 20.000'), 'pemasukan')
+cek('UI pengembalian barang bukan pemasukan', cariJenis('Pengembalian barang gratis\nTotal Pesanan Rp51.400'), 'pengeluaran')
+cek('tombol minta pengembalian dana bukan pemasukan', cariJenis('Minta pengembalian dana\nTotal Rp51.400'), 'pengeluaran')
+cek('pengembalian dana diterima -> pemasukan', cariJenis('Pengembalian dana diterima Rp51.400'), 'pemasukan')
+cek('transfer masuk -> pemasukan', cariJenis('Transfer masuk Rp100.000'), 'pemasukan')
+cek('produk bonus bukan pemasukan', cariJenis('Kopi Bonus Sachet\nTOTAL 20.000'), 'pengeluaran')
 
 // ---------- cariMerchant ----------
 cek('merchant dari baris awal', cariMerchant('TOKO SUMBER REJEKI\nJl. Merdeka 12\nTOTAL 50.000'), 'TOKO SUMBER REJEKI')

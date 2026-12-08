@@ -309,7 +309,7 @@ Aturan Ekstraksi:
 1. merchant: Nama toko/penjual (maksimal 40 karakter).
 2. tanggal: Format YYYY-MM-DD. Jika tahun hanya 2 digit, jadikan 20XX. Jika tidak ada, gunakan null.
 3. total: Nominal angka bulat (integer) TOTAL AKHIR / GRAND TOTAL belanja yang dibayar. Jangan keliru dengan Subtotal, Pajak, Diskon, atau Kembalian.
-4. jenis: "pengeluaran" (default untuk struk belanja/nota bayar) atau "pemasukan" (jika refund/penjualan/top up masuk).
+4. jenis: "pengeluaran" (default untuk struk belanja/nota bayar) atau "pemasukan" HANYA jika ada bukti dana benar-benar masuk/diterima (refund diterima, transfer masuk, gaji diterima). Teks UI seperti "pengembalian barang gratis" atau "minta pengembalian dana" BUKAN pemasukan.
 5. keterangan: Ringkasan 1-4 nama barang utama yang dibeli (pisahkan koma).
 6. kategoriNama: Pilih salah satu yang paling cocok dari daftar kategori berikut:
    - "Makanan" (makanan/minuman siap saji, restoran, kafe)

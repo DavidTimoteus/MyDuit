@@ -19,9 +19,6 @@ import {
   simpanGeminiKey,
   hapusGeminiKey,
   ujiKoneksiGemini,
-  cekStatusPuterOcr,
-  sambungkanPuterOcr,
-  muatPuterSdk,
 } from '../../lib/ocrProvider.js'
 
 function bulatkanUntukTampil(nilai) {
@@ -100,14 +97,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
   const [refStruk, setRefStruk] = useState('') // No. Pesanan / Invoice untuk anti-duplikat (P7)
   const [duplikatInfo, setDuplikatInfo] = useState(null) // transaksi yang sudah punya refStruk sama
   const duplikatDikonfirmasiRef = useRef(false)
-  const [ocrEnginePref, setOcrEnginePref] = useState(() => {
-    const e = bacaOcrConfig().engine
-    return e === 'ppocr' ? 'local' : e
-  })
-  const [puterProvider, setPuterProvider] = useState(() => bacaOcrConfig().puterProvider)
-  const [puterStatusMsg, setPuterStatusMsg] = useState('')
-  const [puterSignedIn, setPuterSignedIn] = useState(false)
-  const [puterTesting, setPuterTesting] = useState(false)
+  const [ocrEnginePref, setOcrEnginePref] = useState(() => bacaOcrConfig().engine)
   const [showOcrConfig, setShowOcrConfig] = useState(false)
   const [geminiKeyInput, setGeminiKeyInput] = useState(() => bacaGeminiKey())
   const [geminiStatus, setGeminiStatus] = useState('')
@@ -138,25 +128,6 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
     scanUrlRef.current = scan?.url || null
   }, [scan])
 
-  useEffect(() => {
-    if (!showOcrConfig && ocrEnginePref !== 'unlimited') return
-    let aktif = true
-    muatPuterSdk().catch(() => {})
-    if (showOcrConfig && (ocrEnginePref === 'unlimited' || ocrEnginePref === 'auto')) {
-      cekStatusPuterOcr().then((st) => {
-        if (!aktif || !masihTerpasang.current) return
-        setPuterSignedIn(Boolean(st.signedIn))
-        if (!st.online) {
-          setPuterStatusMsg('Sedang offline — Puter OCR butuh koneksi internet.')
-        } else if (st.signedIn) {
-          setPuterStatusMsg('Akun Puter aktif — Unlimited OCR siap dipakai tanpa API Key.')
-        }
-      })
-    }
-    return () => {
-      aktif = false
-    }
-  }, [showOcrConfig, ocrEnginePref])
 
   useEffect(() => {
     masihTerpasang.current = true
@@ -275,29 +246,6 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
     setGeminiStatus('Kunci API berhasil dihapus.')
   }
 
-  async function hubungkanAtauCekPuter() {
-    setPuterTesting(true)
-    setPuterStatusMsg('Menghubungkan ke Puter Unlimited OCR...')
-    try {
-      simpanOcrConfig({ puterProvider })
-      const res = await sambungkanPuterOcr()
-      if (!masihTerpasang.current) return
-      setPuterSignedIn(Boolean(res.signedIn))
-      if (res.signedIn) {
-        const labelUser = res.username ? ` (${res.username})` : ''
-        setPuterStatusMsg(`Terhubung ke Puter${labelUser} — siap scan struk gratis tanpa API Key.`)
-      } else {
-        setPuterStatusMsg('Autentikasi Puter belum selesai. Klik lagi untuk menghubungkan.')
-      }
-    } catch (err) {
-      if (masihTerpasang.current) {
-        setPuterStatusMsg(err?.message || 'Gagal menghubungkan ke Puter.js.')
-      }
-    } finally {
-      if (masihTerpasang.current) setPuterTesting(false)
-    }
-  }
-
   async function prosesStruk(e) {
     const file = e.target.files?.[0]
     e.target.value = '' // izinkan pilih file yang sama dua kali
@@ -333,7 +281,6 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
     try {
       const hasil = await scanDokumenKeuangan(file, {
         engine: ocrEnginePref,
-        puterProvider,
         geminiApiKey: geminiKeyInput,
         onProgress: (p) => {
           if (masihTerpasang.current) setScanProgress(Math.round(p * 100))
@@ -352,7 +299,8 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
       if (hasil.total && hasil.total > 0) setJumlah(formatHasilOcrTampil(hasil.total))
       if (hasil.tanggal) setTanggal(hasil.tanggal)
       if (hasil.jam) setJam(hasil.jam)
-      if (hasil.jenis) setJenis(hasil.jenis)
+      // Jenis tidak diubah OCR: panel scan hanya tampil untuk pengeluaran,
+      // dan teks UI struk (mis. pengembalian barang) bukan bukti pemasukan.
 
       // Keterangan = NAMA BARANG yang dibeli, bukan nama merchant. Merchant
       // dipindah ke kolom Sumber/Akun (dan dicadangkan di catatan hanya kalau
@@ -414,7 +362,6 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
     if (scanHasil.total && scanHasil.total > 0) setJumlah(formatHasilOcrTampil(scanHasil.total))
     if (scanHasil.tanggal) setTanggal(scanHasil.tanggal)
     if (scanHasil.jam) setJam(scanHasil.jam)
-    if (scanHasil.jenis) setJenis(scanHasil.jenis)
     if (scanHasil.kategoriNama) setKategoriNama(scanHasil.kategoriNama)
     const teksKeterangan = scanHasil.keterangan || scanHasil.merchant
     if (teksKeterangan) setCatatan(teksKeterangan)
@@ -901,7 +848,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-4 gap-1.5">
+                  <div className="grid grid-cols-2 gap-1.5">
                     {[
                       { k: 'C', label: 'C', cls: 'text-danger', aria: 'Bersihkan hitungan' },
                       { k: 'DEL', label: '⌫', cls: 'text-slate-600', aria: 'Hapus karakter terakhir' },
@@ -968,11 +915,6 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                       <span className="material-symbols-outlined icon-2xs">smart_toy</span>
                       Gemini AI
                     </span>
-                  ) : scanHasil?.engine === 'puter-ocr' || scanHasil?.engine === 'unlimited-ocr' || scanHasil?.engine === 'unlimited-ocr-sglang' ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                      <span className="material-symbols-outlined icon-2xs">smart_toy</span>
-                      Unlimited AI
-                    </span>
                   ) : scanHasil?.engine === 'tesseract-gundam' && scanHasil?.confidence > 0 ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-800">
                       <span className="material-symbols-outlined icon-2xs">view_agenda</span>
@@ -1025,21 +967,15 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                   <div className="flex items-center justify-between font-bold text-slate-800">
                     <span>Pilihan Engine OCR:</span>
                     <span className="text-[10px] text-slate-500 font-medium">
-                      {ocrEnginePref === 'auto'
-                        ? (geminiKeyInput ? 'Auto (Puter/Gemini/Lokal)' : 'Auto (Puter/Lokal Gundam)')
-                        : ocrEnginePref === 'unlimited'
-                          ? 'Puter Unlimited OCR (Gratis Serverless)'
-                          : ocrEnginePref === 'gemini'
-                            ? 'Google Gemini Vision (Cloud)'
-                            : 'Lokal Offline (Gundam + Tesseract)'}
+                      {ocrEnginePref === 'gemini'
+                        ? 'Google Gemini Vision (Cloud)'
+                        : 'Lokal Offline (Gundam + Tesseract)'}
                     </span>
                   </div>
-                  <div className="neu-inset grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#E5E5E5]">
+                  <div className="neu-inset grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#E5E5E5]">
                     {[
-                      { id: 'auto', label: 'Auto Cerdas' },
-                      { id: 'unlimited', label: 'Unlimited' },
-                      { id: 'gemini', label: 'Gemini AI' },
                       { id: 'local', label: 'Lokal' },
+                      { id: 'gemini', label: 'Gemini AI' },
                     ].map((opt) => (
                       <button
                         key={opt.id}
@@ -1047,7 +983,6 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                         onClick={() => {
                           setOcrEnginePref(opt.id)
                           simpanOcrConfig({ engine: opt.id })
-                          if (opt.id === 'unlimited') muatPuterSdk().catch(() => {})
                         }}
                         className={`rounded-lg py-1.5 text-center text-[10.5px] font-bold transition-all ${
                           ocrEnginePref === opt.id
@@ -1059,55 +994,6 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                       </button>
                     ))}
                   </div>
-
-                  {/* Konfigurasi Puter Free Unlimited OCR (Mistral / AWS Textract) */}
-                  {(ocrEnginePref === 'unlimited' || ocrEnginePref === 'auto') && (
-                    <div className="border-t border-black/5 pt-2 mt-0.5 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-slate-800">Puter Unlimited OCR (Gratis):</span>
-                        <div className="inline-flex rounded-lg bg-black/5 p-0.5 text-[9.5px] font-bold">
-                          {[
-                            { id: 'mistral', label: 'Mistral OCR' },
-                            { id: 'aws-textract', label: 'AWS Textract' },
-                          ].map((prov) => (
-                            <button
-                              key={prov.id}
-                              type="button"
-                              onClick={() => {
-                                setPuterProvider(prov.id)
-                                simpanOcrConfig({ puterProvider: prov.id })
-                              }}
-                              className={`rounded-md px-2 py-0.5 transition-all ${
-                                puterProvider === prov.id
-                                  ? 'bg-white text-primary shadow-sm'
-                                  : 'text-slate-500 hover:text-slate-800'
-                              }`}
-                            >
-                              {prov.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 rounded-xl bg-black/[0.04] px-2.5 py-2">
-                        <p className="text-[9.5px] leading-snug text-slate-600">
-                          Berjalan langsung di HP &amp; Desktop tanpa API Key atau server GPU. Hanya perlu masuk akun Puter gratis sekali pakai.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={hubungkanAtauCekPuter}
-                          disabled={puterTesting}
-                          className="neu-btn shrink-0 px-3 py-1.5 rounded-xl bg-[#E5E5E5] text-primary font-extrabold text-[10.5px] transition-all hover:text-emerald-700 active:scale-95 disabled:opacity-50"
-                        >
-                          {puterTesting ? '...' : puterSignedIn ? 'Terhubung' : 'Hubungkan Puter'}
-                        </button>
-                      </div>
-                      {puterStatusMsg && (
-                        <p className={`text-[9.5px] font-medium ${puterSignedIn || puterStatusMsg.startsWith('Terhubung') || puterStatusMsg.startsWith('Akun Puter') ? 'text-emerald-700' : 'text-slate-600'}`}>
-                          {puterStatusMsg}
-                        </p>
-                      )}
-                    </div>
-                  )}
 
                   {/* Kunci API Gemini Section */}
                   <div className="border-t border-black/5 pt-2 mt-0.5">
