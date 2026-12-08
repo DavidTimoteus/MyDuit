@@ -244,9 +244,9 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
 
   // Penjaga restore (F05/F17 audit 25 Nov 2026) — semua dicek SEBELUM satu pun
   // dokumen ditulis, supaya restore yang ditolak tidak meninggalkan setengah data.
-  if (json.uid && String(json.uid) !== uid) {
-    throw new Error('Backup ini milik akun lain (UID tidak cocok) — restore dibatalkan.')
-  }
+  // UID di file boleh berbeda: sesudah hapus akun permanen + login ulang,
+  // UID baru memang beda. Data selalu ditulis ke UID yang sedang login
+  // (uidAktif di atas), jadi file lama tetap bisa dipulihkan ke akun baru.
   if (json.version !== undefined && json.version !== null && json.version !== 1) {
     throw new Error(`Versi backup tidak didukung: ${json.version}.`)
   }

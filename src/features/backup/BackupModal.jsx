@@ -186,7 +186,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
 
   return portalBody(
     <div className="modal-backdrop-wrap fixed inset-0 z-[10000] flex items-end justify-center bg-slate-900/50 backdrop-blur-sm md:items-center" onClick={onClose}>
-      <div ref={refDialog} role="dialog" aria-modal="true" aria-label={t('backup_restore')} tabIndex={-1} onClick={(e) => e.stopPropagation()} className="clay-sheet clay-key-neutral modal-sheet-bottom max-h-[90vh] w-full max-w-sm overflow-y-auto p-5">
+      <div ref={refDialog} role="dialog" aria-modal="true" aria-label={t('backup_restore')} tabIndex={-1} onClick={(e) => e.stopPropagation()} className="clay-sheet clay-key-neutral modal-sheet-bottom max-h-[92dvh] w-full max-w-md overflow-y-auto p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-base font-extrabold text-slate-800">{t('backup_restore')}</h3>
           <button onClick={onClose} aria-label={t('tutup')} className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">
@@ -201,7 +201,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
         <button
           onClick={ekspor}
           disabled={loading}
-          className="clay-btn clay-key-primary solid-primary btn-lg mb-2 w-full text-white disabled:opacity-60"
+          className="clay-btn clay-key-primary solid-primary btn-md mb-2 w-full text-white disabled:opacity-60"
         >
           <span className="material-symbols-outlined icon-md">download</span>
           {t('ekspor_sekarang')}
@@ -215,7 +215,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
         <button
           onClick={() => fileRef.current?.click()}
           disabled={loading}
-          className="clay-btn clay-btn-secondary btn-lg w-full text-slate-700 disabled:opacity-60"
+          className="clay-btn clay-btn-secondary btn-md w-full text-slate-700 disabled:opacity-60"
         >
           <span className="material-symbols-outlined icon-md">upload</span>
           {t('pilih_berkas')}
@@ -288,7 +288,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
               {t('hapus_total_btn')}
             </button>
           ) : (
-            <div className="neu-inset rounded-2xl bg-red-50/75 p-3.5 border border-red-200/80">
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-4">
               <div className="flex items-start gap-2">
                 <span className="material-symbols-outlined icon-md mt-0.5 shrink-0 text-danger">warning</span>
                 <div className="min-w-0">
@@ -304,7 +304,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
                 </div>
               </div>
 
-              <label className="mt-2.5 flex cursor-pointer items-start gap-2 rounded-xl bg-white/75 px-2.5 py-2 text-[11px] font-bold text-red-800">
+              <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl bg-white px-3 py-2.5 text-xs font-semibold leading-snug text-red-800">
                 <input
                   type="checkbox"
                   checked={hapusAkunIkut}
@@ -319,7 +319,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
                 type="button"
                 onClick={ekspor}
                 disabled={loading}
-                className="clay-btn clay-btn-secondary btn-sm mt-2.5 w-full text-[11px] font-bold text-slate-700 disabled:opacity-60"
+                className="clay-btn clay-btn-secondary btn-md mt-3 w-full text-xs font-bold text-slate-700 disabled:opacity-60"
               >
                 <span className="material-symbols-outlined icon-xs">download</span>
                 {loading && aksi === 'ekspor' ? 'Mengekspor…' : t('ekspor_dulu')}
@@ -335,10 +335,10 @@ export default function BackupModal({ open, onClose, uid, userName }) {
                 disabled={loading}
                 placeholder="HAPUS SEMUA"
                 autoComplete="off"
-                className="clay-input field-md mt-1 w-full rounded-xl px-3 text-xs font-bold tracking-wider uppercase outline-none placeholder:text-slate-400"
+                className="clay-input field-md mt-1.5 w-full rounded-xl px-3.5 text-sm font-bold tracking-wider uppercase outline-none placeholder:text-slate-400"
               />
 
-              <div className="mt-2.5 grid grid-cols-2 gap-2">
+              <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => {

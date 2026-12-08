@@ -1,5 +1,5 @@
 // Uji penjaga restore backup (F05/F17 audit 25 Nov 2026; R02/P2 re-review):
-//  1. Backup milik UID lain ditolak.
+//  1. Backup UID lama (sesudah hapus akun + login ulang) tetap bisa restore.
 //  2. Backup dengan basis berbeda dari basis akun yang TERKUNCI ditolak
 //     (USD 5.000 tidak boleh dilabel ulang jadi Rp 5.000).
 //  3. Versi backup yang tidak dikenal ditolak.
@@ -88,13 +88,12 @@ async function cek(nama, fn) {
   lulus++
 }
 
-// 1. UID lain ditolak
-await cek('restore backup milik UID lain ditolak', async () => {
-  const { deps } = buatDeps()
-  await assert.rejects(
-    () => restoreData('uid-1', jsonDasar({ uid: 'uid-lain' }), undefined, deps),
-    /UID/,
-  )
+// 1. UID lama tetap bisa restore ke akun baru
+await cek('restore backup UID lama ke akun baru jalan', async () => {
+  const { deps, writes } = buatDeps()
+  await restoreData('uid-1', jsonDasar({ uid: 'uid-lama' }), undefined, deps)
+  assert.ok(writes.length > 0)
+  assert.ok(writes.every((w) => !(w.ref.__path || '').includes('uid-lama')))
 })
 
 // 2. Basis berbeda ditolak (F05)
