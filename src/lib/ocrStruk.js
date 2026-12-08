@@ -564,6 +564,24 @@ export function cariTanggal(teks) {
     if (bl) return `${m[3]}-${pad(bl)}-${pad(m[1])}`
   }
 
+  // 4) Tanggal transaksi statement: baris "Nov 11" sendiri, tahun dari teks
+  //    (lebih tepat untuk form daripada due date jatuh tempo).
+  if (/statement|all transactions/i.test(t)) {
+    const mt = t.match(/\n\s*([A-Za-z]{3,9})\.?\s+(\d{1,2})\s*(?:\n|$)/)
+    const tahun = t.match(/\b(20\d{2})\b/)
+    if (mt && tahun) {
+      const bl = BULAN_ID[mt[1].toLowerCase()]
+      if (bl && +mt[2] >= 1 && +mt[2] <= 31) return `${tahun[1]}-${pad(bl)}-${pad(mt[2])}`
+    }
+  }
+
+  // 5) NamaBulan dd, yyyy (Dec 02, 2025 — statement paylater berbahasa Inggris)
+  m = t.match(/\b([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s*(20\d{2})\b/)
+  if (m) {
+    const bl = BULAN_ID[m[1].toLowerCase()]
+    if (bl && +m[2] >= 1 && +m[2] <= 31) return `${m[3]}-${pad(bl)}-${pad(m[2])}`
+  }
+
   return null
 }
 
@@ -754,6 +772,9 @@ export function cariTotal(teks) {
     if (nilai >= 1000) bobot += 20
     if (nilai % 100 === 0) bobot += 10
     if (lvl === 3) bobot += 50
+    // Nominal terpotong "323.42" (digit terakhir hilang/tercrop) kalah dari
+    // kandidat total lain yang angkanya utuh pada level yang sama.
+    if (angkaMentah.some((m) => /^\d{1,3}[.,]\d{2}$/.test(m[1]) && Number(m[1].split(/[.,]/)[0]) * 1000 === nilai)) bobot -= 30
     kandidat.push({ nilai, lvl, bobot, sumber: sumberBaris })
   }
 
@@ -775,17 +796,48 @@ export function cariJenis(teks) {
   return 'pengeluaran'
 }
 
-/** Ambil nama merchant dari baris awal yang paling mungkin (huruf, bukan angka). */
+/**
+ * Ambil nama merchant dari baris awal yang paling mungkin (huruf, bukan angka).
+ *
+ * Screenshot marketplace (Shopee dkk) menaruh judul halaman "Rincian Pesanan"
+ * dan alamat penerima di atas nama toko, jadi keduanya harus dilewati; nama
+ * toko biasanya sebaris dengan badge "Star+"/"Star" (OCR kadang membacanya
+ * "Start" atau menempel ke nama, mis. "StarDe,AR'ra").
+ */
 export function cariMerchant(teks) {
   const baris = normalisasiOcr(teks)
     .split('\n')
     .map((b) => b.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
-  for (const b of baris.slice(0, 6)) {
+  const bersihkan = (b) => b.replace(/^[^A-Za-z0-9]+/, '').replace(/[^A-Za-z0-9'&.,() -]+$/, '').trim().slice(0, 40)
+
+  // 1) Badge marketplace + nama toko dalam satu baris = sinyal terkuat.
+  for (const b of baris.slice(0, 10)) {
+    const m = b.match(/^(?:start|star\+?)\s*[:-]?\s*(.+)$/i) || b.match(/^star(?=[A-Z])(.+)$/)
+    if (m) {
+      const nama = bersihkan(m[1])
+      if (nama.replace(/[^A-Za-z]/g, '').length >= 3) return nama
+    }
+  }
+
+  // 1b) Nama toko dalam kurung siku pada baris transaksi statement
+  //     ("[BlanjaBuku] Buku Trading ...") dan judul "Invoice Telkom".
+  for (const b of baris) {
+    const m = b.match(/\[([A-Za-z][A-Za-z0-9 .&-]{2,30})\]/)
+    if (m) return bersihkan(m[1])
+  }
+  for (const b of baris.slice(0, 10)) {
+    const m = b.match(/^invoice\s+([A-Za-z][A-Za-z0-9 .&-]{2,30})$/i)
+    if (m) return bersihkan(m[1])
+  }
+
+  // 2) Baris awal pertama yang bukan judul halaman/UI/alamat/telepon.
+  const bukanMerchant = /rincian\s*pesanan|detail\s*(pesanan|order|transaksi)|statement|amount\s*due|hide\s*details|due\s*date|all\s*transactions|pesanan\s*(saya|selesai|dikirim|dibatalkan|diproses|diterima)|checkout|keranjang|hubungi\s*penjual|customer\s*service|butuh\s*bantuan|lihat\s*lebih|batalkan\s*pesanan|metode\s*pembayaran|rincian\s*pembayaran|no\.?\s*(pesanan|invoice)|waktu\s*(pemesanan|pembayaran)|tanggal\s*pembelian|total|struk|invoice|nota|kasir|tanggal|garansi|perumahan|\bjl\.?\b|jalan\b|\brt\.?\s*\d|\brw\.?\s*\d|kecamatan|kabupaten|provinsi|\(\+?\d{2,3}\)|\+62/i
+  for (const b of baris.slice(0, 8)) {
     const huruf = b.replace(/[^A-Za-z]/g, '')
     const digit = b.replace(/[^0-9]/g, '')
-    if (huruf.length >= 4 && digit.length <= 2 && !/total|struk|invoice|nota|kasir|tanggal/i.test(b)) {
-      return b.slice(0, 40)
+    if (huruf.length >= 4 && digit.length <= 2 && !bukanMerchant.test(b)) {
+      return bersihkan(b)
     }
   }
   return ''

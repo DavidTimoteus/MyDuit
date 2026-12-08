@@ -146,6 +146,119 @@ cek('multi-line item 1 harga', barangMultiLine[0]?.harga, 22000)
 cek('multi-line item 2 nama', barangMultiLine[1]?.nama, 'Roti Bakar Coklat')
 cek('multi-line item 2 harga', barangMultiLine[1]?.harga, 25000)
 
+// ---------- screenshot marketplace: catatan form bersih dari UI ----------
+// Bentuk teks meniru rincian pesanan marketplace (alamat generik).
+const teksMarketplace = `Rincian Pesanan
+Perumahan Contoh Blok A1 RT 1 RW 2
+Star+ Zahira Center
+Siwak Basah Al Khair Premium
+SIWAK AS SUNNAH x3
+Garansi Produk Asli Rp3.470
+Total Pesanan Rp11.296
+Metode Pembayaran SeaBank
+Dengan Vip, Kamu Sudah Hemat Rp9.055
+Butuh Bantuan?
+Hubungi Penjual
+No. Pesanan ABC123 Salin
+Waktu Pemesanan 08-12-2026 17:17`
+const barangMarketplace = cariBarang(teksMarketplace)
+cekBenar('catatan marketplace tidak memuat UI', !/rincian|hubungi|bantuan|garansi|hemat|pesanan/i.test(barangMarketplace.map((b) => b.nama).join(' ')))
+cekBenar('barang marketplace tetap terbaca', /siwak/i.test(barangMarketplace.map((b) => b.nama).join(' ')))
+cek('siwak -> Kesehatan', petakanKategori({ barang: barangMarketplace }).kategoriNama, 'Kesehatan')
+cek('saringan -> Belanja', petakanKategori({ barang: [{ nama: 'Saringan Bahan Kain', qty: 2, harga: 4750 }] }).kategoriNama, 'Belanja')
+
+// Catatan marketplace: nama produk + qty pcs, varian tidak ikut,
+// nama terpotong "..." membuang kata parsial sebelum titik-titik.
+const teksShopee2 = `Rincian Pesanan
+Perumahan Contoh Blok A1 RT 1 RW 2
+De,AR'ra
+saringan teh/kopi bahan kain 2 varian
+Mi Kecil x2
+Rp4.750
+C= kerok blewah
+x1
+Rp1.990
+Total Pesanan: Rp9.959
+Metode Pembayaran SeaBank`
+cek(
+  'catatan marketplace bersih + pcs',
+  petakanKategori({ barang: cariBarang(teksShopee2) }).keterangan,
+  'Saringan Teh/Kopi Bahan Kain 2 varian 2pcs; Kerok Blewah 1pcs',
+)
+const teksShopee1 = `Rincian Pesanan
+Zahira Center
+wwe Aim | Siwak Basah Al KHAIR PREMIUM JUMB...
+SIWAK AS SUNNAH x3
+100% GARANSI PRODUK ASLI Rp3.470
+wm dfs | Siwak Basah Al KHAIR PREMIUM JUMB...
+AL KHAIR JUMBO x1
+100% GARANSI PRODUK ASLI Rp4.990
+Total Pesanan: Rp11.296
+Metode Pembayaran SeaBank`
+cek(
+  'catatan nama terpotong buang kata parsial',
+  petakanKategori({ barang: cariBarang(teksShopee1) }).keterangan,
+  'Siwak Basah AL Khair Premium 3pcs; Siwak Basah AL Khair Premium 1pcs',
+)
+
+// Layout Tokopedia: "<qty> barang x Rp<harga satuan>", varian di antara nama & qty.
+const teksTokopedia = `Detail Transaksi
+Pesanan Selesai
+Toko Berkah Jaya
+Kopi Arabika Gayo 200gr Biji Sangrai Medium
+200gr Biji
+1 barang x Rp85.000
+Rp85.000
+Saringan Kain Kopi Ukuran Kecil
+2 barang x Rp12.500
+Rp25.000
+Total Tagihan Rp119.000
+Metode Pembayaran OVO`
+cek(
+  'catatan Tokopedia bersih + pcs',
+  petakanKategori({ barang: cariBarang(teksTokopedia) }).keterangan,
+  'Kopi Arabika Gayo 200gr Biji Sangrai Medium 1pcs; Saringan Kain Kopi Ukuran Kecil 2pcs',
+)
+
+// Layout TikTok Shop: nama / varian / x<qty> sendiri / Rp<harga>.
+const teksTikTok = `Detail Pesanan
+Pesanan selesai
+Dapur Nusantara Official
+Keripik Singkong Balado 250gr
+Balado
+x2
+Rp18.000
+Sambal Bawang Kemasan Botol 150ml
+Original
+x1
+Rp22.500
+Total Pesanan Rp58.500
+Metode Pembayaran DANA`
+cek(
+  'catatan TikTok Shop bersih + pcs',
+  petakanKategori({ barang: cariBarang(teksTikTok) }).keterangan,
+  'Keripik Singkong Balado 250gr 2pcs; Sambal Bawang Kemasan Botol 150ml 1pcs',
+)
+
+// Statement paylater asli: "[Toko] Nama Produk Rp..." + lanjutan nama terpotong.
+const teksStatement = `Statement details
+Amount due Unbilled
+Rp43.389 Hide details
+Due date Dec 02, 2025
+Total statement Rp43.389
+Principal Rp41.720
+Interest Rp1.669
+All transactions
+[BlanjaBuku] Buku Trading Rp43.389 >
+Alchemist New Edition -...
+Nov 11`
+cek(
+  'catatan statement paylater',
+  petakanKategori({ barang: cariBarang(teksStatement) }).keterangan,
+  'Buku Trading Alchemist New Edition',
+)
+cek('credit card -> Kartu Kredit', cariPembayar('Metode Pembayaran Credit Card')?.nama, 'Kartu Kredit')
+
 // ---------- laporan ----------
 console.log(`\n=== UJI PEMBACAAN STRUK: ${lulus} lulus, ${gagal} gagal ===`)
 if (gagal) {

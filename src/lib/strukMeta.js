@@ -32,7 +32,7 @@ export function normalisasiTeks(teks) {
 
 /** Baris struk yang BUKAN barang (total, pajak, metode bayar, identitas). */
 const BARIS_NON_BARANG =
-  /total|sub ?total|grand ?total|kembal|kembali|kembali|refund|diskon|disc|pajak|ppn|pph|tax|service|svc|admin|denda|bunga|npwp|telp|telepon|phone|fax|npwp|cashier|kasir|struk|invoice|nota ?(no|#)|no\.? ?nota|bayar|payment|metode|tunai|cash|debit|kredit|kreditcard|va ?number|no\. ?va|trx ?id|ref ?no|terima kasih|thank|kode ?pos|poin|point|diskon member|member|balance|sisa ?saldo|uang ?tunai/i
+  /total|sub ?total|grand ?total|kembal|kembali|kembali|refund|diskon|disc|pajak|ppn|pph|tax|service|svc|admin|denda|bunga|npwp|telp|telepon|phone|fax|npwp|cashier|kasir|struk|invoice|nota ?(no|#)|no\.? ?nota|bayar|payment|metode|tunai|cash|debit|kredit|kreditcard|va ?number|no\. ?va|trx ?id|ref ?no|terima kasih|thank|kode ?pos|poin|point|diskon member|member|balance|sisa ?saldo|uang ?tunai|rincian ?pesanan|detail ?(pesanan|order)|hubungi ?penjual|customer ?service|butuh ?bantuan|lihat ?lebih|batalkan ?pesanan|no\.? ?pesanan|waktu ?(pemesanan|pembayaran)|dengan ?vip|sudah ?hemat|garansi ?produk|perumahan|\brt\.? ?\d|\brw\.? ?\d|^(star\+?|start)\b|salin$|\bnomor\b|\bivr\/|^tanggal\b|^waktu\b|^status\b|^nama\b|diterbitkan|merupakan bukti|voucher|statement|amount due|hide details|due date|principal|interest|all transactions|unbilled/i
 
 // ===== KAMUS KATEGORI =====
 //
@@ -86,7 +86,7 @@ const MAKANAN_JADI = [
 
 // Kata yang menandai ALAT / PERLENGKAPAN -> Belanja
 const ALAT_PERLENGKAPAN = [
-  'panci', 'wajan', 'kompor', 'sendok', 'garpu', 'pisau',
+  'panci', 'wajan', 'kompor', 'sendok', 'garpu', 'pisau', 'saringan', 'kerok',
   'talenan', 'talent', 'botol', 'thermos', 'jermen', 'cup',
   'gelas', 'mangkuk', 'pingsan', 'wadah', 'kontainer', 'toples',
   'rak', 'lemari', 'kulkas', 'freezer', 'microwave', 'sambungan',
@@ -116,7 +116,7 @@ const PETA_LANGSUNG = {
   Kesehatan: [
     'apotek','farmasi','obat','klinik','hospital','rumahsakit','dokter','doktergigi',
     'bpjs','lab','pemeriksaan','konsultasi','vit','vitamin','suplemen','masker','testimoni',
-    'medical','obat-obatan','serum','skincare','toner','moisturizer','sunscreen',
+    'medical','obat-obatan','serum','skincare','toner','moisturizer','sunscreen','siwak','miswak',
   ],
   Pendidikan: [
     'kursus','course','buku','book','spp','tuition','sekolah','kampus','udemy','coursera',
@@ -131,7 +131,7 @@ const PETA_LANGSUNG = {
 }
 
 // Urutan prioritas: spesifik dulu, umum belakangan.
-const URUTAN_KATEGORI = ['Bahan Makan', 'Makanan', 'Belanja', 'Kesehatan', 'Pendidikan', 'Hiburan', 'Transportasi', 'Tagihan']
+const URUTAN_KATEGORI = ['Bahan Makan', 'Belanja', 'Makanan', 'Kesehatan', 'Pendidikan', 'Hiburan', 'Transportasi', 'Tagihan']
 
 /** Pecah teks struk jadi baris-baris bersih yang layak dipindai. */
 export function barisStruk(teks) {
@@ -139,6 +139,76 @@ export function barisStruk(teks) {
     .split('\n')
     .map((b) => b.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
+}
+
+/**
+ * Bersihkan nama produk marketplace:
+ * - buang sampah OCR gambar produk di depan pemisah "|" ("wwe Aim | Siwak...")
+ * - nama terpotong "...": kata parsial sebelum "..." TIDAK dimasukkan
+ *   ("Siwak Basah AL Khair Premium JUMB..." -> "Siwak Basah AL Khair Premium")
+ * - buang token sampah ber-simbol di awal ("C= kerok blewah" -> "Kerok Blewah")
+ */
+function bersihkanNamaProduk(baris) {
+  let s = String(baris || '')
+  if (s.includes('|')) s = s.slice(s.lastIndexOf('|') + 1)
+  // normalisasiTeks mengubah "|" jadi "l": "wwe Aim l Siwak..." -> ambil sesudahnya.
+  const tokenAwal = s.split(' ')
+  const idxPisah = tokenAwal.slice(0, 4).findIndex((t) => t === 'l' || t === 'I')
+  if (idxPisah >= 0) s = tokenAwal.slice(idxPisah + 1).join(' ')
+  const potong = s.search(/\.\.\.|…/)
+  if (potong >= 0) {
+    s = s.slice(0, potong).trim().replace(/\s+\S+$/, '')
+  }
+  s = s.replace(/^[^A-Za-z]+/, '').trim()
+  // Token awal yang mengandung simbol bukan nama ("C=", "za)", "i= :").
+  for (;;) {
+    const token = s.split(' ')[0] || ''
+    if (!/[^A-Za-z0-9/]/.test(token)) break
+    s = s.slice(token.length).replace(/^[^A-Za-z]+/, '').trim()
+    if (!s) break
+  }
+  return titleCase(s.replace(/\s+/g, ' ').trim())
+}
+
+/**
+ * Layout rincian pesanan marketplace, per barang blok nama/varian/qty/harga:
+ *   Shopee:      nama / varian x<qty> / Rp<harga>
+ *   TikTok Shop: nama / varian / x<qty> / Rp<harga>
+ *   Tokopedia:   nama / (varian) / <qty> barang x Rp<harga satuan> / Rp<subtotal>
+ * Catatan form = nama produk + qty, varian tidak ikut.
+ */
+function cariBarangMarketplace(semuaBaris) {
+  const hasil = []
+  const layakNama = (b) =>
+    b && !BARIS_NON_BARANG.test(b) && !/rp\s*[\d.,]+/i.test(b) && !/\bx\s*\d{1,3}\s*$/i.test(b) &&
+    !/pesanan\s*(selesai|dikirim|dibatalkan)/i.test(b)
+  for (let i = 1; i < semuaBaris.length; i++) {
+    const baris = semuaBaris[i]
+    // Tiga pola baris qty: "varian x2", "x2" sendiri, "2 barang x Rp12.500".
+    const qtyMatch =
+      baris.match(/^(\d{1,3})\s+barang\s+x\s+rp\s*([\d.,]+)/i) ||
+      baris.match(/\bx\s*(\d{1,3})\s*$/i)
+    if (!qtyMatch) continue
+    const qty = Number(qtyMatch[1])
+    // Harga: di baris qty (Tokopedia, harga satuan) atau baris berikutnya.
+    let harga = qtyMatch[2] ? parseAngkaID(qtyMatch[2]) * qty : null
+    if (harga === null) {
+      const hargaMatch = (semuaBaris[i + 1] || '').match(/rp\s*([\d.,]+)/i)
+      if (!hargaMatch) continue
+      harga = parseAngkaID(hargaMatch[1])
+    }
+    // Nama produk di atas baris qty; kalau baris tepat di atasnya pendek
+    // (varian seperti "Balado"/"200gr Biji"), nama ada satu baris lagi di atas.
+    let namaMentah = semuaBaris[i - 1]
+    const kataDiAtas = layakNama(namaMentah) ? namaMentah.split(' ').filter((w) => /[A-Za-z]/.test(w)).length : 0
+    if (kataDiAtas < 3 && layakNama(semuaBaris[i - 2])) namaMentah = semuaBaris[i - 2]
+    if (!layakNama(namaMentah)) continue
+    const nama = bersihkanNamaProduk(namaMentah)
+    if ((nama.match(/[A-Za-z]/g) || []).length < 3) continue
+    hasil.push({ nama, qty, harga })
+    if (hasil.length >= 12) break
+  }
+  return hasil
 }
 
 /**
@@ -159,6 +229,24 @@ export function cariBarang(teks) {
   // Jadi kita hentikan penelusuran begitu ketemu baris ber-harga, dan lewati
   // 3 baris teratas sebagai header (nama toko, alamat, NPWP/telp).
   const semuaBaris = barisStruk(teks)
+  // Statement paylater: "[NamaToko] Nama Produk Rp<jumlah>" + baris lanjutan nama.
+  if (/statement|all transactions/i.test(teks)) {
+    for (let i = 0; i < semuaBaris.length; i++) {
+      const m = semuaBaris[i].match(/\[[^\]]+\]\s*(.+?)\s+rp\s*([\d.,]+)/i)
+      if (!m) continue
+      let nama = m[1]
+      const lanjutan = semuaBaris[i + 1] || ''
+      if (lanjutan && !BARIS_NON_BARANG.test(lanjutan) && !/rp\s*[\d.,]+/i.test(lanjutan) && /[A-Za-z]{3,}/.test(lanjutan)) {
+        nama = `${nama} ${lanjutan.replace(/\s*-\s*\.\.\.\s*$/, '').replace(/\s*\.\.\.\s*$/, '')}`
+      }
+      return [{ nama: bersihkanNamaProduk(nama), qty: null, harga: parseAngkaID(m[2]) }]
+    }
+  }
+  // Screenshot rincian pesanan marketplace punya layout blok sendiri.
+  if (/rincian ?pesanan|detail ?(pesanan|transaksi)|total ?(pesanan|tagihan|belanja)|hubungi ?penjual/i.test(teks)) {
+    const barangMarketplace = cariBarangMarketplace(semuaBaris)
+    if (barangMarketplace.length) return barangMarketplace
+  }
   let mulai = 0
   for (let i = 0; i < Math.min(semuaBaris.length, 12); i++) {
     // Baris dianggap "mulai item" kalau punya angka >= 1000 (harga realistis).
@@ -183,6 +271,8 @@ export function cariBarang(teks) {
 
   for (let idx = mulai; idx < semuaBaris.length; idx++) {
     const baris = semuaBaris[idx]
+    // Sesudah total akhir tidak ada barang lagi (isinya metode bayar/UI).
+    if (/^(grand ?)?total( ?pesanan)?\b/i.test(baris)) break
     // Buang baris non-barang (total, pajak, metode bayar, identitas, dll).
     if (BARIS_NON_BARANG.test(baris)) continue
 
@@ -202,9 +292,12 @@ export function cariBarang(teks) {
     const nama = titleCase(
       teksAngkaTersisa
         .replace(/\s+(kg|gr|g|ml|ltr|liter|pcs|pc|biji|buah|biji|sachet|box|karton|pack|pak|btl|botol|strip|tablet|butir|btg|ls|ons|ounce|oz|lb|pound|galon|gal)\b/gi, ' ')
+        .replace(/\brp\b/gi, ' ')
+        .replace(/^[^A-Za-z]+/, '')
         .replace(/\s+/g, ' ')
         .trim(),
     )
+    if ((nama.match(/[A-Za-z]/g) || []).length < 3) continue
     const kunci = nama.toLowerCase()
     if (lihat.has(kunci)) continue
     lihat.add(kunci)
@@ -242,10 +335,15 @@ export function cariBarang(teks) {
 
 /** Ubah "AYAM GORENG" -> "Ayam Goreng" supaya kolom Keterangan enak dibaca. */
 function titleCase(s) {
-  return s
-    .split(' ')
-    .filter(Boolean)
-    .map((w) => (w.length <= 3 && w === w.toUpperCase() ? w : w[0].toUpperCase() + w.slice(1).toLowerCase()))
+  const kata = s.split(' ').filter(Boolean)
+  return kata
+    .map((w, i) => {
+      if (i > 0 && /^\d+$/.test(kata[i - 1])) return w.toLowerCase()
+      return w
+        .split('/')
+        .map((p) => (p.toLowerCase() === 'al' ? 'AL' : p.length <= 3 && p === p.toUpperCase() && /[A-Z]/.test(p) ? p : p ? p[0].toUpperCase() + p.slice(1).toLowerCase() : p))
+        .join('/')
+    })
     .join(' ')
 }
 
@@ -389,20 +487,20 @@ function tentukanPemasukan(merchant, _barang) {
   return 'Lainnya'
 }
 
-/** Gabung nama barang jadi satu keterangan yang ringkas & enak dibaca. */
+/** Gabung nama barang jadi satu keterangan: "Nama 2pcs; Nama Lain 1pcs". */
 function ringkasBarang(barang) {
   if (!barang.length) return ''
   const unik = []
   const lihat = new Set()
   for (const b of barang) {
-    const k = b.nama.toLowerCase()
+    const k = `${b.nama.toLowerCase()}|${b.qty ?? ''}`
     if (lihat.has(k)) continue
     lihat.add(k)
-    unik.push(b.nama)
+    unik.push(b.qty ? `${b.nama} ${b.qty}pcs` : b.nama)
   }
   const maks = 4
-  if (unik.length <= maks) return unik.join(', ')
-  return `${unik.slice(0, maks).join(', ')} +${unik.length - maks} lainnya`
+  if (unik.length <= maks) return unik.join('; ')
+  return `${unik.slice(0, maks).join('; ')} +${unik.length - maks} lainnya`
 }
 
 // ===== PEMBAYARAN / SUMBER =====
@@ -447,6 +545,7 @@ export function cariPembayar(teks) {
   if (dompet) return dompet
   const bank = telusuri(BANK, 'bank')
   if (bank) return bank
+  if (/credit card|kartu kredit/.test(t)) return { nama: 'Kartu Kredit', jenis: 'bank', yakin: true }
   return null
 }
 

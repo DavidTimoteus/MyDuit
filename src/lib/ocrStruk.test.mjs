@@ -82,6 +82,20 @@ cek('refund -> pemasukan', cariJenis('REFUND 20.000'), 'pemasukan')
 
 // ---------- cariMerchant ----------
 cek('merchant dari baris awal', cariMerchant('TOKO SUMBER REJEKI\nJl. Merdeka 12\nTOTAL 50.000'), 'TOKO SUMBER REJEKI')
+// Screenshot marketplace: judul halaman + alamat di atas nama toko.
+cek('merchant screenshot: lewati Rincian Pesanan + alamat', cariMerchant('& Rincian Pesanan\nPerumahan Contoh Blok A1, RT.1/RW.2 Lihat\nZahira Center\nSiwak Basah\nTotal Pesanan: Rp11.296'), 'Zahira Center')
+cek('merchant screenshot: badge Star+ sebaris nama toko', cariMerchant('17:16 16%\nRincian Pesanan\nStar+ Zahira Center >\nTotal Pesanan: Rp11.296'), 'Zahira Center')
+cek('merchant screenshot: badge terbaca Start', cariMerchant('Rincian Pesanan\nStart Zahira Center >\nTotal Pesanan: Rp11.296'), 'Zahira Center')
+cek('merchant screenshot: badge Star menempel ke nama', cariMerchant("RincianPesanan\nStarDe,AR'ra >\nTotal Pesanan: Rp9.959"), "De,AR'ra")
+cek('merchant screenshot: nama toko tanpa badge', cariMerchant("Rincian Pesanan\nDe,AR'ra\nsaringan teh/kopi\nTotal Pesanan: Rp9.959"), "De,AR'ra")
+cek('merchant hanya judul halaman: kosong', cariMerchant('Rincian Pesanan\nTotal Pesanan: Rp9.959'), '')
+cek('merchant Tokopedia: lewati Detail Transaksi + status', cariMerchant('Detail Transaksi\nPesanan Selesai\nToko Berkah Jaya\nKopi Arabika\nTotal Tagihan Rp119.000'), 'Toko Berkah Jaya')
+cek('merchant TikTok Shop: lewati Detail Pesanan + status', cariMerchant('Detail Pesanan\nPesanan selesai\nDapur Nusantara Official\nKeripik Singkong\nTotal Pesanan Rp58.500'), 'Dapur Nusantara Official')
+cek('merchant invoice Tokopedia: Invoice Telkom', cariMerchant('Tokopedia\nInvoice Telkom\nTotal Bayar Rp318.647'), 'Telkom')
+cek('merchant statement: toko dalam kurung siku', cariMerchant('Statement details\nAmount due\n[BlanjaBuku] Buku Trading Rp43.389'), 'BlanjaBuku')
+cek('total utuh menang atas total terpotong crop', cariTotal('Total Bayar Rp 318.647\nTotal Bayar Rp 323.42').total, 318647)
+cek('tanggal statement Inggris', cariTanggal('Due date Dec 02, 2025'), '2025-12-02')
+cek('tanggal transaksi statement menang atas due date', cariTanggal('Statement details\nDue date Dec 02, 2025\nAll transactions\n[Buku] Trading Rp43.389\nNov 11'), '2025-11-11')
 
 // ---------- R-SWA Lookahead: multi-line total extraction ----------
 cek('sliding window lookahead: TOTAL lalu nominal di baris berikutnya', cariTotal('TOTAL HARGA\n55.000').total, 55000)
