@@ -1,5 +1,5 @@
 import { deleteUser, reauthenticateWithPopup } from 'firebase/auth'
-import { Timestamp, collection, deleteField, doc, getDoc, getDocs, serverTimestamp, writeBatch } from 'firebase/firestore'
+import { Timestamp, collection, deleteField, doc, getDoc, getDocs, query, serverTimestamp, where, writeBatch } from 'firebase/firestore'
 import { getFirebase, googleProvider } from '../../lib/firebase.js'
 import { jamValid, kanonikTanggal, parseAngkaEksternal } from '../../lib/format.js'
 import { IS_DEMO_UID } from '../../lib/mockData.js'
@@ -433,7 +433,10 @@ export async function hapusSemuaData(uid, onProgress, deps = {}) {
   const perKoleksi = {}
 
   for (const k of KOLEKSI_HAPUS) {
-    const snap = await getDocsFn(collectionFn(db, 'users', uidValid, k))
+    // Hanya dokumen aktif: membaca dokumen terhapus membuang kuota baca
+    // dan membuat proses terasa stuck pada data besar.
+    const koleksiRef = collectionFn(db, 'users', uidValid, k)
+    const snap = await getDocsFn(deps.getDocs ? koleksiRef : query(koleksiRef, where('deleted', '==', false)))
     const daftar = snap?.docs || []
     perKoleksi[k] = daftar.length
     for (const d of daftar) {
