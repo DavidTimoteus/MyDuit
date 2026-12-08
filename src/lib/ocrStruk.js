@@ -109,6 +109,19 @@ function muatGambar(file) {
  * lebar minimal `targetW` (Tesseract akurat pada teks ~30px tinggi).
  * Mengembalikan canvas siap-OCR.
  */
+/** Citra asli hanya diskalakan: screenshot digital bersih terbaca paling
+ * akurat tanpa binarisasi; varian pra-proses lain tetap untuk foto struk. */
+export function praProsesAsli(img, targetW = 1600) {
+  const w0 = img.naturalWidth || img.width || targetW
+  const h0 = img.naturalHeight || img.height || targetW
+  const skala = hitungSkala(w0, h0, targetW)
+  const cv = document.createElement('canvas')
+  cv.width = Math.round(w0 * skala)
+  cv.height = Math.round(h0 * skala)
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height)
+  return cv
+}
+
 export function praProses(img, targetW = 1600) {
   const w0 = img.naturalWidth || img.width || targetW
   const h0 = img.naturalHeight || img.height || targetW
@@ -913,6 +926,7 @@ export async function bacaStruk(file, onProgress) {
       const tile = irisan[i]
       const stripCv = potongStripCanvas(img, tile.sy, tile.sh)
       const varianTile = [
+        praProsesAsli(stripCv, 1400),
         praProsesMutakhir(praProsesAdaptif(stripCv, 1400)),
         praProsesOtsu(stripCv, 1400),
       ]
@@ -935,6 +949,7 @@ export async function bacaStruk(file, onProgress) {
     //  - Otsu binarization: teks struk termal pudar/kontras rendah
     //  - kontras global: struk digital/scan bersih
     const varian = [
+      praProsesAsli(img, 1600),
       praProsesMutakhir(praProsesAdaptif(img, 1600)),
       praProsesCrop(img, 1600),
       praProsesOtsu(img, 1600),
