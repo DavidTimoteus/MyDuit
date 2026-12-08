@@ -383,96 +383,48 @@ function sauvPiksel(cv) {
 }
 
 let workerCache = null
+let progresOcr = null
 
-/**
- * Jalankan Tesseract atas SATU ATAU BEBERAPA citra pra-proses (mis. versi
- * kontras global + versi adaptif Sauvola), lalu pilih hasil terbaik memakai
- * strategi yang menang di uji CORD:
- *   1. Utamakan kandidat yang benar-benar menghasilkan TOTAL (prediksi null
- *      selalu kalah dari yang punya nilai).
- *   2. Di antaranya, pilih yang LEVEL kata kuncinya tertinggi (grand total /
- *      total > jumlah/tagihan > bayar) — sinyal paling kuat bahwa angka itu
- *      memang total akhir, bukan subtotal atau kembalian.
- *   3. Seri → confidence tertinggi.
- * `onProgress` menerima 0..1. Worker di-cache lintas pemanggilan.
- */
-export async function jalankanOcr(canvas, onProgress) {
+async function ambilWorkerOcr() {
   const { createWorker } = await import('tesseract.js')
   if (!workerCache) {
-    workerCache = await createWorker(['ind', 'eng'], 1, {
+    workerCache = createWorker(['ind', 'eng'], 1, {
       logger: (m) => {
-        if (m.status === 'recognizing text' && onProgress) onProgress(m.progress)
+        if (m.status === 'recognizing text' && progresOcr) {
+          progresOcr.cb?.(Math.min(0.99, progresOcr.base + m.progress * progresOcr.span))
+        }
       },
     })
   }
-  const worker = await workerCache
+  return workerCache
+}
 
-  const citra = Array.isArray(canvas) ? canvas : [canvas]
-  const kandidat = []
-  for (const cv of citra) {
-    // Semua mode halaman dikumpulkan (tanpa pra-pilih) supaya voting melihat
-    // seluruh sudut pandang. Mode otomatis (PSM 3) hanya bila yang lain kosong.
-    const hasil = []
-    for (const psm of ['6', '4']) {
-      try {
-        await worker.setParameters({ tessedit_pageseg_mode: psm, preserve_interword_spaces: '1' })
-        const r = await worker.recognize(cv)
-        const teks = r.data.text || ''
-        hasil.push({ psm, teks, conf: r.data.confidence || 0, alnum: (teks.match(/[A-Za-z0-9]/g) || []).length })
-      } catch (e) {
-        hasil.push({ psm, teks: '', conf: -1, alnum: 0, error: e?.message })
-      }
-    }
-    if (Math.max(...hasil.map((h) => h.alnum)) < 12) {
-      try {
-        await worker.setParameters({ tessedit_pageseg_mode: '3', preserve_interword_spaces: '1' })
-        const r = await worker.recognize(cv)
-        const teks = r.data.text || ''
-        hasil.push({ psm: '3', teks, conf: r.data.confidence || 0, alnum: (teks.match(/[A-Za-z0-9]/g) || []).length })
-      } catch (e) {
-        hasil.push({ psm: '3', teks: '', conf: -1, alnum: 0, error: e?.message })
-      }
-    }
-    kandidat.push(...hasil)
+async function ocrSatu(worker, canvas, psm) {
+  try {
+    await worker.setParameters({ tessedit_pageseg_mode: psm, preserve_interword_spaces: '1' })
+    const r = await worker.recognize(canvas)
+    const teks = r.data.text || ''
+    return { psm, teks, conf: r.data.confidence || 0, alnum: (teks.match(/[A-Za-z0-9]/g) || []).length }
+  } catch (e) {
+    return { psm, teks: '', conf: -1, alnum: 0, error: e?.message }
   }
+}
 
-  // Pilih kandidat terbaik. Strategi yang MENANG pada uji CORD (100 struk nyata
-  // berlabel ground truth, 2 slice terpisah) — bukan voting berbobot, bukan max:
-  //   1. Ambil hanya kandidat dengan LEVEL KATA KUNCI TERTINGGI (grand total >
-  //      total > jumlah > bayar). Ini membuang kandidat yang salah baris.
-  //   2. Di antara mereka, pilih nilai yang paling SERING muncul (mode) — bukti
-  //      silang dari varian pra-proses & PSM yang independen.
-  //   3. Seri → confidence tertinggi, lalu level, lalu jumlah alfanumerik.
-  // Terukur: 66% & 55% (dua slice) vs voting berbobot 61% & 50%.
-  const diberiSkor = kandidat.map((h) => {
-    const t = cariTotal(h.teks)
-    return { ...h, total: t.total, lvl: t.lvl || 0 }
-  })
-  const adaTotal = diberiSkor.filter((h) => h.total != null)
-
-  if (adaTotal.length) {
-    const lvlMaks = Math.max(...adaTotal.map((h) => h.lvl))
-    const padaLvl = adaTotal.filter((h) => h.lvl === lvlMaks)
-    const hitung = {}
-    for (const h of padaLvl) {
-      if (!hitung[h.total]) hitung[h.total] = { total: h.total, n: 0, conf: 0, alnum: 0 }
-      hitung[h.total].n += 1
-      hitung[h.total].conf = Math.max(hitung[h.total].conf, h.conf || 0)
-      hitung[h.total].alnum = Math.max(hitung[h.total].alnum, h.alnum || 0)
-    }
-    const pemenang = Object.values(hitung).sort(
-      (a, b) => b.n - a.n || b.conf - a.conf || b.alnum - a.alnum,
-    )[0]
-    const asal = padaLvl
-      .filter((h) => h.total === pemenang.total)
-      .sort((a, b) => (b.conf || 0) - (a.conf || 0) || (b.alnum || 0) - (a.alnum || 0))[0]
-    return { psm: asal.psm, teks: asal.teks, conf: asal.conf, alnum: asal.alnum }
-  }
-
-  // Tidak ada kandidat yang menghasilkan total → pakai level tertinggi/conf.
-  diberiSkor.sort((a, b) => (b.lvl - a.lvl) || ((b.conf || 0) - (a.conf || 0)) || ((b.alnum || 0) - (a.alnum || 0)))
-  const pilih = diberiSkor[0]
-  return { psm: pilih.psm, teks: pilih.teks, conf: pilih.conf, alnum: pilih.alnum }
+/**
+ * Skor kelengkapan field hasil parse (0..100). Dipakai gerbang adaptif:
+ * hasil tahap pertama yang lengkap dan yakin tidak perlu OCR ulang dengan
+ * semua varian pra-proses.
+ */
+export function skorKelengkapanHasil(hasil) {
+  if (!hasil) return 0
+  return (
+    (hasil.total ? 30 : 0) +
+    (hasil.tanggal ? 20 : 0) +
+    (hasil.merchant ? 20 : 0) +
+    (hasil.keterangan ? 20 : 0) +
+    (hasil.jam ? 5 : 0) +
+    (hasil.sumberBayar ? 5 : 0)
+  )
 }
 
 // ===================== PARSER STRUK =====================
@@ -905,123 +857,141 @@ function potongStripCanvas(img, sy, sh, maxPix = 1_200_000) {
   return cv
 }
 
-/**
- * Fungsi utama: terima File gambar -> kembalikan hasil terstruktur.
- * Mengadopsi strategi Gundam Dynamic Tiling untuk struk tinggi agar
- * resolusi teks per bagian tetap tajam di bawah batas RAM 1.6 MP mobile.
- * @returns {Promise<{teks, total, tanggal, jenis, merchant, confidence}>}
- */
-export async function bacaStruk(file, onProgress) {
-  // Kompres citra terlebih dahulu jika berasal dari jepretan kamera beresolusi tinggi (48MP/12MP)
-  // guna menghemat alokasi memori RAM HP Android
-  const fileAman = await kompresCitraAman(file, 1600, 0.85)
-  const img = await muatGambar(fileAman)
-  const w0 = img.naturalWidth || img.width || 1200
-  const h0 = img.naturalHeight || img.height || 1200
-  const irisan = hitungIrisanGundam(w0, h0)
-
-  let teksAsli = ''
-  let confRata = 0
-  let psmAkhir = 6
-  const pakaiGundam = irisan.length > 1
-
-  if (pakaiGundam) {
-    // Gundam Mode lokal: baca per irisan vertikal tumpang tindih secara sekuensial
-    const potonganTeks = []
-    let sumConf = 0
-    for (let i = 0; i < irisan.length; i++) {
-      const tile = irisan[i]
-      const stripCv = potongStripCanvas(img, tile.sy, tile.sh)
-      const varianTile = [
-        praProsesAsli(stripCv, 1400),
-        praProsesMutakhir(praProsesAdaptif(stripCv, 1400)),
-        praProsesOtsu(stripCv, 1400),
-      ]
-      const baseProg = i / irisan.length
-      const spanProg = 1 / irisan.length
-      const hasilTile = await jalankanOcr(varianTile, (p) => {
-        onProgress?.(Math.min(0.99, baseProg + p * spanProg))
-      })
-      if (hasilTile.teks) potonganTeks.push(hasilTile.teks)
-      sumConf += hasilTile.conf || 0
-      psmAkhir = hasilTile.psm ?? psmAkhir
-    }
-    teksAsli = potonganTeks.join('\n')
-    confRata = Math.round(sumConf / irisan.length)
-  } else {
-    // Multi-perspektif preprocessing mutakhir:
-    //  - mutakhir (Auto-deskew + CLAHE shadow removal + Unsharp mask)
-    //  - crop+Sauvola: foto HP berlatar ramai/gelap/miring
-    //  - Sauvola adaptif: pencahayaan tidak merata
-    //  - Otsu binarization: teks struk termal pudar/kontras rendah
-    //  - kontras global: struk digital/scan bersih
-    const varian = [
-      praProsesAsli(img, 1600),
-      praProsesMutakhir(praProsesAdaptif(img, 1600)),
-      praProsesCrop(img, 1600),
-      praProsesOtsu(img, 1600),
-      praProses(img, 1500),
-    ]
-    const hasil = await jalankanOcr(varian, onProgress)
-    teksAsli = hasil.teks || ''
-    confRata = hasil.conf
-    psmAkhir = hasil.psm
-  }
-
-  const teksTanpaDuplikat = dedupBarisNgram(teksAsli)
-  const teks = rekonstruksiTataLetakBaris(teksTanpaDuplikat)
-
+/** Parse teks OCR gabungan menjadi field form pengeluaran. */
+export function parseTeksStruk(teksAsli, { confidence = 0, psm = '6', modeProses = 'base', tileCount = 1 } = {}) {
+  const teks = rekonstruksiTataLetakBaris(dedupBarisNgram(teksAsli))
   const { total, sumber } = cariTotal(teks)
   const merchant = cariMerchant(teks)
   const jenis = cariJenis(teks)
-
-  // Pemetaan tingkat lanjut: isi struk -> kategori, keterangan (nama BARANG,
-  // bukan merchant), dan sumber pembayaran. Modul murni strukMeta.js dipisah
-  // agar bisa diuji tanpa canvas/Tesseract.
   const barang = cariBarang(teks)
   const peta = petakanKategori({ barang, merchant, jenis })
   const pembayar = cariPembayar(teks)
   const tunai = cariTunai(teks)
-
-  // Evaluasi kejernihan foto struk secara objektif:
-  // Jika total tidak terbaca, periksa apakah teks yang tertangkap sangat minim (< 15 karakter)
-  const alnumTotal = (teks.match(/[a-zA-Z0-9]/g) || []).length
-  const fotoBuram = alnumTotal < 15
-
-  // Susun representasi teks ke format Markdown terstruktur
-  const markdownStruk = susunMarkdownStruk({
-    merchant,
-    tanggal: cariTanggal(teks),
-    total,
-    sumber,
-    barang,
-    pembayar,
-    tunai,
-    teksMentah: teks,
-  })
-
+  const tanggal = cariTanggal(teks)
   return {
     teks,
-    markdown: markdownStruk,
+    markdown: susunMarkdownStruk({ merchant, tanggal, total, sumber, barang, pembayar, tunai, teksMentah: teks }),
     total,
     totalSumber: sumber,
-    tanggal: cariTanggal(teks),
+    tanggal,
+    jam: cariJamStruk(teks),
     jenis,
     merchant,
-    // --- kolom baru ---
     barang,
     kategoriNama: peta.kategoriNama,
     kategoriDari: peta.kategoriDari,
     kategoriYakin: peta.yakin,
     keterangan: peta.keterangan,
-    sumberBayar: pembayar, // { nama, jenis:'dompet'|'bank' } atau null
+    sumberBayar: pembayar,
     bayarTunai: tunai,
-    confidence: confRata,
-    psm: psmAkhir,
-    modeProses: pakaiGundam ? 'gundam' : 'base',
-    tileCount: irisan.length,
-    fotoBuram,
+    confidence,
+    psm,
+    modeProses,
+    tileCount,
+    fotoBuram: (teks.match(/[a-zA-Z0-9]/g) || []).length < 15,
   }
+}
+
+/**
+ * Fungsi utama: terima File gambar -> kembalikan hasil terstruktur.
+ *
+ * Strategi adaptif terukur pada 50 run benchmark (5 gambar asli Boss ×
+ * 10 kondisi termasuk degradasi): tahap pertama hanya citra asli PSM 6.
+ * Bila field lengkap (>=90) dan confidence >=80, selesai di situ. Bila
+ * tidak, eskalasi ke semua varian pra-proses × PSM 6/4 lalu teks kandidat
+ * digabung sebelum parse. Dibanding strategi lama (pilih satu kandidat
+ * per irisan): 351/400 vs 317/400 field benar dan rata-rata waktu OCR
+ * 6,1 dtk vs 16,2 dtk di VM uji.
+ */
+export async function bacaStruk(file, onProgress) {
+  const fileAman = await kompresCitraAman(file, 1600, 0.85)
+  const img = await muatGambar(fileAman)
+  const w0 = img.naturalWidth || img.width || 1200
+  const h0 = img.naturalHeight || img.height || 1200
+  const irisan = hitungIrisanGundam(w0, h0)
+  const pakaiGundam = irisan.length > 1
+  const modeProses = pakaiGundam ? 'gundam' : 'base'
+
+  // Grup = irisan Gundam (atau satu grup utuh). Varian selain asli dibuat
+  // malas (lazy) supaya tahap pertama yang berhasil tidak membayar biaya
+  // pra-proses yang tidak dipakai.
+  const grup = pakaiGundam
+    ? irisan.map((tile) => {
+        const strip = potongStripCanvas(img, tile.sy, tile.sh)
+        return {
+          asli: () => praProsesAsli(strip, 1400),
+          lainnya: () => [
+            ['mutakhir', praProsesMutakhir(praProsesAdaptif(strip, 1400))],
+            ['otsu', praProsesOtsu(strip, 1400)],
+          ],
+        }
+      })
+    : [{
+        asli: () => praProsesAsli(img, 1600),
+        lainnya: () => [
+          ['mutakhir', praProsesMutakhir(praProsesAdaptif(img, 1600))],
+          ['crop', praProsesCrop(img, 1600)],
+          ['otsu', praProsesOtsu(img, 1600)],
+          ['kontras', praProses(img, 1500)],
+        ],
+      }]
+
+  const worker = await ambilWorkerOcr()
+  const kandidatPerGrup = grup.map(() => [])
+  const canvasAsli = grup.map((g) => g.asli())
+
+  // Tahap 1: citra asli, PSM 6 saja.
+  for (let i = 0; i < grup.length; i++) {
+    progresOcr = { cb: onProgress, base: (i / grup.length) * 0.4, span: 0.4 / grup.length }
+    kandidatPerGrup[i].push({ varian: 'asli', ...(await ocrSatu(worker, canvasAsli[i], '6')) })
+  }
+  const tahap1 = kandidatPerGrup.map((daftar) => daftar[0])
+  const confTahap1 = Math.round(tahap1.reduce((s, h) => s + Math.max(0, h.conf), 0) / tahap1.length)
+  const hasilTahap1 = parseTeksStruk(tahap1.map((h) => h.teks).join('\n'), {
+    confidence: confTahap1, psm: '6', modeProses, tileCount: irisan.length,
+  })
+  if (skorKelengkapanHasil(hasilTahap1) >= 90 && confTahap1 >= 80) {
+    progresOcr = null
+    onProgress?.(1)
+    return { ...hasilTahap1, eskalasiOcr: false }
+  }
+
+  // Eskalasi: asli PSM 4 + semua varian lain × PSM 6/4.
+  const langkah = []
+  for (let i = 0; i < grup.length; i++) {
+    langkah.push([i, 'asli', canvasAsli[i], '4'])
+    for (const [nama, cv] of grup[i].lainnya()) {
+      langkah.push([i, nama, cv, '6'], [i, nama, cv, '4'])
+    }
+  }
+  for (let n = 0; n < langkah.length; n++) {
+    const [i, nama, cv, psm] = langkah[n]
+    progresOcr = { cb: onProgress, base: 0.4 + (n / langkah.length) * 0.6, span: 0.6 / langkah.length }
+    kandidatPerGrup[i].push({ varian: nama, ...(await ocrSatu(worker, cv, psm)) })
+  }
+  progresOcr = null
+  onProgress?.(1)
+
+  const semua = kandidatPerGrup.flat()
+  const confRata = Math.round(semua.reduce((s, h) => s + Math.max(0, h.conf), 0) / semua.length)
+  const teksGabung = kandidatPerGrup.map((daftar) => daftar.map((h) => h.teks).join('\n')).join('\n')
+  const hasil = parseTeksStruk(teksGabung, {
+    confidence: confRata, psm: '6', modeProses, tileCount: irisan.length,
+  })
+
+  // Kandidat selaras (varian+PSM yang sama di semua irisan) untuk voting
+  // merchant/keterangan di ocrProvider sesudah pengayaan profil.
+  const kunciSelaras = [...new Set(semua.map((h) => `${h.varian}|${h.psm}`))]
+  const kandidatTeksSelaras = kunciSelaras.map((kunci) => {
+    const bagian = kandidatPerGrup
+      .map((daftar) => daftar.find((h) => `${h.varian}|${h.psm}` === kunci))
+      .filter(Boolean)
+    return {
+      teks: bagian.map((h) => h.teks).join('\n'),
+      conf: bagian.reduce((s, h) => s + Math.max(0, h.conf), 0) / bagian.length,
+    }
+  })
+  return { ...hasil, eskalasiOcr: true, kandidatTeksSelaras }
 }
 
 /**

@@ -7,6 +7,7 @@ import {
   bacaGeminiKey,
   simpanGeminiKey,
   hapusGeminiKey,
+  pilihMerchantKeterangan,
 } from './ocrProvider.js'
 
 let lulus = 0
@@ -98,6 +99,14 @@ try {
 } finally {
   globalThis.fetch = fetchAsli
 }
+
+const vote = pilihMerchantKeterangan([
+  { merchant: 'seventwo.id', keterangan: 'Kemeja Premium Toyobo 1pcs', confidence: 80 },
+  { merchant: 'Power Shop seventwo.id LIVE', keterangan: 'Sampah OCR panjang sekali tidak jelas', confidence: 70 },
+  { merchant: 'seventwo.id', keterangan: 'Kemeja Premium Toyobo', confidence: 75 },
+])
+cek('voting merchant mayoritas', vote.merchant, 'seventwo.id')
+cek('keterangan medoid bukan terpanjang', vote.keterangan.startsWith('Kemeja Premium Toyobo'), true)
 
 console.log(`\n=== UJI OCR PROVIDER: ${lulus} lulus, ${gagal} gagal ===`)
 if (gagal) {

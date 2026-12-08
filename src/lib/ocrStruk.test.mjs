@@ -11,6 +11,7 @@ import {
   cariTanggal,
   parseAngkaID,
   cariJenis,
+  skorKelengkapanHasil,
   cariMerchant,
   rekonstruksiTataLetakBaris,
   susunMarkdownStruk,
@@ -84,6 +85,9 @@ cek('tombol minta pengembalian dana bukan pemasukan', cariJenis('Minta pengembal
 cek('pengembalian dana diterima -> pemasukan', cariJenis('Pengembalian dana diterima Rp51.400'), 'pemasukan')
 cek('transfer masuk -> pemasukan', cariJenis('Transfer masuk Rp100.000'), 'pemasukan')
 cek('produk bonus bukan pemasukan', cariJenis('Kopi Bonus Sachet\nTOTAL 20.000'), 'pengeluaran')
+cek('kelengkapan penuh 100', skorKelengkapanHasil({ total: 1, tanggal: '2026-01-01', merchant: 'A', keterangan: 'B', jam: '10:00', sumberBayar: { nama: 'QRIS' } }), 100)
+cek('kelengkapan tanpa jam/akun 90', skorKelengkapanHasil({ total: 1, tanggal: '2026-01-01', merchant: 'A', keterangan: 'B' }), 90)
+cek('kelengkapan kosong 0', skorKelengkapanHasil(null), 0)
 
 // ---------- cariMerchant ----------
 cek('merchant dari baris awal', cariMerchant('TOKO SUMBER REJEKI\nJl. Merdeka 12\nTOTAL 50.000'), 'TOKO SUMBER REJEKI')
