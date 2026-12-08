@@ -20,6 +20,8 @@ export const MOCK_KATEGORI = [
 ];
 
 export const MOCK_TRANSAKSI = [
+  { id: 'tx7', jumlah: 1500000, jenis: 'pengeluaran', kategoriId: 'k4', akunId: 'a1', utangId: 'u1', pembayaranUtangId: 'demo_bayar_tx7', tanggal: '2026-12-08', catatan: 'Bayar cicilan Kredit Motor Honda', deleted: false },
+  { id: 'tx8', jumlah: 250000, jenis: 'pengeluaran', kategoriId: 'k4', akunId: 'a2', utangId: 'u2', pembayaranUtangId: 'demo_bayar_tx8', tanggal: '2026-12-08', catatan: 'Bayar utang Spaylater', deleted: false },
   { id: 'tx1', jumlah: 75000, jenis: 'pengeluaran', kategoriId: 'k1', akunId: 'a1', tanggal: '2026-11-08', catatan: 'Makan siang ayam geprek', deleted: false },
   { id: 'tx2', jumlah: 35000, jenis: 'pengeluaran', kategoriId: 'k2', akunId: 'a2', tanggal: '2026-11-08', catatan: 'Ojek online ke kantor', deleted: false },
   { id: 'tx3', jumlah: 12500000, jenis: 'pemasukan', kategoriId: 'k5', akunId: 'a1', tanggal: '2026-11-01', catatan: 'Gaji bulan November', deleted: false },

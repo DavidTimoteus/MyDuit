@@ -97,13 +97,19 @@ export const TransaksiRow = memo(function TransaksiRow({
   const { t: tr } = useBahasa()
   const isPemasukan = trans.jenis === 'pemasukan'
   const isPindahSaldo = trans.jenis === 'pindah saldo'
+  // Pembayaran dari menu Utang (utang biasa maupun cicilan) wajib tampil
+  // sebagai transaksi berpenanda khusus, bukan pengeluaran biasa.
+  const isBayarUtang = Boolean(trans.pembayaranUtangId || trans.utangId)
+  const labelUtang = /^bayar cicilan/i.test(trans.catatan || '') ? 'Cicilan' : 'Utang'
   const sign = isPindahSaldo ? '' : isPemasukan ? '+' : '-'
-  const color = isPindahSaldo ? 'text-blue-600' : isPemasukan ? 'text-incomeText' : 'text-expenseText'
-  const bg = isPindahSaldo ? 'bg-blue-50' : isPemasukan ? 'bg-emerald-100' : 'bg-red-50'
-  const icon = isPindahSaldo ? 'sync_alt' : isPemasukan ? 'trending_up' : 'trending_down'
-  const clayKey = isPindahSaldo ? 'clay-key-blue' : isPemasukan ? 'clay-key-primary' : 'clay-key-danger'
+  const color = isBayarUtang ? 'text-orange-600' : isPindahSaldo ? 'text-blue-600' : isPemasukan ? 'text-incomeText' : 'text-expenseText'
+  const bg = isBayarUtang ? 'bg-orange-100' : isPindahSaldo ? 'bg-blue-50' : isPemasukan ? 'bg-emerald-100' : 'bg-red-50'
+  const icon = isBayarUtang ? 'payments' : isPindahSaldo ? 'sync_alt' : isPemasukan ? 'trending_up' : 'trending_down'
+  const clayKey = isBayarUtang ? 'clay-key-orange' : isPindahSaldo ? 'clay-key-blue' : isPemasukan ? 'clay-key-primary' : 'clay-key-danger'
   // State "revealed" (klik kartu) — pendaran taktil clay per jenis tanpa garis border kasar
-  const tintRevealed = isPindahSaldo
+  const tintRevealed = isBayarUtang
+    ? 'tx-card-revealed !bg-orange-50/80'
+    : isPindahSaldo
     ? 'tx-card-revealed !bg-blue-50/70'
     : isPemasukan
       ? 'tx-card-revealed !bg-emerald-50/70'
@@ -121,7 +127,7 @@ export const TransaksiRow = memo(function TransaksiRow({
       data-reveal=""
       onClick={handleClick}
       onDoubleClick={bulkMode ? undefined : () => onEdit?.(trans)}
-      className={`tx-card-item clay clay-card ${clayKey} relative p-4 flex items-center justify-between gap-3 cursor-pointer select-none ${
+      className={`tx-card-item ${isBayarUtang ? 'tx-card-utang ' : ''}clay clay-card ${clayKey} relative p-4 flex items-center justify-between gap-3 cursor-pointer select-none ${
         bulkMode ? `bulk-selectable ${dipilih ? 'bulk-selected' : ''}` : ''
       } ${!bulkMode && deleteOpen ? tintRevealed : ''} ${justAdded ? 'tx-card-just-added' : ''}`}
     >
@@ -144,6 +150,12 @@ export const TransaksiRow = memo(function TransaksiRow({
             </span>
             <span className="w-1 h-1 rounded-full bg-slate-300 shrink-0"></span>
             <span className="truncate">{trans.kategoriNama || '-'}</span>
+            {isBayarUtang && (
+              <span className="tx-badge-utang shrink-0">
+                <span className="material-symbols-outlined icon-xs">payments</span>
+                {labelUtang}
+              </span>
+            )}
           </div>
         </div>
       </div>

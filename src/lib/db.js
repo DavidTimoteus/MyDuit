@@ -1573,6 +1573,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, tanggal, akun }) {
       kategoriId: katId,
       akunId: akun.id,
       utangId: utang.id,
+      pembayaranUtangId: 'demo_bayar_' + txId,
       tanggal: tglKanonik,
       catatan: ket,
       kursSnapshot: snapKurs,
