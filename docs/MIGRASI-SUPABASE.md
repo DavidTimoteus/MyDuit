@@ -197,3 +197,66 @@ Dicari dengan kata luas + regex nama (9 Des 2026):
 Sinkron mobile dan PC memakai outbox yang sama: database lokal per perangkat
 (IndexedDB di PWA, SQLite/IndexedDB di bungkus Capacitor/Tauri), antrean
 operasi idempoten, server Supabase sebagai sumber kebenaran bersama.
+
+## Rencana detail v2 (9 Des 2026, menunggu audit independen)
+
+Strategi: parallel run (sistem keuangan berisiko tinggi) — versi Firestore
+tetap hidup sebagai rilis unduhan, versi Supabase dibangun di cabang
+terpisah, keluaran keduanya dibandingkan pada data yang sama sebelum cutover.
+Lapisan visual tidak berubah; yang diganti lapisan perilaku data, jadi
+verifikasi paritas perilaku wajib, bukan hanya tampilan.
+
+### Fase 0 — Pembekuan Firestore
+- Tag `v2.3.0-firestore`, build produksi, zip `dist`, GitHub Release dengan
+  aset + checksum SHA-256 + catatan cara menjalankan dan batasnya.
+- Verifikasi aset bisa dijalankan dari unduhan bersih.
+
+### Fase 1 — Skema dan keamanan Supabase
+- Migrasi SQL berversi di repo (`supabase/migrations/`), diterapkan berurutan,
+  tidak ada perubahan skema manual di dashboard.
+- Tabel sesuai rancangan di atas; uang `bigint`, tanggal `date`, jam `time`,
+  kendala jenis/jumlah/pindah saldo/potongan sebagai check constraint.
+- Indeks B-tree: `(user_id, tanggal desc, jam desc)` transaksi,
+  `(user_id, deleted_at)` semua tabel, foreign key terindeks.
+- RLS semua tabel, policy per operasi untuk `authenticated` dengan
+  `(select auth.uid()) = user_id`, `anon` tanpa akses.
+- Fungsi RPC atomik: `bayar_utang` (transaksi + pembayaran + sisa dalam satu
+  transaksi database, idempoten per UUID pembayaran), `terapkan_op`
+  (outbox: cek `sync_ops`, cek version, terapkan, catat).
+- Tes RLS dua pengguna + anon lewat API langsung, di CI.
+
+### Fase 2 — Lapisan data dan outbox
+- Antarmuka `src/lib/db.js` dipertahankan; implementasi Supabase di belakang
+  flag, Firestore tetap bisa dipilih selama parallel run.
+- Penyimpanan lokal per baris di IndexedDB (Dexie): tabel baris, antrean op,
+  meta kursor/konflik. Dilarang menyalin seluruh state per mutasi
+  (terbukti lambat pada uji 10.000 transaksi prototipe).
+- Prototipe `supabase-outbox-prototype` (5 skenario + beban 10.000) menjadi
+  dasar; integrasi diuji ulang dengan IndexedDB dan Supabase sungguhan.
+- Konflik field keuangan dimunculkan lewat pop-up Periksa Data; tidak ada
+  last-write-wins diam-diam, tidak ada hapus otomatis.
+
+### Fase 3 — Auth dan impor data
+- Supabase Auth Google + email; profil dibuat saat login pertama.
+- Impor backup JSON Firestore: pemetaan ID deterministik UUIDv5, urutan
+  akun → kategori → utang → transaksi → pembayaran → budget.
+- Verifikasi angka sesudah impor vs backup; selisih apa pun menghentikan
+  cutover untuk pengguna itu.
+- Ekspor backup dari versi Supabase memakai format JSON yang sama.
+
+### Fase 4 — Mobile, PC, dan banyak pengguna
+- PWA tetap basis; bungkus Capacitor untuk Android/iOS dan Tauri untuk PC
+  memakai kode dan outbox yang sama, database lokal per perangkat.
+- Sinkron antar perangkat lewat Supabase; token sesi disimpan aman per
+  platform, kunci service role tidak pernah di klien.
+- Privasi: kebijakan privasi, hapus akun menghapus semua baris pengguna,
+  ekspor data pribadi, retensi log mutasi dibatasi.
+- Beban: simulasi 1.000 pengguna, catat latensi, ukuran database, dan
+  perkiraan biaya; tier gratis hanya untuk pengembangan.
+
+### Fase 5 — Cutover dan rollback
+- Cutover per pengguna lewat impor backup, bukan migrasi massal diam-diam.
+- Rollback: versi Firestore tetap tersedia sebagai Release; data Supabase
+  bisa diekspor kembali ke format backup JSON.
+- Kriteria cutover: matriks tes lulus, audit independen tanpa temuan kritis
+  terbuka, paritas perilaku terverifikasi pada data Boss dan data simulasi.
