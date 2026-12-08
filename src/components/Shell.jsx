@@ -1213,6 +1213,24 @@ export default function Shell({ user }) {
                 >
                   <span className="material-symbols-outlined icon-sm">calendar_month</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setFabDial(false);
+                    window.dispatchEvent(new CustomEvent("myduit:utang-add", { detail: { mode: "piutang" } }));
+                  }}
+                  aria-label="Tambah Piutang"
+                  title="Tambah Piutang"
+                  className="clay-fab clay-key-primary solid-primary fab-dial-btn flex items-center justify-center rounded-full text-white touch-manipulation"
+                  style={{
+                    "--tx": "0px",
+                    "--ty": "-84px",
+                    transitionDelay: ".12s",
+                  }}
+                >
+                  <span className="material-symbols-outlined icon-sm">volunteer_activism</span>
+                </button>
               </div>
             )}
 
@@ -1223,7 +1241,7 @@ export default function Shell({ user }) {
                 tab === "budget"
                   ? "Tambah Rekening / Budget"
                   : tab === "utang"
-                    ? "Tambah Utang / Cicilan"
+                    ? "Tambah Utang / Cicilan / Piutang"
                     : tab === "statistik"
                       ? "Aksi Statistik & Ekspor"
                       : "Aksi Cepat Transaksi"

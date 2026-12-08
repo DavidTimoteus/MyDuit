@@ -161,6 +161,13 @@ export default function UtangAsidePanel() {
               <span className="material-symbols-outlined icon-sm text-white" style={{ fontVariationSettings: "'FILL' 1" }}>payments</span>
               + {tr('tambah_cicilan')}
             </button>
+            <button
+              onClick={() => window.dispatchEvent(new CustomEvent('myduit:utang-add', { detail: { mode: 'piutang' } }))}
+              className="clay-btn clay-key-primary solid-primary btn-md col-span-2 flex w-full items-center justify-center gap-1.5 rounded-2xl text-xs font-bold text-white"
+            >
+              <span className="material-symbols-outlined icon-sm text-white" style={{ fontVariationSettings: "'FILL' 1" }}>volunteer_activism</span>
+              + Tambah Piutang
+            </button>
           </div>
         </div>
       </div>

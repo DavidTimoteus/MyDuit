@@ -48,7 +48,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
   if (kunci !== kunciLama) {
     setKunciLama(kunci)
     setNamaPihak(edit?.namaPihak ?? '')
-    setArah(edit?.arah ?? 'utang')
+    setArah(edit?.arah ?? (mode === 'piutang' ? 'piutang' : 'utang'))
     setTipe(edit?.tipe ?? (mode === 'cicilan' ? 'Cicilan' : 'Utang'))
     setTotal(edit?.total ? formatInputTampil(edit.total) : '')
     setCicilan(edit?.cicilanPerBulan ? formatInputTampil(edit.cicilanPerBulan) : '')
@@ -168,15 +168,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
         </div>
 
         <div className="mb-3">
-          <div className="mb-3.5 grid grid-cols-2 gap-1 rounded-2xl bg-slate-200/70 p-1">
-          {[['utang', 'Saya Berutang'], ['piutang', 'Saya Memberi Piutang']].map(([v, label]) => (
-            <button key={v} type="button" onClick={() => setArah(v)}
-              className={`rounded-xl px-2 py-2 text-xs font-extrabold transition-all ${arah === v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{tr('nama_pihak')}</label>
+          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{tr('nama_pihak')}</label>
           <input
             value={namaPihak}
             maxLength={150}
