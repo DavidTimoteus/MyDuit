@@ -37,7 +37,7 @@ export const PROFIL = [
     ],
     polaReferensi: /no\.?\s*pesanan\s*[:-]?\s*([A-Z0-9]{10,})/i,
     polaMetodeBayar: /metode pembayaran\s*[:-]?\s*(.+)/i,
-    polaBadgeToko: /^(star\+?|mall|premium|preferred)\s+(.{2,40})$/i,
+    polaBadgeToko: /^(star\+?|mall|premium|preferred|power ?shop)\s+(.{2,40})$/i,
     kategoriDefault: 'Belanja Online',
   },
   {
@@ -45,7 +45,7 @@ export const PROFIL = [
     nama: 'Tokopedia',
     jenis: 'ecommerce',
     deteksi: [/tokopedia/i, /invoice:\s*inv\//i, /gosend/i, /tokocabang/i],
-    kunciTotal: [/total belanja/i, /total tagihan/i, /total pembayaran/i],
+    kunciTotal: [/total bayar/i, /total belanja/i, /total tagihan/i, /total pembayaran/i],
     frasaBukanTotal: [/subtotal/i, /diskon/i, /cashback/i, /ongkos kirim/i, /biaya layanan/i, /hemat/i],
     polaReferensi: /invoice\s*[:-]?\s*([A-Z0-9/.-]{10,})/i,
     polaMetodeBayar: /metode pembayaran\s*[:-]?\s*(.+)/i,
@@ -129,10 +129,10 @@ function barisLayakNama(t) {
 /** Nama toko pada layar e-commerce, mis. "Star Mulih Kopi" -> "Mulih Kopi". */
 export function cariTokoEcommerce(teks, profil) {
   const baris = String(teks || '').split('\n').map((b) => b.trim())
-  const pola = profil?.polaBadgeToko || /^(star\+?|mall|premium|preferred)\s+(.{2,40})$/i
+  const pola = profil?.polaBadgeToko || /^(star\+?|mall|premium|preferred|power ?shop)\s+(.{2,40})$/i
   for (const b of baris) {
-    const m = b.match(pola)
-    if (m) return bersihkanNamaBaris(m[2].replace(/\s*[›>→]\s*$/, ''))
+    const m = b.replace(/^[^A-Za-z]+/, '').match(pola)
+    if (m) return bersihkanNamaBaris(m[2].replace(/\s*live\s*sekarang.*$/i, '').replace(/\s*[›>→]\s*$/, ''))
   }
   // Cadangan (badge "Star" sering TIDAK terbaca OCR karena teks putih di
   // atas lencana merah): toko adalah baris teks bersih PERTAMA sebelum
@@ -145,7 +145,7 @@ export function cariTokoEcommerce(teks, profil) {
     for (let i = 0; i < idxHarga; i++) {
       const b = baris[i]
       if (b.length < 2 || b.length > 40) continue
-      if (/rp/i.test(b) || /total|pesanan|pengiriman|alamat|metode|bantuan|hubungi|lihat/i.test(b)) continue
+      if (/rp/i.test(b) || /total|pesanan|pengiriman|alamat|metode|bantuan|hubungi|lihat|tokopedia|shopee|tiktok|invoice|diterbitkan|merupakan|bukti|partner|nomor|tanggal|status|waktu|^nama/i.test(b)) continue
       const huruf = (b.match(/[A-Za-z]/g) || []).length
       const angka = (b.match(/\d/g) || []).length
       if (huruf >= 4 && angka <= 2) return bersihkanNamaBaris(b)

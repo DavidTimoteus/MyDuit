@@ -17,6 +17,7 @@ import { parseAngkaID } from './ocrStruk.js'
 const POLA_UANG = /rp\.?\s*([\d][\d.,\s-]{2,})/gi
 
 const KUNCI_POSITIF = [
+  { re: /total bayar/i, nilai: 65 },
   { re: /total pesanan/i, nilai: 60 },
   { re: /total pembayaran/i, nilai: 60 },
   { re: /total tagihan/i, nilai: 55 },
@@ -53,6 +54,7 @@ const LABEL_SINGKAT = [
   { re: /asuransi/i, label: 'Asuransi' },
   { re: /saldo/i, label: 'Saldo' },
   { re: /kembali(an)?/i, label: 'Kembalian' },
+  { re: /total bayar/i, label: 'Total Bayar' },
   { re: /total pesanan/i, label: 'Total Pesanan' },
   { re: /total pembayaran/i, label: 'Total Pembayaran' },
   { re: /total tagihan/i, label: 'Total Tagihan' },
@@ -104,13 +106,14 @@ export function kumpulkanKandidatNominal(teks, profil = null) {
       const konteks = `${baris[idx - 1] || ''} ${b}`
 
       for (const k of KUNCI_POSITIF) if (k.re.test(konteks)) skor += k.nilai
-      for (const k of KUNCI_NEGATIF) if (k.re.test(konteks)) skor += k.nilai
+      for (const k of KUNCI_NEGATIF) if (k.re.test(b)) skor += k.nilai
 
       if (profil) {
         if (profil.kunciTotal.some((re) => re.test(konteks))) skor += 40
-        if (profil.frasaBukanTotal.some((re) => re.test(konteks))) skor -= 60
+        if (profil.frasaBukanTotal.some((re) => re.test(b))) skor -= 60
       }
 
+      if (nilai < 1000) skor -= 50 // nominal terpotong crop, mis. Rp323.42
       const coret = adaCoret && i < cocok.length - 1
       if (coret) skor -= 80
 

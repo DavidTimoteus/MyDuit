@@ -41,7 +41,20 @@ export function perkayaHasilStruk(hasil) {
   const ref = cariReferensi(teksMentah, profil)
   if (ref) keluar.nomorReferensi = ref
 
-  if (!profil) return keluar
+  if (!profil) {
+    // Tanpa profil pun keterangan/kategori tetap diisi dari barang umum
+    // (mis. statement paylater TikTok Shop).
+    const barangUmum = cariBarang(bersih)
+    if (barangUmum.length) {
+      const peta = petakanKategori({ barang: barangUmum, merchant: hasil.merchant || '', jenis: hasil.jenis || 'pengeluaran' })
+      keluar.barang = barangUmum
+      keluar.keterangan = peta.keterangan
+      keluar.kategoriNama = peta.kategoriNama
+      keluar.kategoriDari = peta.kategoriDari
+      keluar.kategoriYakin = peta.yakin
+    }
+    return keluar
+  }
 
   const toko = cariTokoEcommerce(bersih, profil)
   if (toko) keluar.merchant = toko
@@ -74,6 +87,12 @@ export function perkayaHasilStruk(hasil) {
     // Kategori dari isi barang bila yakin (mis. "kopi" -> Makanan); kalau
     // tidak yakin, pakai bawaan profil (mis. Shopee -> Belanja Online).
     keluar.kategoriNama = peta.yakin ? peta.kategoriNama : (profil.kategoriDefault || peta.kategoriNama)
+  }
+
+  if (!barangEco.length) {
+    const peta = petakanKategori({ barang: [], merchant: keluar.merchant || '', jenis: hasil.jenis || 'pengeluaran' })
+    keluar.keterangan = keluar.keterangan || peta.keterangan
+    keluar.kategoriNama = keluar.kategoriNama || (peta.yakin ? peta.kategoriNama : profil.kategoriDefault)
   }
 
   const total = pilihTotal(bersih, profil)

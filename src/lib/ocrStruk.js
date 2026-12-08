@@ -817,6 +817,7 @@ export function cariJamStruk(teks) {
     /waktu\s*pemesanan[^\n]*?(\d{1,2})[:.](\d{2})/i,
     /\d{1,2}[-/.]\d{1,2}[-/.]20\d{2}[^\n]*?(\d{1,2})[:.](\d{2})/,
     /20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}[^\n]*?(\d{1,2})[:.](\d{2})/,
+    /\d{1,2}\s+(?:jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[a-z]*\s+20\d{2}[^\n]*?(\d{1,2})[:.](\d{2})/i,
   ]
   for (const re of pola) {
     const m = t.match(re)
