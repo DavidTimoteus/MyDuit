@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { formatInputTampil, formatNominal, isoHariIni, jamSekarang, jamValid, konversiKeBasis, parseInputTampil, sanitizeKetikNominal, simbolUang, uangAktif } from '../../lib/format.js'
+import { useDialogAkses } from '../../lib/aksesDialog.js'
+import { formatInputTampil, formatNominal, isoHariIni, jamSekarang, jamValid, jumlahSimpanDariTampil, konversiKeBasis, parseInputTampil, sanitizeKetikNominal, simbolUang, uangAktif } from '../../lib/format.js'
 import { bacaBasisMataUang, buatSnapshotKurs, desimalMataUang, konversiNilai } from '../../lib/kurs.js'
-import { ambilAtauBuatKategori, buatTransaksiId, simpanTransaksi, tambahAkun, updateTransaksi } from '../../lib/db.js'
+import { ambilAtauBuatKategori, buatTransaksiId, cariTransaksiByRefStruk, simpanTransaksi, tambahAkun, updateTransaksi } from '../../lib/db.js'
 import { ClayCombobox, ClayDateInput, ClaySelect } from '../../components/clay-ui.jsx'
 import ClayTimeInput from '../../components/ClayTimeInput.jsx'
 import InfoLensaKurs from '../../components/InfoLensaKurs.jsx'
@@ -44,11 +45,22 @@ function formatHasilOcrTampil(totalIdr) {
 // dan pemindaian struk otomatis (OCR) pada pengeluaran.
 export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkunBaru, akunList, kategoriList, mode, doc: sumber }) {
   const { t: tr } = useBahasa()
+  // Fase 6: Escape menutup, Tab terjebak di dalam dialog, fokus kembali ke
+  // pemicu saat ditutup (lihat lib/aksesDialog.js).
+  const refDialog = useRef(null)
+  useDialogAkses(refDialog, open, onClose)
   const isEditAtauSalin = (mode === 'edit' || mode === 'salin') && Boolean(sumber)
   const [jenis, setJenis] = useState(() =>
     isEditAtauSalin ? (sumber.jenis ?? 'pengeluaran') : (sumber?.preset === 'pemasukan' ? 'pemasukan' : 'pengeluaran')
   )
   const [jumlah, setJumlah] = useState(() =>
+    isEditAtauSalin
+      ? formatInputTampil(sumber.jumlah, mode === 'edit' ? { kursSnapshot: sumber.kursSnapshot } : undefined)
+      : ''
+  )
+  // Teks jumlah tampil saat modal dibuka (mode edit): bila user menyimpan tanpa
+  // mengubah angka, jumlah basis asli dipakai kembali (R-04 re-audit).
+  const jumlahAwalTampilRef = useRef(
     isEditAtauSalin
       ? formatInputTampil(sumber.jumlah, mode === 'edit' ? { kursSnapshot: sumber.kursSnapshot } : undefined)
       : ''
@@ -68,6 +80,10 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
   )
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  // Fase 6 (E03/F01 re-audit): bidang yang gagal validasi, supaya input yang
+  // salah mendapat aria-invalid + aria-describedby ke pesan error (bukan
+  // sekadar <p role="alert"> di bawah form yang tidak terikat ke input).
+  const [errorBidang, setErrorBidang] = useState(null)
   const [calcOpen, setCalcOpen] = useState(false)
   const [calcExpr, setCalcExpr] = useState('')
   const [calcErr, setCalcErr] = useState('')
@@ -80,6 +96,10 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
   const [scanProgress, setScanProgress] = useState(0)
   const [scanHasil, setScanHasil] = useState(null) // hasil bacaStruk()
   const [scanPesan, setScanPesan] = useState('') // info/kesalahan OCR
+  const [kandidatTotal, setKandidatTotal] = useState([]) // chip nominal alternatif dari struk (P4+P7)
+  const [refStruk, setRefStruk] = useState('') // No. Pesanan / Invoice untuk anti-duplikat (P7)
+  const [duplikatInfo, setDuplikatInfo] = useState(null) // transaksi yang sudah punya refStruk sama
+  const duplikatDikonfirmasiRef = useRef(false)
   const [ocrEnginePref, setOcrEnginePref] = useState(() => {
     const e = bacaOcrConfig().engine
     return e === 'ppocr' ? 'local' : e
@@ -93,6 +113,9 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
   const [geminiStatus, setGeminiStatus] = useState('')
   const [geminiTesting, setGeminiTesting] = useState(false)
   const [showTutorialModal, setShowTutorialModal] = useState(false)
+  // Dialog panduan Gemini adalah dialog kedua di dalam komponen ini.
+  const refDialogTutorial = useRef(null)
+  useDialogAkses(refDialogTutorial, showTutorialModal, () => setShowTutorialModal(false))
   // Sumber pembayaran yang terdeteksi dari struk tapi BELUM ada di akunList
   // (mis. user punya struk SeaBank tapi belum menambah rekening SeaBank).
   // null = tidak ada saran. Object = { nama, jenis } siap ditawarkan ke user.
@@ -102,6 +125,13 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
   const [tambahAkunBusy, setTambahAkunBusy] = useState(false)
   const masihTerpasang = useRef(true)
   const submittedRef = useRef(false)
+  // R01 (re-review 25 Nov 2026): ID dokumen dibuat SEKALI per sesi form dan
+  // dipakai ulang di tiap percobaan submit — bila commit pertama ternyata
+  // sudah mendarat di server sementara klien melihat gagal, percobaan berikut
+  // memakai ID yang sama sehingga simpanTransaksi mengenalinya sebagai retry
+  // (dokumen sudah ada = no-op), bukan transaksi baru yang menggandakan saldo.
+  // Direset tiap kali modal dibuka (lihat useEffect open di bawah).
+  const docIdRef = useRef(null)
   const scanUrlRef = useRef(null)
 
   useEffect(() => {
@@ -144,7 +174,8 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
   useEffect(() => {
     if (!open) return
     submittedRef.current = false
-    setError('')
+    docIdRef.current = null
+    bersihkanError()
     setSaving(false)
     setCalcOpen(false)
     setCalcExpr('')
@@ -162,6 +193,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
     if ((mode === 'edit' || mode === 'salin') && sumber) {
       setJenis(sumber.jenis ?? 'pengeluaran')
       setJumlah(formatInputTampil(sumber.jumlah, mode === 'edit' ? { kursSnapshot: sumber.kursSnapshot } : undefined))
+      jumlahAwalTampilRef.current = formatInputTampil(sumber.jumlah, mode === 'edit' ? { kursSnapshot: sumber.kursSnapshot } : undefined)
       setKategoriNama(sumber.kategoriNama ?? '')
       setAkunId(sumber.akunId ?? akunList[0]?.id ?? '')
       setTanggal(sumber.tanggal ?? isoHariIni())
@@ -171,6 +203,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
       // Preset dari pemicu (Aksi Cepat / speed-dial) atau default pengeluaran
       setJenis(sumber?.preset === 'pemasukan' ? 'pemasukan' : 'pengeluaran')
       setJumlah('')
+      jumlahAwalTampilRef.current = ''
       setKategoriNama('')
       setAkunId(akunList[0]?.id ?? '')
       setTanggal(isoHariIni())
@@ -196,7 +229,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
     const bersih = nama.trim()
     if (!bersih || tambahAkunBusy) return
     setTambahAkunBusy(true)
-    setError('')
+    bersihkanError()
     try {
       const tipe = saran?.tipe || 'Dompet Digital'
       const id = await tambahAkun(uid, { nama: bersih, tipe, saldoAwal: 0 })
@@ -284,6 +317,10 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
     }
     setScanPesan('')
     setScanHasil(null)
+    setKandidatTotal([])
+    setRefStruk('')
+    setDuplikatInfo(null)
+    duplikatDikonfirmasiRef.current = false
     setSumberSaran(null)
     setSumberBaru('')
     setSumberMenyimpan(false)
@@ -304,6 +341,11 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
       })
       if (!masihTerpasang.current) return
       setScanHasil(hasil)
+      // Kandidat nominal (chip) + nomor referensi (anti-duplikat) dari
+      // pengayaan profil — dilampirkan scanDokumenKeuangan untuk semua tier.
+      setKandidatTotal(Array.isArray(hasil.kandidat) ? hasil.kandidat : [])
+      setRefStruk(hasil.nomorReferensi || '')
+      duplikatDikonfirmasiRef.current = false
 
       // Isi otomatis: hanya timpa field yang belum diisi user (jangan ganggu
       // ketikan manual), kecuali nominal & tanggal yang memang target scan.
@@ -365,6 +407,9 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
 
   function terapkanUlang() {
     if (!scanHasil) return
+    setKandidatTotal(Array.isArray(scanHasil.kandidat) ? scanHasil.kandidat : [])
+    setRefStruk(scanHasil.nomorReferensi || '')
+    duplikatDikonfirmasiRef.current = false
     if (scanHasil.total && scanHasil.total > 0) setJumlah(formatHasilOcrTampil(scanHasil.total))
     if (scanHasil.tanggal) setTanggal(scanHasil.tanggal)
     if (scanHasil.jenis) setJenis(scanHasil.jenis)
@@ -410,7 +455,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
       tanggal: tanggal || sumber?.tanggal || isoHariIni(),
       catatan: catatan ?? sumber?.catatan ?? '',
     }
-    setError('')
+    bersihkanError()
     onSalin?.(drafSalinan)
   }
 
@@ -449,33 +494,54 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
       setJumlah(hasilTampil.toLocaleString(locale, { maximumFractionDigits: desimalMataUang(currency) }))
       setCalcExpr(String(hasilTampil))
       setCalcOpen(false)
-      setError('')
+      bersihkanError()
       return
     }
     setCalcExpr((prev) => sisipTokenKalkulator(prev, token))
   }
 
+  // Pesan error dan bidangnya selalu dibersihkan bersamaan — satu helper
+  // supaya penanda aria-invalid tidak basi saat pesan dihapus di tempat lain.
+  function bersihkanError() {
+    setErrorBidang(null)
+    setError('')
+  }
+
+  // Gagal validasi submit: tandai bidangnya supaya aria-invalid menunjuk
+  // input yang salah (bukan sekadar pesan form di bawah).
+  function gagalSubmit(pesan, bidang) {
+    setErrorBidang(bidang)
+    return setError(pesan)
+  }
+
   async function submit(e) {
     e.preventDefault()
     if (submittedRef.current) return
-    let nTampil = parseInputTampil(jumlah)
+    let n
     if (calcOpen && calcExpr.trim()) {
       const calcRes = evaluasiEkspresiNominal(calcExpr)
       if (!calcRes.ok) {
         setCalcErr(calcRes.error)
-        return setError(calcRes.error)
+        return gagalSubmit(calcRes.error, 'jumlah')
       }
       const hasilTampil = bulatkanUntukTampil(calcRes.nilai)
       if (hasilTampil <= 0) {
         setCalcErr('Hasil harus lebih dari 0.')
-        return setError(tr('nominal_harus_positif'))
+        return gagalSubmit(tr('nominal_harus_positif'), 'jumlah')
       }
-      nTampil = hasilTampil
+      n = konversiKeBasis(hasilTampil, mode === 'edit' ? sumber?.kursSnapshot : null)
+    } else {
+      // Edit tanpa ubah angka: pakai jumlah basis asli (R-04 re-audit).
+      n = jumlahSimpanDariTampil(jumlah, {
+        mode,
+        jumlahBasisAsli: mode === 'edit' ? sumber?.jumlah : null,
+        teksAwalTampil: jumlahAwalTampilRef.current,
+        kursSnapshot: mode === 'edit' ? sumber?.kursSnapshot : null,
+      })
     }
-    const n = konversiKeBasis(nTampil, mode === 'edit' ? sumber?.kursSnapshot : null)
-    if (n <= 0) return setError(tr('nominal_harus_positif'))
-    if (!akunId) return setError(tr('rekening_wajib'))
-    if (!kategoriNama.trim()) return setError(tr('isi_kategori_dulu'))
+    if (n <= 0) return gagalSubmit(tr('nominal_harus_positif'), 'jumlah')
+    if (!akunId) return gagalSubmit(tr('rekening_wajib'), 'akun')
+    if (!kategoriNama.trim()) return gagalSubmit(tr('isi_kategori_dulu'), 'kategori')
     submittedRef.current = true
 
     // Snapshot data SEBELUM tutup modal — state komponen boleh berubah setelahnya.
@@ -513,12 +579,28 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
       (kategoriList || []).find((k) => String(k?.nama ?? '').trim().toLowerCase() === targetKat && k?.jenis === jenisSnap) ??
       (kategoriList || []).find((k) => String(k?.nama ?? '').trim().toLowerCase() === targetKat)
 
-    // ID dokumen: pertahankan bila edit, atau buat ID resmi sinkron sebelum submit
-    const docId = modeSnap === 'edit' && sumberSnap?.id ? sumberSnap.id : buatTransaksiId(uid)
+    // ID dokumen: pertahankan bila edit; bila baru, buat sekali per sesi form
+    // dan pakai ulang bila submit diulang (lihat docIdRef di atas).
+    const docId = modeSnap === 'edit' && sumberSnap?.id ? sumberSnap.id : (docIdRef.current ??= buatTransaksiId(uid))
     const kursSnapshot =
       modeSnap === 'edit'
         ? (sumberSnap?.kursSnapshot || null)
         : buatSnapshotKurs(bacaBasisMataUang() || 'IDR', tanggalSnap)
+
+    // Anti-duplikat struk (P7): pesanan yang sama (No. Pesanan / Invoice)
+    // jangan tercatat dua kali. Cek hanya bila ada refStruk dari hasil scan;
+    // entri manual tanpa struk tidak pernah kena cek ini. Saat edit, dokumen
+    // yang sedang diedit dikecualikan. Bila duplikat ditemukan dan belum
+    // dikonfirmasi, batalkan submit (kembalikan guard double-submit) dan
+    // tampilkan peringatan di bawah form — user yang memutuskan.
+    if (refStruk) {
+      const duplikat = await cariTransaksiByRefStruk(uid, refStruk, modeSnap === 'edit' ? docId : null)
+      if (duplikat && !duplikatDikonfirmasiRef.current) {
+        submittedRef.current = false
+        setDuplikatInfo(duplikat)
+        return
+      }
+    }
 
     const optTx = {
       id: docId,
@@ -531,6 +613,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
       tanggal: tanggalSnap,
       jam: jamSnap,
       catatan: catatanSnap,
+      ...(refStruk ? { refStruk } : {}),
       kursSnapshot,
       deleted: false,
       createdAt: new Date().toISOString(),
@@ -550,7 +633,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
       }
     }
 
-    setError('')
+    bersihkanError()
     setSaving(false)
     onClose()
 
@@ -569,6 +652,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
           tanggal: tanggalSnap,
           jam: jamSnap,
           catatan: catatanSnap,
+          refStruk: refStruk || '',
         }
         if (modeSnap === 'edit' && sumberSnap) await updateTransaksi(uid, sumberSnap, data)
         else await simpanTransaksi(uid, data)
@@ -595,7 +679,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
     <>
       {portalBody(
     <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm modal-backdrop-wrap" onClick={tutupModal}>
-      <div className={`clay-sheet ${isPemasukan ? 'clay-key-primary' : 'clay-key-danger'} flex max-h-[92vh] w-full max-w-md sm:max-w-[540px] flex-col overflow-hidden`} onClick={(e) => e.stopPropagation()}>
+      <div ref={refDialog} role="dialog" aria-modal="true" aria-label={judul} tabIndex={-1} className={`clay-sheet ${isPemasukan ? 'clay-key-primary' : 'clay-key-danger'} flex max-h-[92vh] w-full max-w-md sm:max-w-[540px] flex-col overflow-hidden`} onClick={(e) => e.stopPropagation()}>
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-100 px-4 sm:px-5 pb-2 pt-3.5">
           <h3 className="flex min-w-0 items-center gap-2 text-sm font-bold text-slate-800 sm:text-base">
             <span className={`material-symbols-outlined icon-lg shrink-0 ${isPemasukan ? 'text-primary' : 'text-danger'}`}>
@@ -633,7 +717,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
               type="button"
               onClick={() => {
                 setJenis('pengeluaran')
-                setError('')
+                bersihkanError()
               }}
               aria-pressed={!isPemasukan}
               className={`clay-segment-item ${!isPemasukan ? 'is-active is-expense !text-white' : ''}`}
@@ -645,7 +729,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
               type="button"
               onClick={() => {
                 setJenis('pemasukan')
-                setError('')
+                bersihkanError()
               }}
               aria-pressed={isPemasukan}
               className={`clay-segment-item ${isPemasukan ? 'is-active is-income !text-white' : ''}`}
@@ -675,7 +759,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
             </div>
             <div className="relative flex items-center">
               <span className={`pointer-events-none absolute left-3.5 text-base font-extrabold font-mono transition-colors ${
-                isPemasukan ? 'text-[#36AE7C]' : 'text-[#EB5353]'
+                isPemasukan ? 'text-primary' : 'text-danger'
               }`}>
                 {simbolUang()}
               </span>
@@ -713,8 +797,10 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 placeholder="0"
                 required
                 autoFocus
+                aria-invalid={errorBidang === 'jumlah'}
+                aria-describedby={errorBidang === 'jumlah' ? 'tx-error' : undefined}
                 className={`clay-input field-lg w-full rounded-2xl pl-11 pr-12 text-xl font-black font-mono tracking-tight ${
-                  isPemasukan ? 'tx-nominal-income !text-[#36AE7C]' : 'tx-nominal-expense !text-[#EB5353]'
+                  isPemasukan ? 'tx-nominal-income !text-primary' : 'tx-nominal-expense !text-danger'
                 }`}
               />
               <button
@@ -732,6 +818,31 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 <span className="material-symbols-outlined icon-md">calculate</span>
               </button>
             </div>
+
+            {/* Chip kandidat nominal (P4+P7): struk sering memuat beberapa
+                angka rupiah (harga coret, hemat, total). Satu ketukan untuk
+                mengoreksi nominal, tanpa mengetik ulang. */}
+            {kandidatTotal.length > 1 && (
+              <div className="mt-1 flex flex-wrap gap-1.5" role="group" aria-label={tr('pilih_nominal')}>
+                {kandidatTotal.map((k) => (
+                  <button
+                    key={k.nilai}
+                    type="button"
+                    onClick={() => {
+                      setCalcOpen(false)
+                      setCalcExpr('')
+                      setJumlah(formatInputTampil(k.nilai))
+                      bersihkanError()
+                    }}
+                    className="clay-chip text-[11px]"
+                    title={k.baris}
+                  >
+                    {formatNominal(k.nilai)}
+                    <span className="ml-1 opacity-60">{k.coret ? tr('harga_coret') : k.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
 
             {/* Kalkulator Sederhana (+, -, ×, ÷) selaras tema Neumorphism & Claymorphism */}
             {calcOpen && (() => {
@@ -767,10 +878,10 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                     </span>
                     <span className={`shrink-0 font-mono text-sm font-black ${
                       calcErr || (live && (!live.ok || live.dibulatkan <= 0))
-                        ? 'text-[#EB5353]'
+                        ? 'text-danger'
                         : isPemasukan
-                          ? 'text-[#36AE7C]'
-                          : 'text-[#EB5353]'
+                          ? 'text-primary'
+                          : 'text-danger'
                     }`}>
                       {calcErr
                         ? calcErr
@@ -790,18 +901,18 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
 
                   <div className="grid grid-cols-4 gap-1.5">
                     {[
-                      { k: 'C', label: 'C', cls: 'text-[#EB5353]', aria: 'Bersihkan hitungan' },
+                      { k: 'C', label: 'C', cls: 'text-danger', aria: 'Bersihkan hitungan' },
                       { k: 'DEL', label: '⌫', cls: 'text-slate-600', aria: 'Hapus karakter terakhir' },
-                      { k: '/', label: '÷', cls: 'text-[#187498]', aria: 'Bagi' },
-                      { k: '*', label: '×', cls: 'text-[#187498]', aria: 'Kali' },
+                      { k: '/', label: '÷', cls: 'text-info', aria: 'Bagi' },
+                      { k: '*', label: '×', cls: 'text-info', aria: 'Kali' },
                       { k: '7', label: '7' },
                       { k: '8', label: '8' },
                       { k: '9', label: '9' },
-                      { k: '-', label: '−', cls: 'text-[#187498]', aria: 'Kurang' },
+                      { k: '-', label: '−', cls: 'text-info', aria: 'Kurang' },
                       { k: '4', label: '4' },
                       { k: '5', label: '5' },
                       { k: '6', label: '6' },
-                      { k: '+', label: '+', cls: 'text-[#187498]', aria: 'Tambah' },
+                      { k: '+', label: '+', cls: 'text-info', aria: 'Tambah' },
                       { k: '1', label: '1' },
                       { k: '2', label: '2' },
                       { k: '3', label: '3' },
@@ -848,7 +959,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
             <div className="neu-inset flex flex-col gap-2 rounded-2xl p-2.5 sm:px-3 sm:py-2 bg-[#E5E5E5]">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="material-symbols-outlined icon-sm shrink-0 text-[#EB5353]">document_scanner</span>
+                  <span className="material-symbols-outlined icon-sm shrink-0 text-danger">document_scanner</span>
                   <label className="truncate text-[11px] font-semibold text-textSecondary">Scan Struk</label>
                   {scanHasil?.engine === 'gemini-flash' ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
@@ -866,7 +977,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                       Gundam {Math.round(scanHasil.confidence)}%
                     </span>
                   ) : scanHasil?.confidence > 0 ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-primary-light px-2 py-0.5 text-[10px] font-bold text-primary">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary-light px-2 py-0.5 text-[10px] font-bold text-[#1E6B48]">
                       <span className="material-symbols-outlined icon-2xs">bolt</span>
                       {Math.round(scanHasil.confidence)}%
                     </span>
@@ -877,7 +988,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                     title="Pengaturan Engine OCR"
                     aria-label="Pengaturan Engine OCR"
                     className={`neu-btn ml-auto sm:ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E5E5E5] transition-transform active:scale-95 ${
-                      showOcrConfig ? 'text-[#36AE7C]' : 'text-slate-500 hover:text-slate-800'
+                      showOcrConfig ? 'text-primary' : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
                     <span className="material-symbols-outlined icon-xs">tune</span>
@@ -938,7 +1049,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                         }}
                         className={`rounded-lg py-1.5 text-center text-[10.5px] font-bold transition-all ${
                           ocrEnginePref === opt.id
-                            ? 'neu-btn bg-[#E5E5E5] text-[#36AE7C] shadow-sm font-extrabold'
+                            ? 'neu-btn bg-[#E5E5E5] text-primary shadow-sm font-extrabold'
                             : 'text-slate-600 hover:text-slate-900 bg-transparent'
                         }`}
                       >
@@ -966,7 +1077,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                               }}
                               className={`rounded-md px-2 py-0.5 transition-all ${
                                 puterProvider === prov.id
-                                  ? 'bg-white text-[#36AE7C] shadow-sm'
+                                  ? 'bg-white text-primary shadow-sm'
                                   : 'text-slate-500 hover:text-slate-800'
                               }`}
                             >
@@ -983,7 +1094,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                           type="button"
                           onClick={hubungkanAtauCekPuter}
                           disabled={puterTesting}
-                          className="neu-btn shrink-0 px-3 py-1.5 rounded-xl bg-[#E5E5E5] text-[#36AE7C] font-extrabold text-[10.5px] transition-all hover:text-emerald-700 active:scale-95 disabled:opacity-50"
+                          className="neu-btn shrink-0 px-3 py-1.5 rounded-xl bg-[#E5E5E5] text-primary font-extrabold text-[10.5px] transition-all hover:text-emerald-700 active:scale-95 disabled:opacity-50"
                         >
                           {puterTesting ? '...' : puterSignedIn ? 'Terhubung' : 'Hubungkan Puter'}
                         </button>
@@ -1003,7 +1114,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                       <button
                         type="button"
                         onClick={() => setShowTutorialModal(true)}
-                        className="inline-flex items-center gap-1 text-[#36AE7C] hover:underline font-bold text-[10px]"
+                        className="inline-flex items-center gap-1 text-primary hover:underline font-bold text-[10px]"
                       >
                         <span className="material-symbols-outlined icon-2xs">help</span>
                         Panduan Kunci Gratis
@@ -1021,7 +1132,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                         type="button"
                         onClick={simpanDanUjiGeminiKey}
                         disabled={geminiTesting}
-                        className="neu-btn px-3 py-1.5 rounded-xl bg-[#E5E5E5] text-[#36AE7C] font-extrabold text-[11px] transition-all hover:text-emerald-700 active:scale-95 disabled:opacity-50"
+                        className="neu-btn px-3 py-1.5 rounded-xl bg-[#E5E5E5] text-primary font-extrabold text-[11px] transition-all hover:text-emerald-700 active:scale-95 disabled:opacity-50"
                       >
                         {geminiTesting ? '...' : 'Simpan'}
                       </button>
@@ -1029,7 +1140,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                         <button
                           type="button"
                           onClick={hapusKey}
-                          className="neu-btn px-3 py-1.5 rounded-xl bg-[#E5E5E5] text-[#EB5353] font-extrabold text-[11px] active:scale-95"
+                          className="neu-btn px-3 py-1.5 rounded-xl bg-[#E5E5E5] text-danger font-extrabold text-[11px] active:scale-95"
                         >
                           Hapus
                         </button>
@@ -1087,7 +1198,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                   <button
                     type="button"
                     onClick={terapkanUlang}
-                    className="ml-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-primary hover:bg-primary-light"
+                    className="ml-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-[#1E6B48] hover:bg-primary-light"
                   >
                     <span className="material-symbols-outlined icon-xs">refresh</span>
                     Terapkan ulang
@@ -1110,13 +1221,19 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
           {/* Grid 2 Kolom di Web (sm:) supaya kartu Catat Pengeluaran/Pemasukan muat 1 layar tanpa scroll */}
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-x-3 sm:gap-y-2">
             <div className="flex flex-col gap-1">
-              <label htmlFor="tx-tanggal" className="block text-[11px] font-semibold text-textSecondary">{tr('tanggal')}</label>
+              {/* Baris label sejajar (Tanggal + Jam satu garis, gaya sama),
+                  lalu baris field sejajar di bawahnya. Sebelumnya label Jam
+                  bersarang di dalam baris field (10px, lebih rendah dari
+                  label Tanggal 11px) sehingga tampilannya tidak rapi. */}
+              <div className="flex items-end gap-2">
+                <label htmlFor="tx-tanggal" className="block min-w-0 flex-1 text-[11px] font-semibold text-textSecondary">{tr('tanggal')}</label>
+                <label htmlFor="tx-jam" className="block w-[104px] shrink-0 text-[11px] font-semibold text-textSecondary">{tr('jam')}</label>
+              </div>
               <div className="flex items-end gap-2">
                 <div className="min-w-0 flex-1">
                   <ClayDateInput id="tx-tanggal" value={tanggal} onChange={setTanggal} />
                 </div>
-                <div className="flex w-[104px] shrink-0 flex-col gap-1">
-                  <label htmlFor="tx-jam" className="block text-[10px] font-semibold text-textSecondary">{tr('jam')}</label>
+                <div className="w-[104px] shrink-0">
                   <ClayTimeInput id="tx-jam" value={jam} onChange={setJam} />
                 </div>
               </div>
@@ -1131,6 +1248,8 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 value={akunId}
                 onChange={setAkunId}
                 placeholder="Pilih Sumber/Akun"
+                aria-invalid={errorBidang === 'akun'}
+                aria-describedby={errorBidang === 'akun' ? 'tx-error' : undefined}
                 options={akunList.map((a) => ({ value: a.id, label: a.nama }))}
               />
             </div>
@@ -1228,7 +1347,11 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 onChange={setKategoriNama}
                 placeholder="Pilih atau ketik kategori..."
                 required
-                inputProps={{ maxLength: 100 }}
+                inputProps={{
+                  maxLength: 100,
+                  'aria-invalid': errorBidang === 'kategori',
+                  'aria-describedby': errorBidang === 'kategori' ? 'tx-error' : undefined,
+                }}
                 // Filter kategori berdasarkan JENIS transaksi (pengeluaran → hanya
                 // kategori jenis pengeluaran; pemasukan → hanya pemasukan). Untuk
                 // mode edit/salin, jika kategori sumber tidak masuk filter (mis.
@@ -1269,9 +1392,40 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
           </div>
 
           {error && (
-            <p role="alert" aria-live="assertive" className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">
+            <p id="tx-error" role="alert" aria-live="assertive" className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">
               {error}
             </p>
+          )}
+
+          {/* Peringatan duplikat struk (P7): pesanan ini sudah pernah dicatat.
+              "Tetap simpan" mengirim form lagi — flag konfirmasi sudah diset di
+              onClick sebelum submit berjalan, jadi cek tidak menahan kedua kalinya. */}
+          {duplikatInfo && (
+            <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              <p className="font-bold">{tr('pesanan_sudah_dicatat')}</p>
+              <p className="mt-0.5">
+                {refStruk} · {duplikatInfo.tanggal} · {formatNominal(duplikatInfo.jumlah)}
+              </p>
+              <div className="mt-2 flex gap-2">
+                <button
+                  type="submit"
+                  onClick={() => {
+                    duplikatDikonfirmasiRef.current = true
+                    setDuplikatInfo(null)
+                  }}
+                  className="clay-chip clay-key-amber px-3 py-1.5 text-[11px] font-bold"
+                >
+                  {tr('tetap_simpan')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDuplikatInfo(null)}
+                  className="clay-chip clay-key-neutral px-3 py-1.5 text-[11px] font-bold text-slate-600"
+                >
+                  {tr('batal')}
+                </button>
+              </div>
+            </div>
           )}
 
           <button
@@ -1294,6 +1448,11 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
           onClick={() => setShowTutorialModal(false)}
         >
           <div
+            ref={refDialogTutorial}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Panduan ambil kunci Gemini gratis"
+            tabIndex={-1}
             className="clay-sheet clay-key-neutral flex max-h-[85vh] w-full max-w-sm flex-col overflow-hidden rounded-2xl p-4"
             onClick={(e) => e.stopPropagation()}
           >
@@ -1324,7 +1483,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
 
               <div className="space-y-2">
                 <div className="flex items-start gap-2">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-[#1E6B48]">
                     1
                   </span>
                   <div>
@@ -1334,7 +1493,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                       href="https://aistudio.google.com/apikey"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-1 inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-[10.5px] font-bold text-primary hover:bg-primary/20"
+                      className="mt-1 inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-[10.5px] font-bold text-[#1E6B48] hover:bg-primary/20"
                     >
                       <span className="material-symbols-outlined icon-xs">open_in_new</span>
                       Buka aistudio.google.com/apikey
@@ -1343,7 +1502,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 </div>
 
                 <div className="flex items-start gap-2">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-[#1E6B48]">
                     2
                   </span>
                   <div>
@@ -1353,7 +1512,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 </div>
 
                 <div className="flex items-start gap-2">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-[#1E6B48]">
                     3
                   </span>
                   <div>
@@ -1365,7 +1524,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 </div>
 
                 <div className="flex items-start gap-2">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-[#1E6B48]">
                     4
                   </span>
                   <div>

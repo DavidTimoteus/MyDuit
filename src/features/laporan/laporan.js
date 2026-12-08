@@ -23,7 +23,9 @@ const rpTampil = (nilaiTampil) => {
   const dec = maksDes > 0 && Math.abs(v) > 0 && Math.abs(v) < 0.01 ? 4 : maksDes
   return `${simbolPdf()}${v.toLocaleString(locale, { maximumFractionDigits: dec })}`
 }
-const iso = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+// Helper tanggal diekspor (Fase 6) supaya bisa diuji langsung — sebelumnya
+// laporan.js 547 baris tanpa satu pun tes.
+export const iso = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
 
 // Palet laporan profesional (RGB untuk jsPDF).
 // Sengaja netral: satu warna aksen + tinta gelap + abu redup. Laporan keuangan
@@ -43,7 +45,9 @@ const C = {
   putih: [255, 255, 255],
 }
 
-function tglSingkat(tglIso) {
+export { selisihHari }
+
+export function tglSingkat(tglIso) {
   const d = new Date(`${tglIso}T00:00:00`)
   if (Number.isNaN(d.getTime())) return tglIso ?? '—'
   return `${String(d.getDate()).padStart(2, '0')} ${BULAN[d.getMonth()].slice(0, 3)}`
@@ -174,7 +178,7 @@ export async function ambilDataLaporan(uid, bulan, tahun) {
   }
 }
 
-function labelJatuhTempo(hari) {
+export function labelJatuhTempo(hari) {
   if (hari === null) return 'Tanpa jatuh tempo'
   if (hari < 0) return `Terlambat ${Math.abs(hari)} hari`
   if (hari === 0) return 'Jatuh tempo hari ini'
@@ -248,9 +252,13 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
   if (basis && basis !== currency) {
     const kursInfo = statusKurs()
     const perUnit = ambilRasioKurs(currency, basis)
-    const labelKurs = perUnit >= 1
-      ? `1 ${currency} = ${perUnit.toLocaleString('id-ID', { maximumFractionDigits: 2 })} ${basis}`
-      : `1 ${basis} = ${ambilRasioKurs(basis, currency).toLocaleString('en-US', { maximumFractionDigits: 4 })} ${currency}`
+    const perUnitBalik = ambilRasioKurs(basis, currency)
+    // Rasio NaN = kurs tidak diketahui (data lama/corrupt): jangan cetak "NaN".
+    const labelKurs = !Number.isFinite(perUnit) || !Number.isFinite(perUnitBalik)
+      ? 'kurs tidak tersedia'
+      : perUnit >= 1
+        ? `1 ${currency} = ${perUnit.toLocaleString('id-ID', { maximumFractionDigits: 2 })} ${basis}`
+        : `1 ${basis} = ${perUnitBalik.toLocaleString('en-US', { maximumFractionDigits: 4 })} ${currency}`
     teks(
       doc,
       `Periode ${data.label} · Mata uang ${currency} (${labelKurs}, ${kursInfo.isFallback ? 'kurs cadangan' : kursInfo.source})`,

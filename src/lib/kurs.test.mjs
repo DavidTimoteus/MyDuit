@@ -166,6 +166,96 @@ cek('Money Changer formatRupiah + sanitizeKetikNominal + round-trip USD <-> IDR'
   }
 }
 
+// 5. Whitelist mata uang & tanpa rasio diam-diam = 1 (F04/F05 audit 25 Nov 2026)
+//    CLP/ISK sempat diterima sebagai basis padahal tidak ada kursnya, lalu
+//    ambilRasioKurs mengembalikan 1 diam-diam (CLP 95.000 tampil "US$ 95.000").
+cek('mataUangDidukung: CLP/BRL/MXN/ZAR didukung, XXX tidak', () => {
+  kurs._resetCacheKursUntukUji()
+  delete _store['myduit:kurs_cache']
+  assert.equal(kurs.mataUangDidukung('CLP'), true)
+  assert.equal(kurs.mataUangDidukung('BRL'), true)
+  assert.equal(kurs.mataUangDidukung('MXN'), true)
+  assert.equal(kurs.mataUangDidukung('ZAR'), true)
+  assert.equal(kurs.mataUangDidukung('IDR'), true)
+  assert.equal(kurs.mataUangDidukung('XXX'), false)
+  assert.equal(kurs.mataUangDidukung(''), false)
+  assert.equal(kurs.mataUangDidukung('idr'), true)
+})
+cek('ambilRasioKurs kode tak dikenal = NaN, bukan 1', () => {
+  kurs._resetCacheKursUntukUji()
+  delete _store['myduit:kurs_cache']
+  assert.ok(Number.isNaN(kurs.ambilRasioKurs('XXX', 'USD')))
+  assert.ok(Number.isNaN(kurs.ambilRasioKurs('USD', 'XXX')))
+  assert.ok(Number.isNaN(kurs.konversiNilai(100, 'XXX', 'USD')))
+})
+cek('CLP 95.000 ~ US$ 100 (bukan US$ 95.000)', () => {
+  kurs._resetCacheKursUntukUji()
+  delete _store['myduit:kurs_cache']
+  const rasio = kurs.ambilRasioKurs('CLP', 'USD')
+  assert.ok(Math.abs(rasio - 1 / 950) < 1e-9, `rasio CLP->USD ${rasio}`)
+  assert.ok(Math.abs(kurs.konversiNilai(95000, 'CLP', 'USD') - 100) < 1e-9)
+})
+cek('simpanBasisMataUang menolak kode tanpa kurs', () => {
+  kurs._resetCacheKursUntukUji()
+  delete _store['myduit:kurs_cache']
+  kurs.simpanBasisMataUang('IDR', { terkunci: true })
+  assert.equal(kurs.simpanBasisMataUang('XXX'), null)
+  assert.equal(kurs.bacaBasisMataUang(), 'IDR')
+  assert.equal(kurs.simpanBasisMataUang('CLP'), 'CLP')
+  kurs.simpanBasisMataUang('IDR', { terkunci: true })
+})
+
+// 6. R-02 re-audit: parseAngkaEksternal menjaga sen (bukan Math.round ke bulat).
+cek('R-02: parseAngkaEksternal menjaga sen', () => {
+  assert.equal(fmt.parseAngkaEksternal('12.50'), 12.5)
+  assert.equal(fmt.parseAngkaEksternal('10,50'), 10.5)
+  assert.equal(fmt.parseAngkaEksternal('0.50'), 0.5)
+  assert.equal(fmt.parseAngkaEksternal('50.000,50'), 50000.5)
+  assert.equal(fmt.parseAngkaEksternal('1.234.567,89'), 1234567.89)
+  assert.equal(fmt.parseAngkaEksternal(12.5), 12.5)
+  assert.equal(fmt.parseAngkaEksternal('12.500'), 12500) // ribuan tetap bulat
+})
+
+// 7. R-03 re-audit: parseInputTampil lintas-locale tidak 100x.
+cek('R-03: parseInputTampil lintas-locale', () => {
+  kurs.simpanBasisMataUang('IDR')
+  fmt.simpanNegaraManual('EU') // de-DE, EUR, pemisah desimal ','
+  assert.equal(fmt.parseInputTampil('10,50'), 10.5)
+  assert.equal(fmt.parseInputTampil('10.50'), 10.5) // gaya lain tetap dibaca sebagai desimal
+  assert.equal(fmt.parseInputTampil('1.234,56'), 1234.56)
+  assert.equal(fmt.parseInputTampil('1.234'), 1234) // '.' = ribuan di de-DE
+  fmt.simpanNegaraManual('US') // en-US, USD, pemisah desimal '.'
+  assert.equal(fmt.parseInputTampil('10,50'), 10.5)
+  assert.equal(fmt.parseInputTampil('1,234.56'), 1234.56)
+  assert.equal(fmt.parseInputTampil('1,234'), 1234) // ',' = ribuan di en-US
+  assert.equal(fmt.parseInputTampil('10.50'), 10.5)
+  fmt.simpanNegaraManual('ID')
+})
+
+// 8. R-04 re-audit: edit tanpa ubah angka tidak mengubah jumlah basis.
+cek('R-04: jumlahSimpanDariTampil pakai jumlah basis asli bila tampil tak berubah', () => {
+  kurs.simpanBasisMataUang('IDR')
+  fmt.simpanNegaraManual('US')
+  // Kurs 16800: Rp100.000 tampil "5.95"; simpan tanpa ubah angka harus tetap 100000.
+  const snap = { basis: 'IDR', usdKe: { IDR: 16800, USD: 1 }, tanggal: '2026-11-25', sumber: 'test' }
+  const tampilAwal = fmt.formatInputTampil(100000, { kursSnapshot: snap })
+  assert.equal(tampilAwal, '5.95')
+  assert.equal(
+    fmt.jumlahSimpanDariTampil(tampilAwal, { mode: 'edit', jumlahBasisAsli: 100000, teksAwalTampil: tampilAwal, kursSnapshot: snap }),
+    100000,
+  )
+  assert.equal(
+    fmt.jumlahSimpanDariTampil('6', { mode: 'edit', jumlahBasisAsli: 100000, teksAwalTampil: tampilAwal, kursSnapshot: snap }),
+    100800,
+  )
+  // Mode baru/salin tetap konversi biasa (tidak ada jumlah basis asli yang dipertahankan).
+  assert.equal(
+    fmt.jumlahSimpanDariTampil('5.95', { mode: 'baru', jumlahBasisAsli: 100000, teksAwalTampil: tampilAwal, kursSnapshot: snap }),
+    99960,
+  )
+  fmt.simpanNegaraManual('ID')
+})
+
 // Reset bersih
 kurs.resetBasisMataUang()
 fmt.simpanNegaraManual('')

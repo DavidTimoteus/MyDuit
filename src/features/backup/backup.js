@@ -1,9 +1,9 @@
 import { deleteUser, reauthenticateWithPopup } from 'firebase/auth'
-import { Timestamp, collection, doc, getDoc, getDocs, serverTimestamp, writeBatch } from 'firebase/firestore'
+import { Timestamp, collection, deleteField, doc, getDoc, getDocs, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { getFirebase, googleProvider } from '../../lib/firebase.js'
 import { jamValid, kanonikTanggal, parseAngkaEksternal } from '../../lib/format.js'
 import { IS_DEMO_UID } from '../../lib/mockData.js'
-import { bacaBasisMataUang, resetBasisMataUang, sanitasiKursSnapshot, simpanBasisMataUang } from '../../lib/kurs.js'
+import { bacaBasisMataUang, bacaStatusBasis, mataUangDidukung, resetBasisMataUang, sanitasiKursSnapshot, simpanBasisMataUang } from '../../lib/kurs.js'
 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
@@ -239,8 +239,53 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
   const writeBatchFn = deps.writeBatch || writeBatch
   const serverTimestampFn = deps.serverTimestamp || serverTimestamp
 
+  // Penjaga restore (F05/F17 audit 25 Nov 2026) — semua dicek SEBELUM satu pun
+  // dokumen ditulis, supaya restore yang ditolak tidak meninggalkan setengah data.
+  if (json.uid && String(json.uid) !== uid) {
+    throw new Error('Backup ini milik akun lain (UID tidak cocok) — restore dibatalkan.')
+  }
+  if (json.version !== undefined && json.version !== null && json.version !== 1) {
+    throw new Error(`Versi backup tidak didukung: ${json.version}.`)
+  }
+
   const basisRaw = String(json.baseCurrency || '').trim().toUpperCase()
   const basisPulih = /^[A-Z]{3}$/.test(basisRaw) ? basisRaw : 'IDR'
+  // Basis backup harus didukung (punya kurs). Tanpa ini, backup berisi kode
+  // tak dikenal (mis. 'XXX') bisa menulis basis tak valid ke meta/mataUang —
+  // dan karena rules mengunci baseCurrency, basis itu sesudahnya tidak bisa
+  // diperbaiki lewat update biasa. Tolak lebih awal, sebelum menulis apa pun.
+  if (!mataUangDidukung(basisPulih)) {
+    throw new Error(`Basis mata uang backup (${basisPulih}) tidak didukung — restore dibatalkan.`)
+  }
+  // R02/P2 (re-review 25 Nov 2026): basis akun yang sah adalah yang tersimpan
+  // di SERVER (meta/mataUang), bukan flag kunci lokal — di perangkat baru atau
+  // setelah ganti perangkat, flag lokal belum ada sehingga penjaga lama
+  // meloloskan restore lintas-basis, lalu penulisan meta ditolak rules di
+  // akhir (data sudah ter-commit setengah). Baca server dulu sebagai otoritas;
+  // bila baca gagal (offline), jatuh ke flag lokal seperti sebelumnya.
+  const getDocFn = deps.getDoc || getDoc
+  let basisServer = null
+  try {
+    const metaSnap = await getDocFn(docFn(db, 'users', uid, 'meta', 'mataUang'))
+    if (metaSnap?.exists?.()) basisServer = String(metaSnap.data()?.baseCurrency || '').trim().toUpperCase()
+  } catch {
+    // Offline — pakai flag lokal di bawah.
+  }
+  // Basis berbeda = angka akan salah label (USD 5.000 jadi Rp 5.000) karena
+  // restore tidak mengonversi apa pun. Tolak bila basis akun sudah ada
+  // (server dulu, lalu flag lokal); bila belum ada, adopsi basis backup.
+  const statusBasis = bacaStatusBasis()
+  const basisOtoritatif = /^[A-Z]{3}$/.test(basisServer || '')
+    ? basisServer
+    : statusBasis.terkunci
+      ? statusBasis.basis
+      : null
+  if (basisOtoritatif && basisOtoritatif !== basisPulih) {
+    throw new Error(
+      `Basis mata uang backup (${basisPulih}) berbeda dengan basis akun ini (${basisOtoritatif}). ` +
+        'Angka tidak dikonversi otomatis saat restore — restore dibatalkan supaya saldo tidak salah label.',
+    )
+  }
 
   // Kumpulkan & validasi semua operasi tulis dulu sebelum menyentuh Firestore.
   const ops = []
@@ -256,25 +301,96 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
       const { id: _id, ...rest } = item
       const revived = hidupkanTimestamp(rest)
       const cleaned = bersihkanDokumenRestore(c, revived)
-      ops.push({ koleksi: c, ref: docFn(db, 'users', uid, c, safeId), data: cleaned })
+      ops.push({ koleksi: c, ref: docFn(db, 'users', uid, c, safeId), data: cleaned, id: safeId })
     }
   }
 
   const totalDok = ops.length
   if (totalDok === 0) return 0
 
-  ops.push({
-    koleksi: 'meta',
-    ref: docFn(db, 'users', uid, 'meta', 'mataUang'),
-    data: { baseCurrency: basisPulih, updatedAt: serverTimestampFn() },
-  })
+  // P2: tulis basis DULU dalam batch sendiri, SEBELUM satu pun data ditulis.
+  // Dulu meta ditulis terakhir — bila rules menolaknya (basis server berbeda
+  // dengan backup), data sudah ter-commit setengah dengan label basis yang
+  // salah. Sekarang penolakan terjadi sebelum ada data yang tersentuh.
+  const metaRef = docFn(db, 'users', uid, 'meta', 'mataUang')
+  const metaBatch = writeBatchFn(db)
+  // deleted:false ikut ditulis supaya meta yang sempat di-soft-delete oleh
+  // hapusSemuaData hidup kembali bersama basisnya (merge tanpa field ini
+  // akan mempertahankan deleted:true server).
+  metaBatch.set(metaRef, { baseCurrency: basisPulih, deleted: false, updatedAt: serverTimestampFn() }, { merge: true })
+  await metaBatch.commit()
+
+  // P2: dokumen yang di backup masih hidup tapi di server sudah di-soft-delete
+  // tidak bisa dipulihkan lewat set-merge — rules menolak update pada dokumen
+  // terhapus (belumDihapus), sehingga slice yang memuatnya gagal di tengah
+  // restore dan akun pulih setengah. Berdamai dulu dengan state server:
+  // batalkan flag hapusnya (un-delete, diizinkan rules Fase 3 — bendera saja,
+  // isi tidak berubah), lalu set-merge berjalan sebagai update biasa yang
+  // tetap dinilai validator. Hard-delete TIDAK lagi dipakai (dihapus dari
+  // rules, R-01 re-audit). Bila baca server gagal (offline), rekonsiliasi
+  // dilewati — perilaku lama; tulis yang tertunda akan dinilai rules saat
+  // sinkronisasi.
+  // Sambil membaca server, catat saldo akun saat ini: merge-set akun yang
+  // saldonya berubah wajib membawa mutasiTerakhir yang deltanya sama dengan
+  // perubahan saldo (R-03) — jejak lama di backup sudah basi.
+  const getDocsFn = deps.getDocs || getDocs
+  const collectionFn = deps.collection || collection
+  const deleteFieldFn = deps.deleteField || deleteField
+  const idBackupPerKoleksi = new Map()
+  for (const op of ops) {
+    if (!idBackupPerKoleksi.has(op.koleksi)) idBackupPerKoleksi.set(op.koleksi, new Set())
+    idBackupPerKoleksi.get(op.koleksi).add(op.id)
+  }
+  const pulihkanDulu = []
+  const saldoServerPerAkun = new Map()
+  for (const [c, idSet] of idBackupPerKoleksi.entries()) {
+    try {
+      const snap = await getDocsFn(collectionFn(db, 'users', uid, c))
+      for (const d of snap?.docs || []) {
+        const dataServer = typeof d.data === 'function' ? d.data() : null
+        if (c === 'akun' && Number.isFinite(Number(dataServer?.saldo))) {
+          saldoServerPerAkun.set(d.id, Number(dataServer.saldo))
+        }
+        if (idSet.has(d.id) && dataServer?.deleted === true) {
+          pulihkanDulu.push(docFn(db, 'users', uid, c, d.id))
+        }
+      }
+    } catch {
+      // Baca koleksi gagal (offline) — lewati rekonsiliasi koleksi ini.
+    }
+  }
+  for (let i = 0; i < pulihkanDulu.length; i += BATCH_LIMIT) {
+    const batch = writeBatchFn(db)
+    for (const ref of pulihkanDulu.slice(i, i + BATCH_LIMIT)) {
+      batch.update(ref, { deleted: false, deletedAt: deleteFieldFn(), updatedAt: serverTimestampFn() })
+    }
+    await batch.commit()
+  }
 
   const total = ops.length
   let done = 0
   for (let i = 0; i < total; i += BATCH_LIMIT) {
     const slice = ops.slice(i, i + BATCH_LIMIT)
     const batch = writeBatchFn(db)
-    for (const op of slice) batch.set(op.ref, op.data, { merge: true })
+    for (const op of slice) {
+      // REGRESI JAM 25 Nov 2026: dokumen backup tanpa jam (impor lama) harus
+      // diisi '00:00' di sini — kalau tidak, dokumen hasil restore hilang
+      // dari query orderBy jam. jamValid sudah mengunci format HH:MM.
+      if (op.koleksi === 'transaksi' && !jamValid(op.data?.jam)) {
+        op.data = { ...op.data, jam: '00:00' }
+      }
+      if (op.koleksi === 'akun' && Number.isFinite(Number(op.data?.saldo)) && saldoServerPerAkun.has(op.id)) {
+        const saldoServer = saldoServerPerAkun.get(op.id)
+        const delta = Number(op.data.saldo) - saldoServer
+        if (delta !== 0) {
+          op.data = {
+            ...op.data,
+            mutasiTerakhir: { delta, keterangan: 'Pulihkan backup', at: serverTimestampFn() },
+          }
+        }
+      }
+      batch.set(op.ref, op.data, { merge: true })
+    }
     await batch.commit()
     done += slice.length
     onProgress?.({ done: Math.min(done, totalDok), total: totalDok, koleksi: slice[slice.length - 1]?.koleksi })
@@ -284,8 +400,15 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
 }
 
 /**
- * Menghapus permanen seluruh dokumen pengguna di Firestore (`KOLEKSI` + `meta`)
+ * Menghapus seluruh dokumen pengguna di Firestore (`KOLEKSI` + `meta`)
  * secara bertahap per `BATCH_LIMIT` dan membersihkan penanda lokal di `localStorage`.
+ *
+ * Fase 3 re-audit: penghapusan kini SOFT-DELETE (deleted:true), bukan
+ * hard-delete — `allow delete` sudah dihapus dari rules (R-01). Dokumen yang
+ * sudah di-soft-delete dilewati (update ulang pada dokumen terhapus ditolak
+ * rules, dan satu penolakan menggagalkan seluruh batch). Data tetap ada di
+ * Firestore bertanda terhapus sampai purge permanen tersedia lewat Cloud
+ * Function; akun Auth sendiri tetap dicabut permanen oleh hapusAkunPermanen.
  *
  * @param {string} uid
  * @param {({ done, total, koleksi }) => void} [onProgress]
@@ -300,6 +423,7 @@ export async function hapusSemuaData(uid, onProgress, deps = {}) {
   const collectionFn = deps.collection || collection
   const getDocsFn = deps.getDocs || getDocs
   const writeBatchFn = deps.writeBatch || writeBatch
+  const serverTimestampFn = deps.serverTimestamp || serverTimestamp
 
   const ops = []
   const perKoleksi = {}
@@ -309,7 +433,9 @@ export async function hapusSemuaData(uid, onProgress, deps = {}) {
     const daftar = snap?.docs || []
     perKoleksi[k] = daftar.length
     for (const d of daftar) {
-      ops.push({ koleksi: k, ref: d.ref })
+      // Dokumen yang sudah terhapus dilewati — men-soft-delete ulang ditolak rules.
+      const sudahHapus = typeof d.data === 'function' ? d.data()?.deleted === true : false
+      if (!sudahHapus) ops.push({ koleksi: k, ref: d.ref })
     }
   }
 
@@ -318,7 +444,9 @@ export async function hapusSemuaData(uid, onProgress, deps = {}) {
   for (let i = 0; i < total; i += BATCH_LIMIT) {
     const slice = ops.slice(i, i + BATCH_LIMIT)
     const batch = writeBatchFn(db)
-    for (const op of slice) batch.delete(op.ref)
+    for (const op of slice) {
+      batch.update(op.ref, { deleted: true, deletedAt: serverTimestampFn(), updatedAt: serverTimestampFn() })
+    }
     await batch.commit()
     done += slice.length
     onProgress?.({ done, total, koleksi: slice[slice.length - 1]?.koleksi })
@@ -340,6 +468,12 @@ export async function hapusSemuaData(uid, onProgress, deps = {}) {
 /**
  * Menghapus seluruh data Firestore + mencabut akun Firebase Auth pengguna secara permanen
  * (kepatuhan kebijakan Account Deletion Google Play Store).
+ *
+ * Catatan Fase 3: akun Auth dicabut permanen, tapi dokumen Firestore kini
+ * hanya di-SOFT-DELETE (hard-delete dihapus dari rules, R-01) — datanya tetap
+ * ada bertanda terhapus dan tidak bisa dibaca siapa pun (UID itu tidak bisa
+ * dipakai login lagi). Purge permanen yang sesungguhnya masih menunggu Cloud
+ * Function dengan re-autentikasi + masa tenggang.
  */
 export async function hapusAkunPermanen(uid, onProgress, deps = {}) {
   const hasilData = await hapusSemuaData(uid, onProgress, deps)

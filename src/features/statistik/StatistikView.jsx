@@ -11,6 +11,7 @@ import {
   getDocs,
 } from "firebase/firestore";
 import { getFirebase } from "../../lib/firebase.js";
+import { BATAS_DOKUMEN_QUERY } from "../../lib/db.js";
 import { useAkunKategori } from "../../lib/useAkunKategori.js";
 import { useScrollReveal } from "../../lib/useScrollEffects.js";
 import { portalBody } from "../../lib/portal.js";
@@ -27,6 +28,8 @@ import {
 import { EVENT_BASIS_MATA_UANG, EVENT_KURS } from "../../lib/kurs.js";
 
 import { aturanAnalitik, hitungPersenPerubahan } from "./_aturan.js";
+import { filterKataKunci } from "./kataKunci.js";
+import { ClaySelect } from "../../components/clay-ui.jsx";
 const NAMA_BULAN_SINGKAT = [
   "Jan",
   "Feb",
@@ -135,6 +138,13 @@ export default function StatistikView({ user }) {
   const [tahun, setTahun] = useState(new Date().getFullYear());
   const [detail, setDetail] = useState(null); // {kategori, items, total, jenis, label}
 
+  // Cek pengeluaran kata kunci (29 Nov 2026, opsi A): total dari dokumen
+  // rentang aktif yang SUDAH dimuat (sebulan penuh), kata utuh di catatan,
+  // pengeluaran saja; per rekening hanya rincian sekunder.
+  const [kataKunci, setKataKunci] = useState("");
+  const [akunKunci, setAkunKunci] = useState("semua");
+  const { currency, locale } = uangAktif();
+
   // Deteksi currency & locale pengguna: pilihan lokasi manual (foto profil →
   // modal Lokasi) menang atas timezone perangkat. Nilai disimpan di window agar
   // bisa dibaca kapan pun oleh chart; `kursVer` memicu chart re-render saat ganti.
@@ -187,6 +197,10 @@ export default function StatistikView({ user }) {
       where("tanggal", ">=", range.start),
       where("tanggal", "<=", range.end),
       orderBy("tanggal", "desc"),
+      // R-03 Fase 5: tanpa limit, mode tahunan menarik setahun penuh dokumen
+      // dalam satu snapshot. 1000 dokumen terbaru sudah jauh di atas
+      // pemakaian wajar; selebihnya terpotong (grafik memakai yang terbaru).
+      fbLimit(BATAS_DOKUMEN_QUERY),
     );
     const unsub = onSnapshot(
       q,
@@ -282,6 +296,42 @@ export default function StatistikView({ user }) {
     };
   }, [docs, katById, kursVer]);
 
+  // Cek pengeluaran kata kunci — total dari dokumen rentang aktif yang
+  // sudah dimuat (sebulan penuh, maks 1000 dokumen), BUKAN dari daftar
+  // transaksi yang dipaginasi. Nilai tampil dikonversi per transaksi
+  // memakai kursSnapshot masing-masing (sama seperti ringkas).
+  const hasilKataKunci = useMemo(() => {
+    void kursVer;
+    const cocok = filterKataKunci(docs, kataKunci, akunKunci).sort((a, b) =>
+      (b.tanggal || "").localeCompare(a.tanggal || ""),
+    );
+    const perAkunMap = {};
+    let total = 0;
+    for (const t of cocok) {
+      const n = konversiUntukTampil(Number(t.jumlah) || 0, t.kursSnapshot);
+      total += n;
+      const id = t.akunId || "tanpa_rekening";
+      if (!perAkunMap[id]) {
+        perAkunMap[id] = {
+          id,
+          nama: akunById[id]?.nama || id,
+          total: 0,
+          jumlah: 0,
+        };
+      }
+      perAkunMap[id].total += n;
+      perAkunMap[id].jumlah += 1;
+    }
+    const perAkun = Object.values(perAkunMap).sort((a, b) => b.total - a.total);
+    return {
+      cocok,
+      total,
+      jumlah: cocok.length,
+      rata: cocok.length ? total / cocok.length : 0,
+      perAkun,
+    };
+  }, [docs, kataKunci, akunKunci, akunById, kursVer]);
+
   // Tren bulanan: per-hari dalam bulan aktif (label "Tren Bulan Ini")
   // Tren tahunan: 12 bulan (label "Tren Tahun Ini")
   // Saldo per titik = pemasukan - pengeluaran pada titik tsb (BUKAN kumulatif).
@@ -365,6 +415,8 @@ export default function StatistikView({ user }) {
             where("tanggal", ">=", prevRange.start),
             where("tanggal", "<=", prevRange.end),
             orderBy("tanggal", "desc"),
+            // R-03 Fase 5: periode pembanding ikut dibatasi (lihat di atas).
+            fbLimit(BATAS_DOKUMEN_QUERY),
           ),
         );
         if (batal) return;
@@ -919,7 +971,7 @@ export default function StatistikView({ user }) {
             pct={pctIn}
             banding={labelBanding}
             cls="hero-primary"
-            aksenCls="text-[#36AE7C]"
+            aksenCls="text-primary"
           />
           <SummaryCard
             icon="trending_down"
@@ -928,7 +980,7 @@ export default function StatistikView({ user }) {
             pct={pctOut}
             banding={labelBanding}
             cls="hero-danger"
-            aksenCls="text-[#EB5353]"
+            aksenCls="text-danger"
           />
           <SummaryCard
             icon="savings"
@@ -937,7 +989,7 @@ export default function StatistikView({ user }) {
             pct={pctSaldo}
             banding={labelBanding}
             cls="hero-blue"
-            aksenCls="text-[#187498]"
+            aksenCls="text-info"
           />
         </div>
 
@@ -952,7 +1004,31 @@ export default function StatistikView({ user }) {
             </div>
           </div>
           <div className="neu-well relative rounded-2xl p-3 h-64 md:h-72">
-            <canvas ref={chartRef}></canvas>
+            <canvas ref={chartRef} role="img" aria-label={trendTitle}></canvas>
+            {/* Fase 6 (G01): alternatif teks grafik — canvas tidak terbaca
+                pembaca layar, jadi data yang sama disajikan sebagai tabel
+                tersembunyi (sr-only) yang bisa dijelajahi pembaca layar. */}
+            <table className="sr-only">
+              <caption>{trendTitle}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{tr('tanggal')}</th>
+                  <th scope="col">{tr('pemasukan')}</th>
+                  <th scope="col">{tr('pengeluaran')}</th>
+                  <th scope="col">{tr('saldo')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tren.labels.map((label, i) => (
+                  <tr key={label}>
+                    <th scope="row">{label}</th>
+                    <td>{formatRupiah(tren.dataIn[i] ?? 0)}</td>
+                    <td>{formatRupiah(tren.dataOut[i] ?? 0)}</td>
+                    <td>{formatRupiah(tren.dataSaldo[i] ?? 0)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
             {loading ? (
               <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-500">
                 {tr("memuat")}
@@ -1013,6 +1089,154 @@ export default function StatistikView({ user }) {
             jenis="out"
             onDblClick={bukaDetailKategori}
           />
+        </div>
+
+        {/* CEK PENGELUARAN KATA KUNCI — total dari dokumen rentang aktif
+            (sebulan penuh), kata utuh di catatan, pengeluaran saja.
+            Per rekening hanya rincian sekunder. */}
+        <div data-reveal="" className="clay clay-card clay-key-primary overflow-hidden">
+          <div className="flex items-center gap-3 border-b border-slate-200/60 px-5 py-4">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl clay-icon-tile clay-key-primary">
+              <span className="material-symbols-outlined icon-md text-primary">
+                search
+              </span>
+            </div>
+            <div className="min-w-0">
+              <h4 className="text-sm font-bold text-slate-800">
+                {tr("cek_kata_kunci")}
+              </h4>
+              <p className="mt-0.5 text-xs text-textSecondary">
+                {tr("cek_kata_kunci_desc")}
+              </p>
+            </div>
+          </div>
+          <div className="space-y-3 px-5 py-4">
+            <div>
+              <label
+                htmlFor="cek-kata-kunci"
+                className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500"
+              >
+                {tr("cek_kata_kunci_label")}
+              </label>
+              <input
+                id="cek-kata-kunci"
+                type="text"
+                value={kataKunci}
+                onChange={(e) => setKataKunci(e.target.value)}
+                placeholder={tr("cek_kata_kunci_placeholder")}
+                className="clay-input field-lg w-full text-sm"
+                autoComplete="off"
+              />
+            </div>
+            {/* Rekening sebagai dropdown (ClaySelect), bukan chip: daftar
+                chip membengkak jadi 3 baris di 7 rekening dan makin jelek
+                di atas 10 — dropdown membuka daftar yang bisa di-scroll. */}
+            <div>
+              <label
+                htmlFor="cek-kata-kunci-rekening"
+                className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500"
+              >
+                {tr("cek_kata_kunci_rekening")}
+              </label>
+              <ClaySelect
+                id="cek-kata-kunci-rekening"
+                value={akunKunci}
+                onChange={setAkunKunci}
+                options={[
+                  { value: "semua", label: tr("cek_kata_kunci_semua") },
+                  ...akunList.map((a) => ({ value: a.id, label: a.nama })),
+                ]}
+              />
+            </div>
+            {kataKunci.trim() === "" ? (
+              <p className="text-center text-sm text-slate-500">
+                {tr("cek_kata_kunci_kosong")}
+              </p>
+            ) : hasilKataKunci.jumlah === 0 ? (
+              <p className="text-center text-sm text-slate-500">
+                {tr("cek_kata_kunci_tidak_cocok", { kata: kataKunci.trim() })}
+              </p>
+            ) : (
+              <>
+                <div className="text-center">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    {tr("cek_kata_kunci_total")}
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold text-slate-800">
+                    {formatCurrency(hasilKataKunci.total, currency, locale)}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {tr("cek_kata_kunci_ringkasan", {
+                      n: hasilKataKunci.jumlah,
+                      rata: formatCurrency(hasilKataKunci.rata, currency, locale),
+                    })}
+                  </p>
+                </div>
+                {akunKunci === "semua" && hasilKataKunci.perAkun.length > 1 && (
+                  <div>
+                    <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      {tr("cek_kata_kunci_per_rekening")}
+                    </p>
+                    {hasilKataKunci.perAkun.map((p) => {
+                      const max = hasilKataKunci.perAkun[0].total;
+                      const pct = Math.round((p.total / Math.max(1, max)) * 100);
+                      const pctTotal =
+                        hasilKataKunci.total > 0
+                          ? Math.round((p.total / hasilKataKunci.total) * 100)
+                          : 0;
+                      return (
+                        <div key={p.id} className="rounded-xl px-2.5 py-2">
+                          <div className="flex min-w-0 items-center justify-between text-[11px] font-semibold">
+                            <span className="truncate text-slate-700">{p.nama}</span>
+                            <span className="text-slate-500">{pctTotal}%</span>
+                          </div>
+                          <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
+                            <div
+                              className="progress-bar-fill h-full rounded-full bg-red-500"
+                              style={{ width: `${pct}%` }}
+                            ></div>
+                          </div>
+                          <p className="mt-0.5 text-right font-mono text-[10px] font-bold text-slate-500">
+                            {formatCurrency(p.total || 0, currency, locale)}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                <ul className="divide-y divide-slate-200/60">
+                  {hasilKataKunci.cocok.slice(0, 5).map((t) => (
+                    <li
+                      key={t.id}
+                      className="flex items-center justify-between gap-3 py-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-800">
+                          {t.catatan || katById[t.kategoriId] || "—"}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {(t.tanggal || "").slice(0, 10)}
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-mono text-xs font-bold text-slate-700">
+                        {formatRupiah(t.jumlah || 0, {
+                          kursSnapshot: t.kursSnapshot,
+                        })}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {hasilKataKunci.jumlah > 5 && (
+                  <p className="text-center text-xs text-slate-500">
+                    {tr("cek_kata_kunci_tampil", {
+                      n: 5,
+                      total: hasilKataKunci.jumlah,
+                    })}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
         </div>
 
         {/* INSIGHT KEUANGAN — hasil dari aturan deterministik.
@@ -1121,7 +1345,7 @@ export default function StatistikView({ user }) {
                         </p>
                       </div>
                       <p
-                        className={`shrink-0 font-mono text-sm font-extrabold ${detail.jenis === "pemasukan" ? "text-[#36AE7C]" : "text-[#EB5353]"}`}
+                        className={`shrink-0 font-mono text-sm font-extrabold ${detail.jenis === "pemasukan" ? "text-primary" : "text-danger"}`}
                       >
                         {detail.jenis === "pemasukan" ? "+" : "−"}
                         {formatRupiah(t.jumlah || 0, { kursSnapshot: t.kursSnapshot })}
@@ -1137,7 +1361,7 @@ export default function StatistikView({ user }) {
                 {tr(detail.jenis === "pemasukan" ? "total_pemasukan" : "total_pengeluaran")}
               </span>
               <span
-                className={`font-mono text-base font-black tabular-nums ${detail.jenis === "pemasukan" ? "text-[#36AE7C]" : "text-[#EB5353]"}`}
+                className={`font-mono text-base font-black tabular-nums ${detail.jenis === "pemasukan" ? "text-primary" : "text-danger"}`}
               >
                 {(() => {
                   const { currency, locale } = uangAktif();
@@ -1152,7 +1376,7 @@ export default function StatistikView({ user }) {
   );
 }
 
-function SummaryCard({ icon, label, value, pct, _cls, aksenCls, banding }) {
+function SummaryCard({ icon, label, value, pct, cls, aksenCls, banding }) {
   // pct null = tidak ada data pembanding (periode sebelumnya kosong) — jangan
   // menampilkan persen palsu "+100%", ganti teks netral.
   const { t: tr } = useBahasa();
@@ -1162,7 +1386,10 @@ function SummaryCard({ icon, label, value, pct, _cls, aksenCls, banding }) {
     pct === null ? "trending_flat" : positif ? "trending_up" : "trending_down";
   const valNum = Number(value) || 0;
   return (
-    <div data-reveal="" className="neu-card rounded-2xl bg-[#E5E5E5] p-4">
+    // R-03 re-audit: prop `cls` dulu bernama `_cls` di definisi tapi tidak
+    // pernah dipakai — kelas hero-* dari call site tidak pernah sampai ke DOM,
+    // jadi pewarnaan .stat-card-val di index.css tidak pernah aktif.
+    <div data-reveal="" className={`neu-card hero-card rounded-2xl bg-[#E5E5E5] p-4 ${cls ?? ""}`}>
       <div className="mb-2 flex items-center gap-2">
         <span
           className={`material-symbols-outlined icon-md ${aksenCls}`}

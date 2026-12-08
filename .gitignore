@@ -69,3 +69,13 @@ dogfood_*.mjs
 *.bat
 design/
 scratch/
+
+# Aset Play Store: font unduhan + HTML base64 (bisa dibuat ulang)
+mobile/twa/store-assets/work/fonts/
+mobile/twa/store-assets/work/Manrope.ttf
+mobile/twa/store-assets/work/feature-graphic.html
+
+# Aset Play Store: PNG biner (push-files hanya UTF-8) — simpan lokal + backup,
+# masukkan ke repo dari PC (git biasa) bila perlu
+mobile/twa/store-assets/*.png
+mobile/twa/store-assets/work/*.png

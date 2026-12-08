@@ -21,6 +21,7 @@ import {
 } from './ocrStruk.js'
 import { cariBarang, cariPembayar, cariTunai, petakanKategori } from './strukMeta.js'
 import { bacaStrukPpOcr } from './ppocrProvider.js'
+import { perkayaHasilStruk } from './perkayaStruk.js'
 import { parseAngkaEksternal } from './format.js'
 import {
   bacaGeminiKey,
@@ -447,6 +448,14 @@ export function parseUnlimitedRawOutput(rawText) {
  * @returns {Promise<object>} Skema hasil terstruktur MyDuit
  */
 export async function scanDokumenKeuangan(file, options = {}) {
+  const hasil = await scanDokumenKeuanganMentah(file, options)
+  // Pengayaan profil penerbit (P2+P3+P4): berlaku untuk SEMUA tier — Puter,
+  // Gemini, maupun Tesseract — karena dijalankan di satu corong ini.
+  // Struk kertas (tanpa profil) tidak berubah; teks sintetis Gemini no-op.
+  return perkayaHasilStruk(hasil)
+}
+
+async function scanDokumenKeuanganMentah(file, options = {}) {
   const cfg = bacaOcrConfig()
   const engine = options.engine || cfg.engine || 'auto'
   const puterProvider = options.puterProvider || cfg.puterProvider || DEFAULT_PUTER_PROVIDER

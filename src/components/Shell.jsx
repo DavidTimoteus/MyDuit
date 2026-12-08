@@ -4,7 +4,7 @@ import InstallButton from "./InstallButton.jsx";
 import ModulSkeleton from "./ModulSkeleton.jsx";
 import UserMenuSheet from "./UserMenuSheet.jsx";
 // Theme locked to Neumorphism
-import { getFirebase } from "../lib/firebase.js";
+import { getFirebase, hapusCacheFirestoreLokal } from "../lib/firebase.js";
 import { portalBody } from "../lib/portal.js";
 import {
   detectCountryInfo,
@@ -27,6 +27,7 @@ import {
 } from "../lib/kurs.js";
 import { BAHASAS, useBahasa } from "../lib/i18n.js";
 import { hapusAppLockPaksa, isAppLockAktif } from "../lib/appLock.js";
+import { aksiTransaksiDariKeyboard } from "../lib/shortcutTransaksi.js";
 import { AppLockSetupModal } from "./AppLockGate.jsx";
 
 // Lazy-load per modul. Shell merender 4 tab + 4 aside panel; sebelumnya semuanya
@@ -79,7 +80,7 @@ function Avatar({ user, size = "h-9 w-9 text-sm" }) {
     .toUpperCase();
   return (
     <div
-      className={`${size} flex items-center justify-center rounded-full bg-primary font-extrabold text-white`}
+      className={`${size} flex items-center justify-center rounded-full bg-[#2d6a4f] font-extrabold text-white`}
     >
       {inisial}
     </div>
@@ -105,7 +106,7 @@ function NavIkona({ t, active, onClick }) {
       aria-label={label}
       aria-current={active ? "page" : undefined}
       className={`nav-item group relative flex h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl py-0 transition-all active:scale-95 touch-manipulation ${
-        active ? "text-primary" : "text-textSecondary"
+        active ? "text-[#1E6B48]" : "text-textSecondary"
       }`}
     >
       <span
@@ -189,7 +190,7 @@ function SidebarInsightStatistik() {
         </p>
       </div>
       <div className="flex items-baseline gap-1.5">
-        <span className="font-mono font-extrabold text-xl text-primary">
+        <span className="font-mono font-extrabold text-xl text-[#1E6B48]">
           {streak}
         </span>
         <span className="text-[11px] font-semibold text-textSecondary">
@@ -407,10 +408,15 @@ function LokasiModal({ open, onClose, aktifCode, otomatis }) {
   const aktifCurrency = uangAktif().currency || "IDR";
   const patokanKe = aktifCurrency !== basis ? aktifCurrency : (basis === "USD" ? "IDR" : "USD");
   const laju = ambilRasioKurs("USD", patokanKe === "USD" ? basis : patokanKe);
+  const lajuUsdIdr = ambilRasioKurs("USD", "IDR");
+  // Rasio bisa NaN bila kurs mata uang terkait tidak diketahui (data lama/corrupt);
+  // jangan tampilkan "NaN" — sembunyikan label kurs sampai kurs berhasil dimuat.
   const labelKurs =
-    patokanKe === "IDR" || basis === "IDR"
-      ? `1 USD ≈ Rp${Math.round(ambilRasioKurs("USD", "IDR")).toLocaleString("id-ID")}`
-      : `1 USD ≈ ${laju.toLocaleString("en-US", { maximumFractionDigits: 2 })} ${patokanKe === "USD" ? basis : patokanKe}`;
+    !Number.isFinite(laju) || !Number.isFinite(lajuUsdIdr)
+      ? ""
+      : patokanKe === "IDR" || basis === "IDR"
+        ? `1 USD ≈ Rp${Math.round(lajuUsdIdr).toLocaleString("id-ID")}`
+        : `1 USD ≈ ${laju.toLocaleString("en-US", { maximumFractionDigits: 2 })} ${patokanKe === "USD" ? basis : patokanKe}`;
 
   function perbaruiManual() {
     if (memuat) return;
@@ -482,7 +488,7 @@ function LokasiModal({ open, onClose, aktifCode, otomatis }) {
         {/* Keamanan Kunci PIN Lokal */}
         <div className="shrink-0 border-b border-slate-100/80 px-5 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="material-symbols-outlined icon-sm text-[#187498]">lock</span>
+            <span className="material-symbols-outlined icon-sm text-info">lock</span>
             <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 truncate">
               {tr("pin_label")}
             </span>
@@ -603,6 +609,37 @@ export default function Shell({ user }) {
   
   const [fabDial, setFabDial] = useState(false);
   useEffect(() => { setFabDial(false); }, [tab]);
+
+  // Pintasan keyboard tambah transaksi (Ctrl+Alt+I pemasukan,
+  // Ctrl+Alt+E pengeluaran) — memakai jalur aksi cepat yang sama dengan
+  // tombol panel kanan, jadi tidak ada logika form yang diduplikasi.
+  // TransaksiView dilepas dari DOM saat tab lain aktif, jadi pindah dulu
+  // ke tab Transaksi lalu dispatch di frame berikutnya setelah listener
+  // `myduit:aksi-cepat` terpasang kembali.
+  useEffect(() => {
+    function onShortcutTransaksi(event) {
+      const aksi = aksiTransaksiDariKeyboard(event);
+      if (!aksi) return;
+
+      // Hindari modal bertumpuk atau perubahan jenis transaksi tanpa sengaja.
+      if (document.querySelector(".modal-backdrop-wrap")) return;
+
+      event.preventDefault();
+      if (tab === "transaksi") {
+        dispatchAksi(aksi);
+        return;
+      }
+      setTab("transaksi");
+      requestAnimationFrame(() => {
+        dispatchAksi(aksi);
+      });
+    }
+
+    window.addEventListener("keydown", onShortcutTransaksi);
+    return () => {
+      window.removeEventListener("keydown", onShortcutTransaksi);
+    };
+  }, [tab]);
   const [filterLabel, setFilterLabel] = useState("Hari Ini");
   const aktif = TABS.find((t) => t.id === tab);
   const mainScrollRef = useRef(null);
@@ -675,15 +712,12 @@ export default function Shell({ user }) {
 
     // Bersihkan penanda migrasi milik user yang keluar saja.
     //
-    // Cache Firestore di IndexedDB SENGAJA tidak dihapus: itu yang membuat app
-    // bisa dibuka offline, dan di perangkat sendiri data memang seharusnya
-    // tetap ada saat login lagi. Yang dibersihkan hanya penanda per-user supaya
-    // user berikutnya di perangkat ini tidak mewarisi state lama.
-    //
-    // CATATAN: jangan memanggil db.terminate() di sini. getFirebase() meng-cache
-    // instance db di variabel modul, jadi terminate() membuat referensi itu mati
-    // permanen — login berikutnya di sesi yang sama tidak akan bisa menulis
-    // sama sekali sampai halaman di-reload.
+    // H-01 re-audit: keluar HARUS menghapus cache Firestore lokal (IndexedDB).
+    // Sebelumnya cache sengaja dipertahankan supaya app bisa dibuka offline
+    // setelah login lagi — tapi itu berarti siapa pun yang memegang perangkat
+    // bisa membaca seluruh data lewat DevTools sesudah sign-out ("Lupa PIN").
+    // terminate() mematikan instance db yang di-cache modul firebase.js, jadi
+    // halaman di-reload supaya login berikutnya mendapat instance baru.
     try {
       if (uid) localStorage.removeItem(`myduit-migrasi-norm-${uid}`);
       localStorage.removeItem("myduit_gemini_api_key");
@@ -695,6 +729,12 @@ export default function Shell({ user }) {
     } catch (e) {
       console.warn("bersihkan penanda lokal gagal:", e?.message);
     }
+    try {
+      await hapusCacheFirestoreLokal();
+    } catch {
+      // Best-effort: reload tetap jalan supaya sesi bersih.
+    }
+    window.location.reload();
   }
 
   // RESPONSIF - grid 2 sampai 3 kolom, sesuai jumlah panel yang tampil.
@@ -722,7 +762,7 @@ export default function Shell({ user }) {
         >
           <div className="flex items-center gap-3 px-1 pb-4 pt-1">
             <div
-              className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-primary text-white shadow-md shadow-emerald-900/20 shrink-0"
+              className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#047857] to-[#1E6B48] text-white shadow-md shadow-emerald-900/20 shrink-0"
             >
               <span
                 className="material-symbols-outlined icon-lg"
@@ -813,7 +853,7 @@ export default function Shell({ user }) {
                 type="button"
                 onClick={keluar}
                 title={tr("keluar")}
-                className="neu-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-[#EB5353] hover:text-red-700 active:scale-95"
+                className="neu-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-danger hover:text-red-700 active:scale-95"
               >
                 <span className="material-symbols-outlined icon-sm">logout</span>
               </button>
@@ -830,7 +870,11 @@ export default function Shell({ user }) {
           100dvh - bottom-nav dan TIDAK boleh scroll. Tampilan utang mobile
           memakai pager satu-kartu-per-halaman supaya semua muat. Di luar itu
           (dan di desktop) tetap bisa scroll normal. */}
-      <main className="flex-1 min-w-0 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:flex md:flex-col md:h-full md:overflow-hidden md:pb-6 md:px-6">
+      {/* Fase 6 (R-14): skip link — elemen fokus pertama halaman supaya
+          pengguna keyboard bisa loncat langsung ke konten tanpa melewati
+          puluhan item navigasi. Tersembunyi sampai fokus (lihat .skip-link). */}
+      <a href="#konten-utama" className="skip-link">{tr('lewati_ke_konten')}</a>
+      <main id="konten-utama" tabIndex={-1} className="flex-1 min-w-0 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:flex md:flex-col md:h-full md:overflow-hidden md:pb-6 md:px-6">
         <div className="min-w-0 md:h-full md:overflow-hidden md:pr-2 md:rounded-[28px]">
           <div
             ref={mainScrollRef}
@@ -1224,18 +1268,26 @@ export default function Shell({ user }) {
         {tab === "utang" && <UtangAsidePanel />}
       </Suspense>
 
+      {/* R-05 Fase 5 re-audit: kedua modal dulu dirender tanpa syarat — React.lazy
+          memicu import() saat pertama dirender meski open=false, jadi chunk
+          BackupModal + ExportPdfModal terunduh di setiap mount Shell. Render
+          kondisional: chunk baru diunduh saat modal benar-benar dibuka. */}
       <Suspense fallback={null}>
-        <BackupModal
-          open={backupOpen}
-          uid={user.uid}
-          onClose={() => setBackupOpen(false)}
-        />
-        <ExportPdfModal
-          open={pdfOpen}
-          uid={user.uid}
-          userName={user.displayName ?? user.email ?? "Pengguna"}
-          onClose={() => setPdfOpen(false)}
-        />
+        {backupOpen && (
+          <BackupModal
+            open={backupOpen}
+            uid={user.uid}
+            onClose={() => setBackupOpen(false)}
+          />
+        )}
+        {pdfOpen && (
+          <ExportPdfModal
+            open={pdfOpen}
+            uid={user.uid}
+            userName={user.displayName ?? user.email ?? "Pengguna"}
+            onClose={() => setPdfOpen(false)}
+          />
+        )}
       </Suspense>
       <LokasiModal
         open={lokasiOpen}

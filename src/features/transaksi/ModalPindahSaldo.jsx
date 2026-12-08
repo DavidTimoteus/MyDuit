@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDialogAkses } from '../../lib/aksesDialog.js'
 import { formatRupiah, isoHariIni, jamSekarang, jamValid, konversiKeBasis, parseInputTampil, sanitizeKetikNominal, simbolUang } from '../../lib/format.js'
 import { buatTransaksiId, pindahSaldo } from '../../lib/db.js'
 import { bacaBasisMataUang, buatSnapshotKurs } from '../../lib/kurs.js'
@@ -14,6 +15,9 @@ import { useBahasa } from '../../lib/i18n.js'
 // peringatan bila rekening sama; submit biru "Pindahkan Saldo").
 export default function ModalPindahSaldo({ uid, open, onClose, akunList }) {
   const { t: tr } = useBahasa()
+  // Fase 6: Escape menutup, Tab terjebak di dalam dialog (lib/aksesDialog.js).
+  const refDialog = useRef(null)
+  useDialogAkses(refDialog, open, onClose)
   const [tanggal, setTanggal] = useState(isoHariIni())
   const [jam, setJam] = useState('')
   const [dariId, setDariId] = useState('')
@@ -23,10 +27,15 @@ export default function ModalPindahSaldo({ uid, open, onClose, akunList }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const submittedRef = useRef(false)
+  // R01 (re-review 25 Nov 2026): ID dokumen dibuat sekali per sesi form dan
+  // dipakai ulang bila submit diulang — retry memakai ID yang sama sehingga
+  // pindahSaldo mengenalinya sebagai retry (dokumen sudah ada = no-op).
+  const docIdRef = useRef(null)
 
   useEffect(() => {
     if (!open) return
     submittedRef.current = false
+    docIdRef.current = null
     setTanggal(isoHariIni())
     setJam('')
     setDariId(akunList[0]?.id ?? '')
@@ -72,7 +81,8 @@ export default function ModalPindahSaldo({ uid, open, onClose, akunList }) {
     const jamSnap = jamValid(jam) || jamSekarang()
     const catatanSnap = catatan.trim()
 
-    const docId = buatTransaksiId(uid)
+    // ID sekali per sesi form (lihat docIdRef di atas) — retry pakai ID sama.
+    const docId = (docIdRef.current ??= buatTransaksiId(uid))
     const optTx = {
       id: docId,
       jumlah: n,
@@ -125,7 +135,7 @@ export default function ModalPindahSaldo({ uid, open, onClose, akunList }) {
 
   return portalBody(
     <div className="modal-backdrop-wrap fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="clay-sheet clay-key-blue flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+      <div ref={refDialog} role="dialog" aria-modal="true" aria-label={tr('pindah_saldo')} tabIndex={-1} className="clay-sheet clay-key-blue flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-4 pb-2 pt-4">
           <h3 className="flex min-w-0 items-center gap-2 text-sm font-bold text-slate-800 sm:text-base">
             <span className="material-symbols-outlined shrink-0 icon-lg text-blue-600">sync_alt</span>
@@ -143,13 +153,19 @@ export default function ModalPindahSaldo({ uid, open, onClose, akunList }) {
 
         <form onSubmit={submit} className="min-h-0 space-y-2 overflow-y-auto px-4 pb-4 pt-2">
           <div className="flex flex-col gap-1">
-            <label className="block text-[11px] font-semibold text-slate-600">{tr('tanggal')}</label>
+            {/* Baris label sejajar (Tanggal + Jam satu garis, gaya sama),
+                lalu baris field sejajar di bawahnya — pola yang sama dengan
+                form transaksi (sebelumnya label Jam 10px bersarang di dalam
+                baris field, lebih rendah dari label Tanggal 11px). */}
+            <div className="flex items-end gap-2">
+              <label className="block min-w-0 flex-1 text-[11px] font-semibold text-slate-600">{tr('tanggal')}</label>
+              <label htmlFor="tx-jam" className="block w-[104px] shrink-0 text-[11px] font-semibold text-slate-600">{tr('jam')}</label>
+            </div>
             <div className="flex items-end gap-2">
               <div className="min-w-0 flex-1">
                 <ClayDateInput value={tanggal} onChange={setTanggal} />
               </div>
-              <div className="flex w-[104px] shrink-0 flex-col gap-1">
-                <label htmlFor="tx-jam" className="block text-[10px] font-semibold text-slate-600">{tr('jam')}</label>
+              <div className="w-[104px] shrink-0">
                 <ClayTimeInput id="tx-jam" value={jam} onChange={setJam} />
               </div>
             </div>
@@ -180,7 +196,7 @@ export default function ModalPindahSaldo({ uid, open, onClose, akunList }) {
               {tr('nominal')} ({simbolUang()}) <span className="text-red-500">*</span>
             </label>
             <div className="relative flex items-center">
-              <span className="pointer-events-none absolute left-3.5 text-base font-extrabold font-mono text-[#187498]">
+              <span className="pointer-events-none absolute left-3.5 text-base font-extrabold font-mono text-info">
                 {simbolUang()}
               </span>
               <input
@@ -190,7 +206,7 @@ export default function ModalPindahSaldo({ uid, open, onClose, akunList }) {
                 inputMode="decimal"
                 placeholder="0"
                 required
-                className="clay-input field-lg w-full rounded-2xl pl-11 pr-4 text-base font-black font-mono tracking-tight outline-none !text-[#187498]"
+                className="clay-input field-lg w-full rounded-2xl pl-11 pr-4 text-base font-black font-mono tracking-tight outline-none !text-info"
               />
             </div>
             <InfoLensaKurs nilaiBasis={konversiKeBasis(parseInputTampil(jumlah))} className="mt-1" />

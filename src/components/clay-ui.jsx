@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import flatpickr from 'flatpickr'
 import { calculatePopupPos } from './popupPos.js'
+import { formatTanggalKetik } from '../lib/tanggalKetik.js'
+import { useBahasa } from '../lib/i18n.js'
 
 export { calculatePopupPos }
 
@@ -127,6 +129,7 @@ export function ClaySelect({ id, value, onChange, options, placeholder = 'Pilih'
         id={id}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={id ? `${id}-listbox` : undefined}
         {...rest}
         ref={triggerRef}
         onClick={() => (open ? setOpen(false) : openList())}
@@ -153,6 +156,7 @@ export function ClaySelect({ id, value, onChange, options, placeholder = 'Pilih'
           <div
             ref={listRef}
             role="listbox"
+            id={id ? `${id}-listbox` : undefined}
             data-placement={pos.top === 'auto' ? 'top' : 'bottom'}
             className="clay-select-list"
             style={pos}
@@ -162,6 +166,8 @@ export function ClaySelect({ id, value, onChange, options, placeholder = 'Pilih'
               <div
                 key={o.value}
                 role="option"
+                id={id ? `${id}-option-${i}` : undefined}
+                aria-selected={o.value === value}
                 aria-disabled={o.disabled || undefined}
                 className={`clay-select-option ${o.disabled ? 'is-disabled' : ''} ${o.value === value ? 'is-selected' : ''} ${i === hl ? 'is-highlighted' : ''}`}
                 onMouseEnter={() => !o.disabled && setHl(i)}
@@ -210,6 +216,14 @@ export function ClayCombobox({ id, value, onChange, options, placeholder, requir
         required={required}
         autoComplete="off"
         placeholder={placeholder}
+        // Fase 6 (D03 re-audit): combobox tanpa ARIA sama sekali — pembaca
+        // layar tidak tahu ada daftar opsi, mana yang disorot, atau apakah
+        // daftar sedang terbuka.
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={id ? `${id}-listbox` : undefined}
+        aria-activedescendant={open && hl >= 0 && matches[hl] ? `${id}-option-${hl}` : undefined}
+        aria-autocomplete="list"
         onChange={(e) => {
           onChange(e.target.value)
           setOpen(true)
@@ -238,6 +252,8 @@ export function ClayCombobox({ id, value, onChange, options, placeholder, requir
         createPortal(
           <div
             ref={listRef}
+            role="listbox"
+            id={id ? `${id}-listbox` : undefined}
             data-placement={pos.top === 'auto' ? 'top' : 'bottom'}
             className="clay-select-list"
             style={pos}
@@ -250,6 +266,9 @@ export function ClayCombobox({ id, value, onChange, options, placeholder, requir
               matches.map((o, i) => (
                 <div
                   key={o.value}
+                  role="option"
+                  id={id ? `${id}-option-${i}` : undefined}
+                  aria-selected={o.label === value}
                   className={`clay-select-option ${o.label === value ? 'is-selected' : ''} ${i === hl ? 'is-highlighted' : ''}`}
                   onMouseEnter={() => setHl(i)}
                   onPointerDown={(e) => {
@@ -338,6 +357,7 @@ export function parseRangeInput(str) {
 // ===== Field tanggal (flatpickr; mendukung pemilihan kalender & pengetikan langsung) =====
 // value: 'YYYY-MM-DD' (single) atau { start, end } (range). onChange mengirim format sama.
 export function ClayDateInput({ id, value, onChange, range = false, accent = false, placeholder = 'Pilih tanggal' }) {
+  const { t: tr } = useBahasa()
   const wrapRef = useRef(null)
   const inputRef = useRef(null)
   const btnRef = useRef(null)
@@ -373,32 +393,82 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
           onChangeRef.current(dateStr)
         }
       },
+      // Penanda untuk penjaga dialog: selama kalender terbuka, Escape di
+      // kolom teks menutup kalender saja (bukan formnya).
+      onOpen: () => {
+        wrapRef.current?.setAttribute('data-popover-terbuka', '')
+      },
+      onClose: () => {
+        wrapRef.current?.removeAttribute('data-popover-terbuka')
+      },
     })
     fpRef.current = fp
 
-    // Komit input teks manual saat Enter atau blur
+    // Kalender di-portal ke body (di luar dialog form): tandai sebagai
+    // lapisan popover supaya penjaga dialog tidak menutup form saat Escape
+    // ditekan di dalam kalender, dan Tab berputar di dalam kalender.
+    fp.calendarContainer?.setAttribute('data-lapisan-popover', '')
+    // Cegah mousedown (sintetis dari ketukan sentuh) di atas kalender
+    // mengaburkan kolom tanggal: ketukan membuka kalender di pointerup,
+    // lalu mousedown sintetis yang jatuh di konten non-fokus kalender
+    // (mis. judul bulan) memindahkan fokus ke BODY — keyboard menutup
+    // dan kalender terasa "tidak terbuka" di HP (butuh ketuk kedua).
+    // Pemilihan hari memakai click (flatpickr), jadi preventDefault di
+    // mousedown tidak mengganggu pemilihan hari. Listener mati bersama
+    // elemennya saat fp.destroy() menghapus kalender dari DOM.
+    fp.calendarContainer?.addEventListener('mousedown', (e) => e.preventDefault())
+
+    // Komit input teks manual saat Enter atau blur.
+    // PERHATIAN: setDate selalu me-rebuild seluruh sel hari (redraw) —
+    // bila tanggalnya sama dengan yang terpilih, lewati supaya sel hari
+    // yang baru saja difokus keyboard tidak hancur dan fokus tidak jatuh
+    // ke body. Pemulihan tampilan juga tanpa setDate (tulis altInput saja).
+    const tanggalSama = (a, b) => {
+      if (!a || !b) return false
+      return flatpickr.formatDate(a, 'Y-m-d') === flatpickr.formatDate(b, 'Y-m-d')
+    }
+    const pulihkanTampilan = () => {
+      if (!fp.altInput) return
+      if (range) {
+        const [s, e] = fp.selectedDates
+        if (s && e) {
+          const pisah = fp.config.rangeSeparator || ' to '
+          fp.altInput.value = `${flatpickr.formatDate(s, fp.config.altFormat)}${pisah}${flatpickr.formatDate(e, fp.config.altFormat)}`
+        }
+      } else {
+        const kini = fp.selectedDates[0]
+        if (kini) {
+          fp.altInput.value = flatpickr.formatDate(kini, fp.config.altFormat)
+        }
+      }
+    }
     const commitManualInput = () => {
       if (!fp.altInput) return
       const raw = fp.altInput.value.trim()
       if (!raw) {
         if (!range && fp.selectedDates[0]) {
-          fp.setDate(fp.selectedDates[0], false)
+          pulihkanTampilan()
         }
         return
       }
       if (range) {
         const parsed = parseRangeInput(raw)
         if (parsed && parsed.length === 2) {
-          fp.setDate(parsed, true)
+          const kini = fp.selectedDates
+          if (!tanggalSama(parsed[0], kini[0]) || !tanggalSama(parsed[1], kini[1])) {
+            fp.setDate(parsed, true)
+          }
         } else if (fp.selectedDates.length === 2) {
-          fp.setDate(fp.selectedDates, false)
+          pulihkanTampilan()
         }
       } else {
         const parsed = parseTanggalInput(raw)
         if (parsed) {
-          fp.setDate(parsed, true)
+          if (!tanggalSama(parsed, fp.selectedDates[0])) {
+            fp.setDate(parsed, true)
+          }
         } else if (fp.selectedDates[0]) {
-          fp.setDate(fp.selectedDates[0], false)
+          pulihkanTampilan()
         }
       }
     }
@@ -411,6 +481,36 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
         fp.altInput?.blur()
       } else if (e.key === 'Escape') {
         fp.close()
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        // Panah mengganti tanggal LANGSUNG dari kolom teks (kiri/kanan ±1 hari,
+        // atas/bawah ±7 hari), kalender mengikuti. Ini menggantikan pendekatan
+        // lama (Panah Bawah memindahkan fokus ke sel hari di kalender):
+        // fokus ke sel hari ternyata tidak jalan di Chrome asli Boss —
+        // diuji langsung di browser Boss 4 Des 05:40 WIB, Panah Bawah tidak
+        // memindahkan fokus dan Enter tidak mengganti tanggal — padahal di
+        // headless-shell semua tes lolos. setDate langsung bersifat
+        // deterministik (tidak bergantung pada fokus sel kalender), jadi
+        // panah bekerja di browser apa pun.
+        // Kalender tertutup = mode ketik: panah dibiarkan untuk gerakkan
+        // kursor teks (Panah Bawah/Atas membuka kalender dulu tanpa ubah
+        // tanggal). Mode rentang (filter) tidak diubah: panah tetap
+        // menggerakkan kursor.
+        if (range) return
+        if (!fp.isOpen) {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            fp.open()
+            e.preventDefault()
+          }
+          return
+        }
+        const kini = fp.selectedDates[0]
+        if (!kini) return
+        const delta = e.key === 'ArrowRight' ? 1
+          : e.key === 'ArrowLeft' ? -1
+          : e.key === 'ArrowDown' ? 7 : -7
+        const baru = new Date(kini.getFullYear(), kini.getMonth(), kini.getDate() + delta)
+        fp.setDate(baru, true)
+        e.preventDefault()
       }
     }
 
@@ -418,14 +518,38 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
       commitManualInput()
     }
 
+    // Mask ketik tanggal: "01122026" tampil "01/12/2026" selagi diketik.
+    // Hanya mode tunggal — mode rentang ("01/12/2026 to 05/12/2026")
+    // punya dua tanggal + pemisah, jadi tidak di-mask.
+    const onAltInput = (e) => {
+      if (range || !fp.altInput) return
+      const el = fp.altInput
+      const { nilai, caret } = formatTanggalKetik(el.value, el.selectionStart ?? el.value.length, e.inputType)
+      if (nilai !== el.value) el.value = nilai
+      el.setSelectionRange(caret, caret)
+    }
+
+    // Detektor ketuk: kalender juga harus terbuka saat input SUDAH fokus
+    // (focus tidak terpicu ulang) atau bila click tertelan di HP —
+    // pointerup yang gesernya < 10px adalah ketukan (bukan geser/scroll)
+    // dan membuka kalender lebih awal dari click/focus. Dideklarasikan di
+    // luar blok altInput supaya cleanup bisa melepas listenernya.
+    let ketukPos = null
+    let onPointerDownAlt = null
+    let onPointerUpAlt = null
+
     if (fp.altInput) {
       fp.altInput.readOnly = false
+      fp.altInput.inputMode = 'numeric'
       fp.altInput.style.backgroundColor = 'transparent'
       fp.altInput.style.border = 'none'
-      fp.altInput.style.outline = 'none'
+      // C01: JANGAN set outline inline 'none' di sini — inline style mengalahkan
+      // aturan :focus di stylesheet, sehingga field tanggal tak pernah menunjukkan
+      // indikator fokus. Outline fokus diatur CSS (.clay-date-picker-field:focus).
       fp.altInput.style.boxShadow = 'none'
       fp.altInput.style.webkitBoxShadow = 'none'
       fp.altInput.style.cursor = 'text'
+      fp.altInput.title = tr('tanggal_keyboard_hint')
       if (accent) fp.altInput.classList.add('clay-date-picker-field--accent')
       // Pindahkan id ke elemen altInput supaya <label htmlFor> benar-benar memfokuskan
       // input teks yang tampil.
@@ -435,6 +559,23 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
       }
       fp.altInput.addEventListener('keydown', onAltKeyDown)
       fp.altInput.addEventListener('blur', onAltBlur)
+      fp.altInput.addEventListener('input', onAltInput)
+      // Detektor ketuk (lihat deklarasi di atas blok ini).
+      onPointerDownAlt = (e) => { ketukPos = { x: e.clientX, y: e.clientY } }
+      onPointerUpAlt = (e) => {
+        const p = ketukPos
+        ketukPos = null
+        if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 10 && !fp.isOpen) {
+          fp.open()
+          // Fokuskan kolomnya: mousedown sintetis dari ketukan bisa jatuh
+          // di atas kalender (bukan di kolom), sehingga kolom tidak pernah
+          // menerima fokus — Escape sesudahnya malah menutup form karena
+          // penjaga dialog melihat target di luar lapisan kalender.
+          fp.altInput?.focus()
+        }
+      }
+      fp.altInput.addEventListener('pointerdown', onPointerDownAlt)
+      fp.altInput.addEventListener('pointerup', onPointerUpAlt)
     }
 
     const btn = btnRef.current
@@ -445,9 +586,18 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
         fp.close()
       } else {
         fp.open()
+        // Fokuskan kolomnya (alasan sama seperti detektor ketuk di atas):
+        // tanpa fokus di kolom, Escape sesudahnya menutup form, bukan kalender.
+        fp.altInput?.focus()
       }
     }
     btn?.addEventListener('click', onBtnClick, true)
+    // Jangan biarkan mousedown memindahkan fokus ke tombol ikon: fokus
+    // harus tetap di kolom teks — flatpickr menutup kalender bila fokus
+    // pindah ke elemen di luar input/kalender (documentClick), dan user
+    // yang sedang mengetik tanggal tidak boleh kehilangan caret-nya.
+    const onBtnMouseDown = (e) => e.preventDefault()
+    btn?.addEventListener('mousedown', onBtnMouseDown)
 
     const wrap = wrapRef.current
     const onWrapClick = (e) => {
@@ -461,10 +611,14 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
 
     return () => {
       btn?.removeEventListener('click', onBtnClick, true)
+      btn?.removeEventListener('mousedown', onBtnMouseDown)
       wrap?.removeEventListener('click', onWrapClick)
       if (fp.altInput) {
         fp.altInput.removeEventListener('keydown', onAltKeyDown)
         fp.altInput.removeEventListener('blur', onAltBlur)
+        fp.altInput.removeEventListener('input', onAltInput)
+        if (onPointerDownAlt) fp.altInput.removeEventListener('pointerdown', onPointerDownAlt)
+        if (onPointerUpAlt) fp.altInput.removeEventListener('pointerup', onPointerUpAlt)
       }
       fp.destroy()
     }
@@ -501,7 +655,7 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
         type="button"
         tabIndex={-1}
         aria-label="Buka kalender"
-        className="flex shrink-0 items-center justify-center cursor-pointer text-[#36AE7C] hover:opacity-80 active:scale-95 transition-all"
+        className="flex shrink-0 items-center justify-center cursor-pointer text-primary hover:opacity-80 active:scale-95 transition-all"
       >
         <span className="material-symbols-outlined icon-md">calendar_month</span>
       </button>

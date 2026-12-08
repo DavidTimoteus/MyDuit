@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { onSnapshot, query, where, orderBy, collection } from 'firebase/firestore'
+import { onSnapshot, query, where, orderBy, limit as fbLimit, collection } from 'firebase/firestore'
 import { getFirebase } from '../../lib/firebase.js'
 import { IS_DEMO_UID, MOCK_TRANSAKSI } from '../../lib/mockData.js'
 import { formatRupiah } from '../../lib/format.js'
-import { enrichTransaksi } from '../../lib/db.js'
+import { BATAS_DOKUMEN_QUERY, enrichTransaksi } from '../../lib/db.js'
 import { useAkunKategori } from '../../lib/useAkunKategori.js'
 import { useKursVersi } from '../../lib/useKurs.js'
 import { useBahasa } from '../../lib/i18n.js'
@@ -11,6 +11,7 @@ import { useScrollReveal } from '../../lib/useScrollEffects.js'
 import { useBudgetBulan } from './useBudgetBulan.js'
 import BudgetPanel from './BudgetPanel.jsx'
 import FormBudgetModal from './FormBudgetModal.jsx'
+import KategoriPanel from './KategoriPanel.jsx'
 import RekeningPanel from './RekeningPanel.jsx'
 
 function rangeBulan(tahun, bulanIdx) {
@@ -24,7 +25,7 @@ function labelPeriode(bulan, tahun, tr) {
   return `${tr(`bulan_${String(bulan + 1).padStart(2, '0')}`)} ${tahun}`
 }
 
-// Tab Budget = sub-tab Rekening | Budget (pola ViewBudget.html GAS).
+// Tab Budget = sub-tab Rekening | Budget | Kategori (pola ViewBudget.html GAS).
 // Layout mengikuti ViewBudget.html + DesktopPrototype-Budget.html:
 // - Header mobile (md:hidden): logo savings biru + judul "Rekening" (placeholder sesuai GAS)
 // - Sub-tab toggle pill (Rekening | Budget) — aktif = inset shadow
@@ -66,6 +67,9 @@ export default function BudgetView({ user }) {
       where('tanggal', '>=', range.start),
       where('tanggal', '<=', range.end),
       orderBy('tanggal', 'desc'),
+      // R-03 Fase 5: rentang bulan tanpa limit menarik sebulan penuh dokumen
+      // dalam satu snapshot. 1000 dokumen terbaru jauh di atas pemakaian wajar.
+      fbLimit(BATAS_DOKUMEN_QUERY),
     )
     const unsub = onSnapshot(
       q,
@@ -84,11 +88,14 @@ export default function BudgetView({ user }) {
   const [modal, setModal] = useState({ open: false, edit: null })
   const [hapusTarget, setHapusTarget] = useState(null)
 
-  // Listen event dari FAB bottom nav (buka Tambah Rekening / Tambah Budget)
+  // Listen event dari FAB bottom nav (buka Tambah Rekening / Tambah Budget /
+  // Tambah Kategori — sesuai sub-tab yang aktif).
   useEffect(() => {
     const handler = () => {
       if (sub === 'budget') {
         setModal({ open: true, edit: null })
+      } else if (sub === 'kategori') {
+        window.dispatchEvent(new CustomEvent('myduit:kategori-add'))
       } else {
         window.dispatchEvent(new CustomEvent('myduit:buka-tambah-rekening'))
       }
@@ -243,7 +250,7 @@ export default function BudgetView({ user }) {
   const bisaMundur = !(bulan === 0 && tahun === today.getFullYear() - 1)
   const bisaMaju = !(tahun === today.getFullYear() && bulan >= today.getMonth())
   const sectionRef = useRef(null)
-  useScrollReveal(sectionRef, [sub, bulan, tahun, ringkasan.list.length, akunList.length])
+  useScrollReveal(sectionRef, [sub, bulan, tahun, ringkasan.list.length, akunList.length, kategoriList.length])
 
   // Sub-tab Rekening: hero Total Saldo + daftar rekening
   // Sub-tab Budget: navigator + hero Total Budget + daftar budget
@@ -255,11 +262,11 @@ export default function BudgetView({ user }) {
           <span className="material-symbols-outlined icon-lg" style={{ fontVariationSettings: "'FILL' 1" }}>savings</span>
         </div>
         <h2 className="brand-title-embossed font-display text-xl font-extrabold leading-tight">
-          {sub === 'budget' ? tr('nav_budget') : tr('rekening')}
+          {sub === 'budget' ? tr('nav_budget') : sub === 'kategori' ? tr('kategori') : tr('rekening')}
         </h2>
       </header>
 
-      {/* Sub-tab toggle pill (Rekening | Budget) — Tactile Segmented Track */}
+      {/* Sub-tab toggle pill (Rekening | Budget | Kategori) — Tactile Segmented Track */}
       <div className="mb-3 px-1">
         <div className="clay-segmented-track">
           <button
@@ -280,12 +287,25 @@ export default function BudgetView({ user }) {
             <span className="material-symbols-outlined icon-sm" style={{ fontVariationSettings: sub === 'budget' ? "'FILL' 1" : "'FILL' 0" }}>savings</span>
             {tr('nav_budget')}
           </button>
+          <button
+            type="button"
+            onClick={() => setSub('kategori')}
+            aria-pressed={sub === 'kategori'}
+            className={`clay-segment-item ${sub === 'kategori' ? 'is-active' : ''}`}
+          >
+            <span className="material-symbols-outlined icon-sm" style={{ fontVariationSettings: sub === 'kategori' ? "'FILL' 1" : "'FILL' 0" }}>category</span>
+            {tr('kategori')}
+          </button>
         </div>
       </div>
 
       {sub === 'rekening' ? (
         <div key="sub-rekening" className="view-panel-enter">
           <RekeningPanel uid={uid} transBulan={transBulan} />
+        </div>
+      ) : sub === 'kategori' ? (
+        <div key="sub-kategori" className="view-panel-enter">
+          <KategoriPanel uid={uid} kategoriList={kategoriList} />
         </div>
       ) : (
         <div key="sub-budget" className="view-panel-enter">
@@ -316,7 +336,7 @@ export default function BudgetView({ user }) {
           <div className="neu-card mb-3 shrink-0 rounded-2xl p-4 bg-[#E5E5E5]">
             <div className="mb-2 flex items-center gap-2.5">
               <span
-                className="material-symbols-outlined icon-md text-[#187498]"
+                className="material-symbols-outlined icon-md text-info"
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 wallet
@@ -341,13 +361,13 @@ export default function BudgetView({ user }) {
             <div className="mt-3 grid grid-cols-2 gap-3 pt-1">
               <div className="neu-inset rounded-xl p-2.5 min-w-0">
                 <p className="text-[10px] font-medium text-slate-500">{tr('pemasukan_bulan_ini')}</p>
-                <p className="font-mono truncate text-sm font-black text-[#36AE7C] tabular-nums mt-0.5">
+                <p className="font-mono truncate text-sm font-black text-primary tabular-nums mt-0.5">
                   {formatRupiah(ringkasan.totalPemasukan)}
                 </p>
               </div>
               <div className="neu-inset rounded-xl p-2.5 min-w-0 text-right">
                 <p className="text-[10px] font-medium text-slate-500">{tr('pengeluaran_bulan_ini')}</p>
-                <p className="font-mono truncate text-sm font-black text-[#EB5353] tabular-nums mt-0.5">
+                <p className="font-mono truncate text-sm font-black text-danger tabular-nums mt-0.5">
                   {formatRupiah(ringkasan.totalPengeluaran)}
                 </p>
               </div>
