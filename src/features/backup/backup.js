@@ -22,7 +22,7 @@ const ALLOWLIST_FIELDS = {
     'cicilanPerBulan', 'tglJatuhTempo', 'terakhirBayar',
     'deleted', 'deletedAt', 'createdAt', 'updatedAt',
   ]),
-  pembayaranUtang: new Set(['utangId', 'transaksiId', 'akunId', 'jumlah', 'tanggal', 'kursSnapshot', 'deleted', 'deletedAt', 'createdAt', 'updatedAt']),
+  pembayaranUtang: new Set(['utangId', 'transaksiId', 'akunId', 'jumlah', 'kredit', 'potongan', 'tanggal', 'kursSnapshot', 'deleted', 'deletedAt', 'createdAt', 'updatedAt']),
   mutasiLog: new Set(['akunId', 'aksi', 'delta', 'transaksiId', 'timestamp', 'deleted', 'deletedAt', 'createdAt']),
 }
 

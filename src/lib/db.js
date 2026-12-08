@@ -1548,7 +1548,7 @@ export async function hapusKategori(uid, id) {
 // Bayar utang/cicilan: catat pembayaran + transaksi pengeluaran + kurangi sisa + saldo akun.
 // ATOMIK: keempat penulisan dibungkus SATU runTransaction (baca sisa dari server);
 // bila offline, jatuh ke writeBatch + penanda idempotensi (lihat denganTransaksi).
-export async function bayarUtang(uid, { id, utang, jumlah, tanggal, akun }) {
+export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun }) {
   const jumlahInt = wajibAngkaPositif(jumlah, 'Nominal pembayaran')
   if (!utang?.id) throw new Error('Data utang tidak valid.')
   if (!akun?.id) throw new Error('Pilih rekening sumber dana.')
@@ -1557,10 +1557,14 @@ export async function bayarUtang(uid, { id, utang, jumlah, tanggal, akun }) {
   // F02 (audit 25 Nov 2026): overpay harus ditolak — sebelumnya bayar di atas
   // sisa membuat status "Lunas" sementara rekening tetap terdebit penuh dan
   // kelebihannya menguap tanpa jejak.
-  if (jumlahInt > sisaSebelum) {
+  // jumlah = kas benar-benar dibayar (memotong saldo rekening);
+  // kredit = nilai tagihan yang dilunasi (mengurangi sisa). Beda keduanya
+  // adalah potongan, mis. cicilan Rp229.689 dibayar Rp227.189.
+  const kreditInt = kredit === undefined ? jumlahInt : wajibAngkaPositif(kredit, 'Nominal tagihan')
+  if (kreditInt > sisaSebelum) {
     throw new Error(`Nominal pembayaran melebihi sisa utang (sisa Rp${sisaSebelum.toLocaleString('id-ID')}).`)
   }
-  const sisaBaru = Math.max(0, sisaSebelum - jumlahInt)
+  const sisaBaru = Math.max(0, sisaSebelum - kreditInt)
   const tglKanonik = kanonikTanggal(tanggal)
   const snapKurs = buatSnapshotKurs(bacaBasisMataUang() || 'IDR', tglKanonik)
   if (IS_DEMO_UID(uid)) {
@@ -1583,7 +1587,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, tanggal, akun }) {
     })
     MOCK_PEMBAYARAN_UTANG.push({
       id: 'demo_bayar_' + txId, utangId: utang.id, transaksiId: txId,
-      jumlah: jumlahInt, tanggal: tglKanonik, akunId: akun.id, deleted: false,
+      jumlah: jumlahInt, kredit: kreditInt, potongan: Math.max(0, kreditInt - jumlahInt), tanggal: tglKanonik, akunId: akun.id, deleted: false,
     })
     const uIdx = MOCK_UTANG.findIndex((u) => u.id === utang.id)
     if (uIdx !== -1) {
@@ -1615,19 +1619,21 @@ export async function bayarUtang(uid, { id, utang, jumlah, tanggal, akun }) {
       // Sisa dibaca dari SERVER di dalam transaksi — dua tab yang membayar
       // bersamaan tidak lagi sama-sama melihat sisa lama yang sama.
       const sisaServer = Math.max(0, angkaAman(utangSnap.data()?.sisa))
-      if (jumlahInt > sisaServer) {
+      if (kreditInt > sisaServer) {
         throw new Error(
           `Nominal pembayaran melebihi sisa utang saat ini (sisa Rp${sisaServer.toLocaleString('id-ID')}). ` +
             'Mungkin sudah dibayar dari perangkat lain — muat ulang lalu coba lagi.',
         )
       }
-      const sisaBaruServer = sisaServer - jumlahInt
+      const sisaBaruServer = sisaServer - kreditInt
       // R-07: rekening sumber harus cukup (baca dari server).
       cekSaldoCukup({ saldo: akunSnap.data()?.saldo, jumlah: jumlahInt })
       tx.set(bayarRef, {
         utangId: utang.id,
         transaksiId: txId,
         jumlah: jumlahInt,
+        kredit: kreditInt,
+        potongan: Math.max(0, kreditInt - jumlahInt),
         tanggal: tglKanonik,
         akunId: akun.id,
         kursSnapshot: snapKurs,
@@ -1679,6 +1685,8 @@ export async function bayarUtang(uid, { id, utang, jumlah, tanggal, akun }) {
         utangId: utang.id,
         transaksiId: txId,
         jumlah: jumlahInt,
+        kredit: kreditInt,
+        potongan: Math.max(0, kreditInt - jumlahInt),
         tanggal: tglKanonik,
         akunId: akun.id,
         kursSnapshot: snapKurs,
@@ -1700,7 +1708,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, tanggal, akun }) {
         createdAt: serverTimestamp(),
       })
       batch.update(utangDoc, {
-        sisa: sisaBaru <= 0 ? 0 : increment(-jumlahInt),
+        sisa: sisaBaru <= 0 ? 0 : increment(-kreditInt),
         status: sisaBaru <= 0 ? 'Lunas' : 'Belum Lunas',
         terakhirBayar: tglKanonik,
         updatedAt: serverTimestamp(),

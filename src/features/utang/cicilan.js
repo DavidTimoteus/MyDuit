@@ -40,8 +40,8 @@ function isoDariYm(ym) {
 function pembayaranValid(pembayaran) {
   if (!Array.isArray(pembayaran)) return []
   return pembayaran
-    .filter((p) => p && !p.deleted && Number(p.jumlah) > 0 && p.tanggal)
-    .map((p) => ({ jumlah: Number(p.jumlah), tgl: new Date(`${p.tanggal}T00:00:00`) }))
+    .filter((p) => p && !p.deleted && Number(p.kredit ?? p.jumlah) > 0 && p.tanggal)
+    .map((p) => ({ jumlah: Number(p.kredit ?? p.jumlah), tgl: new Date(`${p.tanggal}T00:00:00`) }))
     .filter((p) => !isNaN(p.tgl.getTime()))
     .sort((a, b) => a.tgl - b.tgl)
 }

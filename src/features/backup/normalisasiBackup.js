@@ -128,6 +128,42 @@ export function normalisasiDataBackup(data) {
     bayar.transaksiId = tx.id
     terpakai.add(tx.id)
   }
+  // Transaksi manual pembayaran cicilan berpotongan: catatan menyebut pihak,
+  // nominal 90-100% cicilan per bulan, belum tertaut. Tautkan sebagai
+  // pembayaran dengan kredit penuh; kas tetap nominal transaksi.
+  for (const tx of transaksi) {
+    if (tx.deleted || tx.utangId || tx.jenis !== 'pengeluaran') continue
+    const catatan = (tx.catatan || '').toLowerCase()
+    const utang = (hasil.utang || []).find(
+      (u) => !u.deleted && u.tipe === 'Cicilan' && u.cicilanPerBulan > 0 &&
+        catatan.includes((u.namaPihak || '').toLowerCase()) &&
+        tx.jumlah < u.cicilanPerBulan && tx.jumlah >= u.cicilanPerBulan * 0.9,
+    )
+    if (!utang) continue
+    const bayar = {
+      id: `bayar-${tx.id}`,
+      utangId: utang.id,
+      transaksiId: tx.id,
+      akunId: tx.akunId,
+      jumlah: tx.jumlah,
+      kredit: utang.cicilanPerBulan,
+      potongan: utang.cicilanPerBulan - tx.jumlah,
+      tanggal: tx.tanggal,
+      deleted: false,
+      createdAt: tx.createdAt,
+    }
+    pembayaran.push(bayar)
+    tx.utangId = utang.id
+    tx.pembayaranUtangId = bayar.id
+    utang.sisa = Math.max(0, (utang.sisa ?? utang.total) - bayar.kredit)
+  }
+  hasil.pembayaranUtang = pembayaran
+
+  // Log mutasi yatim (transaksi sudah tidak ada) dibuang.
+  if (Array.isArray(hasil.mutasiLog)) {
+    const txIds = new Set(transaksi.map((t) => t.id))
+    hasil.mutasiLog = hasil.mutasiLog.filter((m) => !m.transaksiId || txIds.has(m.transaksiId))
+  }
   hasil.transaksi = transaksi
   return hasil
 }

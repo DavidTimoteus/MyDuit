@@ -223,6 +223,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
 export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }) {
   const { t: tr } = useBahasa()
   const [jumlah, setJumlah] = useState('')
+  const [potonganPenuh, setPotonganPenuh] = useState(false)
   const [tanggal, setTanggal] = useState(isoHariIni())
   const [akunId, setAkunId] = useState('')
   const [saving, setSaving] = useState(false)
@@ -251,6 +252,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
     setKunciLama(kunci)
     const defaultNominal = utang ? (lunasin ? utang.sisa : utang.cicilanPerBulan || utang.sisa) : 0
     setJumlah(defaultNominal ? formatInputTampil(defaultNominal) : '')
+    setPotonganPenuh(false)
     setTanggal(isoHariIni())
     setAkunId(akunList[0]?.id ?? '')
     setError('')
@@ -267,7 +269,9 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
     (sanitizeKetikNominal(jumlah) === formatInputTampil(sisaAsli) ||
       (nRawBasis > sisaAsli && nTampil <= konversiUntukTampil(sisaAsli) + 0.005))
   const n = tepatSisa ? sisaAsli : nRawBasis
-  const sisaBaru = Math.max(0, sisaAsli - n)
+  const tagihan = lunasin ? sisaAsli : (utang.cicilanPerBulan || sisaAsli)
+  const kredit = potonganPenuh && n > 0 && n < tagihan ? tagihan : n
+  const sisaBaru = Math.max(0, sisaAsli - kredit)
   const akun = akunList.find((a) => a.id === akunId)
 
   async function submit(e) {
@@ -291,6 +295,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
     // Snapshot sebelum modal ditutup
     const utangSnap = utang
     const nSnap = n
+    const kreditSnap = kredit
     const tanggalSnap = tanggal
     const akunSnap = akun
     // ID sekali per sesi form (lihat docIdRef di atas) — retry pakai ID sama.
@@ -321,7 +326,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
 
     ;(async () => {
       try {
-        await bayarUtang(uid, { id: docId, utang: utangSnap, jumlah: nSnap, tanggal: tanggalSnap, akun: akunSnap })
+        await bayarUtang(uid, { id: docId, utang: utangSnap, jumlah: nSnap, kredit: kreditSnap, tanggal: tanggalSnap, akun: akunSnap })
       } catch (e2) {
         console.warn('[utang-bayar] gagal:', e2?.message ?? e2)
         window.dispatchEvent(new CustomEvent('myduit:transaksi-deleted', { detail: { ids: [docId] } }))
@@ -359,6 +364,12 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
           />
         </div>
         <InfoLensaKurs nilaiBasis={n} className="-mt-2 mb-3" />
+        {n > 0 && n < tagihan && (
+          <label className="mb-3.5 flex cursor-pointer items-start gap-2.5 rounded-xl bg-white/70 px-3 py-2.5 text-xs font-semibold leading-snug text-slate-700">
+            <input type="checkbox" checked={potonganPenuh} onChange={(e) => setPotonganPenuh(e.target.checked)} className="mt-0.5 accent-emerald-700" />
+            <span>Dapat potongan {formatRupiah(tagihan - n)} — tagihan {formatRupiah(tagihan)} dianggap lunas penuh</span>
+          </label>
+        )}
 
         <div className="mb-3.5 grid grid-cols-2 gap-2.5">
           <div>
