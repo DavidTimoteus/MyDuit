@@ -1,4 +1,4 @@
-import { collection, getDocs, orderBy, query, where } from 'firebase/firestore'
+import { collection, getDocs, getDocsFromCache, orderBy, query, where } from 'firebase/firestore'
 import { getFirebase } from '../../lib/firebase.js'
 import { IS_DEMO_UID, MOCK_AKUN, MOCK_BUDGET, MOCK_KATEGORI, MOCK_PEMBAYARAN_UTANG, MOCK_TRANSAKSI, MOCK_UTANG } from '../../lib/mockData.js'
 import { formatNominal, isoHariIni, konversiUntukTampil, tanggalTampil, uangAktif } from '../../lib/format.js'
@@ -68,13 +68,22 @@ export async function ambilDataLaporan(uid, bulan, tahun) {
   } else {
     const { db } = getFirebase()
     const user = (nama) => collection(db, 'users', uid, nama)
+    // Cache dulu: laporan tidak membakar kuota baca untuk data yang sudah
+    // ada di perangkat; server hanya bila cache kosong/gagal.
+    const ambil = async (q) => {
+      try {
+        const dariCache = await getDocsFromCache(q)
+        if (!dariCache.empty) return dariCache
+      } catch { /* lanjut ke server */ }
+      return getDocs(q)
+    }
     const [txSnap, akunSnap, katSnap, utangSnap, budgetSnap, bayarSnap] = await Promise.all([
-      getDocs(query(user('transaksi'), where('deleted', '==', false), where('tanggal', '>=', start), where('tanggal', '<=', end), orderBy('tanggal', 'desc'))),
-      getDocs(query(user('akun'), where('deleted', '==', false))),
-      getDocs(query(user('kategori'), where('deleted', '==', false))),
-      getDocs(query(user('utang'), where('deleted', '==', false))),
-      getDocs(query(user('budget'), where('deleted', '==', false), where('bulan', '==', bulan), where('tahun', '==', tahun))),
-      getDocs(query(user('pembayaranUtang'), where('deleted', '==', false))),
+      ambil(query(user('transaksi'), where('deleted', '==', false), where('tanggal', '>=', start), where('tanggal', '<=', end), orderBy('tanggal', 'desc'))),
+      ambil(query(user('akun'), where('deleted', '==', false))),
+      ambil(query(user('kategori'), where('deleted', '==', false))),
+      ambil(query(user('utang'), where('deleted', '==', false))),
+      ambil(query(user('budget'), where('deleted', '==', false), where('bulan', '==', bulan), where('tahun', '==', tahun))),
+      ambil(query(user('pembayaranUtang'), where('deleted', '==', false))),
     ])
     txRaw = txSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
     akunRaw = akunSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
