@@ -1,8 +1,9 @@
 import { collection, getDocs, orderBy, query, where } from 'firebase/firestore'
 import { getFirebase } from '../../lib/firebase.js'
-import { IS_DEMO_UID, MOCK_AKUN, MOCK_BUDGET, MOCK_KATEGORI, MOCK_TRANSAKSI, MOCK_UTANG } from '../../lib/mockData.js'
+import { IS_DEMO_UID, MOCK_AKUN, MOCK_BUDGET, MOCK_KATEGORI, MOCK_PEMBAYARAN_UTANG, MOCK_TRANSAKSI, MOCK_UTANG } from '../../lib/mockData.js'
 import { formatNominal, isoHariIni, konversiUntukTampil, tanggalTampil, uangAktif } from '../../lib/format.js'
 import { ambilRasioKurs, bacaBasisMataUang, desimalMataUang, statusKurs } from '../../lib/kurs.js'
+import { opsiDariUtang, selisihHari } from '../utang/cicilan.js'
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 
@@ -42,53 +43,6 @@ const C = {
   putih: [255, 255, 255],
 }
 
-function selisihHari(tglIso, tipe, terakhirBayar) {
-  if (!tglIso) return null
-  const tglRef = new Date(`${tglIso}T00:00:00`)
-  if (Number.isNaN(tglRef.getTime())) return null
-  const kini = new Date()
-  kini.setHours(0, 0, 0, 0)
-
-  if (tipe === 'Cicilan') {
-    const hariTgl = tglRef.getDate()
-    let targetYear = kini.getFullYear()
-    let targetMonth = kini.getMonth()
-    if (terakhirBayar) {
-      const tglBayar = new Date(`${terakhirBayar}T00:00:00`)
-      if (!Number.isNaN(tglBayar.getTime())) {
-        const sudahBayarBulanIni =
-          tglBayar.getFullYear() === kini.getFullYear() && tglBayar.getMonth() === kini.getMonth()
-        if (sudahBayarBulanIni) {
-          targetMonth = kini.getMonth() + 1
-        } else {
-          const nextAfterBayar = tglBayar.getFullYear() * 12 + tglBayar.getMonth() + 1
-          const currentYm = kini.getFullYear() * 12 + kini.getMonth()
-          if (nextAfterBayar < currentYm) {
-            targetYear = Math.floor(nextAfterBayar / 12)
-            targetMonth = nextAfterBayar % 12
-          }
-        }
-      }
-    } else {
-      const refYm = tglRef.getFullYear() * 12 + tglRef.getMonth()
-      const currentYm = kini.getFullYear() * 12 + kini.getMonth()
-      if (refYm < currentYm) {
-        targetYear = tglRef.getFullYear()
-        targetMonth = tglRef.getMonth()
-      }
-    }
-    const normYear = targetYear + Math.floor(targetMonth / 12)
-    const normMonth = ((targetMonth % 12) + 12) % 12
-    let target = new Date(normYear, normMonth, hariTgl)
-    if (target.getMonth() !== normMonth) {
-      target = new Date(normYear, normMonth + 1, 0)
-    }
-    return Math.round((target - kini) / 86400000)
-  }
-
-  return Math.round((tglRef - kini) / 86400000)
-}
-
 function tglSingkat(tglIso) {
   const d = new Date(`${tglIso}T00:00:00`)
   if (Number.isNaN(d.getTime())) return tglIso ?? '—'
@@ -99,28 +53,31 @@ export async function ambilDataLaporan(uid, bulan, tahun) {
   const start = iso(tahun, bulan, 1)
   const end = iso(tahun, bulan, new Date(tahun, bulan + 1, 0).getDate())
 
-  let txRaw, akunRaw, katRaw, utangRaw, budgetRaw
+  let txRaw, akunRaw, katRaw, utangRaw, budgetRaw, bayarRaw = []
   if (IS_DEMO_UID(uid)) {
     txRaw = MOCK_TRANSAKSI.filter((t) => !t.deleted && t.tanggal >= start && t.tanggal <= end)
     akunRaw = MOCK_AKUN.filter((a) => !a.deleted)
     katRaw = MOCK_KATEGORI.filter((k) => !k.deleted)
     utangRaw = MOCK_UTANG.filter((u) => !u.deleted)
+    bayarRaw = MOCK_PEMBAYARAN_UTANG.filter((b) => !b.deleted)
     budgetRaw = MOCK_BUDGET.filter((b) => !b.deleted && b.bulan === bulan && b.tahun === tahun)
   } else {
     const { db } = getFirebase()
     const user = (nama) => collection(db, 'users', uid, nama)
-    const [txSnap, akunSnap, katSnap, utangSnap, budgetSnap] = await Promise.all([
+    const [txSnap, akunSnap, katSnap, utangSnap, budgetSnap, bayarSnap] = await Promise.all([
       getDocs(query(user('transaksi'), where('deleted', '==', false), where('tanggal', '>=', start), where('tanggal', '<=', end), orderBy('tanggal', 'desc'))),
       getDocs(query(user('akun'), where('deleted', '==', false))),
       getDocs(query(user('kategori'), where('deleted', '==', false))),
       getDocs(query(user('utang'), where('deleted', '==', false))),
       getDocs(query(user('budget'), where('deleted', '==', false), where('bulan', '==', bulan), where('tahun', '==', tahun))),
+      getDocs(query(user('pembayaranUtang'), where('deleted', '==', false))),
     ])
     txRaw = txSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
     akunRaw = akunSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
     katRaw = katSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
     utangRaw = utangSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
     budgetRaw = budgetSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    bayarRaw = bayarSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
   }
 
   const akun = Object.fromEntries(akunRaw.map((d) => [d.id, d]))
@@ -170,7 +127,10 @@ export async function ambilDataLaporan(uid, bulan, tahun) {
 
   const utangAktif = utangSemua
     .filter((u) => String(u.status || '').trim().toLowerCase() !== 'lunas' && (Number(u.sisa) || 0) > 0)
-    .map((u) => ({ ...u, hari: selisihHari(u.tglJatuhTempo, u.tipe, u.terakhirBayar) }))
+    .map((u) => {
+      const denganBayar = { ...u, _pembayaran: bayarRaw.filter((b) => b.utangId === u.id) }
+      return { ...denganBayar, hari: selisihHari(u.tglJatuhTempo, u.tipe, u.terakhirBayar, new Date(), opsiDariUtang(denganBayar)) }
+    })
   const totalUtangAktif = utangAktif.reduce((s, u) => s + Math.max(0, Number(u.sisa) || 0), 0)
   const cicilanPerBulan = utangAktif.reduce((s, u) => s + Math.max(0, Number(u.cicilanPerBulan) || 0), 0)
   const perluPerhatian = utangAktif.filter((u) => u.hari !== null && u.hari <= 14).sort((a, b) => a.hari - b.hari)

@@ -127,5 +127,19 @@ cek('filterDanUrutUtang terlambat hanya menyertakan tagihan belum lunas dengan _
   hanyaTelat.length === 1 && hanyaTelat[0].id === 'u-telat'
 ))
 
+// ===== 7. Bayar cicilan 2x bulan ini: bulan ini + depan lunas =====
+const nowDes = new Date('2026-12-08T00:00:00')
+const [cicilanMuka] = perkayaUtangList([{
+  id: 'u-muka', namaPihak: 'Kredit', total: 12000000, sisa: 10000000,
+  status: 'Belum Lunas', tipe: 'Cicilan', cicilanPerBulan: 1000000,
+  tglJatuhTempo: '2026-12-15', terakhirBayar: '2026-12-08',
+  _pembayaran: [
+    { utangId: 'u-muka', tanggal: '2026-12-01', jumlah: 1000000, deleted: false },
+    { utangId: 'u-muka', tanggal: '2026-12-08', jumlah: 1000000, deleted: false },
+  ],
+}], nowDes)
+cek('bayar 2x bulan ini: tempo berikutnya Februari (69 hari)', '', () => cicilanMuka._hari === 69)
+cek('bayar 2x bulan ini: label lunas s.d. Januari', cicilanMuka._jatuh?.teks || '', 'Lunas s.d. 2027-01')
+
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${total - galat.length}/${total} cek lolos`)
 if (galat.length) throw new Error(`Prefill form utang/bayar gagal: ${galat.join(' | ')}`)

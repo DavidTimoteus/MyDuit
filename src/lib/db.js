@@ -18,7 +18,7 @@ import {
   startAfter,
 } from 'firebase/firestore'
 import { getFirebase } from './firebase.js'
-import { IS_DEMO_UID, MOCK_AKUN, MOCK_BUDGET, MOCK_KATEGORI, MOCK_TRANSAKSI, MOCK_UTANG } from './mockData.js'
+import { IS_DEMO_UID, MOCK_AKUN, MOCK_BUDGET, MOCK_KATEGORI, MOCK_PEMBAYARAN_UTANG, MOCK_TRANSAKSI, MOCK_UTANG } from './mockData.js'
 import { MAX_NOMINAL, jamSekarang, jamValid, kanonikTanggal, negaraUntukMataUang, simpanNegaraManual, uangAktif } from './format.js'
 import { bacaBasisMataUang, bacaStatusBasis, buatSnapshotKurs, desimalMataUang, segarkanKursGlobal, simpanBasisMataUang } from './kurs.js'
 
@@ -897,6 +897,10 @@ export async function bayarUtang(uid, { id, utang, jumlah, tanggal, akun }) {
       kursSnapshot: snapKurs,
       deleted: false,
       createdAt: new Date().toISOString(),
+    })
+    MOCK_PEMBAYARAN_UTANG.push({
+      id: 'demo_bayar_' + txId, utangId: utang.id, transaksiId: txId,
+      jumlah: jumlahInt, tanggal: tglKanonik, akunId: akun.id, deleted: false,
     })
     const uIdx = MOCK_UTANG.findIndex((u) => u.id === utang.id)
     if (uIdx !== -1) {

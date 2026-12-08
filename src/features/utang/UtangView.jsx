@@ -1,4 +1,4 @@
-import { IS_DEMO_UID, MOCK_UTANG } from '../../lib/mockData.js';
+import { IS_DEMO_UID, MOCK_PEMBAYARAN_UTANG, MOCK_UTANG } from '../../lib/mockData.js';
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore'
 import { formatRupiah, tanggalPendek } from '../../lib/format.js'
@@ -11,6 +11,9 @@ import { portalBody } from '../../lib/portal.js'
 import { t as tTerjemah, useBahasa } from '../../lib/i18n.js'
 import { BayarUtangModal, FormUtangModal } from './UtangModals.jsx'
 import UtangMobile from './UtangMobile.jsx'
+import { hitungJatuhTempoBulanan, opsiDariUtang, selisihHari } from './cicilan.js'
+
+export { hitungJatuhTempoBulanan, selisihHari } from './cicilan.js'
 
 const FILTERS = [
   { id: 'semua' },
@@ -24,7 +27,7 @@ function useUtangList(uid) {
   useEffect(() => {
     if (!uid) return
     if (IS_DEMO_UID(uid)) {
-      setList(MOCK_UTANG);
+      setList(MOCK_UTANG.map((u) => ({ ...u, _pembayaran: MOCK_PEMBAYARAN_UTANG.filter((b) => b.utangId === u.id) })));
       return () => {};
     }
     const { db } = getFirebase()
@@ -33,92 +36,55 @@ function useUtangList(uid) {
       where('deleted', '==', false),
       orderBy('createdAt', 'desc'),
     )
-    return onSnapshot(
+    // Riwayat pembayaran ikut dimuat: tempo cicilan dihitung dari alokasi
+    // pembayaran ke periode bulanan (bayar 2x bulan ini = bulan ini + depan
+    // lunas), bukan hanya dari tanggal terakhirBayar.
+    const qBayar = query(
+      collection(db, 'users', uid, 'pembayaranUtang'),
+      where('deleted', '==', false),
+    )
+    let utangDocs = null
+    let bayarDocs = []
+    const gabung = () => {
+      if (!utangDocs) return
+      const perUtang = new Map()
+      for (const b of bayarDocs) {
+        if (!perUtang.has(b.utangId)) perUtang.set(b.utangId, [])
+        perUtang.get(b.utangId).push(b)
+      }
+      setList(utangDocs.map((u) => ({ ...u, _pembayaran: perUtang.get(u.id) || [] })))
+    }
+    const unsubUtang = onSnapshot(
       q,
-      (snap) => setList(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (snap) => { utangDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() })); gabung() },
       () => setList([]),
     )
+    const unsubBayar = onSnapshot(
+      qBayar,
+      (snap) => { bayarDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() })); gabung() },
+      () => { bayarDocs = []; gabung() },
+    )
+    return () => { unsubUtang(); unsubBayar() }
   }, [uid])
   return list
 }
 
-export function hitungJatuhTempoBulanan(iso, terakhirBayar, nowRef = new Date()) {
-  if (!iso) return null
-  const tglRef = new Date(`${iso}T00:00:00`)
-  if (isNaN(tglRef.getTime())) return null
-  const hariTgl = tglRef.getDate()
-  const now = new Date(nowRef)
-  now.setHours(0, 0, 0, 0)
-
-  let sudahBayarBulanIni = false
-  let targetYear = now.getFullYear()
-  let targetMonth = now.getMonth()
-
-  if (terakhirBayar) {
-    const tglBayar = new Date(`${terakhirBayar}T00:00:00`)
-    if (!isNaN(tglBayar.getTime())) {
-      sudahBayarBulanIni =
-        tglBayar.getFullYear() === now.getFullYear() && tglBayar.getMonth() === now.getMonth()
-      if (sudahBayarBulanIni) {
-        targetMonth = now.getMonth() + 1
-      } else {
-        // Jatuh tempo berikutnya adalah 1 bulan setelah pembayaran terakhir.
-        // Bila bulan setelah pembayaran terakhir sudah lewat dari bulan berjalan,
-        // pertahankan bulan tertunggak itu agar tetap terdeteksi Terlambat.
-        const nextAfterBayar = tglBayar.getFullYear() * 12 + tglBayar.getMonth() + 1
-        const currentYm = now.getFullYear() * 12 + now.getMonth()
-        if (nextAfterBayar < currentYm) {
-          targetYear = Math.floor(nextAfterBayar / 12)
-          targetMonth = nextAfterBayar % 12
-        }
-      }
-    }
-  } else {
-    // Belum pernah bayar: bila tanggal referensi jatuh tempo berada di bulan yang sudah lewat,
-    // jangan direset ke bulan ini supaya tunggakan bulan lalu tetap terdeteksi terlambat.
-    const refYm = tglRef.getFullYear() * 12 + tglRef.getMonth()
-    const currentYm = now.getFullYear() * 12 + now.getMonth()
-    if (refYm < currentYm) {
-      targetYear = tglRef.getFullYear()
-      targetMonth = tglRef.getMonth()
-    }
-  }
-
-  const normYear = targetYear + Math.floor(targetMonth / 12)
-  const normMonth = ((targetMonth % 12) + 12) % 12
-  let target = new Date(normYear, normMonth, hariTgl)
-  if (target.getMonth() !== normMonth) {
-    target = new Date(normYear, normMonth + 1, 0)
-  }
-
-  return { target, sudahBayarBulanIni }
-}
-
-export function selisihHari(iso, tipe, terakhirBayar, nowRef = new Date()) {
-  if (!iso) return null
-  const now = new Date(nowRef)
-  now.setHours(0, 0, 0, 0)
-
-  if (tipe === 'Cicilan') {
-    const info = hitungJatuhTempoBulanan(iso, terakhirBayar, now)
-    if (!info?.target) return null
-    return Math.round((info.target - now) / 86400000)
-  }
-
-  const target = new Date(`${iso}T00:00:00`)
-  if (Number.isNaN(target.getTime())) return null
-  return Math.round((target - now) / 86400000)
-}
-
-function infoJatuhTempo(iso, tipe, terakhirBayar, nowRef = new Date(), precomputedHari, tr = tTerjemah) {
+function infoJatuhTempo(iso, tipe, terakhirBayar, nowRef = new Date(), precomputedHari, tr = tTerjemah, opsi = {}) {
   if (!iso) return { teks: tr('tanpa_jatuh_tempo'), cls: 'text-slate-500', hari: null }
-  const d = precomputedHari !== undefined ? precomputedHari : selisihHari(iso, tipe, terakhirBayar, nowRef)
+  const d = precomputedHari !== undefined ? precomputedHari : selisihHari(iso, tipe, terakhirBayar, nowRef, opsi)
   const tglRef = new Date(`${iso}T00:00:00`)
   const hariTgl = !isNaN(tglRef.getTime()) ? tglRef.getDate() : ''
 
   if (tipe === 'Cicilan') {
-    const info = hitungJatuhTempoBulanan(iso, terakhirBayar, nowRef)
+    const info = hitungJatuhTempoBulanan(iso, terakhirBayar, nowRef, opsi)
     if (info?.sudahBayarBulanIni) {
+      const now = new Date(nowRef)
+      const ymKini = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+      if (info.lunasSampai && info.lunasSampai > ymKini) {
+        const t = info.target
+        const tanggalTempo = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
+        return { teks: tr('lunas_sampai_tempo', { sampai: info.lunasSampai, tanggal: tanggalTempo, d }), cls: 'text-incomeText font-bold', hari: d }
+      }
       return { teks: tr('bulan_ini_lunas_tempo', { hari: hariTgl, d }), cls: 'text-incomeText font-bold', hari: d }
     }
     const awalan = tr('tempo_bulanan', { hari: hariTgl })
@@ -157,8 +123,9 @@ export function perkayaUtangList(list, nowRef = new Date(), tr = tTerjemah) {
         _jatuh: { teks: tr('sudah_lunas'), cls: 'text-slate-500', hari: null },
       }
     }
-    const hari = selisihHari(t.tglJatuhTempo, t.tipe, t.terakhirBayar, now)
-    const jatuh = infoJatuhTempo(t.tglJatuhTempo, t.tipe, t.terakhirBayar, now, hari, tr)
+    const opsi = opsiDariUtang(t)
+    const hari = selisihHari(t.tglJatuhTempo, t.tipe, t.terakhirBayar, now, opsi)
+    const jatuh = infoJatuhTempo(t.tglJatuhTempo, t.tipe, t.terakhirBayar, now, hari, tr, opsi)
     return {
       ...t,
       _lunas: false,
@@ -199,12 +166,12 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
   const sisaUtang = lunas ? 0 : Math.max(0, Number(t.sisa) || 0)
   const terbayar = Math.max(0, totalUtang - sisaUtang)
   const persen = totalUtang > 0 ? Math.min(100, Math.round((terbayar / totalUtang) * 100)) : 0
-  const hari = lunas ? null : (t._hari !== undefined ? t._hari : selisihHari(t.tglJatuhTempo, t.tipe, t.terakhirBayar))
+  const hari = lunas ? null : (t._hari !== undefined ? t._hari : selisihHari(t.tglJatuhTempo, t.tipe, t.terakhirBayar, new Date(), opsiDariUtang(t)))
   const terlambat = hari !== null && hari < 0
   const mendekati = hari !== null && hari >= 0 && hari <= 7
   const jatuh = lunas
     ? { teks: tr('sudah_lunas'), cls: 'text-slate-500' }
-    : (t._jatuh || infoJatuhTempo(t.tglJatuhTempo, t.tipe, t.terakhirBayar, new Date(), undefined, tr))
+    : (t._jatuh || infoJatuhTempo(t.tglJatuhTempo, t.tipe, t.terakhirBayar, new Date(), undefined, tr, opsiDariUtang(t)))
 
   const labelStatus = lunas ? tr('lunas') : terlambat ? tr('terlambat') : mendekati ? tr('segera') : tr('aktif')
   const badgeCls = lunas

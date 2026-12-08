@@ -1,7 +1,8 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { formatRupiah, tanggalPendek } from '../../lib/format.js'
 import { useKursVersi } from '../../lib/useKurs.js'
-import { cekLunasUtang, hitungJatuhTempoBulanan, selisihHari } from './UtangView.jsx'
+import { cekLunasUtang } from './UtangView.jsx'
+import { hitungJatuhTempoBulanan, opsiDariUtang, selisihHari } from './cicilan.js'
 import { t as tTerjemah, useBahasa } from '../../lib/i18n.js'
 
 // ============================================================================
@@ -20,7 +21,7 @@ const FILTERS = [
 
 function statusKartu(t, tr = tTerjemah) {
   const lunas = t._lunas !== undefined ? t._lunas : cekLunasUtang(t)
-  const hari = lunas ? null : (t._hari !== undefined ? t._hari : selisihHari(t.tglJatuhTempo, t.tipe, t.terakhirBayar))
+  const hari = lunas ? null : (t._hari !== undefined ? t._hari : selisihHari(t.tglJatuhTempo, t.tipe, t.terakhirBayar, new Date(), opsiDariUtang(t)))
   const terlambat = hari !== null && hari < 0
   const mendekati = hari !== null && hari >= 0 && hari <= 7
   if (lunas)
@@ -70,8 +71,15 @@ function teksJatuhTempo(t, st, tr = tTerjemah) {
   const hariTgl = !isNaN(tglRef.getTime()) ? tglRef.getDate() : ''
 
   if (t.tipe === 'Cicilan') {
-    const info = hitungJatuhTempoBulanan(t.tglJatuhTempo, t.terakhirBayar)
+    const info = hitungJatuhTempoBulanan(t.tglJatuhTempo, t.terakhirBayar, new Date(), opsiDariUtang(t))
     if (info?.sudahBayarBulanIni) {
+      const now = new Date()
+      const ymKini = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+      if (info.lunasSampai && info.lunasSampai > ymKini) {
+        const tg = info.target
+        const tanggalTempo = `${tg.getFullYear()}-${String(tg.getMonth() + 1).padStart(2, '0')}-${String(tg.getDate()).padStart(2, '0')}`
+        return tr('lunas_sampai_tempo', { sampai: info.lunasSampai, tanggal: tanggalTempo, d })
+      }
       return tr('bulan_ini_lunas_tempo', { hari: hariTgl, d })
     }
     const awalan = tr('tempo_bulanan', { hari: hariTgl })
