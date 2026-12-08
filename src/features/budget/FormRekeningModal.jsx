@@ -15,6 +15,7 @@ const TIPE_AKUN = ['Rekening Utama', 'Tabungan', 'E-Wallet', 'Lainnya']
 export default function FormRekeningModal({ open, onClose, uid, edit }) {
   const [nama, setNama] = useState('')
   const [tipe, setTipe] = useState(TIPE_AKUN[0])
+  const [tipeCustom, setTipeCustom] = useState('')
   const [saldo, setSaldo] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -33,7 +34,8 @@ export default function FormRekeningModal({ open, onClose, uid, edit }) {
   if (kunci !== kunciLama) {
     setKunciLama(kunci)
     setNama(edit?.nama ?? '')
-    setTipe(edit?.tipe ?? TIPE_AKUN[0])
+    setTipe(TIPE_AKUN.includes(edit?.tipe) ? edit.tipe : edit?.tipe ? 'Lainnya' : TIPE_AKUN[0])
+    setTipeCustom(edit?.tipe && !TIPE_AKUN.includes(edit.tipe) ? edit.tipe : '')
     setSaldo(edit?.saldo !== undefined ? formatInputTampilBertanda(edit.saldo) : '')
     setError('')
   }
@@ -46,7 +48,7 @@ export default function FormRekeningModal({ open, onClose, uid, edit }) {
     if (!nama.trim()) return setError('Nama rekening wajib diisi.')
     submittedRef.current = true
     const namaSnap = nama.trim()
-    const tipeSnap = tipe
+    const tipeSnap = tipe === 'Lainnya' && tipeCustom.trim() ? tipeCustom.trim() : tipe
     const saldoSnap = konversiKeBasis(parseInputTampilBertanda(saldo))
     const editSnap = edit
 
@@ -101,6 +103,11 @@ export default function FormRekeningModal({ open, onClose, uid, edit }) {
           options={TIPE_AKUN.map((t) => ({ value: t, label: t }))}
           className="mb-3"
         />
+        {tipe === 'Lainnya' && (
+          <input value={tipeCustom} onChange={(e) => setTipeCustom(e.target.value)}
+            placeholder="Tulis tipe sendiri, mis. Investasi / Kas Bisnis"
+            className="clay-input field-md mb-3 w-full rounded-2xl px-3.5 text-sm font-semibold text-slate-800" />
+        )}
         <label className="mb-0.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">
           {edit ? 'Koreksi Saldo Rekening' : 'Saldo Awal'}
         </label>

@@ -9,6 +9,7 @@ import FormKategoriModal from './FormKategoriModal.jsx'
 export default function KategoriPanel({ uid, kategoriList }) {
   const { t: tr } = useBahasa()
   const [modal, setModal] = useState({ open: false, edit: null, modeAwal: 'edit' })
+  const [cari, setCari] = useState('')
 
   // Listen event FAB bottom nav (buka Tambah Kategori) — pola RekeningPanel
   // ('myduit:rekening-add'). Event ini hanya dipasang saat panel mount
@@ -27,7 +28,7 @@ export default function KategoriPanel({ uid, kategoriList }) {
   // sesudah rename/hapus, dan panel tidak ikut berubah sampai remount.
   // Daftar kategori kecil (belasan), jadi memo di sini tidak menghemat apa pun.
   // (Pola yang sama seperti RekeningPanel yang membaca akunList langsung.)
-  const daftar = kategoriList || []
+  const daftar = (kategoriList || []).filter((k) => !cari.trim() || k.nama.toLowerCase().includes(cari.trim().toLowerCase()))
   const kelompok = [
     { jenis: 'pengeluaran', daftar: daftar.filter((k) => k.jenis === 'pengeluaran') },
     { jenis: 'pemasukan', daftar: daftar.filter((k) => k.jenis === 'pemasukan') },
@@ -50,6 +51,8 @@ export default function KategoriPanel({ uid, kategoriList }) {
         </button>
       </div>
 
+      <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari kategori…"
+        className="clay-input field-md mb-3 w-full rounded-2xl px-3.5 text-sm font-semibold text-slate-800" />
       {(kategoriList || []).length === 0 && (
         <p className="rounded-2xl bg-[#E5E5E5] px-4 py-6 text-center text-sm font-semibold text-slate-500">
           {tr('kategori_kosong')}
@@ -59,8 +62,9 @@ export default function KategoriPanel({ uid, kategoriList }) {
       {kelompok.map(({ jenis, daftar }) =>
         daftar.length > 0 ? (
           <div key={jenis} className="neu-card mb-3 rounded-2xl bg-[#E5E5E5] p-3">
-            <p className="mb-1 px-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            <p className="mb-1 flex items-center gap-2 px-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">
               {jenis === 'pemasukan' ? tr('pemasukan') : tr('pengeluaran')}
+              <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-slate-600">{daftar.length}</span>
             </p>
             {daftar.map((k, i) => (
               <div key={k.id} className={`flex items-center gap-2 py-2 ${i > 0 ? 'border-t border-slate-300/60' : ''}`}>
@@ -71,7 +75,7 @@ export default function KategoriPanel({ uid, kategoriList }) {
                   type="button"
                   onClick={() => setModal({ open: true, edit: k, modeAwal: 'edit' })}
                   aria-label={tr('edit_kategori_aria', { nama: k.nama })}
-                  className="neu-btn flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-all hover:text-slate-900 active:scale-95"
+                  className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-all hover:text-slate-900 active:scale-95"
                 >
                   <span className="material-symbols-outlined icon-sm">edit</span>
                 </button>
@@ -79,7 +83,7 @@ export default function KategoriPanel({ uid, kategoriList }) {
                   type="button"
                   onClick={() => setModal({ open: true, edit: k, modeAwal: 'hapus' })}
                   aria-label={tr('hapus_kategori_aria', { nama: k.nama })}
-                  className="neu-btn flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-all hover:text-danger active:scale-95"
+                  className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-all hover:text-danger active:scale-95"
                 >
                   <span className="material-symbols-outlined icon-sm">delete</span>
                 </button>
