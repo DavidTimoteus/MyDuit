@@ -18,7 +18,7 @@
 import { bersihkanKebisinganLayar } from './kebisinganLayar.js'
 import { kenaliProfil, cariTokoEcommerce, cariReferensi, cariBarangEcommerce } from './profilStruk.js'
 import { kumpulkanKandidatNominal, pilihTotal } from './kandidatNominal.js'
-import { petakanKategori } from './strukMeta.js'
+import { cariBarang, petakanKategori } from './strukMeta.js'
 
 export function perkayaHasilStruk(hasil) {
   if (!hasil || typeof hasil.teks !== 'string' || !hasil.teks.trim()) return hasil
@@ -42,7 +42,21 @@ export function perkayaHasilStruk(hasil) {
   const toko = cariTokoEcommerce(bersih, profil)
   if (toko) keluar.merchant = toko
 
-  const barangEco = cariBarangEcommerce(bersih, profil)
+  // Dua ekstraktor, pilih yang lebih masuk akal: profil e-commerce kadang
+  // mengambil baris garansi/varian sebagai nama, cariBarang umum kadang
+  // melewatkan layout blok. Skor: nama bersih berhuruf banyak menang,
+  // sampah (garansi, %, token pendek) kalah.
+  const skorBarang = (daftar) =>
+    daftar.reduce((s, b) => {
+      const nama = String(b.nama || '')
+      let nilai = Math.min(nama.replace(/[^A-Za-z]/g, '').length, 30)
+      if (/garansi|%|rp\b/i.test(nama)) nilai -= 40
+      if (b.qty) nilai += 5
+      return s + nilai
+    }, 0)
+  const dariProfil = cariBarangEcommerce(bersih, profil, toko || hasil.merchant || '')
+  const dariUmum = cariBarang(bersih)
+  const barangEco = skorBarang(dariUmum) > skorBarang(dariProfil) ? dariUmum : dariProfil
   if (barangEco.length) {
     const peta = petakanKategori({
       barang: barangEco,

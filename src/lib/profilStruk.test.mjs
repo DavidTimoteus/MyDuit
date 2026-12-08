@@ -213,4 +213,19 @@ for (const [label, OCR] of [['PSM 6', OCR_ASLI_6], ['PSM 4', OCR_ASLI_4]]) {
   cek(`[${label}] pengayaan OCR asli: 4 kandidat chip`, k2.kandidat.length === 4 && k2.kandidat[0].nilai === 12486)
 }
 
+
+// Regresi 8 Des 2026: toko tanpa badge terbaca jadi nama barang dan produk
+// turun jadi varian ("RJ Abadie (Batu Asah ...)"). Keterangan harus produk saja.
+for (const barisToko of ['RJ Abadie', 'Star RJ Abadie']) {
+  const teksRJ = `Rincian Pesanan
+SPX Standard
+${barisToko}
+Batu Asah Pengasah Mata Sugu Serut ....
+Rp6.398
+Total Pesanan Rp6.398
+Metode Pembayaran SeaBank`
+  const rRJ = perkayaHasilStruk({ teks: teksRJ, total: 6398, merchant: '', jenis: 'pengeluaran' })
+  cek(`toko "${barisToko}" tidak nyangkut di keterangan`, rRJ.merchant === 'RJ Abadie' && rRJ.keterangan === 'Batu Asah Pengasah Mata Sugu')
+}
+
 console.log(`profilStruk: ${lulus} cek lulus`)

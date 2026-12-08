@@ -167,7 +167,7 @@ export function cariReferensi(teks, profil) {
 }
 
 const BARIS_BUKAN_PRODUK =
-  /total|hemat|diskon|voucher|cashback|koin|subtotal|ongkir|ongkos kirim|biaya|saldo|pesanan|pengiriman|alamat|metode|pembayaran|batalkan|hubungi|butuh bantuan|lihat semua/i
+  /total|hemat|diskon|voucher|cashback|koin|subtotal|ongkir|ongkos kirim|biaya|saldo|pesanan|pengiriman|alamat|metode|pembayaran|batalkan|hubungi|butuh bantuan|lihat semua|garansi|100\s*%|\+\d{2,}|\b08\d{7,}/i
 
 /**
  * Barang pada layar pesanan e-commerce: nama produk ada di 1-2 baris di atas
@@ -177,7 +177,7 @@ const BARIS_BUKAN_PRODUK =
  * Baris total/hemat/diskon dilewati; baris harga itu sendiri tidak pernah
  * jadi barang (cariBarang umum salah di sini: "Rp Rp").
  */
-export function cariBarangEcommerce(teks, profil) {
+export function cariBarangEcommerce(teks, profil, toko = '') {
   const baris = String(teks || '')
     .split('\n')
     .map((b) => b.trim())
@@ -212,6 +212,9 @@ export function cariBarangEcommerce(teks, profil) {
         if (/rp\s*\d/i.test(t)) break
         if (BARIS_BUKAN_PRODUK.test(t)) continue
         if (polaBadge.test(t)) continue
+        // Baris nama toko (tanpa badge terbaca) bukan nama produk:
+        // tanpa ini toko jadi "nama" dan produk turun jadi varian.
+        if (toko && bersihkanNamaBaris(t).toLowerCase() === toko.trim().toLowerCase()) continue
         if (!barisLayakNama(t)) continue
         atas.unshift(bersihkanNamaBaris(t))
       }
@@ -230,7 +233,8 @@ export function cariBarangEcommerce(teks, profil) {
     // angka berdiri sendiri di depannya. Nama TIDAK diperlakukan sama
     // ("7 Up" adalah nama sah).
     const varianBersih = varian.replace(/^\d{1,2}\s+/, '').replace(/\s*x\s*\d{1,2}\s*$/i, '').trim()
-    const namaTampil = varianBersih ? `${nama} (${varianBersih})` : nama
+    const namaBersih = nama.replace(/\s*\.{3,}\s*$/, '').replace(/\s+\S+$/, (m) => (/\.{3,}/.test(nama) ? '' : m)).trim()
+    const namaTampil = varianBersih ? `${namaBersih} (${varianBersih})` : namaBersih
     hasil.push({ nama: namaTampil, varian: varianBersih, qty, harga: angka[angka.length - 1] })
     if (hasil.length >= 12) break
   }
