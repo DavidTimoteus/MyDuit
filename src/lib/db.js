@@ -1204,7 +1204,7 @@ export async function migrasiNormalisasi(uid) {
 export async function migrasiJam(uid) {
   if (!uid || IS_DEMO_UID(uid)) return 0
   const { db } = getFirebase()
-  const markerRef = doc(userCol(uid, 'meta'), 'migrasiJam')
+  const markerRef = doc(userCol(uid, 'meta'), 'migrasiJam2')
   const markerSnap = await getDoc(markerRef)
   if (markerSnap.exists() && markerSnap.data()?.done) return 0
   const txSnap = await getDocs(userCol(uid, 'transaksi'))
@@ -1575,6 +1575,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, tanggal, akun }) {
       utangId: utang.id,
       pembayaranUtangId: 'demo_bayar_' + txId,
       tanggal: tglKanonik,
+      jam: jamSekarang(),
       catatan: ket,
       kursSnapshot: snapKurs,
       deleted: false,
@@ -1641,6 +1642,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, tanggal, akun }) {
         utangId: utang.id,
         pembayaranUtangId: bayarRef.id,
         tanggal: tglKanonik,
+        jam: jamSekarang(),
         catatan: ket,
         kursSnapshot: snapKurs,
         deleted: false,
@@ -1691,6 +1693,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, tanggal, akun }) {
         utangId: utang.id,
         pembayaranUtangId: bayarRef.id,
         tanggal: tglKanonik,
+        jam: jamSekarang(),
         catatan: ket,
         kursSnapshot: snapKurs,
         deleted: false,
