@@ -260,3 +260,28 @@ verifikasi paritas perilaku wajib, bukan hanya tampilan.
   bisa diekspor kembali ke format backup JSON.
 - Kriteria cutover: matriks tes lulus, audit independen tanpa temuan kritis
   terbuka, paritas perilaku terverifikasi pada data Boss dan data simulasi.
+
+## Hasil audit independen Fable (9 Des 2026) dan koreksi rencana
+
+Audit read-only dari repo main 2.3.0. Temuan terverifikasi ulang di kode:
+listener realtime Statistik (cap 1000), Budget bulanan, Utang + seluruh
+pembayaranUtang tanpa limit, RightPanel membuka dua instance useTransaksi,
+db.js 1845 baris, idempotensi hanya satu perangkat, fallback batch
+increment tidak idempotent.
+
+Sepakat: listener analitik sumber kuota terbesar; agregat bulanan dan
+cache-first perbaikan tercepat; rekonsiliasi saldo/sisa utang wajib;
+operation ledger/outbox untuk idempotensi lintas perangkat; restore
+multi-batch belum atomic; fallback database (default) berbahaya;
+test rules emulator belum terbukti hijau.
+
+Beda konteks: rekomendasi audit "jangan ganti Firestore" berlaku untuk
+1 pengguna. Tujuan produk adalah pemakaian massal, jadi jalur Supabase
+tetap; temuan audit masuk sebagai syarat: agregat bulanan dan rekonsiliasi
+dibangun di skema Postgres sejak awal, outbox operation ledger adalah
+protokol sync resmi, restore/impor memakai sesi staging, build gagal keras
+bila konfigurasi database kosong.
+
+Mode dua backend: MyDuit Cloud (Supabase bersama, pengguna tinggal login)
+untuk umum; MyDuit Sendiri (Firestore milik pengguna, kuota dan data
+sendiri) sebagai mode lanjutan pengguna teknis dari rilis GitHub.
