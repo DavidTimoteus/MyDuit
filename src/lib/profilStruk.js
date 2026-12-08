@@ -129,6 +129,15 @@ function barisLayakNama(t) {
 /** Nama toko pada layar e-commerce, mis. "Star Mulih Kopi" -> "Mulih Kopi". */
 export function cariTokoEcommerce(teks, profil) {
   const baris = String(teks || '').split('\n').map((b) => b.trim())
+  // Nota/invoice marketplace: label penjual eksplisit adalah sinyal terkuat,
+  // dan sering sebaris dengan nama pembeli di kolom kiri.
+  for (const b of baris) {
+    const m = b.match(/nama\s+(?:penjual|toko)\s*[:-]\s*(.+)$/i) || b.match(/^(?:penjual|toko|merchant|seller)\s*[:-]\s*(.+)$/i)
+    if (m) {
+      const nama = bersihkanNamaBaris(m[1])
+      if (nama.replace(/[^A-Za-z]/g, '').length >= 3) return nama
+    }
+  }
   const pola = profil?.polaBadgeToko || /^(star\+?|mall|premium|preferred|power ?shop)\s+(.{2,40})$/i
   for (const b of baris) {
     const m = b.replace(/^[^A-Za-z]+/, '').match(pola)
@@ -184,6 +193,28 @@ export function cariBarangEcommerce(teks, profil, toko = '') {
     .filter(Boolean)
   const hasil = []
   const polaBadge = profil?.polaBadgeToko || /^(star\+?|mall|premium|preferred)\s+/i
+
+  // Tabel nota/invoice: header "No. Produk Variasi Harga Produk Kuantitas
+  // Subtotal", nama produk di kolom kiri dan terpotong dua baris, kolom
+  // harga/qty di kanan sering garbled. Ambil kolom kiri sebelum jeda besar.
+  const idxHeader = baris.findIndex((b) => /produk/i.test(b) && /variasi|kuantitas|qty/i.test(b) && /harga|subtotal/i.test(b))
+  if (idxHeader >= 0) {
+    const bagianNama = []
+    for (let i = idxHeader + 1; i < baris.length && bagianNama.length < 3; i++) {
+      const b = baris[i]
+      if (/^subtotal|^total/i.test(b)) break
+      const kiri = (b.split(/\s{2,}/).map((x) => x.replace(/^[^A-Za-z0-9]+/, '').replace(/^\d{1,2}\s+/, '').trim()).find((x) => barisLayakNama(x)) || '')
+      if (barisLayakNama(kiri) && !BARIS_BUKAN_PRODUK.test(kiri)) bagianNama.push(kiri)
+    }
+    if (bagianNama.length) {
+      let nama = bagianNama.join(' ')
+      // Kata terpotong di akhir baris tabel: "... Lama A" + "roma Natural".
+      nama = nama.replace(/\b([A-Z]) ([a-z]{2,})\b/, '$1$2')
+      nama = bersihkanNamaBaris(nama.replace(/\b30mi\b/i, '30ml'))
+      const qtyTotal = String(teks || '').match(/total kuantitas[^\d]*(\d{1,2})\s*produk/i)
+      if (nama.length >= 4) return [{ nama, varian: '', qty: qtyTotal ? Number(qtyTotal[1]) : 1, harga: null }]
+    }
+  }
 
   for (let i = 0; i < baris.length; i++) {
     const b = baris[i]

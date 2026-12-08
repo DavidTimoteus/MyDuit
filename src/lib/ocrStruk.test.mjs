@@ -164,6 +164,9 @@ cek('dedupBarisNgram menjaga item tunggal berulang sah', hasilDedupSingleItem.sp
 const hasilDedupLoopToken = dedupBarisNgram('TOTAL 50.000 TOTAL 50.000 TOTAL 50.000 TOTAL 50.000')
 cek('dedupBarisNgram memutus loop token internal', hasilDedupLoopToken, 'TOTAL 50.000')
 
+cek('merchant perusahaan SDN BHD', cariMerchant('Logo Garbled\nSTAR GROCER SDN BHD (1171881-W)\nJalan Contoh') , 'STAR GROCER SDN BHD')
+cek('total bukan cash/kembalian', cariTotal('TOTAL 41.000\nCASH 50.000\nCHANGE 9.000').total, 41000)
+
 // ---------- laporan ----------
 console.log(`\n=== UJI PARSER OCR: ${lulus} lulus, ${gagal} gagal ===`)
 if (gagal) {

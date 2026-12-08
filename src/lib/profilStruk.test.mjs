@@ -244,3 +244,21 @@ cek('merchant bersih tanpa tanda ekor', rJam.merchant === 'Zahira Center')
 cek('keterangan tanpa garansi', !/garansi/i.test(rJam.keterangan) && /Siwak Basah/.test(rJam.keterangan))
 
 console.log(`profilStruk: ${lulus} cek lulus`)
+
+// Nota Shopee (fixture disanitasi): penjual eksplisit + tabel produk.
+const NOTA_SHOPEE = `Nota Pesanan
+Nama Pembeli: Pembeli Contoh Nama Penjual: Deocare Official Store
+No. Pesanan Tanggal Transaksi Metode Pembayaran
+Rincian Pesanan
+No. Produk Variasi Harga Produk Kuantitas Subtotal
+Deocare Eau De Parfum 30mi Tahan Lama A       Embun Pa
+roma Natural                                    fum, 30ml
+Subtotal Rp27.600
+Total Kuantitas (Aktif) 1 produk
+Total Pembayaran Rp15.757`
+const { profil: profilNota } = kenaliProfil(NOTA_SHOPEE)
+cek('nota: merchant dari Nama Penjual, bukan pembeli', cariTokoEcommerce(NOTA_SHOPEE, profilNota) === 'Deocare Official Store')
+const barangNota = cariBarangEcommerce(NOTA_SHOPEE, profilNota)
+cek('nota: produk tabel terbaca utuh', barangNota[0]?.nama === 'Deocare Eau De Parfum 30ml Tahan Lama Aroma Natural' && barangNota[0]?.qty === 1)
+const hasilNota = perkayaHasilStruk({ teks: NOTA_SHOPEE, total: 15757, merchant: '', jenis: 'pengeluaran' })
+cek('nota: perkaya merchant + keterangan', hasilNota.merchant === 'Deocare Official Store' && /Deocare Eau De Parfum/.test(hasilNota.keterangan))

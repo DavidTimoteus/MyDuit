@@ -54,7 +54,7 @@ export function pilihMerchantKeterangan(kandidatHasil) {
     hitung.set(kunci, lama)
   }
   const merchant = [...hitung.values()].sort((a, b) => b.skor - a.skor)[0]?.nilai
-  const berKeterangan = daftar.filter((h) => h.keterangan)
+  const berKeterangan = daftar.filter((h) => h.keterangan && !/^(struk|change|changed|jumlah item)$/i.test(h.keterangan.trim()))
   const keterangan = berKeterangan
     .map((h) => ({
       nilai: h.keterangan,

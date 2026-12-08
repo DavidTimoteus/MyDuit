@@ -737,6 +737,9 @@ export function cariTotal(teks) {
     if (nilai >= 1000) bobot += 20
     if (nilai % 100 === 0) bobot += 10
     if (lvl === 3) bobot += 50
+    // Baris uang tunai/kembalian/subtotal bukan total akhir walau angkanya
+    // besar; mereka hanya cadangan bila baris total tidak terbaca.
+    if (/\b(cash|tunai|change|changed|kembali|kembalian|sub\s*total)\b/i.test(lb)) bobot -= 70
     // Nominal terpotong "323.42" (digit terakhir hilang/tercrop) kalah dari
     // kandidat total lain yang angkanya utuh pada level yang sama.
     if (angkaMentah.some((m) => /^\d{1,3}[.,]\d{2}$/.test(m[1]) && Number(m[1].split(/[.,]/)[0]) * 1000 === nilai)) bobot -= 30
@@ -807,6 +810,24 @@ export function cariMerchant(teks) {
     .filter(Boolean)
   const bersihkan = (b) => b.replace(/^[^A-Za-z0-9]+/, '').replace(/[^A-Za-z0-9'&.,() -]+$/, '').trim().slice(0, 40)
 
+  // 0) Label penjual eksplisit pada nota/invoice marketplace.
+  for (const b of baris) {
+    const m = b.match(/nama\s+(?:penjual|toko)\s*[:-]\s*(.+)$/i) || b.match(/^(?:penjual|toko|merchant|seller)\s*[:-]\s*(.+)$/i)
+    if (m) {
+      const nama = bersihkan(m[1])
+      if (nama.replace(/[^A-Za-z]/g, '').length >= 3) return nama
+    }
+  }
+
+  // 1c) Nama perusahaan berbadan hukum di kepala struk (PT/CV/UD/SDN BHD)
+  // lebih andal daripada baris logo pertama yang sering garbled.
+  for (const b of baris.slice(0, 10)) {
+    if (/\b(sdn\.?\s*bhd|tbk)\b/i.test(b) || /^(pt|cv|ud)\.?\s+[A-Za-z]/i.test(b)) {
+      const nama = bersihkan(b.replace(/\(\d[\d-]*[A-Za-z]?\)/g, ''))
+      if (nama.replace(/[^A-Za-z]/g, '').length >= 4) return nama
+    }
+  }
+
   // 1) Badge marketplace + nama toko dalam satu baris = sinyal terkuat.
   for (const b of baris.slice(0, 10)) {
     const m = b.match(/^(?:start|star\+?)\s*[:-]?\s*(.+)$/i) || b.match(/^star(?=[A-Z])(.+)$/)
@@ -828,7 +849,7 @@ export function cariMerchant(teks) {
   }
 
   // 2) Baris awal pertama yang bukan judul halaman/UI/alamat/telepon.
-  const bukanMerchant = /rincian\s*pesanan|detail\s*(pesanan|order|transaksi)|statement|amount\s*due|hide\s*details|due\s*date|all\s*transactions|pesanan\s*(saya|selesai|dikirim|dibatalkan|diproses|diterima)|checkout|keranjang|hubungi\s*penjual|customer\s*service|butuh\s*bantuan|lihat\s*lebih|batalkan\s*pesanan|metode\s*pembayaran|rincian\s*pembayaran|no\.?\s*(pesanan|invoice)|waktu\s*(pemesanan|pembayaran)|tanggal\s*pembelian|total|struk|invoice|nota|kasir|tanggal|garansi|perumahan|\bjl\.?\b|jalan\b|\brt\.?\s*\d|\brw\.?\s*\d|kecamatan|kabupaten|provinsi|\(\+?\d{2,3}\)|\+62/i
+  const bukanMerchant = /rincian\s*pesanan|detail\s*(pesanan|order|transaksi)|statement|amount\s*due|hide\s*details|due\s*date|all\s*transactions|pesanan\s*(saya|selesai|dikirim|dibatalkan|diproses|diterima)|checkout|keranjang|hubungi\s*penjual|customer\s*service|butuh\s*bantuan|lihat\s*lebih|batalkan\s*pesanan|metode\s*pembayaran|rincian\s*pembayaran|nota\s*pesanan|nama\s*pembeli|alamat\s*pembeli|handphone|no\.?\s*(pesanan|invoice)|waktu\s*(pemesanan|pembayaran)|tanggal\s*pembelian|total|struk|invoice|nota|kasir|tanggal|garansi|perumahan|\bjl\.?\b|jalan\b|\brt\.?\s*\d|\brw\.?\s*\d|kecamatan|kabupaten|provinsi|\(\+?\d{2,3}\)|\+62/i
   for (const b of baris.slice(0, 8)) {
     const huruf = b.replace(/[^A-Za-z]/g, '')
     const digit = b.replace(/[^0-9]/g, '')
