@@ -161,3 +161,17 @@ lama satu per satu, dan perilaku multi-mata-uang di skema baru.
 Migrasi dianggap siap hanya bila seluruh matriks tes lulus, audit independen
 tidak menemukan temuan kritis terbuka, dan versi Firestore sudah terbit
 sebagai GitHub Release dengan aset yang terverifikasi bisa dijalankan.
+
+## Jalur gratis (keputusan Boss, 9 Des 2026)
+
+Sebisa mungkin gratis. Konsekuensinya:
+
+- Offline memakai outbox buatan sendiri + IndexedDB (Dexie), bukan PowerSync
+  berbayar. PowerSync hanya bila outbox terbukti tidak cukup dan Boss setuju.
+- Pengembangan dan pengujian di Supabase gratis; sadar batasnya: 500 MB,
+  proyek pause setelah seminggu tidak aktif.
+- Hosting PWA tetap Firebase Hosting gratis atau GitHub Pages; rilis versi
+  Firestore lewat GitHub Releases (gratis).
+- OCR tetap lokal Tesseract/Gundam dan Gemini BYOK, tanpa layanan berbayar.
+- Biaya baru hanya dipertimbangkan saat pengguna nyata membuat tier gratis
+  tidak cukup, dan harus disetujui Boss dulu.
