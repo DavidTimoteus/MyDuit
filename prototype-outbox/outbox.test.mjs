@@ -3,7 +3,16 @@ import { buatKlien, buatServerSimulasi } from './outbox.mjs'
 
 let lulus = 0
 const cek = (nama, fn) => { fn(); lulus++; console.log('ok -', nama) }
-const penyimpanan = () => { let s = null; return { simpanLokal: (v) => { s = v }, muatLokal: () => s } }
+const penyimpanan = () => {
+  const baris = {}, ops = new Map(); let meta = { konflik: [], kursor: 0 }
+  return {
+    putBaris: (k, v) => { baris[k] = v },
+    putOp: (op) => ops.set(op.opId, op),
+    hapusOp: (id) => ops.delete(id),
+    putMeta: (s) => { meta = { konflik: s.konflik, kursor: s.kursor } },
+    muat: () => ({ baris: { ...baris }, antrean: [...ops.values()], ...meta }),
+  }
+}
 
 // 1. Offline seharian: banyak mutasi antre, lalu sinkron sekali.
 {

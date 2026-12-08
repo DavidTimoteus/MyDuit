@@ -2,10 +2,11 @@
 // Murni logika: penyimpanan dan server disuntikkan, jadi bisa diuji di Node
 // sebelum dihubungkan ke IndexedDB dan Supabase sungguhan.
 
-export function buatKlien({ simpanLokal, muatLokal }) {
-  // simpanLokal(state), muatLokal() -> state | null
-  let state = muatLokal() || { baris: {}, antrean: [], konflik: [], kursor: 0 }
-  const persist = () => simpanLokal(structuredClone(state))
+export function buatKlien(penyimpanan) {
+  // Penyimpanan per baris (meniru IndexedDB): putBaris, putOp, hapusOp,
+  // putMeta, muat() -> state. Menyalin seluruh state tiap mutasi terbukti
+  // lambat pada uji 10.000 transaksi, jadi dilarang di sini.
+  let state = penyimpanan.muat() || { baris: {}, antrean: [], konflik: [], kursor: 0 }
 
   return {
     get state() { return state },
@@ -17,8 +18,10 @@ export function buatKlien({ simpanLokal, muatLokal }) {
       } else {
         state.baris[kunci] = { ...(state.baris[kunci] || {}), ...data, id, tabel }
       }
-      state.antrean.push({ opId, tabel, id, jenis, data, baseVersion: baseVersion ?? 0 })
-      persist()
+      const op = { opId, tabel, id, jenis, data, baseVersion: baseVersion ?? 0 }
+      state.antrean.push(op)
+      penyimpanan.putBaris(kunci, state.baris[kunci])
+      penyimpanan.putOp(op)
     },
     // Kirim antrean berurutan. Server: terima(op) -> {status:'ok'|'duplikat'|'konflik', baris?}
     // Gagal jaringan: lempar error, antrean tersisa utuh untuk kirim ulang.
@@ -28,17 +31,20 @@ export function buatKlien({ simpanLokal, muatLokal }) {
         const hasil = await server.terima(op)
         if (hasil.status === 'konflik') {
           state.konflik.push({ op, server: hasil.baris })
+          penyimpanan.putMeta(state)
         }
         state.antrean.shift()
-        persist()
+        penyimpanan.hapusOp(op.opId)
       }
       // Tarik perubahan server sejak kursor.
       const perubahan = await server.tarik(state.kursor)
       for (const b of perubahan.baris) {
-        state.baris[`${b.tabel}:${b.id}`] = b
+        const kunci = `${b.tabel}:${b.id}`
+        state.baris[kunci] = b
+        penyimpanan.putBaris(kunci, b)
       }
       state.kursor = perubahan.kursor
-      persist()
+      penyimpanan.putMeta(state)
       return { konflik: state.konflik.length }
     },
   }
