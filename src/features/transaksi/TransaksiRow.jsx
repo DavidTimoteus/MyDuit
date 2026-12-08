@@ -102,7 +102,7 @@ export const TransaksiRow = memo(function TransaksiRow({
   // Penanda pembayaran utang murni dari tautan ID; data lama ditautkan
   // saat restore/backup dinormalisasi, bukan ditebak dari pola catatan.
   const isBayarUtang = Boolean(trans.pembayaranUtangId || trans.utangId)
-  const labelUtang = /^bayar cicilan/i.test(trans.catatan || '') ? 'Cicilan' : 'Utang'
+  const labelUtang = trans.jenis === 'pemasukan' ? 'Piutang' : /^bayar cicilan/i.test(trans.catatan || '') ? 'Cicilan' : 'Utang'
   const sign = isPindahSaldo ? '' : isPemasukan ? '+' : '-'
   const color = isBayarUtang ? 'text-orange-600' : isPindahSaldo ? 'text-blue-600' : isPemasukan ? 'text-incomeText' : 'text-expenseText'
   const bg = isBayarUtang ? 'bg-orange-100' : isPindahSaldo ? 'bg-blue-50' : isPemasukan ? 'bg-emerald-100' : 'bg-red-50'

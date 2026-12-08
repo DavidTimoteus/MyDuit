@@ -18,7 +18,7 @@ const ALLOWLIST_FIELDS = {
   kategori: new Set(['nama', 'jenis', 'deleted', 'deletedAt', 'createdAt', 'updatedAt']),
   budget: new Set(['kategoriId', 'limitNominal', 'bulan', 'tahun', 'deleted', 'deletedAt', 'createdAt', 'updatedAt']),
   utang: new Set([
-    'namaPihak', 'deskripsi', 'total', 'sisa', 'status', 'tipe',
+    'namaPihak', 'deskripsi', 'total', 'sisa', 'status', 'tipe', 'arah',
     'cicilanPerBulan', 'tglJatuhTempo', 'terakhirBayar',
     'deleted', 'deletedAt', 'createdAt', 'updatedAt',
   ]),

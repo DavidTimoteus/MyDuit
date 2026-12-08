@@ -95,6 +95,8 @@ export const KAMUS = {
 
     // ==== Label umum antar-layar ====
     semua: 'Semua',
+    utang: 'Utang',
+    piutang: 'Piutang',
     aktif: 'Aktif',
     lunas: 'Lunas',
     terlambat: 'Terlambat',
@@ -657,6 +659,8 @@ export const KAMUS = {
 
     // ==== Shared labels across screens ====
     semua: 'All',
+    utang: 'Debt',
+    piutang: 'Receivable',
     aktif: 'Active',
     lunas: 'Paid Off',
     terlambat: 'Overdue',

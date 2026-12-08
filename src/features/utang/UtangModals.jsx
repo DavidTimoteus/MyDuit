@@ -19,6 +19,7 @@ function isoTambahHari(n) {
 export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
   const { t: tr } = useBahasa()
   const [namaPihak, setNamaPihak] = useState('')
+  const [arah, setArah] = useState('utang')
   const [tipe, setTipe] = useState('Utang')
   const [total, setTotal] = useState('')
   const [cicilan, setCicilan] = useState('')
@@ -47,6 +48,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
   if (kunci !== kunciLama) {
     setKunciLama(kunci)
     setNamaPihak(edit?.namaPihak ?? '')
+    setArah(edit?.arah ?? 'utang')
     setTipe(edit?.tipe ?? (mode === 'cicilan' ? 'Cicilan' : 'Utang'))
     setTotal(edit?.total ? formatInputTampil(edit.total) : '')
     setCicilan(edit?.cicilanPerBulan ? formatInputTampil(edit.cicilanPerBulan) : '')
@@ -70,6 +72,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
     const namaSnap = namaPihak.trim()
     const deskSnap = deskripsi.trim()
     const tipeSnap = tipe
+    const arahSnap = arah
     const cicilanSnap = konversiKeBasis(parseInputTampil(cicilan))
     const tglSnap = tgl
 
@@ -86,6 +89,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
           deskripsi: deskSnap,
           total: n,
           tipe: tipeSnap,
+          arah: arahSnap,
           cicilanPerBulan: cicilanSnap,
           tglJatuhTempo: tglSnap,
           sisaLama: editSnap?.sisa,
@@ -164,7 +168,15 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
         </div>
 
         <div className="mb-3">
-          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{tr('nama_pihak')}</label>
+          <div className="mb-3.5 grid grid-cols-2 gap-1 rounded-2xl bg-slate-200/70 p-1">
+          {[['utang', 'Saya Berutang'], ['piutang', 'Saya Memberi Piutang']].map(([v, label]) => (
+            <button key={v} type="button" onClick={() => setArah(v)}
+              className={`rounded-xl px-2 py-2 text-xs font-extrabold transition-all ${arah === v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{tr('nama_pihak')}</label>
           <input
             value={namaPihak}
             maxLength={150}

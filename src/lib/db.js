@@ -1281,7 +1281,7 @@ export function utangRef(uid, id) {
   return doc(db, 'users', uid, 'utang', id)
 }
 
-export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, cicilanPerBulan, tglJatuhTempo, sisaLama, totalLama }) {
+export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, arah, cicilanPerBulan, tglJatuhTempo, sisaLama, totalLama }) {
   const namaBersih = potongTeks(namaPihak, 150)
   if (!namaBersih) throw new Error('Nama pihak wajib diisi.')
   const totalInt = wajibAngkaPositif(total, 'Total utang')
@@ -1292,6 +1292,7 @@ export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, 
     deskripsi: potongTeks(deskripsi, 500),
     total: totalInt,
     tipe: tipeAman,
+    arah: arah === 'piutang' ? 'piutang' : 'utang',
     cicilanPerBulan: cicilanInt,
     tglJatuhTempo: tglJatuhTempo ? kanonikTanggal(tglJatuhTempo) : '',
   }
@@ -1552,7 +1553,8 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun
   const jumlahInt = wajibAngkaPositif(jumlah, 'Nominal pembayaran')
   if (!utang?.id) throw new Error('Data utang tidak valid.')
   if (!akun?.id) throw new Error('Pilih rekening sumber dana.')
-  const ket = potongTeks(`Bayar ${utang.tipe === 'Cicilan' ? 'cicilan' : 'utang'} ${utang.namaPihak}`, 500)
+  const isPiutang = utang.arah === 'piutang'
+  const ket = potongTeks(isPiutang ? `Terima piutang ${utang.namaPihak}` : `Bayar ${utang.tipe === 'Cicilan' ? 'cicilan' : 'utang'} ${utang.namaPihak}`, 500)
   const sisaSebelum = Math.max(0, angkaAman(utang.sisa))
   // F02 (audit 25 Nov 2026): overpay harus ditolak — sebelumnya bayar di atas
   // sisa membuat status "Lunas" sementara rekening tetap terdebit penuh dan
@@ -1573,7 +1575,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun
     MOCK_TRANSAKSI.unshift({
       id: txId,
       jumlah: jumlahInt,
-      jenis: 'pengeluaran',
+      jenis: isPiutang ? 'pemasukan' : 'pengeluaran',
       kategoriId: katId,
       akunId: akun.id,
       utangId: utang.id,
@@ -1642,7 +1644,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun
       })
       tx.set(txRef, {
         jumlah: jumlahInt,
-        jenis: 'pengeluaran',
+        jenis: isPiutang ? 'pemasukan' : 'pengeluaran',
         kategoriId: katId,
         akunId: akun.id,
         utangId: utang.id,
@@ -1661,9 +1663,9 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun
         updatedAt: serverTimestamp(),
       })
       tx.update(akunDoc, {
-        saldo: increment(-jumlahInt),
+        saldo: increment(isPiutang ? jumlahInt : -jumlahInt),
         updatedAt: serverTimestamp(),
-        mutasiTerakhir: { delta: -jumlahInt, keterangan: ket, at: serverTimestamp() },
+        mutasiTerakhir: { delta: isPiutang ? jumlahInt : -jumlahInt, keterangan: ket, at: serverTimestamp() },
       })
       return txId
     },
@@ -1695,7 +1697,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun
       })
       batch.set(txRef, {
         jumlah: jumlahInt,
-        jenis: 'pengeluaran',
+        jenis: isPiutang ? 'pemasukan' : 'pengeluaran',
         kategoriId: katId,
         akunId: akun.id,
         utangId: utang.id,
@@ -1714,9 +1716,9 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun
         updatedAt: serverTimestamp(),
       })
       batch.update(akunDoc, {
-        saldo: increment(-jumlahInt),
+        saldo: increment(isPiutang ? jumlahInt : -jumlahInt),
         updatedAt: serverTimestamp(),
-        mutasiTerakhir: { delta: -jumlahInt, keterangan: ket, at: serverTimestamp() },
+        mutasiTerakhir: { delta: isPiutang ? jumlahInt : -jumlahInt, keterangan: ket, at: serverTimestamp() },
       })
       await batch.commit()
       return txId

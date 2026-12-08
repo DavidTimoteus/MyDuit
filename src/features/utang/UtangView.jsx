@@ -17,6 +17,8 @@ export { hitungJatuhTempoBulanan, selisihHari } from './cicilan.js'
 
 const FILTERS = [
   { id: 'semua' },
+  { id: 'utang' },
+  { id: 'piutang' },
   { id: 'aktif' },
   { id: 'lunas' },
   { id: 'terlambat' },
@@ -137,7 +139,9 @@ export function perkayaUtangList(list, nowRef = new Date(), tr = tTerjemah) {
 
 export function filterDanUrutUtang(enrichedList, filter = 'semua') {
   let tampil = enrichedList || []
-  if (filter === 'aktif') tampil = tampil.filter((t) => !t._lunas)
+  if (filter === 'utang') tampil = tampil.filter((t) => t.arah !== 'piutang')
+  else if (filter === 'piutang') tampil = tampil.filter((t) => t.arah === 'piutang')
+  else if (filter === 'aktif') tampil = tampil.filter((t) => !t._lunas)
   else if (filter === 'lunas') tampil = tampil.filter((t) => t._lunas)
   else if (filter === 'terlambat') tampil = tampil.filter((t) => !t._lunas && t._hari !== null && t._hari < 0)
 
