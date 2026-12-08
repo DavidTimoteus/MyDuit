@@ -3,6 +3,7 @@ import { useDialogAkses } from '../../lib/aksesDialog.js'
 import { exportData, hapusAkunPermanen, hapusSemuaData, restoreData } from './backup.js'
 import { portalBody } from '../../lib/portal.js'
 import { useBahasa } from '../../lib/i18n.js'
+import PeriksaData from './PeriksaData.jsx'
 
 export default function BackupModal({ open, onClose, uid, userName }) {
   const { t } = useBahasa()
@@ -269,6 +270,8 @@ export default function BackupModal({ open, onClose, uid, userName }) {
             {msg.text}
           </p>
         )}
+
+        <PeriksaData uid={uid} />
 
         {/* Zona Bahaya: Hapus Total Data Permanen */}
         <div className="mt-4 border-t border-slate-200/80 pt-3.5">
