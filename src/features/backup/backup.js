@@ -1,5 +1,5 @@
 import { deleteUser, reauthenticateWithPopup } from 'firebase/auth'
-import { Timestamp, collection, deleteField, doc, getDoc, getDocs, query, serverTimestamp, where, writeBatch } from 'firebase/firestore'
+import { Timestamp, collection, deleteField, doc, getDoc, getDocs, getDocsFromCache, query, serverTimestamp, where, writeBatch } from 'firebase/firestore'
 import { getFirebase, googleProvider } from '../../lib/firebase.js'
 import { jamValid, kanonikTanggal, parseAngkaEksternal } from '../../lib/format.js'
 import { IS_DEMO_UID } from '../../lib/mockData.js'
@@ -204,7 +204,15 @@ export async function exportData(uid, deps = {}) {
 
   const data = {}
   for (const c of KOLEKSI) {
-    const snap = await getDocsFn(collectionFn(db, 'users', uid, c))
+    // Cache dulu: export/Periksa Data tidak perlu membakar kuota baca
+    // server untuk data yang sudah ada di perangkat.
+    let snap = null
+    if (!deps.getDocs) {
+      try { snap = await getDocsFromCache(collectionFn(db, 'users', uid, c)) } catch { snap = null }
+    }
+    if (!snap || (snap.docs || []).length === 0) {
+      snap = await getDocsFn(collectionFn(db, 'users', uid, c))
+    }
     data[c] = (snap?.docs || []).map((d) => ({ id: d.id, ...d.data() }))
   }
 
