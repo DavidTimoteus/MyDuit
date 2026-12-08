@@ -32,7 +32,7 @@ export function normalisasiTeks(teks) {
 
 /** Baris struk yang BUKAN barang (total, pajak, metode bayar, identitas). */
 const BARIS_NON_BARANG =
-  /total|sub ?total|grand ?total|kembal|kembali|kembali|refund|diskon|disc|pajak|ppn|pph|tax|service|svc|admin|denda|bunga|npwp|telp|telepon|phone|fax|npwp|cashier|kasir|struk|invoice|nota ?(no|#)|no\.? ?nota|bayar|payment|metode|tunai|cash|debit|kredit|kreditcard|va ?number|no\. ?va|trx ?id|ref ?no|terima kasih|thank|kode ?pos|poin|point|diskon member|member|balance|sisa ?saldo|uang ?tunai|rincian ?pesanan|detail ?(pesanan|order)|hubungi ?penjual|customer ?service|butuh ?bantuan|lihat ?lebih|batalkan ?pesanan|no\.? ?pesanan|waktu ?(pemesanan|pembayaran)|dengan ?vip|sudah ?hemat|garansi ?produk|perumahan|\brt\.? ?\d|\brw\.? ?\d|^(star\+?|start)\b|salin$|\bnomor\b|\bivr\/|^tanggal\b|^waktu\b|^status\b|^nama\b|diterbitkan|merupakan bukti|voucher|statement|amount due|hide details|due date|principal|interest|all transactions|unbilled/i
+  /total|sub ?total|grand ?total|kembal|kembali|kembali|refund|diskon|disc|pajak|ppn|pph|tax|service|svc|admin|denda|bunga|npwp|telp|telepon|phone|fax|npwp|cashier|kasir|struk|invoice|nota ?(no|#)|no\.? ?nota|bayar|payment|metode|tunai|cash|debit|kredit|kreditcard|va ?number|no\. ?va|trx ?id|ref ?no|terima kasih|thank|kode ?pos|poin|point|diskon member|member|balance|sisa ?saldo|uang ?tunai|rincian ?pesanan|detail ?(pesanan|order)|hubungi ?penjual|customer ?service|butuh ?bantuan|lihat ?lebih|batalkan ?pesanan|no\.? ?pesanan|waktu ?(pemesanan|pembayaran)|dengan ?vip|sudah ?hemat|garansi ?produk|perumahan|\brt\.? ?\d|\brw\.? ?\d|^(star\+?|start)\b|salin$|\bnomor\b|\bivr\/|^tanggal\b|^waktu\b|^status\b|^nama\b|diterbitkan|merupakan bukti|voucher|statement|amount due|hide details|due date|principal|interest|all transactions|unbilled|\+\d{2,}|\b08\d{7,}|alamat ?(pengiriman|penerima)|nama ?penerima/i
 
 // ===== KAMUS KATEGORI =====
 //
@@ -86,7 +86,7 @@ const MAKANAN_JADI = [
 
 // Kata yang menandai ALAT / PERLENGKAPAN -> Belanja
 const ALAT_PERLENGKAPAN = [
-  'panci', 'wajan', 'kompor', 'sendok', 'garpu', 'pisau', 'saringan', 'kerok',
+  'panci', 'wajan', 'kompor', 'sendok', 'garpu', 'pisau', 'saringan', 'kerok', 'pengasah', 'asah',
   'talenan', 'talent', 'botol', 'thermos', 'jermen', 'cup',
   'gelas', 'mangkuk', 'pingsan', 'wadah', 'kontainer', 'toples',
   'rak', 'lemari', 'kulkas', 'freezer', 'microwave', 'sambungan',
@@ -285,7 +285,8 @@ export function cariBarang(teks) {
   }
 
   for (let idx = mulai; idx < semuaBaris.length; idx++) {
-    const baris = semuaBaris[idx]
+    // Sisa alamat "RT, <nama produk>" sebaris: buang awalan RT/RW-nya saja.
+    const baris = semuaBaris[idx].replace(/^(rt|rw)[.,]\s+/i, '')
     // Sesudah total akhir tidak ada barang lagi (isinya metode bayar/UI).
     if (/^(grand ?)?total( ?pesanan)?\b/i.test(baris)) break
     // Buang baris non-barang (total, pajak, metode bayar, identitas, dll).
@@ -305,7 +306,7 @@ export function cariBarang(teks) {
 
     // Buang satuan yang menempel di nama: "Beras Premium KG" -> "Beras Premium".
     const nama = titleCase(
-      teksAngkaTersisa
+      bersihkanNamaProduk(teksAngkaTersisa)
         .replace(/\s+(kg|gr|g|ml|ltr|liter|pcs|pc|biji|buah|biji|sachet|box|karton|pack|pak|btl|botol|strip|tablet|butir|btg|ls|ons|ounce|oz|lb|pound|galon|gal)\b/gi, ' ')
         .replace(/\brp\b/gi, ' ')
         .replace(/^[^A-Za-z]+/, '')
@@ -431,7 +432,10 @@ export function parseAngkaID(s) {
  * @param {string} masukan.jenis    'pemasukan' | 'pengeluaran'
  * @returns {{kategoriNama: string, kategoriDari: string, keterangan: string, yakin: boolean}}
  */
-export function petakanKategori({ barang = [], merchant = '', jenis = 'pengeluaran' } = {}) {
+export function petakanKategori({ barang: barangMentah = [], merchant = '', jenis = 'pengeluaran' } = {}) {
+  const barang = barangMentah.filter(
+    (b) => !merchant || b.nama.trim().toLowerCase() !== merchant.trim().toLowerCase(),
+  )
   // Pemasukan tidak lewat kamus belanja — pakai kategori bawaan.
   if (jenis === 'pemasukan') {
     return {

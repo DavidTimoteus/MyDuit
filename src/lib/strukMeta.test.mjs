@@ -270,6 +270,19 @@ cek('parse "1,234" = 1234 (ribuan koma)', parseAngkaID('1,234'), 1234)
 cek('parse "1.234,56" = 1234.56', parseAngkaID('1.234,56'), 1234.56)
 cek('parse "68.000" = 68000', parseAngkaID('68.000'), 68000)
 
+// Regresi screenshot Boss 8 Des 2026: penerima+telepon, merchant, dan alamat
+// ikut jadi catatan ("Nama (+62...) 62pcs; Toko; RT, Batu Asah ... ....").
+const teksShopee3 = `Rincian Pesanan
+Nama Penerima (+62) 812-3456-7890
+RJ Abadie
+RT, Batu Asah Pengasah Mata Sugu Serut ....
+Total Pesanan Rp6.398
+Metode Pembayaran SeaBank`
+const hasil3 = petakanKategori({ barang: cariBarang(teksShopee3), merchant: 'RJ Abadie' })
+cekBenar('catatan tidak memuat penerima/telepon/merchant/RT', !/penerima|62pcs|rj abadie|^rt|; rt/i.test(hasil3.keterangan))
+cekBenar('catatan memuat nama produk bersih', /batu asah/i.test(hasil3.keterangan) && !/\.\.\./.test(hasil3.keterangan))
+cek('batu asah -> Belanja', hasil3.kategoriNama, 'Belanja')
+
 // ---------- laporan ----------
 console.log(`\n=== UJI PEMBACAAN STRUK: ${lulus} lulus, ${gagal} gagal ===`)
 if (gagal) {
