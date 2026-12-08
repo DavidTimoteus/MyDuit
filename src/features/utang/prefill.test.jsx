@@ -122,6 +122,14 @@ const urutAktif = filterDanUrutUtang(enrichedUtang, 'semua')
 cek('filterDanUrutUtang menempatkan Telat lebih dulu, lalu Dekat, lalu Lunas paling akhir', '', () => (
   urutAktif.map((u) => u.id).join(',') === 'u-telat,u-dekat,u-lunas'
 ))
+const enrichedPiutang = perkayaUtangList([
+  { id: 'p1', namaPihak: 'Teman', total: 500000, sisa: 500000, status: 'Belum Lunas', tipe: 'Utang', arah: 'piutang', tglJatuhTempo: '2026-12-01' },
+  { id: 'u1', namaPihak: 'Bank', total: 500000, sisa: 500000, status: 'Belum Lunas', tipe: 'Utang', tglJatuhTempo: '2026-12-01' },
+], nowNov)
+cek('filter piutang hanya piutang, filter utang hanya utang (data lama tanpa arah = utang)', '', () => (
+  filterDanUrutUtang(enrichedPiutang, 'piutang').map((u) => u.id).join(',') === 'p1' &&
+  filterDanUrutUtang(enrichedPiutang, 'utang').map((u) => u.id).join(',') === 'u1'
+))
 const hanyaTelat = filterDanUrutUtang(enrichedUtang, 'terlambat')
 cek('filterDanUrutUtang terlambat hanya menyertakan tagihan belum lunas dengan _hari < 0', '', () => (
   hanyaTelat.length === 1 && hanyaTelat[0].id === 'u-telat'

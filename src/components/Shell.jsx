@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import InstallButton from "./InstallButton.jsx";
 import ModulSkeleton from "./ModulSkeleton.jsx";
 import UserMenuSheet from "./UserMenuSheet.jsx";
+import SyncConflictPopup from "./SyncConflictPopup.jsx";
 // Theme locked to Neumorphism
 import { getFirebase, hapusCacheFirestoreLokal } from "../lib/firebase.js";
 import { portalBody } from "../lib/portal.js";
@@ -1272,6 +1273,7 @@ export default function Shell({ user }) {
           memicu import() saat pertama dirender meski open=false, jadi chunk
           BackupModal + ExportPdfModal terunduh di setiap mount Shell. Render
           kondisional: chunk baru diunduh saat modal benar-benar dibuka. */}
+      <SyncConflictPopup onPeriksa={() => setBackupOpen(true)} />
       <Suspense fallback={null}>
         {backupOpen && (
           <BackupModal
