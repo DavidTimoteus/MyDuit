@@ -99,7 +99,12 @@ export const TransaksiRow = memo(function TransaksiRow({
   const isPindahSaldo = trans.jenis === 'pindah saldo'
   // Pembayaran dari menu Utang (utang biasa maupun cicilan) wajib tampil
   // sebagai transaksi berpenanda khusus, bukan pengeluaran biasa.
-  const isBayarUtang = Boolean(trans.pembayaranUtangId || trans.utangId)
+  // Pembayaran lama (impor/manual) tidak punya utangId/pembayaranUtangId,
+  // jadi kenali juga dari pola catatan baku "Bayar utang/cicilan ...".
+  const isBayarUtang = Boolean(
+    trans.pembayaranUtangId || trans.utangId ||
+    (trans.jenis === 'pengeluaran' && /^bayar (utang|cicilan)\b/i.test(trans.catatan || '')),
+  )
   const labelUtang = /^bayar cicilan/i.test(trans.catatan || '') ? 'Cicilan' : 'Utang'
   const sign = isPindahSaldo ? '' : isPemasukan ? '+' : '-'
   const color = isBayarUtang ? 'text-orange-600' : isPindahSaldo ? 'text-blue-600' : isPemasukan ? 'text-incomeText' : 'text-expenseText'
@@ -148,13 +153,13 @@ export const TransaksiRow = memo(function TransaksiRow({
             <span className="font-medium whitespace-nowrap shrink-0">
               {tanggalRelatifLabel(trans.tanggal)}{trans.jam ? ` · ${trans.jam}` : ''}
             </span>
-            <span className="w-1 h-1 rounded-full bg-slate-300 shrink-0"></span>
-            <span className="truncate">{trans.kategoriNama || '-'}</span>
-            {isBayarUtang && (
-              <span className="tx-badge-utang shrink-0">
-                <span className="material-symbols-outlined icon-xs">payments</span>
-                {labelUtang}
-              </span>
+            {isBayarUtang ? (
+              <span className="tx-badge-utang shrink-0">{labelUtang}</span>
+            ) : (
+              <>
+                <span className="w-1 h-1 rounded-full bg-slate-300 shrink-0"></span>
+                <span className="truncate">{trans.kategoriNama || '-'}</span>
+              </>
             )}
           </div>
         </div>

@@ -1453,12 +1453,12 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 .tx-badge-utang {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 2px 8px;
+  padding: 1px 7px;
   border-radius: 999px;
   background: linear-gradient(135deg, #ea580c, #f97316);
   color: #fff;
-  font-size: 10px;
+  font-size: 9px;
+  line-height: 1.5;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -2492,7 +2492,8 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
     inset 4px 4px 10px rgba(255, 255, 255, 0.22);
 }
 .mutasi-hero__label {
-  font-size: 10px;
+  font-size: 9px;
+  line-height: 1.5;
   font-weight: 800;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -2508,7 +2509,8 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   border-radius: 999px;
   background-color: rgba(0, 0, 0, 0.3);
   color: #ffffff;
-  font-size: 10px;
+  font-size: 9px;
+  line-height: 1.5;
   font-weight: 800;
   letter-spacing: 0.03em;
 }
@@ -2523,7 +2525,8 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 }
 
 .mutasi-eyebrow {
-  font-size: 10px;
+  font-size: 9px;
+  line-height: 1.5;
   font-weight: 800;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -2659,7 +2662,8 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   border-radius: 999px;
   background-color: #eef2f6;
   color: var(--color-textSecondary);
-  font-size: 10px;
+  font-size: 9px;
+  line-height: 1.5;
   font-weight: 800;
   letter-spacing: 0.02em;
   white-space: nowrap;
