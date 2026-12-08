@@ -20,6 +20,8 @@ An **offline-first** personal finance Progressive Web App (PWA) crafted with tac
 - **Smart Receipt OCR**: Scan receipts via camera or upload using local on-device **Tesseract.js** OCR or optional bring-your-own **Gemini AI** Vision API key.
 - **Monthly Budgets & Debt Tracking**: Set category spending limits per month, track burn rate per day, and manage payables/receivables with partial or full installment payments.
 - **Vector PDF Reports & Complete Backup/Account Deletion**: Generate multi-page client-side PDF reports via **jsPDF**, export/import full JSON backups (including legacy `.xlsx` migration), or permanently wipe data and delete the Google-linked account from inside **Backup & Restore**.
+- **Backup Normalization & Data Check**: Export/restore automatically deduplicates legacy-schema documents, relinks debt payments by `utangId`, and drops orphan mutation logs; **Periksa Data** surfaces exact-duplicate transactions and uncategorized entries for manual review.
+- **Discounted Installment Payments**: Pay less than the billed installment (e.g. a marketplace discount) and mark the bill settled in full — cash paid, settled credit, and discount are recorded separately.
 
 ---
 

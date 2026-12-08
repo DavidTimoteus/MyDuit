@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { exportData } from './backup.js'
 import { hapusTransaksi } from '../../lib/db.js'
 import { formatRupiah } from '../../lib/format.js'
@@ -9,33 +9,50 @@ function tandaGrup(t) {
   return [t.tanggal, t.jumlah, (t.catatan || '').toLowerCase(), t.akunId || '', t.jenis].join('|')
 }
 
-export default function PeriksaData({ uid }) {
+// Dimuat hanya saat dibuka (bukan saat modal tampil) supaya tidak bersaing
+// dengan restore/ekspor yang sedang berjalan.
+export default function PeriksaData({ uid, disabled }) {
+  const [terbuka, setTerbuka] = useState(false)
   const [grup, setGrup] = useState(null)
   const [tanpaKategori, setTanpaKategori] = useState(0)
   const [abaikan, setAbaikan] = useState(() => {
     try { return new Set(JSON.parse(localStorage.getItem(KUNCI_ABAIKAN) || '[]')) } catch { return new Set() }
   })
   const [sibuk, setSibuk] = useState(false)
+  const [galat, setGalat] = useState('')
 
-  async function muat() {
-    const json = await exportData(uid)
-    const tx = (json.data.transaksi || []).filter((t) => !t.deleted)
-    const perTanda = new Map()
-    for (const t of tx) {
-      const k = tandaGrup(t)
-      perTanda.set(k, [...(perTanda.get(k) || []), t])
-    }
-    setGrup([...perTanda.entries()].filter(([, v]) => v.length > 1))
-    setTanpaKategori(tx.filter((t) => !t.kategoriId).length)
+  async function buka() {
+    setTerbuka(true)
+    if (grup) return
+    setSibuk(true)
+    setGalat('')
+    try {
+      const json = await exportData(uid)
+      const tx = (json.data.transaksi || []).filter((t) => !t.deleted)
+      const perTanda = new Map()
+      for (const t of tx) {
+        const k = tandaGrup(t)
+        perTanda.set(k, [...(perTanda.get(k) || []), t])
+      }
+      setGrup([...perTanda.entries()].filter(([, v]) => v.length > 1))
+      setTanpaKategori(tx.filter((t) => !t.kategoriId).length)
+    } catch (e) {
+      setGalat(e?.message || 'Gagal memeriksa data.')
+      setGrup([])
+    } finally { setSibuk(false) }
   }
 
-  useEffect(() => { muat().catch(() => setGrup([])) }, [uid]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  async function hapusSatu(daftar) {
+  async function hapusSatu(tanda, daftar) {
     setSibuk(true)
+    setGalat('')
+    // Optimistis: kelompok langsung hilang dari daftar, tanpa muat ulang
+    // seluruh data (itu yang membuat tombol terasa stuck).
+    setGrup((g) => g.filter(([k]) => k !== tanda))
     try {
       await hapusTransaksi(uid, daftar[daftar.length - 1])
-      await muat()
+    } catch (e) {
+      setGalat(e?.message || 'Gagal menghapus transaksi.')
+      setGrup((g) => [...g, [tanda, daftar]])
     } finally { setSibuk(false) }
   }
 
@@ -46,38 +63,60 @@ export default function PeriksaData({ uid }) {
     try { localStorage.setItem(KUNCI_ABAIKAN, JSON.stringify([...baru])) } catch { /* abaikan */ }
   }
 
-  if (!grup) return null
-  const tampil = grup.filter(([tanda]) => !abaikan.has(tanda))
-  if (tampil.length === 0 && tanpaKategori === 0) return null
+  const tampil = (grup || []).filter(([tanda]) => !abaikan.has(tanda))
 
   return (
-    <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-      <h4 className="text-xs font-extrabold text-amber-800">Periksa Data</h4>
-      {tanpaKategori > 0 && (
-        <p className="mt-1 text-[11px] leading-relaxed text-amber-800/90">
-          {tanpaKategori} transaksi belum punya kategori.
-        </p>
-      )}
-      {tampil.map(([tanda, daftar]) => (
-        <div key={tanda} className="mt-3 rounded-xl bg-white px-3 py-2.5">
-          <p className="text-xs font-bold text-slate-800">
-            {daftar[0].catatan || '(tanpa catatan)'} · {formatRupiah(daftar[0].jumlah)}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">
-            {daftar[0].tanggal} · muncul {daftar.length}× dengan isi sama persis
-          </p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <button type="button" disabled={sibuk} onClick={() => hapusSatu(daftar)}
-              className="clay-btn clay-key-danger solid-danger btn-md text-xs font-extrabold text-white disabled:opacity-50">
-              Hapus Satu
-            </button>
-            <button type="button" disabled={sibuk} onClick={() => abaikanGrup(tanda)}
-              className="clay-btn clay-btn-secondary btn-md text-xs font-bold text-slate-600 disabled:opacity-50">
-              Ini Sah, Abaikan
-            </button>
-          </div>
+    <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <button type="button" onClick={terbuka ? () => setTerbuka(false) : buka} disabled={disabled}
+        className="flex w-full items-center gap-3 px-4 py-3 text-left disabled:opacity-50">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+          <span className="material-symbols-outlined icon-md">fact_check</span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-extrabold text-slate-800">Periksa Data</span>
+          <span className="block text-[11px] text-slate-500">Duplikat &amp; transaksi tanpa kategori</span>
+        </span>
+        {grup && tampil.length > 0 && (
+          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-800">{tampil.length}</span>
+        )}
+        <span className="material-symbols-outlined icon-md text-slate-400">{terbuka ? 'expand_less' : 'expand_more'}</span>
+      </button>
+
+      {terbuka && (
+        <div className="border-t border-slate-100 px-4 py-3">
+          {sibuk && !grup && <p className="text-xs font-semibold text-slate-500">Memeriksa…</p>}
+          {galat && <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">{galat}</p>}
+          {grup && tanpaKategori > 0 && (
+            <p className="text-xs leading-relaxed text-slate-600">
+              <strong className="text-slate-800">{tanpaKategori} transaksi</strong> belum punya kategori.
+            </p>
+          )}
+          {grup && tampil.length === 0 && !galat && (
+            <p className="mt-1 text-xs font-semibold text-emerald-700">Tidak ada duplikat yang perlu diperiksa.</p>
+          )}
+          {tampil.map(([tanda, daftar]) => (
+            <div key={tanda} className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="min-w-0 truncate text-sm font-bold text-slate-800">{daftar[0].catatan || '(tanpa catatan)'}</p>
+                <p className="shrink-0 font-mono text-sm font-extrabold text-slate-800">{formatRupiah(daftar[0].jumlah)}</p>
+              </div>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                {daftar[0].tanggal} · muncul {daftar.length}× dengan isi sama persis
+              </p>
+              <div className="mt-2.5 grid grid-cols-2 gap-2">
+                <button type="button" disabled={sibuk || disabled} onClick={() => hapusSatu(tanda, daftar)}
+                  className="clay-btn clay-key-danger solid-danger btn-md text-xs font-extrabold text-white disabled:opacity-50">
+                  Hapus Satu
+                </button>
+                <button type="button" disabled={sibuk || disabled} onClick={() => abaikanGrup(tanda)}
+                  className="clay-btn clay-btn-secondary btn-md text-xs font-bold text-slate-600 disabled:opacity-50">
+                  Ini Sah, Abaikan
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
-      ))}
+      )}
     </div>
   )
 }

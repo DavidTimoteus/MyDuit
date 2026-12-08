@@ -271,7 +271,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
           </p>
         )}
 
-        <PeriksaData uid={uid} />
+        <PeriksaData uid={uid} disabled={loading} />
 
         {/* Zona Bahaya: Hapus Total Data Permanen */}
         <div className="mt-4 border-t border-slate-200/80 pt-3.5">
