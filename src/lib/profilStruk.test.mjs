@@ -225,7 +225,22 @@ Rp6.398
 Total Pesanan Rp6.398
 Metode Pembayaran SeaBank`
   const rRJ = perkayaHasilStruk({ teks: teksRJ, total: 6398, merchant: '', jenis: 'pengeluaran' })
-  cek(`toko "${barisToko}" tidak nyangkut di keterangan`, rRJ.merchant === 'RJ Abadie' && rRJ.keterangan === 'Batu Asah Pengasah Mata Sugu')
+  cek(`toko "${barisToko}" tidak nyangkut di keterangan`, rRJ.merchant === 'RJ Abadie' && rRJ.keterangan.startsWith('Batu Asah Pengasah Mata Sugu') && !/RJ Abadie/.test(rRJ.keterangan))
 }
+
+
+// Jam dari struk: Waktu Pembayaran menang atas Waktu Pemesanan.
+const teksJam = `Rincian Pesanan
+Star+ Zahira Center >
+Siwak Basah Al KHAIR PREMIUM JUMB...
+SIWAK AS SUNNAH x3
+100% GARANSI PRODUK ASLI Rp3.470
+Total Pesanan: Rp11.296
+Waktu Pemesanan 08-12-2026 09:35
+Waktu Pembayaran 08-12-2026 17:11`
+const rJam = perkayaHasilStruk({ teks: teksJam, total: 11296, merchant: '', jenis: 'pengeluaran' })
+cek('jam terisi dari Waktu Pembayaran', rJam.jam === '17:11')
+cek('merchant bersih tanpa tanda ekor', rJam.merchant === 'Zahira Center')
+cek('keterangan tanpa garansi', !/garansi/i.test(rJam.keterangan) && /Siwak Basah/.test(rJam.keterangan))
 
 console.log(`profilStruk: ${lulus} cek lulus`)

@@ -804,6 +804,29 @@ export function cariJenis(teks) {
  * toko biasanya sebaris dengan badge "Star+"/"Star" (OCR kadang membacanya
  * "Start" atau menempel ke nama, mis. "StarDe,AR'ra").
  */
+
+/**
+ * Jam transaksi dari teks struk: "Waktu Pembayaran 08-12-2026 17:11" menang
+ * atas "Waktu Pemesanan ... 09:35"; tanpa label, jam sesudah tanggal.
+ * Mengembalikan "HH:MM" atau ''.
+ */
+export function cariJamStruk(teks) {
+  const t = String(teks || '')
+  const pola = [
+    /waktu\s*pembayaran[^\n]*?(\d{1,2})[:.](\d{2})/i,
+    /waktu\s*pemesanan[^\n]*?(\d{1,2})[:.](\d{2})/i,
+    /\d{1,2}[-/.]\d{1,2}[-/.]20\d{2}[^\n]*?(\d{1,2})[:.](\d{2})/,
+    /20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}[^\n]*?(\d{1,2})[:.](\d{2})/,
+  ]
+  for (const re of pola) {
+    const m = t.match(re)
+    if (!m) continue
+    const j = Number(m[1]); const mn = Number(m[2])
+    if (j >= 0 && j <= 23 && mn >= 0 && mn <= 59) return `${String(j).padStart(2, '0')}:${String(mn).padStart(2, '0')}`
+  }
+  return ''
+}
+
 export function cariMerchant(teks) {
   const baris = normalisasiOcr(teks)
     .split('\n')

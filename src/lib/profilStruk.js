@@ -116,7 +116,7 @@ export function bersihkanNamaBaris(teks) {
   for (let k = 0; k < 2; k++) {
     n = n.replace(/^[^A-Za-z0-9]+/, '').replace(/^[A-Za-z]{1,3}:\s+/, '')
   }
-  return n.trim()
+  return n.replace(/[^A-Za-z0-9]+$/, '').trim()
 }
 
 /** Baris layak dipakai sebagai nama/varian: cukup huruf, atau angka+huruf. */

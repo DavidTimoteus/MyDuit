@@ -351,6 +351,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
       // ketikan manual), kecuali nominal & tanggal yang memang target scan.
       if (hasil.total && hasil.total > 0) setJumlah(formatHasilOcrTampil(hasil.total))
       if (hasil.tanggal) setTanggal(hasil.tanggal)
+      if (hasil.jam) setJam(hasil.jam)
       if (hasil.jenis) setJenis(hasil.jenis)
 
       // Keterangan = NAMA BARANG yang dibeli, bukan nama merchant. Merchant
@@ -412,6 +413,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
     duplikatDikonfirmasiRef.current = false
     if (scanHasil.total && scanHasil.total > 0) setJumlah(formatHasilOcrTampil(scanHasil.total))
     if (scanHasil.tanggal) setTanggal(scanHasil.tanggal)
+    if (scanHasil.jam) setJam(scanHasil.jam)
     if (scanHasil.jenis) setJenis(scanHasil.jenis)
     if (scanHasil.kategoriNama) setKategoriNama(scanHasil.kategoriNama)
     const teksKeterangan = scanHasil.keterangan || scanHasil.merchant

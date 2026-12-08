@@ -19,6 +19,7 @@ import { bersihkanKebisinganLayar } from './kebisinganLayar.js'
 import { kenaliProfil, cariTokoEcommerce, cariReferensi, cariBarangEcommerce } from './profilStruk.js'
 import { kumpulkanKandidatNominal, pilihTotal } from './kandidatNominal.js'
 import { cariBarang, petakanKategori } from './strukMeta.js'
+import { cariJamStruk } from './ocrStruk.js'
 
 export function perkayaHasilStruk(hasil) {
   if (!hasil || typeof hasil.teks !== 'string' || !hasil.teks.trim()) return hasil
@@ -33,6 +34,9 @@ export function perkayaHasilStruk(hasil) {
     kandidat: kandidat.slice(0, 5),
     profilId: profil?.id ?? null,
   }
+
+  const jam = cariJamStruk(teksMentah)
+  if (jam) keluar.jam = jam
 
   const ref = cariReferensi(teksMentah, profil)
   if (ref) keluar.nomorReferensi = ref
