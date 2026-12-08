@@ -64,6 +64,8 @@ const cek = [
   ['firestore.indexes.json memiliki composite index budget (deleted, bulan, tahun)', idxKeys.has('budget:deleted:ASCENDING|bulan:ASCENDING|tahun:ASCENDING')],
   ['firestore.indexes.json memiliki composite index transaksi range (deleted, tanggal)', idxKeys.has('transaksi:deleted:ASCENDING|tanggal:ASCENDING')],
   ['firestore.rules mengizinkan soft-delete aman untuk dokumen lama (isSoftDelete)', /function isSoftDelete\(\)/.test(rulesSrc)],
+  ['tambahAkun & simpanUtang tidak await ack server (ID langsung kembali saat offline)',
+    /void setDoc\(ref, \{\s*\n\s*nama: namaBersih/.test(src) && !/await addDoc\(userCol\(uid, 'utang'\)/.test(src)],
   ['ToastHost mendukung tipe warning & tampil di atas modal (z-[10100])', /'warning'/.test(toastSrc) && /z-\[10100\]/.test(toastSrc)],
 ]
 let gagal = 0

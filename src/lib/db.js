@@ -246,7 +246,11 @@ export async function tambahAkun(uid, { nama, saldoAwal = 0, tipe = 'Rekening Ut
     return id
   }
   const ref = doc(userCol(uid, 'akun'))
-  await setDoc(ref, {
+  // Jangan await: janji tulis Firestore baru selesai sesudah server ack,
+  // jadi offline seharian akan menggantung pemanggil yang butuh ID ini
+  // (mis. transaksi ke rekening baru). Tulisannya tetap antre di
+  // IndexedDB dan terkirim saat online.
+  void setDoc(ref, {
     nama: namaBersih,
     tipe: tipeAman,
     saldo: saldoInt,
@@ -256,7 +260,7 @@ export async function tambahAkun(uid, { nama, saldoAwal = 0, tipe = 'Rekening Ut
     ...(saldoInt !== 0
       ? { mutasiTerakhir: { delta: saldoInt, keterangan: 'Saldo awal', at: serverTimestamp() } }
       : {}),
-  })
+  }).catch((e) => console.warn('[akun-tambah] gagal:', e?.message ?? e))
   pastikanBasisTerkunciSetelahTulis(uid).catch(() => {})
   return ref.id
 }
@@ -1364,13 +1368,14 @@ export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, 
     )
     return hasil
   }
-  const ref = await addDoc(userCol(uid, 'utang'), {
+  const ref = doc(userCol(uid, 'utang'))
+  void setDoc(ref, {
     ...data,
     sisa: data.total,
     status: 'Belum Lunas',
     deleted: false,
     createdAt: serverTimestamp(),
-  })
+  }).catch((e) => console.warn('[utang-tambah] gagal:', e?.message ?? e))
   pastikanBasisTerkunciSetelahTulis(uid).catch(() => {})
   return ref.id
 }
