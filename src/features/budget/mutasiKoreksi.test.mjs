@@ -19,10 +19,18 @@ function cek(nama, dapat, harap) {
   console.log(`  ${ok ? 'ok  ' : 'GAGAL'} ${nama}`)
 }
 
-const t1 = new Date(2026, 10, 17, 8, 5).getTime()
-const t2 = new Date(2026, 10, 17, 14, 30).getTime()
-const t3 = new Date(2026, 10, 16, 9, 0).getTime()
-const lama = new Date(2026, 10, 1, 10, 0).getTime()
+// Tanggal relatif terhadap hari ini: label grup ("Hari Ini"/"Kemarin")
+// bergantung tanggal jalan test, jadi fixture tidak boleh tanggal tetap.
+function tanggalRelatif(offsetHari, jam, menit) {
+  const d = new Date()
+  d.setDate(d.getDate() + offsetHari)
+  d.setHours(jam, menit, 0, 0)
+  return d.getTime()
+}
+const t1 = tanggalRelatif(0, 8, 5)
+const t2 = tanggalRelatif(0, 14, 30)
+const t3 = tanggalRelatif(-1, 9, 0)
+const lama = tanggalRelatif(-16, 10, 0)
 
 // ===== konversi waktu =====
 cek('waktuMillis angka', waktuMillis(t1), t1)
