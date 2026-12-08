@@ -111,3 +111,53 @@ data lama lewat file backup, bukan migrasi akun otomatis.
 - Produksi publik: paket berbayar Supabase (mulai sekitar $25/bulan) +
   PowerSync bila dipilih. Biaya tumbuh mengikuti ukuran database dan
   komputasi, bukan per dokumen dibaca seperti Firestore.
+
+## Detail dan risiko (ditambah 9 Des 2026)
+
+Dokumen ini rancangan tingkat arsitektur, bukan spesifikasi final. Risiko
+cacat belum bisa dinyatakan di bawah 0,5%: angka itu hanya bermakna sesudah
+prototipe offline, tes RLS, dan uji impor dijalankan. Yang belum diputuskan:
+PowerSync vs outbox, biaya PowerSync pada skala target, pemetaan field backup
+lama satu per satu, dan perilaku multi-mata-uang di skema baru.
+
+### Kendala skema
+
+- `transaksi.jumlah > 0`, `jenis` hanya pemasukan/pengeluaran/pindah saldo.
+- Pindah saldo wajib `dari_id` dan `ke_id` berbeda; jenis lain wajib `akun_id`.
+- `pembayaran_utang.kredit >= jumlah`, `potongan = kredit - jumlah`.
+- Foreign key `on delete restrict` untuk akun/kategori yang dipakai transaksi;
+  penghapusan pengguna menghapus semua barisnya (`on delete cascade` dari
+  `auth.users`).
+- Uang disimpan `bigint` satuan terkecil mata uang dasar; kurs snapshot jsonb
+  hanya untuk tampilan, tidak mengubah nominal dasar.
+
+### Protokol sync outbox (bila dipilih)
+
+1. Setiap mutasi lokal menulis baris + operasi antrean dalam satu transaksi
+   IndexedDB, dengan `op_id` UUID dan `base_version`.
+2. Pengiriman berurutan per pengguna; server menerapkan upsert idempoten
+   berdasarkan `op_id` (tabel `sync_ops` unik), jadi retry tidak dobel.
+3. Server menolak operasi bila `version` baris berubah sejak `base_version`
+   untuk field keuangan; klien menandai konflik untuk diputuskan pengguna.
+4. Tarik perubahan memakai kursor `updated_at + id` dari server, bukan jam
+   perangkat.
+5. Antrean yang gagal permanen (validasi) berhenti dan dimunculkan, tidak
+   dibuang diam-diam.
+
+### Matriks tes wajib sebelum rilis publik
+
+- Offline: catat/edit/hapus/tambah rekening/tambah utang/bayar cicilan,
+  lalu online; hasil server sama persis dengan lokal.
+- Dua perangkat: edit nominal sama, hapus vs edit, bayar cicilan bersamaan.
+- RLS: pengguna A mencoba baca/tulis/hapus baris B lewat API langsung;
+  anon ditolak semua tabel.
+- Impor backup: file lama, file rusak, impor dua kali, angka verifikasi cocok.
+- Hapus akun: semua baris hilang, login ulang mulai kosong.
+- Beban: 1.000 pengguna simulasi mencatat bersamaan; latensi dan biaya dicatat.
+- Pemulihan: database di-backup dan di-restore ke proyek kosong, app jalan.
+
+### Kriteria selesai
+
+Migrasi dianggap siap hanya bila seluruh matriks tes lulus, audit independen
+tidak menemukan temuan kritis terbuka, dan versi Firestore sudah terbit
+sebagai GitHub Release dengan aset yang terverifikasi bisa dijalankan.
