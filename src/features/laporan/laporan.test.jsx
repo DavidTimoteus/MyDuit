@@ -131,4 +131,32 @@ await cek('utang demo: hanya yang aktif, lunas tersaring', () => {
   assert.equal(data.utang.cicilanPerBulan, 1500000)
 })
 
+
+// ---- Jalur Supabase: baris lokal Postgres dipetakan ke bentuk UI ----
+const barisSb = {
+  transaksi: [
+    { id: 't1', jenis: 'pemasukan', jumlah: 1000000, akun_id: 'a1', kategori_id: 'k1', tanggal: '2026-11-02', jam: '09:00' },
+    { id: 't2', jenis: 'pengeluaran', jumlah: 400000, akun_id: 'a1', kategori_id: 'k2', tanggal: '2026-11-03', jam: '10:00' },
+    { id: 't3', jenis: 'pengeluaran', jumlah: 999000, akun_id: 'a1', kategori_id: 'k2', tanggal: '2026-12-01', jam: '10:00' },
+  ],
+  akun: [{ id: 'a1', nama: 'BCA', tipe: 'Bank', saldo_cache: 5000000 }],
+  kategori: [{ id: 'k1', nama: 'Gaji', jenis: 'pemasukan' }, { id: 'k2', nama: 'Makan', jenis: 'pengeluaran' }],
+  utang: [{ id: 'u1', nama_pihak: 'Bank X', arah: 'utang', tipe: 'Cicilan', total: 2000000, sisa_cache: 1500000, cicilan_per_bulan: 500000, tgl_jatuh_tempo: '2026-11-20', status: 'Belum Lunas' }],
+  budget: [{ id: 'b1', kategori_id: 'k2', bulan: '2026-11', batas: 1000000 }, { id: 'b2', kategori_id: 'k2', bulan: '2026-12', batas: 7000000 }],
+  pembayaran_utang: [{ id: 'p1', utang_id: 'u1', jumlah: 500000, kredit: 500000, tanggal: '2026-11-05' }],
+}
+const dataSb = await ambilDataLaporan('uid-supabase', 10, 2026, { daftar: async (tabel) => barisSb[tabel] || [] })
+await cek('laporan Supabase: agregasi, saring bulan, budget, utang', () => {
+  assert.equal(dataSb.pemasukan, 1000000)
+  assert.equal(dataSb.pengeluaran, 400000)
+  assert.equal(dataSb.transaksi.length, 2)
+  assert.equal(dataSb.transaksi[1].kategoriNama, 'Makan')
+  assert.equal(dataSb.transaksi[1].akunNama, 'BCA')
+  assert.equal(dataSb.totalSaldo, 5000000)
+  assert.equal(dataSb.totalBudget, 1000000)
+  assert.equal(dataSb.anggaran[0].terpakai, 400000)
+  assert.equal(dataSb.anggaran[0].persen, 40)
+  assert.equal(dataSb.utang.totalAktif, 1500000)
+})
+
 console.log(`laporan: OK (${lulus} cek lulus)`)

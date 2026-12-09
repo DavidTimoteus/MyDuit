@@ -4,6 +4,9 @@ import { IS_DEMO_UID, MOCK_AKUN, MOCK_BUDGET, MOCK_KATEGORI, MOCK_PEMBAYARAN_UTA
 import { formatNominal, isoHariIni, konversiUntukTampil, tanggalTampil, uangAktif } from '../../lib/format.js'
 import { ambilRasioKurs, bacaBasisMataUang, desimalMataUang, statusKurs } from '../../lib/kurs.js'
 import { opsiDariUtang, selisihHari } from '../utang/cicilan.js'
+import { konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
+import { daftarBarisLokal } from '../../lib/supabaseSync.js'
+import { barisKeAkun, barisKeBudget, barisKeKategori, barisKePembayaran, barisKeTransaksi, barisKeUtang } from '../../lib/supabaseDb.js'
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 
@@ -53,7 +56,7 @@ export function tglSingkat(tglIso) {
   return `${String(d.getDate()).padStart(2, '0')} ${BULAN[d.getMonth()].slice(0, 3)}`
 }
 
-export async function ambilDataLaporan(uid, bulan, tahun) {
+export async function ambilDataLaporan(uid, bulan, tahun, deps = {}) {
   const start = iso(tahun, bulan, 1)
   const end = iso(tahun, bulan, new Date(tahun, bulan + 1, 0).getDate())
 
@@ -65,6 +68,20 @@ export async function ambilDataLaporan(uid, bulan, tahun) {
     utangRaw = MOCK_UTANG.filter((u) => !u.deleted)
     bayarRaw = MOCK_PEMBAYARAN_UTANG.filter((b) => !b.deleted)
     budgetRaw = MOCK_BUDGET.filter((b) => !b.deleted && b.bulan === bulan && b.tahun === tahun)
+  } else if (deps.daftar || konfigurasiSupabase().aktif) {
+    // Backend Supabase: baca baris lokal per-UID (hasil pull + optimistis),
+    // bukan Firestore. deps.daftar hanya untuk tes.
+    const daftar = deps.daftar || ((tabel) => daftarBarisLokal(tabel, uid))
+    const [tx, akunB, kat, utangB, budgetB, bayarB] = await Promise.all([
+      daftar('transaksi'), daftar('akun'), daftar('kategori'),
+      daftar('utang'), daftar('budget'), daftar('pembayaran_utang'),
+    ])
+    txRaw = tx.map(barisKeTransaksi).filter((t) => t.tanggal >= start && t.tanggal <= end)
+    akunRaw = akunB.map(barisKeAkun)
+    katRaw = kat.map(barisKeKategori)
+    utangRaw = utangB.map(barisKeUtang)
+    budgetRaw = budgetB.map(barisKeBudget).filter((b) => b.bulan === bulan && b.tahun === tahun)
+    bayarRaw = bayarB.map(barisKePembayaran)
   } else {
     const { db } = getFirebase()
     const user = (nama) => collection(db, 'users', uid, nama)
