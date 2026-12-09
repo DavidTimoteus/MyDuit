@@ -244,7 +244,7 @@ const penandaLengkap = {
   versi: VERSI_MIGRASI_MINIMUM, guard_multi_tabel: true, status_utang_turunan: true,
   update_langsung_tertutup: true, rebuild_tanpa_bump_palsu: true,
   kunci_basis_mata_uang: true, grant_berbahaya_tertutup: true,
-  fungsi_internal_tertutup: true, delete_langsung_tertutup: true, guard_kategori_terpakai: true, guard_baris_aktif: true,
+  fungsi_internal_tertutup: true, delete_langsung_tertutup: true, guard_kategori_terpakai: true, guard_baris_aktif: true, guard_transaksi_aktif: true,
 }
 assert.equal(validasiPenandaMigrasi(penandaLengkap), penandaLengkap)
 assert.throws(() => validasiPenandaMigrasi({ ...penandaLengkap, versi: 3 }), /MIGRASI_BELUM_LENGKAP/)
@@ -259,7 +259,9 @@ assert.throws(() => validasiPenandaMigrasi({ ...penandaLengkap, guard_kategori_t
   /MIGRASI_BELUM_LENGKAP.*guard_kategori_terpakai/)
 assert.throws(() => validasiPenandaMigrasi({ ...penandaLengkap, guard_baris_aktif: false }),
   /MIGRASI_BELUM_LENGKAP.*guard_baris_aktif/)
-assert.throws(() => validasiPenandaMigrasi({ versi: '22' }), /MIGRASI_BELUM_LENGKAP/)
+assert.throws(() => validasiPenandaMigrasi({ ...penandaLengkap, guard_transaksi_aktif: false }),
+  /MIGRASI_BELUM_LENGKAP.*guard_transaksi_aktif/)
+assert.throws(() => validasiPenandaMigrasi({ versi: '23' }), /MIGRASI_BELUM_LENGKAP/)
 // Adaptor memanggil RPC penanda_migrasi dan memvalidasi hasilnya.
 let pathPenanda = null
 const adaptorPenanda = buatAdaptorSupabase({
