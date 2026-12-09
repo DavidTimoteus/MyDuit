@@ -39,11 +39,18 @@ Uji konflik dua sesi aman tanpa data Boss lulus di PGlite
 bayar cicilan sama = satu ok, satu konflik, cache berubah tepat
 sekali) + kontrak UI konflik manual di Periksa Data.
 Belum terbukti/selesai: uji konflik dua perangkat/sesi nyata bersamaan
-(termasuk pop-up konflik end-to-end dan RLS dua JWT user nyata),
-publikasi consent screen Google, dan keputusan biaya Supabase Pro
-saat go-public (F-13, butuh persetujuan Boss).
-Consent screen Google masih mode testing, jadi hanya test user terdaftar
-yang bisa masuk.
+(termasuk pop-up konflik end-to-end dan RLS dua JWT user nyata) dan
+keputusan biaya Supabase Pro saat go-public (F-13, butuh persetujuan
+Boss; Boss memutuskan tetap Free sampai mendekati batas).
+Consent screen Google sudah In production sejak 10 Des 2026 dini hari
+WIB (branding + homepage/privacy/terms terisi, terverifikasi di
+dashboard Google Cloud).
+Tooling RLS dua JWT siap di `supabase/tests/uji-platform.mjs`: isi
+`SUPABASE_TEST_JWT` + `SUPABASE_TEST_JWT_2` dari dua akun berbeda lalu
+`npm run test:platform` membuktikan tiap token hanya melihat baris
+`user_id` miliknya di 8 tabel (baca saja, isi data tidak dicetak).
+Tanpa dua token itu cek dilewati dan tetap dilaporkan belum terbukti;
+token palsu terbukti ditolak 401 di semua cek tersebut.
 Verifikasi ulang 10 Des 2026 01:01 WIB di HEAD `b6e9d7a` (sesudah
 pengerasan keamanan dan remediasi dependensi rentan):
 `VITE_BACKEND=supabase npm run check` lulus (termasuk lint + build,

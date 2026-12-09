@@ -13,8 +13,10 @@
 // Pakai: npm run test:platform   (baca VITE_SUPABASE_URL/ANON_KEY dari
 // .env.local atau environment; kunci tidak pernah dicetak)
 // Opsional: SUPABASE_TEST_JWT=<jwt user uji> untuk membuktikan JWT nyata
-// bisa tarik_perubahan (baca saja). Tanpa itu bagian JWT dilewati dan
-// dilaporkan sebagai belum terbukti, bukan lulus diam-diam.
+// bisa tarik_perubahan (baca saja), plus SUPABASE_TEST_JWT_2=<jwt akun
+// kedua> untuk membuktikan RLS dua user (tiap token hanya melihat baris
+// user_id miliknya). Tanpa itu bagian JWT dilewati dan dilaporkan
+// sebagai belum terbukti, bukan lulus diam-diam.
 //
 // 4. Provider Google OAuth Supabase Auth benar-benar aktif (V-02): klien
 //    hanya login lewat Google PKCE, jadi google=false = cutover mustahil
@@ -182,6 +184,37 @@ if (env.SUPABASE_TEST_JWT) {
     `JWT user nyata: penanda_migrasi 0012/0013/0015/0016/0017/0018/0019/0020/0021/0022/0023/0024/0025/0026/0027/0028/0029/0030/0031/0032/0033 terbukti (HTTP ${p.status})`)
 } else {
   console.log('LEWAT JWT user nyata: SUPABASE_TEST_JWT tidak diisi — belum terbukti.')
+}
+
+// 3b) RLS dua JWT user nyata (opsional, baca saja): SUPABASE_TEST_JWT +
+// SUPABASE_TEST_JWT_2 dari dua akun berbeda. Select langsung hanya
+// mengambil kolom user_id (isi data tidak dicetak, hanya jumlah baris);
+// lulus bila tiap baris yang terlihat milik pemilik token itu sendiri.
+// Sub dibaca dari payload hanya untuk pembanding — keaslian token tetap
+// diverifikasi server, token palsu sudah dibuktikan ditolak di 2c.
+{
+  const subDari = (jwt) => {
+    try {
+      const sub = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).sub
+      return /^[0-9a-f-]{36}$/i.test(sub || '') ? sub : null
+    } catch { return null }
+  }
+  const pasangan = [
+    ['pertama', env.SUPABASE_TEST_JWT],
+    ['kedua', env.SUPABASE_TEST_JWT_2],
+  ].map(([label, jwt]) => ({ label, jwt, sub: jwt ? subDari(jwt) : null }))
+  if (pasangan.every((u) => u.jwt && u.sub) && pasangan[0].sub !== pasangan[1].sub) {
+    for (const u of pasangan) {
+      for (const tabel of ['profil', 'akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget', 'mutasi_log']) {
+        const r = await panggil(`/rest/v1/${tabel}?select=user_id&limit=1000`, { token: u.jwt })
+        const baris = Array.isArray(r.json) ? r.json : null
+        catat(r.status === 200 && baris !== null && baris.every((b) => b.user_id === u.sub),
+          `RLS dua JWT: user ${u.label} select ${tabel} hanya baris sendiri (${baris?.length ?? '?'} baris, HTTP ${r.status})`)
+      }
+    }
+  } else {
+    console.log('LEWAT RLS dua JWT: isi SUPABASE_TEST_JWT + SUPABASE_TEST_JWT_2 (dua akun berbeda) — belum terbukti.')
+  }
 }
 
 // 4) Google OAuth aktif? Settings publik, tanpa login, tidak menulis data.
