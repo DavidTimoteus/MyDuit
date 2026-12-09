@@ -18,7 +18,13 @@ export function validasiUrlSupabase(url) {
   return u.origin
 }
 
-export function konfigurasiSupabase(env = import.meta.env) {
+// Env bawaan disebut satu-satu: memakai objek env utuh sebagai default
+// memaksa Vite menanam SELURUH env (termasuk config Firebase) ke bundel.
+export function konfigurasiSupabase(env = {
+  VITE_BACKEND: import.meta.env.VITE_BACKEND,
+  VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
+  VITE_SUPABASE_ANON_KEY: import.meta.env.VITE_SUPABASE_ANON_KEY,
+}) {
   if (env?.VITE_BACKEND && !['firestore', 'supabase'].includes(env.VITE_BACKEND)) {
     throw new Error('VITE_BACKEND harus firestore atau supabase')
   }

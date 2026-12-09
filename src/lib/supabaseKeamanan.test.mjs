@@ -65,6 +65,10 @@ assert.deepEqual(auth.penggunaDariSesi({ access_token: jwtPenuh }),
   { uid: 'uid-b', email: 'b@x.id', displayName: 'B', photoURL: 'https://x/b.png' })
 assert.equal(auth.penggunaDariSesi(null), null)
 assert.equal(auth.penggunaDariSesi({ access_token: 'bukan-jwt' }), null)
+// Bundel Supabase tidak boleh menanam seluruh env (config Firebase ikut):
+// env bawaan konfigurasiSupabase wajib disebut satu-satu.
+const adapterSrc = readFileSync(new URL('./supabaseAdapter.js', import.meta.url), 'utf8')
+assert.doesNotMatch(adapterSrc, /env = import\.meta\.env/)
 const useAuthSrc = readFileSync(new URL('../features/auth/useAuth.js', import.meta.url), 'utf8')
 assert.match(useAuthSrc, /konfigurasiSupabase/)
 assert.match(useAuthSrc, /tukarKodePkce/)
