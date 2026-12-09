@@ -101,7 +101,7 @@ export function normalisasiDataBackup(data) {
       )
       tx =
         kandidat.find((t) => pihak && (t.catatan || '').toLowerCase().includes(pihak)) ||
-        kandidat.find((t) => /^bayar (utang|cicilan)\b/i.test(t.catatan || '')) ||
+        kandidat.find((t) => /^(bayar (utang|cicilan)|terima piutang)\b/i.test(t.catatan || '')) ||
         (kandidat.length === 1 ? kandidat[0] : null)
     }
     if (!tx) {
@@ -111,12 +111,12 @@ export function normalisasiDataBackup(data) {
       tx = {
         id: `bayar-${bayar.id}`,
         jumlah: bayar.jumlah,
-        jenis: 'pengeluaran',
+        jenis: pihak?.arah === 'piutang' ? 'pemasukan' : 'pengeluaran',
         kategoriId: kategoriBayar?.id,
         akunId: bayar.akunId || undefined,
         tanggal: bayar.tanggal,
         jam: '00:00',
-        catatan: `Bayar ${pihak?.tipe === 'Cicilan' ? 'cicilan' : 'utang'} ${pihak?.namaPihak || ''}`.trim(),
+        catatan: pihak?.arah === 'piutang' ? `Terima piutang ${pihak?.namaPihak || ''}`.trim() : `Bayar ${pihak?.tipe === 'Cicilan' ? 'cicilan' : 'utang'} ${pihak?.namaPihak || ''}`.trim(),
         deleted: false,
         createdAt: bayar.createdAt,
       }

@@ -142,7 +142,7 @@ const barisSb = {
   ],
   akun: [{ id: 'a1', nama: 'BCA', tipe: 'Bank', saldo_cache: 5000000 }],
   kategori: [{ id: 'k1', nama: 'Gaji', jenis: 'pemasukan' }, { id: 'k2', nama: 'Makan', jenis: 'pengeluaran' }],
-  utang: [{ id: 'u1', nama_pihak: 'Bank X', arah: 'utang', tipe: 'Cicilan', total: 2000000, sisa_cache: 1500000, cicilan_per_bulan: 500000, tgl_jatuh_tempo: '2026-11-20', status: 'Belum Lunas' }],
+  utang: [{ id: 'u1', nama_pihak: 'Bank X', arah: 'utang', tipe: 'Cicilan', total: 2000000, sisa_cache: 1500000, cicilan_per_bulan: 500000, tgl_jatuh_tempo: '2026-11-20', status: 'Belum Lunas' }, { id: 'p1', nama_pihak: 'Teman', arah: 'piutang', tipe: 'Utang', total: 900000, sisa_cache: 900000, cicilan_per_bulan: 0, tgl_jatuh_tempo: '2026-11-21', status: 'Belum Lunas' }],
   budget: [{ id: 'b1', kategori_id: 'k2', bulan: '2026-11', batas: 1000000 }, { id: 'b2', kategori_id: 'k2', bulan: '2026-12', batas: 7000000 }],
   pembayaran_utang: [{ id: 'p1', utang_id: 'u1', jumlah: 500000, kredit: 500000, tanggal: '2026-11-05' }],
 }
@@ -158,6 +158,7 @@ await cek('laporan Supabase: agregasi, saring bulan, budget, utang', () => {
   assert.equal(dataSb.anggaran[0].terpakai, 400000)
   assert.equal(dataSb.anggaran[0].persen, 40)
   assert.equal(dataSb.utang.totalAktif, 1500000)
+  assert.equal(dataSb.utang.aktif.length, 1)
 })
 
 // ---- F-12: peringatan data belum tersinkron ----

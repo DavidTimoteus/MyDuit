@@ -13,7 +13,7 @@ import { createElement as h } from 'react'
 import { renderToString } from 'react-dom/server'
 import { formatRibuanInput } from '../../lib/format.js'
 import { BayarUtangModal, FormUtangModal } from './UtangModals.jsx'
-import { filterDanUrutUtang, perkayaUtangList, selisihHari } from './UtangView.jsx'
+import { filterDanUrutUtang, hitungRingkasanUtang, KartuUtang, perkayaUtangList, selisihHari } from './UtangView.jsx'
 
 const galat = []
 let total = 0
@@ -148,6 +148,21 @@ const [cicilanMuka] = perkayaUtangList([{
 }], nowDes)
 cek('bayar 2x bulan ini: tempo berikutnya Februari (69 hari)', '', () => cicilanMuka._hari === 69)
 cek('bayar 2x bulan ini: label lunas s.d. Januari', cicilanMuka._jatuh?.teks || '', 'Lunas s.d. 2027-01')
+
+// ===== 8. Piutang tidak mencemari ringkasan utang + label kartu/modal benar =====
+const campuran = perkayaUtangList([
+  { id:'u9', namaPihak:'Bank', total:1000000, sisa:800000, status:'Belum Lunas', tipe:'Cicilan', cicilanPerBulan:200000, tglJatuhTempo:'2026-12-20' },
+  { id:'p9', namaPihak:'Teman', total:500000, sisa:500000, status:'Belum Lunas', tipe:'Utang', arah:'piutang', tglJatuhTempo:'2026-12-10' },
+  { id:'p10', namaPihak:'Selesai', total:300000, sisa:0, status:'Lunas', tipe:'Utang', arah:'piutang', tglJatuhTempo:'2026-11-10' },
+], nowNov)
+const ring = hitungRingkasanUtang(campuran)
+cek('ringkasan total utang hanya arah utang', '', () => ring.totalSisa===800000 && ring.aktifCount===1 && ring.lunasCount===0 && ring.cicilanAktif===1)
+cek('ringkasan piutang terpisah', '', () => ring.piutangSisa===500000 && ring.piutangAktifCount===1 && ring.piutangLunasCount===1)
+cek('jatuh tempo panel hanya utang', '', () => ring.jatuhTempo.length===1 && ring.jatuhTempo[0].id==='u9')
+const htmlKartuPiutang = renderToString(h(KartuUtang,{t:campuran[1]}))
+cek('kartu piutang berlabel Piutang + Sisa piutang + Terima', htmlKartuPiutang, () => htmlKartuPiutang.includes('Piutang') && htmlKartuPiutang.includes('Sisa piutang') && htmlKartuPiutang.includes('Terima') && !htmlKartuPiutang.includes('Sisa utang'))
+const htmlTerima = renderToString(h(BayarUtangModal,{open:true,onClose:()=>{},uid:'u1',utang:campuran[1],akunList,lunasin:false}))
+cek('modal terima piutang bukan bayar utang', htmlTerima, () => htmlTerima.includes('Terima') && htmlTerima.includes('Nominal diterima') && htmlTerima.includes('Rekening Tujuan') && !htmlTerima.includes('Nominal bayar'))
 
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${total - galat.length}/${total} cek lolos`)
 if (galat.length) throw new Error(`Prefill form utang/bayar gagal: ${galat.join(' | ')}`)

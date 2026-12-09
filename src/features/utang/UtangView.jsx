@@ -200,6 +200,20 @@ export function filterDanUrutUtang(enrichedList, filter = 'semua') {
   })
 }
 
+export function hitungRingkasanUtang(listEnriched) {
+  let totalSisa=0,totalAwal=0,cicilanAktif=0,lunasCount=0,totalLunasNominal=0,totalCicilanPerBulan=0
+  let piutangSisa=0,piutangAktifCount=0,piutangLunasCount=0
+  const aktif=[]
+  for (const t of listEnriched||[]) {
+    const tot=Math.max(0,Number(t.total)||0), sisa=Math.max(0,Number(t.sisa)||0)
+    if (t.arah==='piutang') { if(t._lunas) piutangLunasCount++; else {piutangSisa+=sisa;piutangAktifCount++} continue }
+    totalAwal+=tot
+    if(t._lunas){lunasCount++;totalLunasNominal+=tot}else{totalSisa+=sisa;aktif.push(t);if(t.tipe==='Cicilan'){cicilanAktif++;totalCicilanPerBulan+=Math.max(0,Number(t.cicilanPerBulan)||0)}}
+  }
+  const terbayar=Math.max(0,totalAwal-totalSisa)
+  return {totalSisa,totalAwal,terbayar,persenLunas:totalAwal>0?Math.min(100,Math.round(terbayar/totalAwal*100)):0,cicilanAktif,lunasCount,totalLunasNominal,aktifCount:aktif.length,totalCicilanPerBulan,rataPerBulan:cicilanAktif?Math.round(totalCicilanPerBulan/cicilanAktif):0,piutangSisa,piutangAktifCount,piutangLunasCount,jatuhTempo:aktif.filter(t=>t.tglJatuhTempo&&t._hari!==null).map(t=>({id:t.id,nama:t.namaPihak,sisa:Math.max(0,Number(t.sisa)||0),hari:t._hari})).sort((a,b)=>a.hari-b.hari),aktif}
+}
+
 export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTag, onBayar, onLunasin, onEdit, onHapus }) {
   const { t: tr } = useBahasa()
   const lunas = t._lunas !== undefined ? t._lunas : cekLunasUtang(t)
@@ -214,6 +228,7 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
     ? { teks: tr('sudah_lunas'), cls: 'text-slate-500' }
     : (t._jatuh || infoJatuhTempo(t.tglJatuhTempo, t.tipe, t.terakhirBayar, new Date(), undefined, tr, opsiDariUtang(t)))
 
+  const piutang = t.arah === 'piutang'
   const labelStatus = lunas ? tr('lunas') : terlambat ? tr('terlambat') : mendekati ? tr('segera') : tr('aktif')
   const badgeCls = lunas
     ? 'solid-primary text-white'
@@ -239,16 +254,16 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
               {labelStatus}
             </span>
             <span className="truncate text-[11px] font-semibold text-slate-500">
-              {t.tipe}
+              {piutang ? tr('piutang') : t.tipe}
               {t.tipe === 'Cicilan' && t.cicilanPerBulan > 0 ? ` · ${formatRupiah(t.cicilanPerBulan)}${tr('per_bulan_singkat')}` : ''}
             </span>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
-          <button onClick={() => onEdit?.(t)} aria-label={tr('edit_utang_aria')} className="neu-btn flex h-7.5 w-7.5 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-[color,transform,box-shadow] duration-150 hover:text-slate-900 active:scale-95">
+          <button onClick={() => onEdit?.(t)} aria-label={tr(piutang ? 'edit_piutang_aria' : 'edit_utang_aria')} className="neu-btn flex h-7.5 w-7.5 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-[color,transform,box-shadow] duration-150 hover:text-slate-900 active:scale-95">
             <span className="material-symbols-outlined icon-xs">edit</span>
           </button>
-          <button onClick={() => onHapus?.(t)} aria-label={tr('hapus_utang_aria')} className="neu-btn flex h-7.5 w-7.5 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-[color,transform,box-shadow] duration-150 hover:text-danger active:scale-95">
+          <button onClick={() => onHapus?.(t)} aria-label={tr(piutang ? 'hapus_piutang_aria' : 'hapus_utang_aria')} className="neu-btn flex h-7.5 w-7.5 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-[color,transform,box-shadow] duration-150 hover:text-danger active:scale-95">
             <span className="material-symbols-outlined icon-xs">delete</span>
           </button>
         </div>
@@ -257,7 +272,7 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
       {/* Fokus utama: sisa utang */}
       <div className="mt-3.5 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
         <div className="min-w-0 shrink-0">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{tr('sisa_utang')}</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{tr(piutang ? 'sisa_piutang' : 'sisa_utang')}</p>
           <p className={`whitespace-nowrap font-mono text-2xl font-black leading-none tracking-tight tabular-nums ${lunas ? 'text-primary' : 'text-slate-800'}`}>
             {formatRupiah(sisaUtang)}
           </p>
@@ -266,7 +281,7 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
         {!lunas && (
           <div className="flex shrink-0 items-center gap-2">
             <button onClick={() => onLunasin?.(t)} className="neu-btn h-9 px-3.5 rounded-xl bg-[#E5E5E5] text-slate-700 font-bold text-xs transition-[color,transform,box-shadow] duration-150 active:scale-95">{tr('lunasin')}</button>
-            <button onClick={() => onBayar?.(t)} className="neu-btn-primary solid-primary h-9 px-4 rounded-xl text-white font-bold text-xs transition-[transform,box-shadow,filter] duration-150 active:scale-95">{tr('bayar')}</button>
+            <button onClick={() => onBayar?.(t)} className="neu-btn-primary solid-primary h-9 px-4 rounded-xl text-white font-bold text-xs transition-[transform,box-shadow,filter] duration-150 active:scale-95">{tr(piutang ? 'terima' : 'bayar')}</button>
           </div>
         )}
       </div>
@@ -281,7 +296,7 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
           />
         </div>
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px]">
-          <span className="whitespace-nowrap font-medium text-slate-500">{tr('terbayar_nominal', { nominal: formatRupiah(terbayar), persen })}</span>
+          <span className="whitespace-nowrap font-medium text-slate-500">{tr(piutang ? 'diterima_nominal' : 'terbayar_nominal', { nominal: formatRupiah(terbayar), persen })}</span>
           <span className={`inline-flex items-center gap-0.5 font-bold ${lunas ? 'text-primary' : jatuh.cls}`}>
             {terlambat && <span className="material-symbols-outlined icon-xs">error</span>}
             {lunas && <span className="material-symbols-outlined text-[13px]" style={{ fontVariationSettings: "'FILL' 1" }}>task_alt</span>}
@@ -326,41 +341,7 @@ export default function UtangView({ user }) {
   const listEnriched = useMemo(() => perkayaUtangList(list, undefined, trStabil), [list, trStabil])
   const terurut = useMemo(() => filterDanUrutUtang(listEnriched, filter), [listEnriched, filter])
 
-  const ringkasan = useMemo(() => {
-    let totalSisa = 0, totalAwal = 0, cicilanAktif = 0, lunasCount = 0, totalLunasNominal = 0, totalCicilanPerBulan = 0
-    const aktif = []
-    for (const t of listEnriched) {
-      const tot = Math.max(0, Number(t.total) || 0)
-      const sisa = Math.max(0, Number(t.sisa) || 0)
-      totalAwal += tot
-      if (t._lunas) {
-        lunasCount++
-        totalLunasNominal += tot
-      } else {
-        totalSisa += sisa
-        aktif.push(t)
-        if (t.tipe === 'Cicilan') {
-          cicilanAktif++
-          totalCicilanPerBulan += Math.max(0, Number(t.cicilanPerBulan) || 0)
-        }
-      }
-    }
-    const terbayar = Math.max(0, totalAwal - totalSisa)
-    const persenLunas = totalAwal > 0 ? Math.min(100, Math.round((terbayar / totalAwal) * 100)) : 0
-    const jatuhTempo = aktif
-      .filter((t) => t.tglJatuhTempo && t._hari !== null)
-      .map((t) => ({ id: t.id, nama: t.namaPihak, sisa: Math.max(0, Number(t.sisa) || 0), hari: t._hari }))
-      .sort((a, b) => a.hari - b.hari)
-    return {
-      totalSisa, totalAwal, terbayar, persenLunas,
-      cicilanAktif, lunasCount, totalLunasNominal,
-      aktifCount: aktif.length,
-      totalCicilanPerBulan,
-      rataPerBulan: aktif.length ? Math.round(totalCicilanPerBulan / Math.max(1, cicilanAktif)) : 0,
-      jatuhTempo,
-      aktif,
-    }
-  }, [listEnriched])
+  const ringkasan = useMemo(() => hitungRingkasanUtang(listEnriched), [listEnriched])
 
   // Emit ke sidebar kanan + sidebar kiri
   useEffect(() => {
@@ -433,7 +414,7 @@ export default function UtangView({ user }) {
       {/* Aksi utama selalu terlihat di desktop. Panel kanan hanya tampil xl,
           jadi mengandalkan panel itu membuat Utang/Piutang tidak bisa dibuat
           pada lebar web 768-1279px. */}
-      <div className="mb-4 flex flex-wrap justify-end gap-2">
+      <div className="mb-4 flex flex-wrap justify-end gap-2 xl:hidden">
         <button type="button" onClick={() => setFormModal({ open: true, edit: null, mode: 'utang' })} className="neu-btn min-h-11 rounded-xl bg-[#E5E5E5] px-4 text-xs font-bold text-danger">
           + {tr('tambah_utang')}
         </button>
@@ -463,6 +444,11 @@ export default function UtangView({ user }) {
         </div>
       </div>
 
+      <div className="neu-card mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#E5E5E5] px-4 py-3">
+        <span className="text-xs font-bold uppercase tracking-wider text-primary">{tr('total_piutang')}</span>
+        <span className="font-mono text-lg font-black text-primary">{formatRupiah(ringkasan.piutangSisa)}</span>
+        <span className="text-[11px] font-bold text-slate-500">{tr('item_aktif_count', { n: ringkasan.piutangAktifCount })}</span>
+      </div>
       {/* Filter desktop + mobile */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {FILTERS.map((f) => {
@@ -492,7 +478,7 @@ export default function UtangView({ user }) {
         {terurut.length === 0 ? (
           <div className="clay-card-soft flex flex-col items-center px-6 py-14 text-center col-span-2">
             <span className="material-symbols-outlined mb-2 text-5xl text-primary/30">payments</span>
-            <p className="text-sm font-bold text-slate-700">{tr('belum_ada_utang')}</p>
+            <p className="text-sm font-bold text-slate-700">{tr(filter === 'piutang' ? 'belum_ada_piutang' : 'belum_ada_utang')}</p>
             <p className="mt-1 text-xs text-slate-500">{tr('utang_empty_desc')}</p>
           </div>
         ) : (

@@ -174,7 +174,7 @@ export async function ambilDataLaporan(uid, bulan, tahun, deps = {}) {
   const topOutTampil = Object.entries(kategoriOutTampil).sort((a, b) => b[1] - a[1])
 
   const utangAktif = utangSemua
-    .filter((u) => String(u.status || '').trim().toLowerCase() !== 'lunas' && (Number(u.sisa) || 0) > 0)
+    .filter((u) => u.arah !== 'piutang' && String(u.status || '').trim().toLowerCase() !== 'lunas' && (Number(u.sisa) || 0) > 0)
     .map((u) => {
       const denganBayar = { ...u, _pembayaran: bayarRaw.filter((b) => b.utangId === u.id) }
       return { ...denganBayar, hari: selisihHari(u.tglJatuhTempo, u.tipe, u.terakhirBayar, new Date(), opsiDariUtang(denganBayar)) }

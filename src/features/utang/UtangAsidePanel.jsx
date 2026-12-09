@@ -33,7 +33,7 @@ export default function UtangAsidePanel({ uid }) {
     aktifCount: 0,
     cicilanAktif: 0,
     rataPerBulan: 0,
-    jatuhTempo: [],
+    jatuhTempo: [], piutangSisa: 0, piutangAktifCount: 0,
   }
 
   // Ring SVG: r=27 → C = 2πr ≈ 169.65
@@ -133,6 +133,12 @@ export default function UtangAsidePanel({ uid }) {
                 <span className="material-symbols-outlined icon-sm text-amber-600">trending_up</span>{tr('rata_per_bulan')}
               </span>
               <span className="shrink-0 font-mono text-[11px] font-bold text-slate-800">{formatRupiah(r.rataPerBulan)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex min-w-0 items-center gap-1.5 text-[11px] text-textSecondary">
+                <span className="material-symbols-outlined icon-sm text-emerald-600">volunteer_activism</span>{tr('piutang_aktif')}
+              </span>
+              <span className="shrink-0 font-mono text-[11px] font-bold text-slate-800">{r.piutangAktifCount || 0} · {formatRupiah(r.piutangSisa || 0)}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="flex min-w-0 items-center gap-1.5 text-[11px] text-textSecondary">

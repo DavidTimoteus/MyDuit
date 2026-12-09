@@ -123,7 +123,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
               onClick={() => setTipe('Utang')}
               className={`flex flex-1 items-center justify-center gap-1.5 py-2 px-3 text-xs font-extrabold rounded-xl transition-all duration-200 touch-manipulation ${
                 tipe === 'Utang'
-                  ? 'neu-btn bg-[#E5E5E5] text-danger shadow-sm'
+                  ? `neu-btn bg-[#E5E5E5] shadow-sm ${arah === 'piutang' ? 'text-primary' : 'text-danger'}`
                   : 'text-slate-600 hover:text-slate-900 bg-transparent'
               }`}
             >
@@ -215,7 +215,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
         />
 
         {error && <p className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">{error}</p>}
-        <button type="submit" disabled={saving} className="neu-btn-danger solid-danger btn-lg w-full rounded-2xl text-white font-extrabold text-sm active:scale-95 transition-all shadow-md disabled:opacity-60">
+        <button type="submit" disabled={saving} className={`${arah === 'piutang' ? 'neu-btn-primary solid-primary' : 'neu-btn-danger solid-danger'} btn-lg w-full rounded-2xl text-white font-extrabold text-sm active:scale-95 transition-all shadow-md disabled:opacity-60`}>
           {tr(saving ? 'menyimpan' : 'simpan')}
         </button>
       </form>
@@ -264,6 +264,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
 
   if (!open || !utang) return null
 
+  const piutang = utang.arah === 'piutang'
   const sisaAsli = Number(utang.sisa) || 0
   const nTampil = parseInputTampil(jumlah)
   const nRawBasis = konversiKeBasis(nTampil)
@@ -282,11 +283,11 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
     e.preventDefault()
     if (submittedRef.current) return
     if (n <= 0) return setError('Nominal harus lebih dari nol.')
-    if (!akun) return setError('Pilih rekening sumber.')
-    if (n > (utang.sisa || 0)) return setError('Nominal melebihi sisa utang.')
+    if (!akun) return setError(piutang ? 'Pilih rekening tujuan.' : 'Pilih rekening sumber.')
+    if (n > (utang.sisa || 0)) return setError(piutang ? 'Nominal melebihi sisa piutang.' : 'Nominal melebihi sisa utang.')
     submittedRef.current = true
     const saldoAkun = Number(akun.saldo) || 0
-    if (saldoAkun - n < 0) {
+    if (!piutang && saldoAkun - n < 0) {
       window.dispatchEvent(
         new CustomEvent('myduit:toast', {
           detail: {
@@ -308,13 +309,13 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
     const optTx = {
       id: docId,
       jumlah: nSnap,
-      jenis: 'pengeluaran',
+      jenis: piutang ? 'pemasukan' : 'pengeluaran',
       kategoriId: '',
       kategoriNama: 'Pembayaran',
       akunId: akunSnap.id,
       akunNama: akunSnap.nama,
       tanggal: tanggalSnap,
-      catatan: `Bayar ${utangSnap.tipe === 'Cicilan' ? 'cicilan' : 'utang'} ${utangSnap.namaPihak}`,
+      catatan: piutang ? `Terima piutang ${utangSnap.namaPihak}` : `Bayar ${utangSnap.tipe === 'Cicilan' ? 'cicilan' : 'utang'} ${utangSnap.namaPihak}`,
       kursSnapshot: buatSnapshotKurs(bacaBasisMataUang() || 'IDR', tanggalSnap),
       deleted: false,
       createdAt: new Date().toISOString(),
@@ -341,9 +342,9 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
 
   return portalBody(
     <div className="modal-backdrop-wrap fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" onClick={onClose}>
-      <form ref={refDialogBayar} role="dialog" aria-modal="true" aria-label={`${tr(lunasin ? 'lunasin' : 'bayar')} — ${utang.namaPihak}`} tabIndex={-1} onClick={(e) => e.stopPropagation()} onSubmit={submit} className="neu-card w-full max-w-sm rounded-3xl bg-[#E5E5E5] p-6 shadow-2xl border border-white/50">
+      <form ref={refDialogBayar} role="dialog" aria-modal="true" aria-label={`${tr(lunasin ? 'lunasin' : piutang ? 'terima' : 'bayar')} — ${utang.namaPihak}`} tabIndex={-1} onClick={(e) => e.stopPropagation()} onSubmit={submit} className="neu-card w-full max-w-sm rounded-3xl bg-[#E5E5E5] p-6 shadow-2xl border border-white/50">
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-base font-extrabold text-slate-800 tracking-tight">{tr(lunasin ? 'lunasin' : 'bayar')} — {utang.namaPihak}</h3>
+          <h3 className="text-base font-extrabold text-slate-800 tracking-tight">{tr(lunasin ? 'lunasin' : piutang ? 'terima' : 'bayar')} — {utang.namaPihak}</h3>
           <button type="button" onClick={onClose} aria-label={tr('tutup_pembayaran')} className="neu-btn flex h-8 w-8 items-center justify-center rounded-full bg-[#E5E5E5] text-slate-600 hover:text-slate-900 active:scale-95 transition-all">
             <span className="material-symbols-outlined icon-md">close</span>
           </button>
@@ -354,7 +355,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
           <strong className="font-mono text-sm font-black text-slate-800 tabular-nums">{formatRupiah(utang.sisa || 0)}</strong>
         </div>
 
-        <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{tr('nominal_bayar')}</label>
+        <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{tr(piutang ? 'nominal_diterima' : 'nominal_bayar')}</label>
         <div className="relative mb-3.5 flex items-center">
           <span className="pointer-events-none absolute left-3.5 font-mono text-base font-extrabold text-slate-500">
             {simbolUang()}
@@ -381,7 +382,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
             <ClayDateInput value={tanggal} onChange={setTanggal} />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{tr('sumber_dana')}</label>
+            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{tr(piutang ? 'rekening_tujuan' : 'sumber_dana')}</label>
             <ClaySelect
               value={akunId}
               onChange={setAkunId}
@@ -393,7 +394,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
 
         {n > 0 && (
           <div className="neu-inset mb-4 flex items-center justify-between rounded-xl bg-[#E5E5E5] px-3.5 py-2 text-xs font-bold text-primary">
-            <span>Sisa setelah bayar: {formatRupiah(sisaBaru)}</span>
+            <span>{piutang ? tr('sisa_setelah_terima') : 'Sisa setelah bayar'}: {formatRupiah(sisaBaru)}</span>
             <span>{sisaBaru === 0 ? tr('lunas_badge') : ''}</span>
           </div>
         )}
@@ -413,7 +414,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
             disabled={saving}
             className={`neu-btn-primary solid-primary btn-lg rounded-2xl text-white font-extrabold text-sm transition-all active:scale-95 shadow-md ${lunasin ? 'col-span-2' : ''}`}
           >
-            {tr(saving ? 'menyimpan' : lunasin ? 'lunasin_sekarang' : 'bayar')}
+            {tr(saving ? 'menyimpan' : lunasin ? 'lunasin_sekarang' : piutang ? 'terima' : 'bayar')}
           </button>
         </div>
       </form>
