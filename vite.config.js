@@ -8,6 +8,13 @@ import { fileURLToPath } from 'node:url'
 // Path absolut ke stub kosong (lihat resolve.alias di bawah).
 const emptyStub = fileURLToPath(new URL('./src/lib/empty-stub.js', import.meta.url))
 
+// Build cutover (VITE_BACKEND=supabase): SDK Firebase tidak boleh ikut
+// bundel — semua jalur Firestore/Auth Firebase sudah digerbang flag backend,
+// jadi impor firebase/* dialihkan ke stub lokal yang gagal keras bila ada
+// jalur bocor. Mode Firestore (default) tidak berubah sama sekali.
+const backendSupabase = process.env.VITE_BACKEND === 'supabase'
+const firebaseStub = fileURLToPath(new URL('./src/lib/firebase-stub-supabase.js', import.meta.url))
+
 export default defineConfig({
   server: {
     host: true,
@@ -63,6 +70,9 @@ export default defineConfig({
     // memutus rantai itu; jsPDF hanya memanggilnya kalau ada ForeignObject,
     // yang tidak pernah terjadi di sini.
     alias: [
+      ...(backendSupabase
+        ? [{ find: /^firebase(\/.*)?$/, replacement: firebaseStub }]
+        : []),
       { find: /^html2canvas$/, replacement: emptyStub },
       { find: /^canvg$/, replacement: emptyStub },
       { find: /^dompurify$/, replacement: emptyStub },

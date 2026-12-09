@@ -599,3 +599,37 @@ const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.ur
 assert.match(pkg.scripts['deploy:cutover'] || '', /VITE_BACKEND=supabase npm run check/)
 assert.match(pkg.scripts['deploy:cutover'] || '', /firebase deploy --only hosting --project myduit001/)
 assert.doesNotMatch(pkg.scripts['deploy:hosting'], /VITE_BACKEND/)
+
+// Build Supabase tidak boleh membundel SDK Firebase (~850 kB app+auth+
+// firestore ikut terunduh walau backend Supabase): vite mengalihkannya ke
+// stub lokal khusus mode Supabase. Stub wajib mengekspor SEMUA nama yang
+// diimpor src dari firebase/* (impor baru tanpa stub = build pecah), dan
+// Timestamp harus tetap berfungsi karena impor spreadsheet GAS memakainya
+// juga di mode Supabase.
+import { readdirSync } from 'node:fs'
+const viteCfg = readFileSync(new URL('../../vite.config.js', import.meta.url), 'utf8')
+assert.match(viteCfg, /VITE_BACKEND.*supabase/)
+assert.match(viteCfg, /firebase-stub-supabase/)
+const stub = await import('./firebase-stub-supabase.js')
+const namaFirebase = new Set()
+const pindai = (dir) => {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = `${dir}/${e.name}`
+    if (e.isDirectory()) pindai(p)
+    else if (/\.(js|jsx)$/.test(e.name) && !e.name.endsWith('.test.mjs')) {
+      const isi = readFileSync(p, 'utf8')
+      for (const m of isi.matchAll(/import\s*\{([^}]+)\}\s*from\s*'firebase[^']*'/gs)) {
+        for (const n of m[1].split(',')) {
+          const nama = n.trim().split(/\s+as\s+/)[0].trim()
+          if (nama) namaFirebase.add(nama)
+        }
+      }
+    }
+  }
+}
+pindai(new URL('..', import.meta.url).pathname.replace(/\/$/, ''))
+for (const nama of namaFirebase) assert.ok(nama in stub, `stub Firebase kurang ekspor ${nama}`)
+const ts = stub.Timestamp.fromDate(new Date('2026-12-09T15:00:00.000Z'))
+assert.equal(ts.toDate().toISOString(), '2026-12-09T15:00:00.000Z')
+assert.ok(stub.Timestamp.now() instanceof stub.Timestamp)
+assert.throws(() => stub.collection(), /Supabase/)
