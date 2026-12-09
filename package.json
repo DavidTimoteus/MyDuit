@@ -51,7 +51,7 @@
     "test:design": "node src/styles/designIntegrity.test.mjs && node src/styles/fontIkon.test.mjs && node src/styles/uiLayout.test.mjs",
     "test:theme": "node src/lib/theme.check.mjs && node src/styles/themeContract.test.mjs && node src/styles/contrastContract.test.mjs",
     "test:motion": "node src/lib/useScrollEffects.test.mjs",
-    "test:audit": "node src/lib/keuanganAudit.test.mjs && node src/lib/dbKontrak.test.mjs && node src/lib/ciRules.test.mjs && node src/lib/gabungMigrasi.test.mjs && node src/lib/keamananHeader.test.mjs",
+    "test:audit": "node src/lib/keuanganAudit.test.mjs && node src/lib/dbKontrak.test.mjs && node src/lib/ciRules.test.mjs && node src/lib/gabungMigrasi.test.mjs && node src/lib/keamananHeader.test.mjs && node src/lib/dependensiKeamanan.test.mjs",
     "check": "npm run check:format && npm run test:kurs && npm run test:idempotensi && npm run test:backup && npm run test:i18n && npm run test:applock && npm run test:theme && npm run test:motion && npm run test:ocr && npm run test:struk && npm run test:profil && npm run test:image && npm run test:gemini && npm run test:provider && npm run test:offline && npm run test:audit && npm run test:filter && npm run test:katakunci && npm run test:statistik && npm run test:riwayat && npm run test:render && npm run test:perf && npm run test:a11y && npm run test:shortcut && npm run test:waktu && npm run test:tanggal && npm run test:jam && npm run test:kategori && npm run test:laporan && npm run test:events && npm run test:classes && npm run test:utang && npm run test:transaksi && npm run test:popup && npm run test:design && npm run lint && npm run build",
     "fb:login": "firebase login",
     "fb:rules": "firebase deploy --only firestore:rules",
@@ -68,7 +68,6 @@
     "chart.js": "^4.5.1",
     "firebase": "^12.18.0",
     "flatpickr": "^4.6.13",
-    "impeccable": "^4.8.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
     "react": "^19.2.8",
@@ -84,15 +83,26 @@
     "eslint": "^9.0.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^5.0.0",
-    "firebase-tools": "^15.28.2",
+    "firebase-tools": "^15.38.1",
     "globals": "^15.0.0",
     "pdfjs-dist": "^6.3.289",
     "puppeteer-core": "^25.16.0",
     "tailwindcss": "^4.3.3",
-    "vite": "^6.4.3",
+    "vite": "^6.4.6",
     "vite-plugin-pwa": "^1.3.0"
   },
   "overrides": {
-    "dompurify": "^3.5.1"
+    "dompurify": "^3.5.1",
+    "websocket-driver": "^0.8.3",
+    "@grpc/grpc-js": "^1.13.6",
+    "tar": "^8.0.2",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8",
+    "cross-spawn": "^7.1.1",
+    "qs": "^6.16.1",
+    "uuid": "^11.1.1",
+    "terser": "^5.51.3",
+    "ws": "^8.23.0",
+    "@opentelemetry/core": "^2.8.0"
   }
 }

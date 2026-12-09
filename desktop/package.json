@@ -13,8 +13,8 @@
     "dist:local": "node scripts/prepare-web.mjs && electron-builder --win nsis portable -c.win.signAndEditExecutable=false"
   },
   "devDependencies": {
-    "electron": "^35.1.2",
-    "electron-builder": "^25.1.8"
+    "electron": "^42.11.16",
+    "electron-builder": "^26.15.0"
   },
   "build": {
     "appId": "app.web.myduit001.desktop",
@@ -56,6 +56,12 @@
     "portable": {
       "artifactName": "MyDuit-${version}-win-portable.${ext}"
     }
+  },
+  "overrides": {
+    "tar": "^8.0.2",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8",
+    "cross-spawn": "^7.1.1"
   }
 }
 

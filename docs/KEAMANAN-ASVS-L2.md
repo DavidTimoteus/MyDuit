@@ -39,9 +39,9 @@ Dokumen ini bukan sertifikat dan bukan klaim lulus penuh. Status hanya
 | Secret service-role di klien/repo | Lulus pemindaian | Tidak ditemukan; Edge Function hanya membaca env server |
 | XSS sink berbahaya | Lulus pemindaian kode | Tidak ada `dangerouslySetInnerHTML`/`innerHTML=`/`eval`/`document.write` di `src` non-tes |
 | CodeQL | Lulus run terakhir sebelum pengerasan ini | Run `48365797442` success; alert code-scanning terbaca 0 |
-| Dependabot | Sebagian | Konfigurasi npm+Actions ada; vulnerability alerts diaktifkan via API (204); sesudah pemindaian, GitHub melaporkan 112 kerentanan di branch default (3 critical, 63 high, 36 moderate, 10 low) — **gagal bersih** |
+| Dependabot | Remediasi di branch ini, alert belum tertutup | Awal 112 alert branch default (3 critical, 63 high, 36 moderate, 10 low): produksi websocket-driver/@grpc/grpc-js/dompurify, sisanya dev/desktop (electron, tar, cross-spawn, glob, minimatch, extract-zip, dll). Semua dinaikkan ke versi patched (electron 42.11.18, electron-builder 26.18.0, overrides transitive), `impeccable` tak terpakai dihapus, extract-zip hilang. Alert GitHub hanya tertutup sesudah merge ke branch default — sampai itu terbukti, status belum bersih di GitHub |
 | `npm audit` | **Gagal dijalankan** | Registry policy 403 `policy_denied`; bukan bukti bersih |
-| OSV dependensi | **Gagal bersih** | 1.153 paket unik dipindai OSV: 55 advisory. DOMPurify diperbaiki 3.4.17→3.5.1. Sisa terutama transitive firebase/firebase-tools/vite (`@grpc/grpc-js`, `websocket-driver`, `tar`, `glob`, `minimatch`, `qs`, `cross-spawn`, `ws`, `uuid`, `terser`, `@opentelemetry/core`) dan `xlsx` 0.20.3 |
+| OSV dependensi | Lulus kecuali false positive xlsx | Ulang OSV root+desktop: 1.262 paket unik, sisa 2 advisory `xlsx` 0.20.3. Range rentan GHSA `<0.19.3`/`<0.20.2`, jadi vendor 0.20.3 sudah patched; OSV tetap menandai karena npm mentok 0.18.5 tanpa fixed version. Tes `dependensiKeamanan` menjaga versi patched minimum |
 | GitHub Actions pin SHA | Lulus | Semua `uses:` dipin commit 40 hex; tes `keamananHeader` menjaga |
 | Audit log sensitif | Sebagian | `mutasi_log` live; `audit_keamanan` baru di migrasi 0034 belum apply |
 | Retensi/purge soft-delete | **Belum live** | `purge_soft_delete` retensi minimum 90 hari di 0034, lulus PGlite, belum apply/schedule |
@@ -61,8 +61,7 @@ Dokumen ini bukan sertifikat dan bukan klaim lulus penuh. Status hanya
 2. Deploy Edge Function hapus akun dengan secret server, sambungkan UI,
    uji akun sekali pakai.
 3. Uji dua JWT user nyata + konflik dua perangkat nyata.
-4. Naikkan dependensi transitive yang masih advisory atau buktikan tidak
-   terjangkau di bundle produksi; ulangi OSV sampai bersih atau risiko
-   diterima tertulis.
+4. Merge remediasi dependensi ke branch default, lalu verifikasi alert
+   Dependabot benar-benar tertutup per severity.
 5. Verifikasi MFA GitHub/Supabase, rate limit Auth/API, backup/PITR.
 6. Pentest independen terhadap ASVS 5.0.0 L2, remediasi, retest.
