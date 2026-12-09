@@ -245,3 +245,16 @@ branch ini. Lanjutan yang dikerjakan:
 Belum terbukti: PKCE/Auth cloud nyata, UI staging impor, tabel baris lokal dan
 sambungan penuh `db.js` ke backend Supabase, serta isi spesifikasi sesudah
 bagian 1 karena file terpotong.
+
+
+## Evaluasi standar 9 Des 2026
+
+- Skill dipakai: MyDuit, Postgres ops, systematic debugging,
+  test-driven development, UI/UX design system, API security, commit.
+- Praktik diterapkan: Conventional Commits, RLS least-privilege, PKCE,
+  idempotency, optimistic locking, CSP/header keamanan, CI otomatis.
+- CSP diperketat: domain Puter lama dan localhost produksi dihapus.
+- `npm audit` tidak dapat dipakai karena endpoint registry ditolak policy
+  lingkungan (403), jadi kerentanan dependensi belum terbukti bersih.
+- Belum ada sertifikasi/audit eksternal OWASP atau WCAG menyeluruh.
+- Prompt audit ulang: `docs/PROMPT-AUDIT-MYDUIT.md`.
