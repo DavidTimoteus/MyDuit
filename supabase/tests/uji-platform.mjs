@@ -90,6 +90,9 @@ const penandaRpc = [
   // katalog guard 0012 + trigger/constraint 0013 (dibuktikan via JWT).
   ['0014', 'penanda_migrasi', {}],
   ['0015', 'tautkan_pembayaran_impor', { p_transaksi_id: NOL, p_pembayaran_id: NOL }],
+  // 0034: purge hanya untuk authenticated; anon ditolak membuktikan RPC
+  // terpasang tanpa menjalankan purge apa pun.
+  ['0034', 'purge_soft_delete', { p_hari: 90 }],
 ]
 for (const [migrasi, fn, body] of penandaRpc) {
   const r = await panggil(`/rest/v1/rpc/${fn}`, { method: 'POST', body })
@@ -121,6 +124,13 @@ for (const [migrasi, tabel, kolom] of penandaKolom) {
   const r = await panggil('/rest/v1/mutasi_log?select=id&limit=1')
   catat(r.status === 401 || r.status === 403,
     `migrasi 0007: tabel mutasi_log ${r.status === 404 ? 'BELUM ada di server' : 'ada, anon ditolak'} (HTTP ${r.status} ${r.kode})`)
+}
+
+// 0034: tabel audit_keamanan ada = anon ditolak; hilang = 404 PGRST205.
+{
+  const r = await panggil('/rest/v1/audit_keamanan?select=id&limit=1')
+  catat(r.status === 401 || r.status === 403,
+    `migrasi 0034: tabel audit_keamanan ${r.status === 404 ? 'BELUM ada di server' : 'ada, anon ditolak'} (HTTP ${r.status} ${r.kode})`)
 }
 
 // 2b) F-03: anon ditolak TULIS LANGSUNG (insert/update/delete) di tabel

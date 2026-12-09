@@ -1,7 +1,7 @@
 # Rancangan Migrasi MyDuit ke Supabase
 
 Status per 9 Des 2026 malam: kode cutover di branch `feat/cutover-supabase`
-di belakang flag `VITE_BACKEND=supabase`; migrasi 0004–0033 sudah terpasang di
+di belakang flag `VITE_BACKEND=supabase`; migrasi 0004–0034 sudah terpasang di
 proyek Supabase produksi dan `npm run test:platform` membuktikan anon ditolak
 di semua tabel/RPC, termasuk insert/update/delete langsung (F-03), dan
 provider Google OAuth Supabase Auth sudah aktif (`npm run test:platform`
@@ -54,6 +54,11 @@ nyata dilewati (`SUPABASE_TEST_JWT` tidak diisi), jadi RLS dua JWT
 nyata dan konflik dua perangkat nyata tetap belum terbukti.
 `npm audit --omit=dev` tidak bisa jalan (403 dari registry), jadi
 kebersihan dependensi belum terbukti lewat jalur itu.
+Migrasi 0034 (audit keamanan, purge soft-delete, batas op) terpasang di
+produksi 10 Des 2026 dini hari WIB ("Success. No rows returned" di SQL
+Editor; fungsi purge tidak dijalankan). Uji platform kini juga memeriksa
+penanda 0034: RPC `purge_soft_delete` dan tabel `audit_keamanan` ada di
+server dan anon ditolak di keduanya; uji platform lulus ulang sesudahnya.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 
