@@ -95,6 +95,9 @@ const penandaRpc = [
   // 0034: purge hanya untuk authenticated; anon ditolak membuktikan RPC
   // terpasang tanpa menjalankan purge apa pun.
   ['0034', 'purge_soft_delete', { p_hari: 90 }],
+  // 0035: bayar_utang tanda tangan baru (p_jam); tanda tangan lama tanpa
+  // p_jam = 404 PGRST202, jadi anon ditolak membuktikan 0035 terpasang.
+  ['0035', 'bayar_utang', { p_pembayaran_id: NOL, p_transaksi_id: NOL, p_utang_id: NOL, p_akun_id: NOL, p_kategori_id: null, p_jumlah: 1, p_kredit: 1, p_tanggal: '2026-12-10', p_base_version: null, p_jam: '00:00' }],
 ]
 for (const [migrasi, fn, body] of penandaRpc) {
   const r = await panggil(`/rest/v1/rpc/${fn}`, { method: 'POST', body })
@@ -111,6 +114,7 @@ const penandaKolom = [
   ['0006', 'transaksi', 'ref_struk'],
   ['0009', 'profil', 'mata_uang_ditetapkan'],
   ['0011', 'akun', 'saldo_awal'],
+  ['0035', 'pembayaran_utang', 'jam'],
 ]
 for (const [migrasi, tabel, kolom] of penandaKolom) {
   const r = await panggil(`/rest/v1/${tabel}?select=${kolom}&limit=1`)

@@ -66,6 +66,12 @@ produksi 10 Des 2026 dini hari WIB ("Success. No rows returned" di SQL
 Editor; fungsi purge tidak dijalankan). Uji platform kini juga memeriksa
 penanda 0034: RPC `purge_soft_delete` dan tabel `audit_keamanan` ada di
 server dan anon ditolak di keduanya; uji platform lulus ulang sesudahnya.
+Migrasi 0035 (jam bayar cicilan) terpasang di produksi 10 Des 2026 dan
+dibuktikan uji platform 10 Des 2026 03:06 WIB: RPC `bayar_utang` tanda
+tangan baru (`p_jam`) dan kolom `pembayaran_utang.jam` ada di server,
+anon ditolak (HTTP 401) di keduanya. Sisa belum terbukti tetap sama:
+RLS dua JWT user nyata dan konflik dua perangkat nyata (butuh dua akun/
+perangkat Boss), serta F-13 Supabase Pro saat go-public.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 
