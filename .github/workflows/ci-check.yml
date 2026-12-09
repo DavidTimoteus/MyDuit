@@ -25,3 +25,14 @@ jobs:
       - name: Run full verification suite, lint & build
         run: npm run check
 
+  supabase-skema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Uji skema RLS RPC Postgres
+        run: |
+          npm i --no-save @electric-sql/pglite
+          node supabase/tests/uji-skema.mjs
