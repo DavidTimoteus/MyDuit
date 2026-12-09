@@ -37,9 +37,11 @@ export async function petakanBackup(data, userId) {
     })),
     transaksi: (data.transaksi || []).filter((d) => Math.round(d.jumlah || 0) > 0).map((d) => ({
       id: idTx.get(d.id), user_id: userId,
-      jenis: d.jenis === 'pemasukan' ? 'pemasukan' : d.jenis === 'pindah' ? 'pindah' : 'pengeluaran',
+      // Format backup/Firestore memakai 'pindah saldo'; Postgres 'pindah'.
+      // Tanpa pemetaan ini pindah saldo terimpor sebagai pengeluaran.
+      jenis: d.jenis === 'pemasukan' ? 'pemasukan' : ['pindah', 'pindah saldo'].includes(d.jenis) ? 'pindah' : 'pengeluaran',
       jumlah: Math.round(d.jumlah),
-      akun_id: (d.akunId && idAkun.get(d.akunId)) || [...idAkun.values()][0] || null,
+      akun_id: ['pindah', 'pindah saldo'].includes(d.jenis) ? null : (d.akunId && idAkun.get(d.akunId)) || [...idAkun.values()][0] || null,
       dari_id: d.dariId ? idAkun.get(d.dariId) || null : null,
       ke_id: d.keId ? idAkun.get(d.keId) || null : null,
       kategori_id: d.kategoriId ? idKategori.get(d.kategoriId) || null : null,
@@ -81,7 +83,8 @@ export function laporanImpor(data) {
   const aktif = (daftar) => (daftar || []).filter((d) => !d.deleted)
   return {
     transaksiNominalNol: aktif(data.transaksi).filter((t) => Math.round(t.jumlah || 0) <= 0).length,
-    transaksiTanpaAkun: aktif(data.transaksi).filter((t) => !t.akunId && t.jenis !== 'pindah').length,
+    transaksiTanpaAkun: aktif(data.transaksi).filter((t) => !t.akunId && !['pindah', 'pindah saldo'].includes(t.jenis)).length,
+    pindahTidakLengkap: aktif(data.transaksi).filter((t) => ['pindah', 'pindah saldo'].includes(t.jenis) && (!t.dariId || !t.keId || t.dariId === t.keId)).length,
   }
 }
 
@@ -103,6 +106,9 @@ export function verifikasiImpor(data, baris) {
   const laporan = laporanImpor(data)
   if (laporan.transaksiTanpaAkun) {
     masalah.push(`${laporan.transaksiTanpaAkun} transaksi aktif tanpa akun; pilih akun tujuan eksplisit sebelum impor`)
+  }
+  if (laporan.pindahTidakLengkap) {
+    masalah.push(`${laporan.pindahTidakLengkap} transaksi pindah saldo tanpa akun asal/tujuan yang berbeda`)
   }
   if (laporan.transaksiNominalNol) {
     masalah.push(`${laporan.transaksiNominalNol} transaksi nominal nol tidak diimpor`)

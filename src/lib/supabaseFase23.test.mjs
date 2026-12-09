@@ -17,7 +17,7 @@ assert.match(urlLoginGoogle('https://x.supabase.co', 'https://app', 'challenge')
 assert.throws(() => konfigurasiSupabase({ VITE_BACKEND: 'Supabase' }), /VITE_BACKEND/)
 assert.deepEqual(
   laporanImpor({ transaksi: [{ jumlah: 0, akunId: 'a' }, { jumlah: 5, akunId: null }] }),
-  { transaksiNominalNol: 1, transaksiTanpaAkun: 1 },
+  { transaksiNominalNol: 1, transaksiTanpaAkun: 1, pindahTidakLengkap: 0 },
 )
 console.log('supabaseFase23.test: OK')
 import { buatPengirim } from './supabaseSync.js'

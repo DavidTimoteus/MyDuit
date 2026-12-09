@@ -133,7 +133,10 @@ optimistis, saldo/sisa lokal disesuaikan), facade mutasi
 `db.js` ke lapisan outbox itu saat flag aktif — termasuk koreksi saldo,
 hapus pindah saldo, dan hapus pembayaran utang lewat RPC khusus migrasi
 `202612090005` — impor backup ternormalisasi
-dengan blocker baris bermasalah, dan migrasi SQL + RLS/RPC di `supabase/`.
+dengan blocker baris bermasalah, ekspor backup + Periksa Data dari data
+lokal Supabase (format berkas sama; pulihkan di mode Supabase hanya lewat
+impor Supabase, tanpa menyentuh Firestore), dan migrasi SQL + RLS/RPC di
+`supabase/`.
 Rancangan dan status: `docs/MIGRASI-SUPABASE.md`.
 
 ## Contributing

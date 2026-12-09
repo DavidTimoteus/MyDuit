@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { exportData } from './backup.js'
+import { eksporBackupSupabase } from './backupSupabase.js'
+import { konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
 import { hapusTransaksi } from '../../lib/db.js'
 import { formatRupiah } from '../../lib/format.js'
 
@@ -28,7 +30,8 @@ export default function PeriksaData({ uid, disabled }) {
     setSibuk(true)
     setGalat('')
     try {
-      const json = await exportData(uid)
+      const supabaseAktif = (() => { try { return konfigurasiSupabase().aktif } catch { return false } })()
+      const json = supabaseAktif ? await eksporBackupSupabase(uid) : await exportData(uid)
       const tx = (json.data.transaksi || []).filter((t) => !t.deleted)
       const perTanda = new Map()
       for (const t of tx) {

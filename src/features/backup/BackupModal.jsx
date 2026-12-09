@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useDialogAkses } from '../../lib/aksesDialog.js'
 import { exportData, hapusAkunPermanen, hapusSemuaData, restoreData } from './backup.js'
 import { bacaSesi, segarkanSesi, simpanSesi } from '../../lib/supabaseAuth.js'
-import { buatAdaptorSupabase } from '../../lib/supabaseAdapter.js'
+import { buatAdaptorSupabase, konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
+import { eksporBackupSupabase } from './backupSupabase.js'
 import { imporBackupKeSupabase, petakanBackup, verifikasiImpor } from './imporSupabase.js'
 import { normalisasiDataBackup } from './normalisasiBackup.js'
 import { portalBody } from '../../lib/portal.js'
@@ -11,6 +12,7 @@ import PeriksaData from './PeriksaData.jsx'
 
 export default function BackupModal({ open, onClose, uid, userName }) {
   const { t } = useBahasa()
+  const supabaseAktif = (() => { try { return konfigurasiSupabase().aktif } catch { return false } })()
   const [loading, setLoading] = useState(false)
   const [aksi, setAksi] = useState(null)
   const [msg, setMsg] = useState(null)
@@ -63,7 +65,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
     setAksi('ekspor')
     setMsg(null)
     try {
-      const json = await exportData(uid)
+      const json = supabaseAktif ? await eksporBackupSupabase(uid) : await exportData(uid)
       download(json)
       setMsg({ type: 'ok', text: t('ekspor_dokumen', { n: Object.values(json.data).flat().length }) })
     } catch (e) {
@@ -156,6 +158,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
       await imporBackupKeSupabase(adaptor, baris, masalah)
       const masalahServer = await adaptor.verifikasiServerImpor(baris)
       const semuaMasalah = [...masalah, ...masalahServer]
+      if (!semuaMasalah.length) setPreview(null)
       setMsg({ type: semuaMasalah.length ? 'err' : 'ok', text: `Impor Supabase selesai: ${baris.transaksi.length} transaksi, ${baris.budget.length} budget.${semuaMasalah.length ? ` Catatan: ${semuaMasalah.join('; ')}` : ' Verifikasi server cocok.'}` })
     } catch (e) {
       setMsg({ type: 'err', text: e?.message ?? 'Impor Supabase gagal.' })
@@ -164,6 +167,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
 
   async function pulihkan() {
     if (!preview) return
+    if (supabaseAktif) { await imporSupabaseSaja(); return }
     setLoading(true)
     setAksi('pulihkan')
     setMsg(null)
@@ -295,6 +299,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
                   : 'Memulihkan…'
                 : 'Pulihkan Data Ini'}
             </button>
+            {!supabaseAktif && (
             <button
               onClick={imporSupabaseSaja}
               disabled={loading}
@@ -302,6 +307,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
             >
               Impor ke Supabase Saja
             </button>
+            )}
             {loading && progress?.total > 0 && (
               <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
                 <div
@@ -330,6 +336,11 @@ export default function BackupModal({ open, onClose, uid, userName }) {
         <PeriksaData uid={uid} disabled={loading} />
 
         {/* Zona Bahaya: Hapus Total Data Permanen */}
+        {supabaseAktif ? (
+          <p className="mt-4 border-t border-slate-200/80 pt-3.5 text-[11px] leading-relaxed text-slate-500">
+            Hapus total data Supabase belum tersedia di mode ini. Ekspor backup dulu bila perlu; penghapusan akun/data tidak dijalankan lewat jalur Firestore.
+          </p>
+        ) : (
         <div className="mt-4 border-t border-slate-200/80 pt-3.5">
           {!dangerOpen ? (
             <button
@@ -435,6 +446,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
             </div>
           )}
         </div>
+        )}
       </div>
     </div>,
   )
