@@ -155,7 +155,11 @@ dibangun ulang server (migrasi `202612090011`: kolom `saldo_awal`, RPC
 `rebuild_saldo_cache` menghitung `saldo_cache = saldo_awal + delta
 transaksi aktif`, `saldo_cache` dari berkas backup diabaikan, koreksi
 saldo menggeser `saldo_awal`, selisih hasil rebuild memblokir status
-impor selesai), dan migrasi
+impor selesai), peringatan data belum tersinkron di laporan (modal ekspor
+PDF menampilkan jumlah op pending/konflik dari outbox per-UID sebelum
+mencetak, dan peringatan yang sama dicetak di dalam PDF; gagal membaca
+outbox ditampilkan sebagai status tidak bisa diperiksa, bukan dianggap
+sudah sync), dan migrasi
 SQL + RLS/RPC di `supabase/`.
 Rancangan dan status: `docs/MIGRASI-SUPABASE.md`.
 

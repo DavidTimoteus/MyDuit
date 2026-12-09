@@ -51,6 +51,39 @@ async function daftarStore(uid, store) {
 }
 export function daftarOp(uid) { return daftarStore(uid, STORE) }
 export function daftarKonflik(uid) { return daftarStore(uid, STORE_KONFLIK) }
+// F-12: ringkasan murni untuk peringatan "data belum tersinkron" di
+// laporan/PDF/statistik. Angka negatif/NaN dari pemanggil dijepit ke 0.
+export function ringkasBelumSync(jumlahPending, jumlahKonflik) {
+  const bersih = (n) => Math.max(0, Math.floor(Number(n) || 0))
+  const pending = bersih(jumlahPending)
+  const konflik = bersih(jumlahKonflik)
+  const total = pending + konflik
+  return {
+    pending,
+    konflik,
+    total,
+    teks: total === 0
+      ? null
+      : `Ada ${total} perubahan lokal belum tersinkron (${pending} menunggu, ${konflik} konflik). Angka laporan belum final.`,
+  }
+}
+// Baca outbox per-UID. Gagal baca TIDAK boleh terlihat seperti "sudah sync":
+// pemanggil menerima gagalPeriksa + teks peringatan (fail-closed untuk
+// klaim final, bukan memblokir ekspor).
+export async function statusBelumSync(uid) {
+  try {
+    const [ops, konflik] = await Promise.all([daftarOp(uid), daftarKonflik(uid)])
+    return ringkasBelumSync(ops.length, konflik.length)
+  } catch {
+    return {
+      pending: 0,
+      konflik: 0,
+      total: 0,
+      gagalPeriksa: true,
+      teks: 'Status sinkronisasi tidak bisa diperiksa. Angka laporan belum tentu final.',
+    }
+  }
+}
 export async function hapusOp(uid, opId) {
   await transaksi(uid, [STORE], 'readwrite', (tx) => tx.objectStore(STORE).delete(opId))
 }

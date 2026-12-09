@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useDialogAkses } from '../../lib/aksesDialog.js'
 import { ambilDataLaporan, unduhLaporanPdf } from './laporan.js'
 import { ClaySelect } from '../../components/clay-ui.jsx'
 import InfoLensaKurs from '../../components/InfoLensaKurs.jsx'
 import { portalBody } from '../../lib/portal.js'
 import { useBahasa } from '../../lib/i18n.js'
+import { konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
+import { statusBelumSync } from '../../lib/outbox.js'
 
 export default function ExportPdfModal({ open, onClose, uid, userName }) {
   const { t } = useBahasa()
@@ -15,6 +17,19 @@ export default function ExportPdfModal({ open, onClose, uid, userName }) {
   const [pakaiAI, setPakaiAI] = useState(true)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [belumSync, setBelumSync] = useState(null)
+
+  // F-12: cek outbox saat modal dibuka (mode Supabase saja) supaya user
+  // tahu sebelum mencetak; ekspor tetap boleh lanjut atas pilihan user.
+  useEffect(() => {
+    let aktif = true
+    if (open && uid && konfigurasiSupabase().aktif) {
+      statusBelumSync(uid).then((s) => { if (aktif) setBelumSync(s) })
+    } else {
+      setBelumSync(null)
+    }
+    return () => { aktif = false }
+  }, [open, uid])
 
   // Fase 6: Escape menutup + Tab terjebak di dalam dialog (lib/aksesDialog.js).
   // Menggantikan effect Escape lama di sini.
@@ -61,6 +76,13 @@ export default function ExportPdfModal({ open, onClose, uid, userName }) {
               <ClaySelect value={String(tahun)} onChange={(v) => setTahun(Number(v))} options={tahunOps.map((v) => ({ value: String(v), label: String(v) }))} />
             </div>
           </div>
+          {belumSync?.teks && (
+            <p role="alert" className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+              {belumSync.gagalPeriksa
+                ? t('pdf_sync_gagal_periksa')
+                : t('pdf_belum_sync', { total: belumSync.total, pending: belumSync.pending, konflik: belumSync.konflik })}
+            </p>
+          )}
           <InfoLensaKurs mode="pdf" />
           <div className="neu-inset flex min-h-[84px] items-center justify-between gap-4 rounded-2xl bg-[#E5E5E5] px-4 py-3">
             <div className="min-w-0 flex-1">

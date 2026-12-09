@@ -11,6 +11,7 @@ import {
   tglSingkat,
   labelJatuhTempo,
 } from './laporan.js'
+import { ringkasBelumSync } from '../../lib/outbox.js'
 
 let lulus = 0
 async function cek(nama, fn) {
@@ -157,6 +158,39 @@ await cek('laporan Supabase: agregasi, saring bulan, budget, utang', () => {
   assert.equal(dataSb.anggaran[0].terpakai, 400000)
   assert.equal(dataSb.anggaran[0].persen, 40)
   assert.equal(dataSb.utang.totalAktif, 1500000)
+})
+
+// ---- F-12: peringatan data belum tersinkron ----
+await cek('ringkasBelumSync nol = tanpa peringatan', () => {
+  assert.deepEqual(ringkasBelumSync(0, 0), { pending: 0, konflik: 0, total: 0, teks: null })
+  assert.equal(ringkasBelumSync(-2, Number.NaN).total, 0)
+})
+await cek('ringkasBelumSync menyebut pending + konflik', () => {
+  const r = ringkasBelumSync(3, 1)
+  assert.equal(r.total, 4)
+  assert.match(r.teks, /4 perubahan lokal belum tersinkron/)
+  assert.match(r.teks, /3 menunggu/)
+  assert.match(r.teks, /1 konflik/)
+  assert.match(r.teks, /belum final/)
+})
+const dataBelumSync = await ambilDataLaporan('uid-supabase', 10, 2026, {
+  daftar: async (tabel) => barisSb[tabel] || [],
+  statusSync: async () => ({ pending: 2, konflik: 1 }),
+})
+await cek('laporan Supabase membawa status belum sync', () => {
+  assert.equal(dataBelumSync.belumSync.total, 3)
+  assert.match(dataBelumSync.belumSync.teks, /belum tersinkron/)
+  assert.equal(dataSb.belumSync.total, 0)
+  assert.equal(dataSb.belumSync.teks, null)
+  assert.equal(data.belumSync.total, 0)
+})
+const dataGagalPeriksa = await ambilDataLaporan('uid-supabase', 10, 2026, {
+  daftar: async (tabel) => barisSb[tabel] || [],
+  statusSync: async () => { throw new Error('indexeddb rusak') },
+})
+await cek('gagal periksa outbox tidak mengklaim laporan final', () => {
+  assert.equal(dataGagalPeriksa.belumSync.gagalPeriksa, true)
+  assert.match(dataGagalPeriksa.belumSync.teks, /tidak bisa diperiksa/)
 })
 
 console.log(`laporan: OK (${lulus} cek lulus)`)

@@ -76,6 +76,8 @@ export const KAMUS = {
     pdf_ai_judul: 'Sertakan Catatan & Analisis',
     pdf_ai_desc: 'Ringkasan rasio tabungan, pengeluaran terbesar, dan utang di akhir laporan.',
     cetak_pdf: 'Unduh Laporan PDF',
+    pdf_belum_sync: 'Ada {total} perubahan lokal belum tersinkron ({pending} menunggu, {konflik} konflik). Laporan belum final — peringatan ini juga dicetak di PDF.',
+    pdf_sync_gagal_periksa: 'Status sinkronisasi tidak bisa diperiksa. Laporan belum tentu final.',
 
     // App Lock (PIN Keamanan)
     pin_label: 'Keamanan · Kunci PIN',
@@ -642,6 +644,8 @@ export const KAMUS = {
     pdf_ai_judul: 'Include Notes & Insights',
     pdf_ai_desc: 'Summary of savings ratio, top expenses, and debts at the end of the report.',
     cetak_pdf: 'Download PDF Report',
+    pdf_belum_sync: '{total} local changes are not synced yet ({pending} waiting, {konflik} conflicts). This report is not final — the warning is also printed in the PDF.',
+    pdf_sync_gagal_periksa: 'Sync status could not be checked. This report may not be final.',
 
     // App Lock (Security PIN)
     pin_label: 'Security · App PIN',
