@@ -28,6 +28,7 @@ import { EVENT_BASIS_MATA_UANG, EVENT_KURS } from "../../lib/kurs.js";
 
 import { aturanAnalitik, hitungPersenPerubahan } from "./_aturan.js";
 import { filterKataKunci } from "./kataKunci.js";
+import { ambilTransaksiStatistik } from "./dataStatistik.js";
 import { ClaySelect } from "../../components/clay-ui.jsx";
 const NAMA_BULAN_SINGKAT = [
   "Jan",
@@ -189,22 +190,35 @@ export default function StatistikView({ user }) {
       setLoading(false);
       return () => {};
     }
-    const { db } = getFirebase();
-    const q = query(
-      collection(db, "users", uid, "transaksi"),
-      where("deleted", "==", false),
-      where("tanggal", ">=", range.start),
-      where("tanggal", "<=", range.end),
-      orderBy("tanggal", "desc"),
-      // R-03 Fase 5: tanpa limit, mode tahunan menarik setahun penuh dokumen
-      // dalam satu snapshot. 1000 dokumen terbaru sudah jauh di atas
-      // pemakaian wajar; selebihnya terpotong (grafik memakai yang terbaru).
-      fbLimit(BATAS_DOKUMEN_QUERY),
-    );
     let hidup = true;
-    const muat = () => ambilDocsCacheDulu(q)
-      .then((snap) => { if (hidup) { setDocs(snap.docs.map((d) => ({ id: d.id, ...d.data() }))); setLoading(false); } })
-      .catch((e) => { if (hidup) { setError(e?.message ?? String(e)); setDocs([]); setLoading(false); } });
+    const muat = async () => {
+      try {
+        // Backend Supabase: baris lokal per-UID; null = jalur Firestore lama.
+        const lokal = await ambilTransaksiStatistik(uid, {
+          start: range.start, end: range.end, batas: BATAS_DOKUMEN_QUERY,
+        });
+        if (lokal) {
+          if (hidup) { setDocs(lokal); setLoading(false); }
+          return;
+        }
+        const { db } = getFirebase();
+        const q = query(
+          collection(db, "users", uid, "transaksi"),
+          where("deleted", "==", false),
+          where("tanggal", ">=", range.start),
+          where("tanggal", "<=", range.end),
+          orderBy("tanggal", "desc"),
+          // R-03 Fase 5: tanpa limit, mode tahunan menarik setahun penuh dokumen
+          // dalam satu snapshot. 1000 dokumen terbaru sudah jauh di atas
+          // pemakaian wajar; selebihnya terpotong (grafik memakai yang terbaru).
+          fbLimit(BATAS_DOKUMEN_QUERY),
+        );
+        const snap = await ambilDocsCacheDulu(q);
+        if (hidup) { setDocs(snap.docs.map((d) => ({ id: d.id, ...d.data() }))); setLoading(false); }
+      } catch (e) {
+        if (hidup) { setError(e?.message ?? String(e)); setDocs([]); setLoading(false); }
+      }
+    };
     muat();
     const acara = ['myduit:transaksi-added', 'myduit:transaksi-updated', 'myduit:transaksi-deleted'];
     acara.forEach((a) => window.addEventListener(a, muat));
@@ -401,6 +415,13 @@ export default function StatistikView({ user }) {
     let batal = false;
     (async () => {
       try {
+        const lokal = await ambilTransaksiStatistik(uid, {
+          start: prevRange.start, end: prevRange.end, batas: BATAS_DOKUMEN_QUERY,
+        });
+        if (lokal) {
+          if (!batal) setPrevDocs(lokal);
+          return;
+        }
         const { db } = getFirebase();
         const snap = await getDocs(
           query(
@@ -837,17 +858,23 @@ export default function StatistikView({ user }) {
     let batal = false;
     (async () => {
       try {
-        const { db } = getFirebase();
-        const snap = await getDocs(
-          query(
-            collection(db, "users", uid, "transaksi"),
-            where("deleted", "==", false),
-            orderBy("tanggal", "desc"),
-            fbLimit(365),
-          ),
-        );
+        const lokal = await ambilTransaksiStatistik(uid, { batas: 365 });
+        let tanggalList;
+        if (lokal) {
+          tanggalList = lokal.map((t) => t.tanggal);
+        } else {
+          const { db } = getFirebase();
+          const snap = await getDocs(
+            query(
+              collection(db, "users", uid, "transaksi"),
+              where("deleted", "==", false),
+              orderBy("tanggal", "desc"),
+              fbLimit(365),
+            ),
+          );
+          tanggalList = snap.docs.map((d) => d.data().tanggal);
+        }
         if (batal) return;
-        const tanggalList = snap.docs.map((d) => d.data().tanggal);
         const { streak, last } = hitungStreak_(tanggalList);
         window.dispatchEvent(
           new CustomEvent("myduit:sidebar-statistik-update", {

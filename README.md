@@ -125,7 +125,7 @@ npm run build
 Backend Supabase dibangun di branch `feat/cutover-supabase` dan hanya aktif
 bila `VITE_BACKEND=supabase` (produksi tetap Firestore sampai cutover
 terverifikasi). Sudah ada: auth Google PKCE, baca akun/kategori/transaksi/
-budget/utang dan laporan bulanan dari data lokal per-UID, lapisan mutasi outbox
+budget/utang, laporan bulanan, dan statistik dari data lokal per-UID, lapisan mutasi outbox
 (`src/lib/supabaseMutasi.js`: transaksi, akun, kategori, utang, budget,
 pindah saldo, bayar utang — op idempoten diantre dulu, baris lokal
 optimistis, saldo/sisa lokal disesuaikan), facade mutasi
