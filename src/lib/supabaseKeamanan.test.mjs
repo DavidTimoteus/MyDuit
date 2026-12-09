@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { kunciOpTertunda, namaDbOutbox } from './outbox.js'
 import { namaDbLokal, saringBarisTertunda } from './supabaseSync.js'
-import { buatAdaptorSupabase } from './supabaseAdapter.js'
+import { buatAdaptorSupabase, teksKeamananBackend } from './supabaseAdapter.js'
 import * as auth from './supabaseAuth.js'
 
 // V-04: IndexedDB per-UID, bukan nama global yang bocor antar akun.
@@ -162,5 +162,16 @@ assert.deepEqual(JSON.parse(panggilanRpc[0][1].body), { p_tabel: 'akun', p_baris
 await auth.pastikanProfil({ url: 'https://x.supabase.co', anonKey: 'anon', token: 'tok', user: { id: 'uid-a', user_metadata: { full_name: 'A' } }, fetchFn: fetchRpc })
 assert.match(panggilanRpc[1][0], /\/rest\/v1\/rpc\/pastikan_profil$/)
 assert.deepEqual(JSON.parse(panggilanRpc[1][1].body), { p_nama: 'A' })
+
+// F-14: copy login + privacy + README menyebut backend yang benar.
+assert.match(teksKeamananBackend(true), /Supabase.*Row Level Security|Row Level Security.*Supabase/)
+assert.match(teksKeamananBackend(false), /Firebase Security Rules/)
+assert.match(authScreenSrc, /teksKeamananBackend/)
+const privacy = readFileSync(new URL('../../public/privacy.html', import.meta.url), 'utf8')
+assert.match(privacy, /Supabase/)
+assert.match(privacy, /Row Level Security/)
+const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8')
+assert.match(readme, /Supabase/)
+assert.match(readme, /VITE_BACKEND=supabase/)
 
 console.log('supabaseKeamanan.test: OK')

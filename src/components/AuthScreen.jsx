@@ -1,7 +1,7 @@
 import { GoogleAuthProvider, signInWithCredential, signInWithPopup } from 'firebase/auth'
 import { useState } from 'react'
 import { getFirebaseApp, googleProvider } from '../lib/firebaseApp.js'
-import { konfigurasiSupabase } from '../lib/supabaseAdapter.js'
+import { konfigurasiSupabase, teksKeamananBackend } from '../lib/supabaseAdapter.js'
 import { mulaiLoginGoogle } from '../lib/supabaseAuth.js'
 
 const PESAN_ERROR = {
@@ -100,7 +100,7 @@ export default function AuthScreen() {
         )}
       </div>
       <p className="mt-6 text-xs font-semibold text-textSecondary">
-        Data hanya bisa diakses oleh akunmu — dijaga aturan keamanan per akun.
+        {teksKeamananBackend((() => { try { return konfigurasiSupabase().aktif } catch { return false } })())}
       </p>
     </div>
   )

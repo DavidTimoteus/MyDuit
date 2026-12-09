@@ -42,7 +42,7 @@ An **offline-first** personal finance Progressive Web App (PWA) crafted with tac
 | :--- | :--- |
 | **Frontend** | [React 19](https://react.dev/) + [Vite 6](https://vite.dev/) + [@vite-pwa](https://vite-pwa-org.netlify.app/) |
 | **Styling** | [Tailwind CSS v4](https://tailwindcss.com/) + Custom Claymorphism / Neumorphism Tokens |
-| **Backend & Sync** | [Firebase Auth](https://firebase.google.com/) (Google Sign-In) + [Cloud Firestore](https://firebase.google.com/) (Persistent Multi-Tab Cache) |
+| **Backend & Sync** | Production: [Firebase Auth](https://firebase.google.com/) (Google Sign-In) + [Cloud Firestore](https://firebase.google.com/) (Persistent Multi-Tab Cache). Cutover branch `feat/cutover-supabase`: Supabase Auth (Google OAuth PKCE) + Postgres with Row Level Security and an offline outbox, enabled only with `VITE_BACKEND=supabase` (not yet the production backend) |
 | **Receipt OCR** | [Tesseract.js](https://tesseract.projectnaptha.com/) (Local) & Optional [Google Gemini API](https://ai.google.dev/) |
 | **Charts & PDF** | [Chart.js](https://www.chartjs.org/), [jsPDF](https://github.com/parallax/jsPDF), [jspdf-autotable](https://github.com/simonbengtsson/jsPDF-AutoTable) |
 | **Spreadsheets** | [SheetJS (xlsx)](https://sheetjs.com/) |

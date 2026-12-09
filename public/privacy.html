@@ -133,7 +133,11 @@
 
     <h2>2. Third-Party Services Used</h2>
     <ul>
-      <li><strong>Google Firebase (Auth &amp; Cloud Firestore):</strong> Authentication and encrypted cloud synchronization.</li>
+      <li><strong>Google Firebase (Auth &amp; Cloud Firestore):</strong> Authentication and encrypted cloud synchronization in the current production backend.</li>
+      <li><strong>Supabase (Postgres):</strong> When the Supabase backend is enabled for your account during the
+        Firestore-to-Supabase migration, sign-in uses Google OAuth (PKCE) through Supabase Auth and your financial
+        records are stored in a Supabase Postgres database, isolated per account by Row Level Security (RLS).
+        Export (JSON backup) and full data/account deletion remain available inside the app on either backend.</li>
       <li><strong>Public Exchange Rate Feeds (open.er-api.com / api.frankfurter.dev):</strong> Fetches anonymous daily currency conversion rates with zero user identifiers transmitted.</li>
     </ul>
     <p>We do <strong>not</strong> run advertising SDKs, sell personal data, or share financial records with third-party data brokers.</p>
@@ -141,7 +145,9 @@
     <h2>3. Data Security</h2>
     <p>
       All data in transit uses HTTPS/TLS encryption. Firestore access is restricted strictly to the authenticated
-      owner (<code>request.auth.uid == uid</code>) with schema validation rules.
+      owner (<code>request.auth.uid == uid</code>) with schema validation rules. On the Supabase backend, Postgres
+      Row Level Security restricts every row to its authenticated owner, and direct table inserts are closed in
+      favour of validated server-side functions.
     </p>
 
     <h2>4. Account &amp; Data Deletion</h2>
@@ -171,7 +177,7 @@
     <h2>5. Ringkasan Bahasa Indonesia</h2>
     <p>
       MyDuit hanya menyimpan data login Google (nama, email, UID) serta catatan keuangan yang Anda buat sendiri di ruang
-      Cloud Firestore pribadi Anda. Pemindaian struk bawaan diproses langsung di perangkat Anda tanpa mengunggah foto
+      Cloud Firestore pribadi Anda; bila backend Supabase aktif untuk akun Anda, catatan keuangan disimpan di Postgres Supabase dan diisolasi per akun dengan Row Level Security (RLS). Pemindaian struk bawaan diproses langsung di perangkat Anda tanpa mengunggah foto
       struk ke server kami. Anda dapat mengekspor seluruh data ke JSON maupun menghapus total seluruh data dan akun
       kapan saja melalui menu <strong>Cadangkan &amp; Pulihkan → Hapus Total</strong>.
     </p>

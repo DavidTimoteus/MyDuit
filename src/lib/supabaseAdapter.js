@@ -14,6 +14,13 @@ export function konfigurasiSupabase(env = import.meta.env) {
   return { aktif, url: url.replace(/\/$/, ''), anonKey }
 }
 
+// F-14: copy keamanan login menyebut backend yang benar-benar aktif.
+export function teksKeamananBackend(supabaseAktif) {
+  return supabaseAktif
+    ? 'Data hanya bisa diakses oleh akunmu — dijaga Row Level Security Supabase (Postgres).'
+    : 'Data hanya bisa diakses oleh akunmu — dijaga Firebase Security Rules.'
+}
+
 export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
   if (!url || !anonKey) throw new Error('konfigurasi Supabase kosong')
   async function panggil(path, opsi = {}) {
