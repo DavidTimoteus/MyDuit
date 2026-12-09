@@ -9,6 +9,7 @@ import InfoLensaKurs from '../../components/InfoLensaKurs.jsx'
 import { pesanErrorSimpan } from '../../lib/pesanError.js'
 import { portalBody } from '../../lib/portal.js'
 import { useBahasa } from '../../lib/i18n.js'
+import { opsiAkunSaldo } from '../../lib/saldoAkun.js'
 
 function isoTambahHari(n) {
   const d = new Date()
@@ -290,18 +291,10 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
     if (n <= 0) return setError('Nominal harus lebih dari nol.')
     if (!akun) return setError(piutang ? 'Pilih rekening tujuan.' : 'Pilih rekening sumber.')
     if (n > (utang.sisa || 0)) return setError(piutang ? 'Nominal melebihi sisa piutang.' : 'Nominal melebihi sisa utang.')
-    submittedRef.current = true
-    const saldoAkun = Number(akun.saldo) || 0
-    if (!piutang && saldoAkun - n < 0) {
-      window.dispatchEvent(
-        new CustomEvent('myduit:toast', {
-          detail: {
-            type: 'warning',
-            msg: `Perhatian: Saldo ${akun.nama} tidak boleh minus! Sisa saldo saat ini ${formatRupiah(saldoAkun)}. Periksa kembali debit & kredit rekening Anda.`,
-          },
-        })
-      )
+    if (!piutang && (Number(akun.saldo) || 0) < n) {
+      return setError(`Saldo ${akun.nama} tidak mencukupi. Pilih rekening bersaldo cukup.`)
     }
+    submittedRef.current = true
     // Snapshot sebelum modal ditutup
     const utangSnap = utang
     const nSnap = n
@@ -398,7 +391,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
               value={akunId}
               onChange={setAkunId}
               placeholder={tr('pilih_rekening')}
-              options={akunList.map((a) => ({ value: a.id, label: a.nama }))}
+              options={piutang ? akunList.map((a) => ({ value: a.id, label: a.nama })) : opsiAkunSaldo(akunList, n)}
             />
           </div>
         </div>

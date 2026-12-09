@@ -9,6 +9,7 @@ import InfoLensaKurs from '../../components/InfoLensaKurs.jsx'
 import { portalBody } from '../../lib/portal.js'
 import { pesanErrorSimpan } from '../../lib/pesanError.js'
 import { useBahasa } from '../../lib/i18n.js'
+import { opsiAkunSaldo } from '../../lib/saldoAkun.js'
 
 // Modal Pindah Saldo — markup persis GAS #modalPindahSaldo
 // (clay-sheet clay-key-blue max-w-md; Tanggal, Dari*, Ke*, Nominal*, Catatan;
@@ -60,18 +61,9 @@ export default function ModalPindahSaldo({ uid, open, onClose, akunList }) {
     const dari = akunList.find((a) => a.id === dariId)
     const ke = akunList.find((a) => a.id === keId)
 
-    if (dari) {
-      const saldoDari = Number(dari.saldo) || 0
-      if (saldoDari - n < 0) {
-        window.dispatchEvent(
-          new CustomEvent('myduit:toast', {
-            detail: {
-              type: 'warning',
-              msg: `Perhatian: Saldo ${dari.nama} tidak boleh minus! Sisa saldo saat ini ${formatRupiah(saldoDari)}. Periksa kembali debit & kredit rekening Anda.`,
-            },
-          })
-        )
-      }
+    if (dari && (Number(dari.saldo) || 0) < n) {
+      submittedRef.current = false
+      return setError(`Saldo ${dari.nama} tidak mencukupi. Pilih rekening sumber bersaldo cukup.`)
     }
 
     // Snapshot agar konsisten setelah modal ditutup.
@@ -132,6 +124,7 @@ export default function ModalPindahSaldo({ uid, open, onClose, akunList }) {
   if (!open) return null
 
   const opsiAkun = akunList.map((a) => ({ value: a.id, label: a.nama }))
+  const opsiSumber = opsiAkunSaldo(akunList, konversiKeBasis(parseInputTampil(jumlah)))
 
   return portalBody(
     <div className="modal-backdrop-wrap fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" onClick={onClose}>
@@ -175,7 +168,7 @@ export default function ModalPindahSaldo({ uid, open, onClose, akunList }) {
             <label className="block text-[11px] font-semibold text-slate-600">
               {tr('dari_rekening')} <span className="text-red-700">*</span>
             </label>
-            <ClaySelect value={dariId} onChange={setDariId} placeholder={tr('pilih_rekening_sumber')} options={opsiAkun} />
+            <ClaySelect value={dariId} onChange={setDariId} placeholder={tr('pilih_rekening_sumber')} options={opsiSumber} />
           </div>
 
           <div className="flex flex-col gap-1">

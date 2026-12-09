@@ -188,4 +188,20 @@ function buatFacade(baris = {}) {
   assert.equal(rencana.length, 0)
 }
 
+
+// Saldo tidak boleh minus: pengeluaran/pindah/bayar ditolak, piutang lolos,
+// edit memperhitungkan nominal lama.
+{
+  const akun=[{id:AKUN,nama:'Go-Pay',tipe:'E-Wallet',saldo_cache:0,version:1},{id:AKUN2,nama:'Dompet',tipe:'Cash',saldo_cache:100000,version:1}]
+  const {facade,rencana}=buatFacade({akun,utang:[{id:UTANG,nama_pihak:'Spinjam',arah:'utang',tipe:'Cicilan',total:100000,sisa_cache:100000,version:1}],kategori:[{id:KAT,nama:'Cicilan',jenis:'pengeluaran',version:1}]})
+  await assert.rejects(facade.simpanTransaksi('u1',{jenis:'pengeluaran',jumlah:1,akunId:AKUN,tanggal:'2026-12-09'}),/tidak mencukupi/)
+  await assert.rejects(facade.pindahSaldo('u1',{dariId:AKUN,keId:AKUN2,jumlah:1,tanggal:'2026-12-09'}),/tidak mencukupi/)
+  await assert.rejects(facade.bayarUtang('u1',{utang:{id:UTANG},jumlah:1,tanggal:'2026-12-09',akun:{id:AKUN}}),/tidak mencukupi/)
+  assert.equal(rencana.length,0)
+}
+{
+  const {facade}=buatFacade({akun:[{id:AKUN,nama:'Go-Pay',saldo_cache:50000,version:1}],transaksi:[{id:TX,jenis:'pengeluaran',jumlah:40000,akun_id:AKUN,tanggal:'2026-12-09',version:1}]})
+  await facade.updateTransaksi('u1',{id:TX},{jenis:'pengeluaran',jumlah:90000,akunId:AKUN,tanggal:'2026-12-09'})
+  await assert.rejects(facade.updateTransaksi('u1',{id:TX},{jenis:'pengeluaran',jumlah:90001,akunId:AKUN,tanggal:'2026-12-09'}),/tidak mencukupi/)
+}
 console.log('supabaseFacade: semua tes lulus')

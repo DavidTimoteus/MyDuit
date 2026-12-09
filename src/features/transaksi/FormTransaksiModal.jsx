@@ -11,6 +11,7 @@ import { pesanErrorSimpan } from '../../lib/pesanError.js'
 import { matikanOcr } from '../../lib/ocrStruk.js'
 import { evaluasiEkspresiNominal, formatEkspresiPreview, sisipTokenKalkulator } from './kalkulatorNominal.js'
 import { useBahasa } from '../../lib/i18n.js'
+import { opsiAkunSaldo } from '../../lib/saldoAkun.js'
 import {
   scanDokumenKeuangan,
   bacaOcrConfig,
@@ -514,19 +515,11 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
     const akun = akunList.find((a) => a.id === akunIdSnap)
     if (jenisSnap === 'pengeluaran' && akun) {
       const saldoSaatIni = Number(akun.saldo) || 0
-      const saldoSetelah = modeSnap === 'edit' && sumberSnap?.akunId === akunIdSnap
-        ? saldoSaatIni + (Number(sumberSnap.jumlah) || 0) - n
-        : saldoSaatIni - n
-
-      if (saldoSetelah < 0) {
-        window.dispatchEvent(
-          new CustomEvent('myduit:toast', {
-            detail: {
-              type: 'warning',
-              msg: `Perhatian: Saldo ${akun.nama} tidak boleh minus! Sisa saldo saat ini ${formatNominal(saldoSaatIni)}. Periksa kembali debit & kredit rekening Anda.`,
-            },
-          })
-        )
+      const tersedia = modeSnap === 'edit' && sumberSnap?.akunId === akunIdSnap && sumberSnap?.jenis === 'pengeluaran'
+        ? saldoSaatIni + (Number(sumberSnap.jumlah) || 0) : saldoSaatIni
+      if (tersedia < n) {
+        submittedRef.current = false
+        return gagalSubmit(`Saldo ${akun.nama} tidak mencukupi. Pilih rekening bersaldo cukup.`, 'akun')
       }
     }
 
@@ -1149,7 +1142,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 placeholder="Pilih Rekening"
                 aria-invalid={errorBidang === 'akun'}
                 aria-describedby={errorBidang === 'akun' ? 'tx-error' : undefined}
-                options={akunList.map((a) => ({ value: a.id, label: a.nama }))}
+                options={isPemasukan ? akunList.map((a) => ({ value: a.id, label: a.nama })) : opsiAkunSaldo(akunList, konversiKeBasis(parseInputTampil(jumlah)), mode === 'edit' && sumber?.jenis === 'pengeluaran' ? { [sumber.akunId]: sumber.jumlah } : {})}
               />
             </div>
 
