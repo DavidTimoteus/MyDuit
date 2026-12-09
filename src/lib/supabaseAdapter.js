@@ -14,6 +14,30 @@ export function konfigurasiSupabase(env = import.meta.env) {
   return { aktif, url: url.replace(/\/$/, ''), anonKey }
 }
 
+// Gerbang versi migrasi (F-01/F-04): klien hanya boleh sinkron bila server
+// membuktikan migrasi sampai versi ini terpasang (RPC penanda_migrasi,
+// migrasi 0014-0018 memeriksa katalog). Tanpa gerbang ini, deploy
+// VITE_BACKEND=supabase sebelum migrasi terpasang menulis lewat RPC lama
+// yang belum tertutup insert/update langsungnya.
+export const VERSI_MIGRASI_MINIMUM = 18
+const BUKTI_MIGRASI = [
+  'guard_multi_tabel', 'status_utang_turunan', 'update_langsung_tertutup',
+  'rebuild_tanpa_bump_palsu', 'kunci_basis_mata_uang', 'grant_berbahaya_tertutup',
+]
+export function validasiPenandaMigrasi(penanda) {
+  const versi = Number(penanda?.versi)
+  const kurang = BUKTI_MIGRASI.filter((k) => penanda?.[k] !== true)
+  if (!Number.isFinite(versi) || versi < VERSI_MIGRASI_MINIMUM || kurang.length) {
+    throw new Error(
+      `MIGRASI_BELUM_LENGKAP: server versi ${Number.isFinite(versi) ? versi : 'tidak dikenal'}, ` +
+      `butuh >= ${VERSI_MIGRASI_MINIMUM}` +
+      (kurang.length ? `; bukti belum ada: ${kurang.join(', ')}` : '') +
+      '. Terapkan supabase/terapkan-0004-0018.sql dulu; sinkronisasi ditahan, data lokal utuh.',
+    )
+  }
+  return penanda
+}
+
 // F-14: copy keamanan login menyebut backend yang benar-benar aktif.
 export function teksKeamananBackend(supabaseAktif) {
   return supabaseAktif
@@ -41,6 +65,12 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
     return teks ? JSON.parse(teks) : null
   }
   return {
+    async penandaMigrasi() {
+      return panggil('/rest/v1/rpc/penanda_migrasi', { method: 'POST', body: '{}' })
+    },
+    async pastikanMigrasiLengkap() {
+      return validasiPenandaMigrasi(await this.penandaMigrasi())
+    },
     async daftarTransaksi({ dari, sampai, batas = 50 } = {}) {
       const q = new URLSearchParams({ select: '*', order: 'tanggal.desc,jam.desc', limit: String(batas) })
       if (dari) q.append('tanggal', `gte.${dari}`)

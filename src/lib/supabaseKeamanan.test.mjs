@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { kunciOpTertunda, namaDbOutbox } from './outbox.js'
-import { bersihkanLokalSaatLogout, namaDbLokal, saringBarisTertunda } from './supabaseSync.js'
-import { buatAdaptorSupabase, teksKeamananBackend } from './supabaseAdapter.js'
+import { bersihkanLokalSaatLogout, namaDbLokal, saringBarisTertunda, sinkronSupabase } from './supabaseSync.js'
+import { buatAdaptorSupabase, teksKeamananBackend, validasiPenandaMigrasi, VERSI_MIGRASI_MINIMUM } from './supabaseAdapter.js'
 import * as auth from './supabaseAuth.js'
 
 // V-04: IndexedDB per-UID, bukan nama global yang bocor antar akun.
@@ -237,5 +237,35 @@ await assert.rejects(() => bersihkanLokalSaatLogout('', depsBersih), /PERLU_LOGI
 assert.match(shell, /bersihkanLokalSaatLogout/)
 const appSrc = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8')
 assert.match(appSrc, /bersihkanLokalSaatLogout/)
+
+// Gerbang versi migrasi (F-01/F-04): sinkronisasi hanya jalan bila server
+// membuktikan migrasi >= minimum + semua bukti katalog true.
+const penandaLengkap = {
+  versi: VERSI_MIGRASI_MINIMUM, guard_multi_tabel: true, status_utang_turunan: true,
+  update_langsung_tertutup: true, rebuild_tanpa_bump_palsu: true,
+  kunci_basis_mata_uang: true, grant_berbahaya_tertutup: true,
+}
+assert.equal(validasiPenandaMigrasi(penandaLengkap), penandaLengkap)
+assert.throws(() => validasiPenandaMigrasi({ ...penandaLengkap, versi: 3 }), /MIGRASI_BELUM_LENGKAP/)
+assert.throws(() => validasiPenandaMigrasi({ ...penandaLengkap, grant_berbahaya_tertutup: false }),
+  /MIGRASI_BELUM_LENGKAP.*grant_berbahaya_tertutup/)
+assert.throws(() => validasiPenandaMigrasi(null), /MIGRASI_BELUM_LENGKAP/)
+assert.throws(() => validasiPenandaMigrasi({ versi: '18' }), /MIGRASI_BELUM_LENGKAP/)
+// Adaptor memanggil RPC penanda_migrasi dan memvalidasi hasilnya.
+let pathPenanda = null
+const adaptorPenanda = buatAdaptorSupabase({
+  url: 'https://x.supabase.co', anonKey: 'anon', token: 'tok',
+  fetchFn: async (u) => { pathPenanda = u; return { ok: true, text: async () => JSON.stringify(penandaLengkap) } },
+})
+assert.deepEqual(await adaptorPenanda.pastikanMigrasiLengkap(), penandaLengkap)
+assert.match(pathPenanda, /\/rest\/v1\/rpc\/penanda_migrasi$/)
+// sinkronSupabase berhenti SEBELUM push/pull bila gerbang gagal
+// (outbox tidak disentuh; di Node IndexedDB tidak ada, jadi lolosnya
+// gerbang akan meledak di sinkronOutbox — penolakan ini membuktikan urutan).
+await assert.rejects(
+  () => sinkronSupabase({ pastikanMigrasiLengkap: async () => { throw new Error('MIGRASI_BELUM_LENGKAP: uji') } }, 'uid-a'),
+  /MIGRASI_BELUM_LENGKAP/,
+)
+assert.match(shell, /MIGRASI_BELUM_LENGKAP/)
 
 console.log('supabaseKeamanan.test: OK')

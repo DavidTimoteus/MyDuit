@@ -175,6 +175,9 @@ export async function buangKonflikPulihkanServer(adaptor, uid, opId, deps = {}) 
 }
 export async function sinkronSupabase(adaptor, uid) {
   const pemilik = wajibUid(uid)
+  // Gerbang versi migrasi SEBELUM push/pull: server yang belum lengkap
+  // migrasinya tidak boleh menerima tulisan; outbox lokal tetap utuh.
+  if (adaptor?.pastikanMigrasiLengkap) await adaptor.pastikanMigrasiLengkap()
   const push = await sinkronOutbox(pemilik, buatPengirim(adaptor))
   const ditarik = push.gagal ? 0 : await tarikSemua(adaptor, pemilik)
   return { ...push, ditarik, konflikTersimpan: await daftarKonflik(pemilik) }

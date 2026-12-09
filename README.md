@@ -184,7 +184,11 @@ migrasi 0004–0014 diverifikasi ada di server (0012/0013 lewat RPC
 `penanda_migrasi` migrasi `202612090014` yang memeriksa katalog guard,
 trigger, dan constraint; anon ditolak, JWT membuktikan isinya); aman dijalankan ke produksi,
 tidak menulis data; bagian JWT user nyata hanya jalan bila
-`SUPABASE_TEST_JWT` diisi).
+`SUPABASE_TEST_JWT` diisi). Klien juga menjaga gerbang versi migrasi:
+sebelum push/pull, `sinkronSupabase` memanggil RPC `penanda_migrasi` dan
+menahan sinkronisasi (outbox lokal utuh, user diperingatkan) bila server
+belum membuktikan migrasi versi 18 lengkap — deploy mode Supabase sebelum
+`supabase/terapkan-0004-0018.sql` terpasang tidak menulis lewat RPC lama.
 Rancangan dan status: `docs/MIGRASI-SUPABASE.md`.
 
 ## Contributing

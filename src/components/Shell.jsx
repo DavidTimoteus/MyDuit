@@ -642,7 +642,14 @@ export default function Shell({ user }) {
             window.dispatchEvent(new CustomEvent("myduit:toast", { detail: { type: "error", msg: `${hasil.konflikTersimpan.length} konflik sinkronisasi perlu ditinjau.` } }));
           }
         }
-      } catch { /* backend Supabase opsional; Firestore tetap jalan */ }
+      } catch (e) {
+        // Gerbang versi migrasi: user harus tahu sinkronisasi ditahan
+        // karena server belum lengkap, bukan gagal diam-diam.
+        if (String(e?.message || "").startsWith("MIGRASI_BELUM_LENGKAP")) {
+          window.dispatchEvent(new CustomEvent("myduit:toast", { detail: { type: "error", msg: "Sinkronisasi Supabase ditahan: migrasi server belum lengkap. Data lokal aman." } }));
+        }
+        /* backend Supabase opsional; Firestore tetap jalan */
+      }
     })();
   }, []);
 
