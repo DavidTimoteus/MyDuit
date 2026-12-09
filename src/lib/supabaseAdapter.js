@@ -51,6 +51,35 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
           p_pembayaran_id: p.pembayaranId, p_transaksi_id: p.transaksiId,
           p_utang_id: p.utangId, p_akun_id: p.akunId, p_kategori_id: p.kategoriId || null,
           p_jumlah: p.jumlah, p_kredit: p.kredit ?? p.jumlah, p_tanggal: p.tanggal,
+          p_base_version: p.baseVersion ?? null,
+        }),
+      })
+    },
+    async terapkanOpUmum(op) {
+      return panggil('/rest/v1/rpc/terapkan_op', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_op_id: op.opId, p_tabel: op.tabel, p_operasi: op.operasi,
+          p_id: op.id, p_base_version: op.baseVersion || 0,
+          p_payload: op.data || {}, p_device_id: op.deviceId || null,
+        }),
+      })
+    },
+    async tarikPerubahan({ tabel, sejak = null, idTerakhir = null, batas = 500 }) {
+      return panggil('/rest/v1/rpc/tarik_perubahan', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_tabel: tabel, p_sejak: sejak, p_id_terakhir: idTerakhir, p_batas: batas,
+        }),
+      })
+    },
+    async pindahSaldo(p) {
+      return panggil('/rest/v1/rpc/pindah_saldo', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_op_id: p.opId, p_transaksi_id: p.transaksiId,
+          p_dari_id: p.dariId, p_ke_id: p.keId,
+          p_jumlah: p.jumlah, p_tanggal: p.tanggal, p_device_id: p.deviceId || null,
         }),
       })
     },
@@ -60,6 +89,14 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
         method: 'POST',
         headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
         body: JSON.stringify(baris),
+      })
+    },
+    async perbaruiBaris(tabel, id, patch) {
+      const q = new URLSearchParams({ id: `eq.${id}` })
+      return panggil(`/rest/v1/${tabel}?${q}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify(patch),
       })
     },
   }
