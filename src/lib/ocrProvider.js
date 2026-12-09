@@ -108,6 +108,24 @@ export function simpanOcrConfig(config = {}) {
  * @param {(p: number) => void} [options.onProgress]
  * @returns {Promise<object>} Skema hasil terstruktur MyDuit
  */
+/**
+ * Validasi file struk sebelum OCR. Mengembalikan pesan kesalahan atau null.
+ * Sebagian Android memberi file.type kosong untuk gambar galeri, jadi
+ * ekstensi ikut diperiksa. HEIC ditolak eksplisit: Chrome/Gemini tidak
+ * bisa mendekodenya dan pesan generik membingungkan pengguna.
+ */
+export function validasiFileStruk(file) {
+  if (!file) return 'File harus berupa gambar (JPG/PNG/WebP).'
+  const nama = String(file.name || '').toLowerCase()
+  if (file.type === 'image/heic' || file.type === 'image/heif' || /\.(heic|heif)$/.test(nama)) {
+    return 'Format HEIC belum didukung. Ubah ke JPG/PNG dulu, atau screenshot struknya lalu upload.'
+  }
+  const gambar = String(file.type || '').startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/.test(nama)
+  if (!gambar) return 'File harus berupa gambar (JPG/PNG/WebP).'
+  if (file.size > 15 * 1024 * 1024) return 'Gambar terlalu besar (maks 15 MB).'
+  return null
+}
+
 export async function scanDokumenKeuangan(file, options = {}) {
   const engine = normalisasiEngine(options.engine || bacaOcrConfig().engine)
   const hasil =

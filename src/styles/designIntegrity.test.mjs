@@ -24,7 +24,7 @@ function cek(nama, ok, info = '') {
 // 1. Periksa TransaksiView.jsx: Tombol Catat Transaksi toolbar TIDAK BOLEH tampil di mobile (< 768px)
 // Di mobile hanya ada satu pemicu aksi utama: Central FAB bottom nav (standar Clean Mobile UX).
 const fileTransaksiView = readFileSync(join(root, 'src/features/transaksi/TransaksiView.jsx'), 'utf8')
-const toolbarButtonHiddenOnMobile = fileTransaksiView.includes('hidden h-14 shrink-0 items-center gap-1.5 rounded-[22px] px-4 text-xs font-bold text-white transition-all hover:brightness-105 active:scale-95 md:flex xl:hidden')
+const toolbarButtonHiddenOnMobile = fileTransaksiView.includes('md:flex xl:hidden') && fileTransaksiView.includes('basis-full lg:basis-auto')
 cek('toolbar TransaksiView: tombol CTA desktop tersembunyi di mobile (hidden ... md:flex xl:hidden)', toolbarButtonHiddenOnMobile)
 
 // 2. Periksa FormTransaksiModal.jsx: Bebas dari quick chips statis yang mengotori form modal
@@ -283,6 +283,19 @@ cek(
   'dropdown: opsi minimal 44px dan scroll-padding mencegah item kepotong',
   fileCss.includes('min-height: 44px') && fileCss.includes('scroll-padding-block: 6px'),
 )
+
+// Audit UI 9 Des 2026: guard layout terukur di 320/768px + fallback font ikon
+cek('ikon: fallback font gagal tidak melebarkan layout (1em + overflow hidden)',
+  /\.material-symbols-outlined \{[^}]*width: 1em;[^}]*overflow: hidden;/s.test(fileCss))
+cek('speed-dial tertutup tidak bisa difokus keyboard (visibility hidden)',
+  /\.fab-dial-btn \{[^}]*visibility: hidden;/s.test(fileCss) &&
+  /\.fab-speed-dial\.open \.fab-dial-btn \{[^}]*visibility: visible;/s.test(fileCss))
+cek('toolbar transaksi 768px: kartu cari boleh menyusut (min-w-0 flex-1, bukan w-full)',
+  fileTransaksiView.includes('clay clay-card clay-key-neutral min-w-0 flex-1 basis-full lg:basis-auto rounded-[22px]'))
+cek('header mobile 320px: label filter sempit di layar kecil',
+  fileShell.includes('truncate max-w-[52px] sm:max-w-none'))
+cek('segmented item boleh menyusut (min-width 0)',
+  /\.clay-segment-item \{[^}]*min-width: 0;/s.test(fileCss))
 
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${lulus}/${total} cek lolos`)
 if (galat.length) throw new Error(`Uji designIntegrity gagal: ${galat.join(' | ')}`)

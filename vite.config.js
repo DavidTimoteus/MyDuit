@@ -160,6 +160,17 @@ export default defineConfig({
               expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 30 },
             },
           },
+          // Font Google (Manrope + Material Symbols): tanpa cache ini ikon
+          // berubah jadi teks ligatur saat offline. CacheFirst, URL berversi.
+          {
+            urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'myduit-fonts',
+              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
           // Aset OCR (Tesseract): worker, WASM core, dan model bahasa (ind/eng)
           // diunduh dari CDN jsdelivr. Di-cache agar pemakaian KEDUA dan
           // seterusnya berjalan offline — konsisten dengan janji offline-first

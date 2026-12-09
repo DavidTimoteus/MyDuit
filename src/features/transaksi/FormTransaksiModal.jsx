@@ -19,6 +19,7 @@ import {
   simpanGeminiKey,
   hapusGeminiKey,
   ujiKoneksiGemini,
+  validasiFileStruk,
 } from '../../lib/ocrProvider.js'
 
 function bulatkanUntukTampil(nilai) {
@@ -123,6 +124,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
   // Direset tiap kali modal dibuka (lihat useEffect open di bawah).
   const docIdRef = useRef(null)
   const scanUrlRef = useRef(null)
+  const scanGenRef = useRef(0)
 
   useEffect(() => {
     scanUrlRef.current = scan?.url || null
@@ -250,12 +252,9 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
     const file = e.target.files?.[0]
     e.target.value = '' // izinkan pilih file yang sama dua kali
     if (!file) return
-    if (!file.type.startsWith('image/')) {
-      setScanPesan('File harus berupa gambar (JPG/PNG/WebP).')
-      return
-    }
-    if (file.size > 15 * 1024 * 1024) {
-      setScanPesan('Gambar terlalu besar (maks 15 MB).')
+    const pesanFile = validasiFileStruk(file)
+    if (pesanFile) {
+      setScanPesan(pesanFile)
       return
     }
 
@@ -278,6 +277,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
     scanUrlRef.current = objekUrl
     setScan({ nama: file.name, url: objekUrl })
 
+    const gen = ++scanGenRef.current
     try {
       const hasil = await scanDokumenKeuangan(file, {
         engine: ocrEnginePref,
@@ -286,7 +286,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
           if (masihTerpasang.current) setScanProgress(Math.round(p * 100))
         },
       })
-      if (!masihTerpasang.current) return
+      if (!masihTerpasang.current || gen !== scanGenRef.current) return
       setScanHasil(hasil)
       // Kandidat nominal (chip) + nomor referensi (anti-duplikat) dari
       // pengayaan profil — dilampirkan scanDokumenKeuangan untuk semua tier.
@@ -348,10 +348,18 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
       }
     } catch (err) {
       console.warn('[scan-struk] gagal:', err?.message ?? err)
-      if (masihTerpasang.current) setScanPesan(err?.message ? `Gagal membaca struk: ${err.message}` : 'Gagal membaca struk. Coba foto yang lebih terang & tegak, atau isi manual.')
+      if (masihTerpasang.current && gen === scanGenRef.current) setScanPesan(err?.message ? `Gagal membaca struk: ${err.message}` : 'Gagal membaca struk. Coba foto yang lebih terang & tegak, atau isi manual.')
     } finally {
-      if (masihTerpasang.current) setScanProses(false)
+      if (masihTerpasang.current && gen === scanGenRef.current) setScanProses(false)
     }
+  }
+
+  function batalScan() {
+    scanGenRef.current++
+    setScanProses(false)
+    setScanProgress(0)
+    setScanPesan('Scan dibatalkan. Upload lagi atau isi manual.')
+    matikanOcr()
   }
 
   function terapkanUlang() {
@@ -1059,6 +1067,9 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                           <div className="progress-bar-fill h-full rounded-full bg-primary" style={{ width: `${scanProgress}%` }} />
                         </div>
                         <p className="mt-0.5 text-[10px] text-textSecondary">Membaca struk… {scanProgress}%</p>
+                        <button type="button" onClick={batalScan} className="mt-1 min-h-8 rounded-md px-2 text-[10px] font-bold text-danger hover:bg-red-50">
+                          Batalkan scan
+                        </button>
                       </>
                     ) : (
                       <p className="mt-0.5 text-[10px] text-incomeText">Selesai diproses</p>

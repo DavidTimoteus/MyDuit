@@ -283,6 +283,13 @@ body { scrollbar-width: thin; scrollbar-color: rgba(var(--clay-h-primary), 0.3) 
    opsz TIDAK dipaksa 24: font-optical-sizing:auto membuat sumbu optik mengikuti
    font-size → ikon kecil (14–20px) terlihat proporsional, tidak "gemuk". */
 .material-symbols-outlined {
+  /* Guard fallback: bila font ikon gagal dimuat (offline pertama kali),
+     ligatur teks ("trending_down") tidak melebarkan layout. */
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+  flex-shrink: 0;
   font-family: 'Material Symbols Outlined';
   font-weight: normal;
   font-style: normal;
@@ -955,6 +962,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 }
 .clay-segment-item {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1657,6 +1665,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   height: 48px;
   transform: translate(-50%, 0) scale(0.2);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   z-index: 30;
   touch-action: manipulation;
@@ -1672,6 +1681,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 .fab-speed-dial.open .fab-dial-btn {
   transform: translate(calc(-50% + var(--tx)), var(--ty)) scale(1);
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 @media (hover: hover) and (pointer: fine) {

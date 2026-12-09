@@ -561,9 +561,9 @@ export default function TransaksiView({ user }) {
             </div>
           </header>
 
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="flex flex-wrap gap-2.5 lg:flex-nowrap lg:items-center">
           {/* Kartu pencarian & filter */}
-          <div className="clay clay-card clay-key-neutral w-full rounded-[22px] p-2.5 sm:p-3">
+          <div className="clay clay-card clay-key-neutral min-w-0 flex-1 basis-full lg:basis-auto rounded-[22px] p-2.5 sm:p-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="relative min-w-0 flex-1">
                 <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 icon-lg text-textSecondary pointer-events-none select-none">search</span>
@@ -628,7 +628,7 @@ export default function TransaksiView({ user }) {
           <button
             onClick={() => setFilterOpen(true)}
             aria-label={tr('filter_tanggal')}
-            className="hidden h-14 max-w-[170px] shrink-0 items-center gap-1.5 rounded-[22px] px-3.5 text-xs font-bold clay-btn clay-btn-secondary text-slate-700 md:flex"
+            className="hidden h-14 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[22px] px-3.5 text-xs font-bold clay-btn clay-btn-secondary text-slate-700 md:flex lg:max-w-[170px] lg:flex-none"
           >
             <span className="material-symbols-outlined shrink-0 icon-md text-primary">tune</span>
             <span className="truncate">{filterLabel(chip, rentang, tr)}</span>
@@ -638,7 +638,7 @@ export default function TransaksiView({ user }) {
           <button
             onClick={() => bukaForm('add', { preset: jenis === 'pemasukan' ? 'pemasukan' : 'pengeluaran' })}
             aria-label={tr('catat_transaksi')}
-            className="hidden h-14 shrink-0 items-center gap-1.5 rounded-[22px] px-4 text-xs font-bold text-white transition-all hover:brightness-105 active:scale-95 md:flex xl:hidden"
+            className="hidden h-14 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[22px] px-4 text-xs font-bold text-white transition-all hover:brightness-105 active:scale-95 md:flex xl:hidden"
             style={{
               background: jenis === 'pemasukan' ? '#36AE7C' : '#1E293B',
               boxShadow:

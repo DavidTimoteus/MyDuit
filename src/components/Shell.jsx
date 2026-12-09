@@ -925,7 +925,7 @@ export default function Shell({ user }) {
                 <button
                   type="button"
                   onClick={() => setLokasiOpen(true)}
-                  className="mt-0.5 block max-w-full truncate rounded-md text-left text-[9px] font-semibold text-slate-500 hover:text-slate-700"
+                  className="mt-0.5 block min-h-6 max-w-full truncate rounded-md py-1 text-left text-[10px] font-semibold text-slate-500 hover:text-slate-700"
                 >
                   {countryFlag} {countryNama} · {currencySymbol}
                 </button>
@@ -1022,7 +1022,7 @@ export default function Shell({ user }) {
                     <span className="material-symbols-outlined icon-md text-incomeText">
                       tune
                     </span>
-                    <span className="truncate max-w-[85px] sm:max-w-none">
+                    <span className="truncate max-w-[52px] sm:max-w-none">
                       {filterLabel}
                     </span>
                   </button>

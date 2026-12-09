@@ -8,6 +8,7 @@ import {
   simpanGeminiKey,
   hapusGeminiKey,
   pilihMerchantKeterangan,
+  validasiFileStruk,
 } from './ocrProvider.js'
 
 let lulus = 0
@@ -107,6 +108,13 @@ const vote = pilihMerchantKeterangan([
 ])
 cek('voting merchant mayoritas', vote.merchant, 'seventwo.id')
 cek('keterangan medoid bukan terpanjang', vote.keterangan.startsWith('Kemeja Premium Toyobo'), true)
+
+// Validasi file struk: type kosong dari sebagian Android tetap diterima bila ekstensi gambar
+cek('file jpg type kosong diterima', validasiFileStruk({ name: 'struk.jpg', type: '', size: 1000 }), null)
+cek('file txt ditolak', typeof validasiFileStruk({ name: 'catatan.txt', type: 'text/plain', size: 1000 }), 'string')
+cek('file heic ditolak dengan pesan format', /HEIC/.test(validasiFileStruk({ name: 'foto.heic', type: 'image/heic', size: 1000 }) || ''), true)
+cek('file >15MB ditolak', typeof validasiFileStruk({ name: 'besar.png', type: 'image/png', size: 16 * 1024 * 1024 }), 'string')
+cek('file png normal diterima', validasiFileStruk({ name: 'struk.png', type: 'image/png', size: 1000 }), null)
 
 console.log(`\n=== UJI OCR PROVIDER: ${lulus} lulus, ${gagal} gagal ===`)
 if (gagal) {
