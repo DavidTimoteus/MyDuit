@@ -173,14 +173,14 @@ export default function ModalPindahSaldo({ uid, open, onClose, akunList }) {
 
           <div className="flex flex-col gap-1">
             <label className="block text-[11px] font-semibold text-slate-600">
-              {tr('dari_rekening')} <span className="text-red-500">*</span>
+              {tr('dari_rekening')} <span className="text-red-700">*</span>
             </label>
             <ClaySelect value={dariId} onChange={setDariId} placeholder={tr('pilih_rekening_sumber')} options={opsiAkun} />
           </div>
 
           <div className="flex flex-col gap-1">
             <label className="block text-[11px] font-semibold text-slate-600">
-              {tr('ke_rekening')} <span className="text-red-500">*</span>
+              {tr('ke_rekening')} <span className="text-red-700">*</span>
             </label>
             <ClaySelect value={keId} onChange={setKeId} placeholder={tr('pilih_rekening_tujuan')} options={opsiAkun} />
             {sama && (
@@ -193,7 +193,7 @@ export default function ModalPindahSaldo({ uid, open, onClose, akunList }) {
 
           <div className="flex flex-col gap-1">
             <label className="block text-[11px] font-semibold text-slate-600">
-              {tr('nominal')} ({simbolUang()}) <span className="text-red-500">*</span>
+              {tr('nominal')} ({simbolUang()}) <span className="text-red-700">*</span>
             </label>
             <div className="relative flex items-center">
               <span className="pointer-events-none absolute left-3.5 text-base font-extrabold font-mono text-info">

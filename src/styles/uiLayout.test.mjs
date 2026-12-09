@@ -32,5 +32,14 @@ cek('field tanggal muat di grid form', clay.includes('text-[13px] tabular-nums')
 const jam = baca('../components/ClayTimeInput.jsx')
 cek('tombol jam target sentuh >=24px', jam.includes('flex h-6 w-6 shrink-0'))
 
+cek('ikon ligatur kebal text-transform induk', /\.material-symbols-outlined \{[^}]*text-transform: none/.test(css))
+cek('badge utang kontras AA teks kecil', css.includes('linear-gradient(135deg, #9a3412, #c2410c)'))
+const shell = baca('../components/Shell.jsx')
+cek('chip nama rekening panjang terpotong rapi', shell.includes('max-w-[46vw]') && shell.includes('truncate text-sm leading-none'))
+const row = baca('../features/transaksi/TransaksiRow.jsx')
+cek('nama kategori panjang tidak mendorong kartu', row.includes('min-w-0 truncate font-medium'))
+const pindah = baca('../features/transaksi/ModalPindahSaldo.jsx')
+cek('tanda wajib kontras AA', !pindah.includes('text-red-500') && pindah.includes('text-red-700'))
+
 if (gagal) { console.error(`${gagal} cek gagal`); process.exit(1) }
 console.log('uiLayout: semua lulus')

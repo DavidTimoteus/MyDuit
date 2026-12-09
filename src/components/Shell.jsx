@@ -993,10 +993,10 @@ export default function Shell({ user }) {
                   onClick={() => setLokasiOpen(true)}
                   title="Ubah lokasi & mata uang"
                   aria-label="Ubah lokasi & mata uang"
-                  className="clay-chip flex h-9 shrink-0 items-center gap-1.5 rounded-full border-none px-3 text-xs font-bold text-slate-700"
+                  className="clay-chip flex h-9 max-w-[46vw] shrink items-center gap-1.5 rounded-full border-none px-3 text-xs font-bold text-slate-700"
                   style={{ border: "none", outline: "none" }}
                 >
-                  <span className="text-sm leading-none">{countryFlag}</span>
+                  <span className="truncate text-sm leading-none">{countryFlag}</span>
                   <span className="font-extrabold text-slate-800">
                     {currencySymbol}
                   </span>

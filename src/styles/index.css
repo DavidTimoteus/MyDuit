@@ -316,6 +316,7 @@ body { scrollbar-width: thin; scrollbar-color: rgba(var(--clay-h-primary), 0.3) 
   font-family: 'Material Symbols Outlined';
   font-weight: normal;
   font-style: normal;
+  text-transform: none;
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0;
   font-optical-sizing: auto;
   line-height: 1;
@@ -1493,7 +1494,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   align-items: center;
   padding: 1px 7px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #ea580c, #f97316);
+  background: linear-gradient(135deg, #9a3412, #c2410c);
   color: #fff;
   font-size: 9px;
   line-height: 1.5;
