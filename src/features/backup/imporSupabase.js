@@ -208,6 +208,13 @@ export async function imporBackupKeSupabase(adaptor, baris, masalah = []) {
   if (masalah?.length) {
     throw new Error(`Impor Supabase diblokir, perbaiki dulu: ${masalah.join('; ')}`)
   }
+  // Gerbang migrasi wajib di jalur impor juga, bukan hanya sinkron:
+  // server bermigrasi separuh tidak boleh menerima baris impor lewat
+  // guard lama. Fail-closed sebelum baris pertama dikirim.
+  if (typeof adaptor.pastikanMigrasiLengkap !== 'function') {
+    throw new Error('Impor Supabase diblokir: adaptor tanpa pastikanMigrasiLengkap (gerbang migrasi)')
+  }
+  await adaptor.pastikanMigrasiLengkap()
   if (typeof adaptor.rebuildSaldoCache !== 'function') {
     throw new Error('Impor Supabase diblokir: adaptor tanpa rebuildSaldoCache (F-02)')
   }

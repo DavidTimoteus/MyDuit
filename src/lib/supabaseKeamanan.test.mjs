@@ -306,6 +306,8 @@ await assert.rejects(
   /MIGRASI_BELUM_LENGKAP/,
 )
 assert.match(shell, /MIGRASI_BELUM_LENGKAP/)
+// Adaptor tanpa gerbang sama sekali juga ditolak (fail-closed), bukan lolos push/pull.
+await assert.rejects(() => sinkronSupabase({}, 'uid-a'), /pastikanMigrasiLengkap/)
 
 // Paginasi: PostgREST memotong respons di 1000 baris bawaan. hitungBaris
 // wajib memakai count=exact (Content-Range), bukan panjang array, supaya

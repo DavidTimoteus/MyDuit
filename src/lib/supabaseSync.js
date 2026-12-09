@@ -191,6 +191,12 @@ export async function buangKonflikPulihkanServer(adaptor, uid, opId, deps = {}) 
   const pemilik = wajibUid(uid)
   if (!opId || !String(opId).trim()) throw new Error('opId konflik wajib untuk pemulihan dari server')
   if (!adaptor?.tarikPerubahan) throw new Error('adaptor Supabase wajib untuk pemulihan dari server')
+  // Gerbang migrasi SEBELUM konflik dibuang: bila server belum lengkap,
+  // konflik manual Boss tetap utuh, bukan hilang lalu pull gagal.
+  if (typeof adaptor.pastikanMigrasiLengkap !== 'function') {
+    throw new Error('Pemulihan konflik diblokir: adaptor tanpa pastikanMigrasiLengkap (gerbang migrasi)')
+  }
+  await adaptor.pastikanMigrasiLengkap()
   await (deps.hapusKonflik || hapusKonflik)(pemilik, opId)
   await (deps.resetKursorCache || resetKursorCache)(pemilik)
   const ditarik = await (deps.tarikSemua || tarikSemua)(adaptor, pemilik)
@@ -200,7 +206,10 @@ export async function sinkronSupabase(adaptor, uid) {
   const pemilik = wajibUid(uid)
   // Gerbang versi migrasi SEBELUM push/pull: server yang belum lengkap
   // migrasinya tidak boleh menerima tulisan; outbox lokal tetap utuh.
-  if (adaptor?.pastikanMigrasiLengkap) await adaptor.pastikanMigrasiLengkap()
+  if (typeof adaptor?.pastikanMigrasiLengkap !== 'function') {
+    throw new Error('Sinkron Supabase diblokir: adaptor tanpa pastikanMigrasiLengkap (gerbang migrasi)')
+  }
+  await adaptor.pastikanMigrasiLengkap()
   const push = await sinkronOutbox(pemilik, buatPengirim(adaptor))
   const ditarik = push.gagal ? 0 : await tarikSemua(adaptor, pemilik)
   return { ...push, ditarik, konflikTersimpan: await daftarKonflik(pemilik) }

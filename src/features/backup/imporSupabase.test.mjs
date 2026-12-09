@@ -33,6 +33,7 @@ assert.equal(baris.akun[0].saldo_cache, 110000)
 
 const panggilan = []
 const adaptor = {
+  async pastikanMigrasiLengkap() { panggilan.push(['gerbang', 'migrasi']) },
   async imporBaris(tabel, rows) { panggilan.push(['impor', tabel, rows]) },
   async tautkanPembayaranImpor(txId, bayarId) { panggilan.push(['tautkan', txId, bayarId]) },
   async rebuildSisaUtang() { panggilan.push(['rebuild', 'utang']) },
@@ -45,6 +46,7 @@ await imporBackupKeSupabase(adaptor, baris)
 assert.deepEqual(
   panggilan.map((p) => p.slice(0, 2)),
   [
+    ['gerbang', 'migrasi'],
     ['impor', 'akun'],
     ['impor', 'kategori'],
     ['impor', 'utang'],
@@ -56,8 +58,8 @@ assert.deepEqual(
     ['rebuild', 'akun'],
   ],
 )
-assert.equal(panggilan[3][2][0].pembayaran_utang_id, undefined)
-assert.equal(panggilan[6][2], baris.pembayaran_utang[0].id)
+assert.equal(panggilan[4][2][0].pembayaran_utang_id, undefined)
+assert.equal(panggilan[7][2], baris.pembayaran_utang[0].id)
 
 // V-11: masalah verifikasi memblokir sebelum baris pertama dikirim.
 const dataBermasalah = structuredClone(data)
@@ -111,6 +113,7 @@ console.log('imporSupabase.test: OK')
 // F-02: hasil rebuild server yang beda dari saldo backup memblokir selesai.
 await assert.rejects(
   imporBackupKeSupabase({
+    async pastikanMigrasiLengkap() {},
     async imporBaris() {},
     async tautkanPembayaranImpor() {},
     async rebuildSisaUtang() {},
@@ -124,10 +127,21 @@ await assert.rejects(
 let terkirimTanpaRebuild = 0
 await assert.rejects(
   imporBackupKeSupabase({
+    async pastikanMigrasiLengkap() {},
     async imporBaris() { terkirimTanpaRebuild += 1 },
     async tautkanPembayaranImpor() {},
     async rebuildSaldoCache() { return [] },
   }, baris),
   /rebuildSisaUtang/,
 )
+assert.equal(terkirimTanpaRebuild, 0)
+
+// Gerbang migrasi wajib di jalur impor juga (bukan hanya sinkron):
+// adaptor tanpa gerbang / gerbang gagal = nol baris terkirim.
+for (const adaptorGerbang of [
+  { async imporBaris() { terkirimTanpaRebuild += 1 }, async tautkanPembayaranImpor() {}, async rebuildSisaUtang() {}, async rebuildSaldoCache() { return [] } },
+  { async pastikanMigrasiLengkap() { throw new Error('MIGRASI_BELUM_LENGKAP: uji') }, async imporBaris() { terkirimTanpaRebuild += 1 }, async tautkanPembayaranImpor() {}, async rebuildSisaUtang() {}, async rebuildSaldoCache() { return [] } },
+]) {
+  await assert.rejects(imporBackupKeSupabase(adaptorGerbang, baris), /pastikanMigrasiLengkap|MIGRASI_BELUM_LENGKAP/)
+}
 assert.equal(terkirimTanpaRebuild, 0)

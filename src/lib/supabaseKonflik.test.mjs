@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { buangKonflikPulihkanServer } from './supabaseSync.js'
 
-const adaptor = { tarikPerubahan: async () => ({ baris: [] }) }
+const adaptor = { tarikPerubahan: async () => ({ baris: [] }), pastikanMigrasiLengkap: async () => {} }
 
 // Urutan wajib: hapus konflik -> reset kursor akun/utang -> pull penuh.
 {
@@ -44,3 +44,18 @@ const adaptor = { tarikPerubahan: async () => ({ baris: [] }) }
 }
 
 console.log('supabaseKonflik: semua tes lulus')
+
+// Gerbang migrasi sebelum konflik dibuang: gerbang gagal = konflik utuh.
+{
+  let dihapus = 0
+  for (const adaptorGerbang of [
+    { tarikPerubahan: async () => ({ baris: [] }) },
+    { tarikPerubahan: async () => ({ baris: [] }), pastikanMigrasiLengkap: async () => { throw new Error('MIGRASI_BELUM_LENGKAP: uji') } },
+  ]) {
+    await assert.rejects(
+      () => buangKonflikPulihkanServer(adaptorGerbang, 'uid-a', 'op-3', { hapusKonflik: async () => { dihapus++ } }),
+      /pastikanMigrasiLengkap|MIGRASI_BELUM_LENGKAP/,
+    )
+  }
+  assert.equal(dihapus, 0)
+}

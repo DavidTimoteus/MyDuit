@@ -188,10 +188,11 @@ migrasi 0004–0014 diverifikasi ada di server (0012/0013 lewat RPC
 trigger, dan constraint; anon ditolak, JWT membuktikan isinya); aman dijalankan ke produksi,
 tidak menulis data; bagian JWT user nyata hanya jalan bila
 `SUPABASE_TEST_JWT` diisi). Klien juga menjaga gerbang versi migrasi:
-sebelum push/pull, `sinkronSupabase` memanggil RPC `penanda_migrasi` dan
-menahan sinkronisasi (outbox lokal utuh, user diperingatkan) bila server
-belum membuktikan migrasi versi 28 lengkap — deploy mode Supabase sebelum
-`supabase/terapkan-0004-0029.sql` terpasang tidak menulis lewat RPC lama.
+sebelum push/pull sinkron, impor backup, hapus total, dan buang konflik,
+klien memanggil RPC `penanda_migrasi` dan menahan operasi (data lokal utuh)
+bila server belum membuktikan migrasi versi 31 lengkap — deploy mode
+Supabase sebelum `supabase/terapkan-0004-0031.sql` terpasang tidak menulis
+lewat RPC lama.
 Paginasi pull/hitung tidak berhenti di batas 1000 baris PostgREST: pull
 delta menghabiskan semua halaman per tabel dalam satu sync (berhenti aman
 bila baris tertunda menahan kursor), dan verifikasi impor menghitung baris

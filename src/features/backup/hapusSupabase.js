@@ -25,6 +25,12 @@ export async function hapusSemuaDataSupabase(uid, konfirmasi, deps = {}) {
     throw new Error(`Ketik ${KONFIRMASI_HAPUS} untuk mengonfirmasi penghapusan.`)
   }
   const adaptor = deps.adaptor || adaptorBawaan()
+  // Gerbang migrasi sebelum penghapusan destruktif: server bermigrasi
+  // separuh tidak boleh menjalankan hapus total; lokal pun tidak disentuh.
+  if (typeof adaptor.pastikanMigrasiLengkap !== 'function') {
+    throw new Error('Hapus Supabase diblokir: adaptor tanpa pastikanMigrasiLengkap (gerbang migrasi)')
+  }
+  await adaptor.pastikanMigrasiLengkap()
   const hasil = await adaptor.hapusSemuaData(KONFIRMASI_HAPUS)
   await (deps.hapusDbLokal || hapusDbLokal)(uid)
   await (deps.hapusDbOutbox || hapusDbOutbox)(uid)
