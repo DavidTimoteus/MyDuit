@@ -207,7 +207,7 @@ export default function ClayTimeInput({ id, value, onChange, placeholder = '--:-
           onMouseDown={(e) => e.preventDefault()}
           onPointerDown={catatKetuk}
           onPointerUp={bukaBilaKetuk}
-          className="flex shrink-0 cursor-pointer items-center justify-center text-primary transition-transform hover:opacity-80 active:scale-95"
+          className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center text-primary transition-transform hover:opacity-80 active:scale-95"
         >
           <span className="material-symbols-outlined icon-md">schedule</span>
         </button>

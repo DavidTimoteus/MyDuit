@@ -75,7 +75,7 @@ export default function FormBudgetModal({ open, onClose, uid, kategoriList, exis
 
   return portalBody(
     <div className="modal-backdrop-wrap fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <form ref={refDialog} role="dialog" aria-modal="true" aria-label={edit ? 'Edit Anggaran' : 'Tambah Anggaran'} tabIndex={-1} onClick={(e) => e.stopPropagation()} onSubmit={submit} className="clay-sheet clay-key-blue w-full max-w-sm rounded-[24px] p-5">
+      <form ref={refDialog} role="dialog" aria-modal="true" aria-label={edit ? 'Edit Anggaran' : 'Tambah Anggaran'} tabIndex={-1} onClick={(e) => e.stopPropagation()} onSubmit={submit} className="clay-sheet clay-key-blue max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-[24px] p-5">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-800">
             <span className="material-symbols-outlined text-blue-700">savings</span>

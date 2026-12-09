@@ -856,7 +856,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-4 gap-1.5">
                     {[
                       { k: 'C', label: 'C', cls: 'text-danger', aria: 'Bersihkan hitungan' },
                       { k: 'DEL', label: '⌫', cls: 'text-slate-600', aria: 'Hapus karakter terakhir' },
@@ -1126,13 +1126,13 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                   label Tanggal 11px) sehingga tampilannya tidak rapi. */}
               <div className="flex items-end gap-2">
                 <label htmlFor="tx-tanggal" className="block min-w-0 flex-1 text-[11px] font-semibold text-textSecondary">{tr('tanggal')}</label>
-                <label htmlFor="tx-jam" className="block w-[104px] shrink-0 text-[11px] font-semibold text-textSecondary">{tr('jam')}</label>
+                <label htmlFor="tx-jam" className="block w-[96px] shrink-0 text-[11px] font-semibold text-textSecondary">{tr('jam')}</label>
               </div>
               <div className="flex items-end gap-2">
                 <div className="min-w-0 flex-1">
                   <ClayDateInput id="tx-tanggal" value={tanggal} onChange={setTanggal} />
                 </div>
-                <div className="w-[104px] shrink-0">
+                <div className="w-[96px] shrink-0">
                   <ClayTimeInput id="tx-jam" value={jam} onChange={setJam} />
                 </div>
               </div>

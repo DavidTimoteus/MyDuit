@@ -417,10 +417,10 @@ export default function BackupModal({ open, onClose, uid, userName }) {
           ) : (
             <div className="rounded-2xl border border-red-200 bg-red-50 p-4">
               <div className="flex items-start gap-2">
-                <span className="material-symbols-outlined icon-md mt-0.5 shrink-0 text-danger">warning</span>
+                <span className="material-symbols-outlined icon-lg mt-0.5 shrink-0 text-danger">warning</span>
                 <div className="min-w-0">
-                  <h4 className="text-xs font-extrabold text-red-700">{t('hapus_permanen_judul')}</h4>
-                  <p className="mt-1 text-[11px] leading-relaxed text-red-700/90">
+                  <h4 className="text-sm font-extrabold text-red-700">{t('hapus_permanen_judul')}</h4>
+                  <p className="mt-1 text-xs leading-relaxed text-red-800">
                     {t('hapus_permanen_desc')}
                   </p>
                   {isOffline && (
@@ -454,7 +454,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
                 disabled={loading}
                 className="clay-btn clay-btn-secondary btn-md mt-3 w-full text-xs font-bold text-slate-700 disabled:opacity-60"
               >
-                <span className="material-symbols-outlined icon-xs">download</span>
+                <span className="material-symbols-outlined icon-sm">download</span>
                 {loading && aksi === 'ekspor' ? 'Mengekspor…' : t('ekspor_dulu')}
               </button>
 

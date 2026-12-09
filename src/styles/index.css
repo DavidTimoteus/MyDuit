@@ -1005,6 +1005,9 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
     background var(--motion-dur-fast) var(--motion-ease-spring),
     color var(--motion-dur-fast) var(--motion-ease-spring);
 }
+@media (max-width: 380px) {
+  .clay-segment-item { font-size: 12px; gap: 4px; padding: 0 2px; }
+}
 .clay-segment-item:hover:not(.is-active) {
   color: var(--color-textPrimary);
 }
@@ -2456,7 +2459,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 .nav-item > span { flex-shrink: 0; }
 @media (max-width: 380px) {
   .nav-item { padding-left: 0; padding-right: 0; }
-  .nav-item > span.truncate { font-size: 10px; letter-spacing: -0.02em; }
+  .nav-item > span:nth-child(2) { font-size: 10px; letter-spacing: -0.02em; }
 }
 
 /* ============================================================
