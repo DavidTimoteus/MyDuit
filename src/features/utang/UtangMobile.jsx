@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo } from 'react'
 import { formatRupiah, tanggalPendek } from '../../lib/format.js'
 import { useKursVersi } from '../../lib/useKurs.js'
 import { cekLunasUtang } from './UtangView.jsx'
@@ -8,8 +8,8 @@ import { t as tTerjemah, useBahasa } from '../../lib/i18n.js'
 // ============================================================================
 // TAMPILAN UTANG & CICILAN — MOBILE
 // ----------------------------------------------------------------------------
-// Paginated card view (1 kartu per halaman) dengan dukungan gestur swipe
-// horizontal dan kontrol pager Neumorphism taktil (#E5E5E5).
+// Daftar padat (pola menu Rekening): 1 strip ringkasan, filter 1 baris
+// geser, semua item tampil sebagai baris ringkas — tanpa pager 1 kartu.
 // ============================================================================
 
 const FILTERS = [
@@ -98,418 +98,94 @@ function teksJatuhTempo(t, st, tr = tTerjemah) {
   return `${awalan} (${tr('n_hari_lagi', { n: d })})`
 }
 
-const KartuUtangMobile = memo(function KartuUtangMobile({ t, currencyTag: _currencyTag, onBayar, onLunasin, onEdit, onHapus }) {
+
+const BarisUtangMobile = memo(function BarisUtangMobile({ t, onBayar, onLunasin, onEdit, onHapus }) {
   const { t: tr } = useBahasa()
   const st = statusKartu(t, tr)
   const piutang = t.arah === 'piutang'
   const terbayar = Math.max(0, (t.total || 0) - (t.sisa || 0))
   const persen = t.total > 0 ? Math.round((terbayar / t.total) * 100) : 0
-
   return (
-    <div
-      className={`neu-card rounded-2xl relative overflow-hidden p-4 transition-[background-color,box-shadow] duration-150 bg-[#E5E5E5] ${st.lunas ? 'is-lunas' : ''}`}
-    >
-
-      <span className={`absolute inset-y-0 left-0 w-1.5 ${st.aksen}`} aria-hidden="true" />
-
-      {/* Header Kartu */}
-      <div className="flex items-start justify-between gap-2 pl-1.5">
+    <li className="neu-card relative overflow-hidden rounded-2xl bg-[#E5E5E5] px-3 py-2.5">
+      <span className={`absolute inset-y-0 left-0 w-1 ${st.aksen}`} aria-hidden="true" />
+      <div className="flex items-center gap-2 pl-1">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-black text-slate-800 leading-snug">{t.namaPihak}</p>
-          <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500">
+          <p className="truncate text-sm font-black leading-tight text-slate-800">{t.namaPihak}</p>
+          <p className="truncate text-[11px] font-semibold text-slate-600">
             {piutang ? tr('piutang') : t.tipe}
             {t.tipe === 'Cicilan' && t.cicilanPerBulan > 0 ? ` · ${formatRupiah(t.cicilanPerBulan)}${tr('per_bulan_singkat')}` : ''}
+            {' · '}{teksJatuhTempo(t, st, tr)}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <span className={`${st.lunas ? 'neu-chip' : 'neu-inset'} rounded-full px-2.5 py-0.5 text-[10px] font-extrabold inline-flex items-center gap-1 ${st.cls}`}>
-            {st.lunas && <span className="material-symbols-outlined text-[12px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>}
-            {st.label}
-          </span>
-          <button
-            onClick={() => onEdit?.(t)}
-            aria-label={tr('edit_utang_nama_aria', { nama: t.namaPihak })}
-            className="neu-btn flex h-7.5 w-7.5 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-[color,transform,box-shadow] duration-150 active:scale-95"
-          >
-            <span className="material-symbols-outlined icon-xs">edit</span>
-          </button>
-          <button
-            onClick={() => onHapus?.(t)}
-            aria-label={tr('hapus_utang_nama_aria', { nama: t.namaPihak })}
-            className="neu-btn flex h-7.5 w-7.5 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-[color,transform,box-shadow] duration-150 hover:text-danger active:scale-95"
-          >
-            <span className="material-symbols-outlined icon-xs">delete</span>
-          </button>
+        <div className="shrink-0 text-right">
+          <p className={`font-mono text-sm font-black tabular-nums ${st.lunas ? 'text-primary' : 'text-slate-800'}`}>{formatRupiah(Math.max(0, Number(t.sisa) || 0))}</p>
+          <p className={`text-[10px] font-extrabold ${st.cls}`}>{st.label} · {persen}%</p>
         </div>
       </div>
-
-      {/* Sisa Utang */}
-      <div className="mt-3 pl-1.5">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{tr(piutang ? 'sisa_piutang' : 'sisa_utang')}</p>
-        <div className="flex items-baseline justify-between gap-2 mt-0.5">
-          <p className={`font-mono text-2xl font-black leading-tight tracking-tight tabular-nums ${st.lunas ? 'text-primary' : 'text-slate-800'}`}>
-            {formatRupiah(Math.max(0, Number(t.sisa) || 0))}
-          </p>
-          <p className="text-xs font-semibold text-slate-500 tabular-nums">
-            {tr('dari')} {formatRupiah(t.total || 0)}
-          </p>
-        </div>
+      <div className="ml-1 mt-2 h-1.5 overflow-hidden rounded-full neu-inset bg-[#E5E5E5]" role="progressbar" aria-valuenow={persen} aria-valuemin={0} aria-valuemax={100} aria-label={`${piutang ? 'Diterima' : tr('terbayar')} ${persen}%`}>
+        <div className={`progress-bar-fill h-full w-full rounded-full ${st.lunas ? 'bg-[#36AE7C]' : st.terlambat ? 'bg-[#EB5353]' : 'bg-[#187498]'}`} style={{ transform: `scaleX(${Math.max(persen > 0 ? 0.03 : 0, Math.min(1, persen / 100))})` }} />
       </div>
-
-      {/* Progress Bar */}
-      <div className="mt-2.5 pl-1.5">
-        <div className="h-2 w-full overflow-hidden rounded-full neu-inset p-0.5 bg-[#E5E5E5]">
-          <div
-            className={`progress-bar-fill h-full w-full rounded-full ${st.lunas ? 'bg-[#36AE7C]' : st.terlambat ? 'bg-[#EB5353]' : 'bg-[#187498]'}`}
-            style={{ transform: `scaleX(${Math.max(persen > 0 ? 0.03 : 0, Math.min(1, persen / 100))})` }}
-          />
-        </div>
-        <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
-          <span className="font-semibold text-slate-500">{piutang ? 'Diterima' : tr('terbayar')} {persen}%</span>
-          <span className={`inline-flex items-center gap-0.5 font-bold ${st.terlambat ? 'text-danger' : st.lunas ? 'text-primary' : 'text-slate-700'}`}>
-            {st.terlambat && <span className="material-symbols-outlined icon-xs">error</span>}
-            {st.lunas && <span className="material-symbols-outlined text-[13px]" style={{ fontVariationSettings: "'FILL' 1" }}>task_alt</span>}
-            {teksJatuhTempo(t, st, tr)}
-          </span>
-        </div>
+      <div className="ml-1 mt-2 flex items-center gap-1.5">
+        {!st.lunas && <>
+          <button onClick={() => onBayar?.(t)} className="neu-btn-primary solid-primary h-8 flex-1 rounded-xl px-3 text-xs font-bold text-white active:scale-95">{tr(piutang ? 'terima' : t.tipe === 'Cicilan' ? 'bayar_cicilan' : 'bayar')}</button>
+          <button onClick={() => onLunasin?.(t)} className="neu-btn h-8 flex-1 rounded-xl bg-[#E5E5E5] px-3 text-xs font-bold text-slate-700 active:scale-95">{tr(piutang ? 'terima_pelunasan' : t.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin')}</button>
+        </>}
+        <button onClick={() => onEdit?.(t)} aria-label={tr('edit_utang_nama_aria', { nama: t.namaPihak })} className="neu-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 active:scale-95"><span className="material-symbols-outlined icon-xs">edit</span></button>
+        <button onClick={() => onHapus?.(t)} aria-label={tr('hapus_utang_nama_aria', { nama: t.namaPihak })} className="neu-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 hover:text-danger active:scale-95"><span className="material-symbols-outlined icon-xs">delete</span></button>
       </div>
-
-      {/* Detail Kotak (Sudah dibayar & Cicilan/bln atau Keterangan) */}
-      <div className="mt-2.5 grid grid-cols-2 gap-2 pl-1.5">
-        <div className="rounded-xl neu-inset bg-[#E5E5E5] px-3 py-2">
-          <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">{piutang ? 'Sudah diterima' : tr('sudah_dibayar')}</p>
-          <p className="mt-0.5 truncate font-mono text-xs font-black text-primary">{formatRupiah(terbayar)}</p>
-        </div>
-        <div className="rounded-xl neu-inset bg-[#E5E5E5] px-3 py-2">
-          <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">
-            {t.tipe === 'Cicilan' ? tr('cicilan_per_bln') : tr('jatuh_tempo')}
-          </p>
-          <p className="mt-0.5 truncate font-mono text-xs font-black text-slate-700">
-            {t.tipe === 'Cicilan' && t.cicilanPerBulan > 0 ? formatRupiah(t.cicilanPerBulan) : (t.tglJatuhTempo ? tanggalPendek(t.tglJatuhTempo) : '—')}
-          </p>
-        </div>
-      </div>
-
-      {/* Aksi Bayar / Lunasin */}
-      {!st.lunas && (
-        <div className="mt-3.5 flex items-center justify-end gap-2 border-t border-slate-300/40 pt-2.5 pl-1.5">
-          <button
-            onClick={() => onLunasin?.(t)}
-            className="neu-btn h-8.5 px-3.5 rounded-xl bg-[#E5E5E5] text-slate-700 font-bold text-xs transition-[color,transform,box-shadow] duration-150 active:scale-95"
-          >
-            {tr(piutang ? 'terima_pelunasan' : t.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin')}
-          </button>
-          <button
-            onClick={() => onBayar?.(t)}
-            className="neu-btn-primary solid-primary h-8.5 px-4 rounded-xl text-white font-bold text-xs transition-[transform,box-shadow,filter] duration-150 active:scale-95"
-          >
-            {tr(piutang ? 'terima' : t.tipe === 'Cicilan' ? 'bayar_cicilan' : 'bayar')}
-          </button>
-        </div>
-      )}
-    </div>
+    </li>
   )
 })
 
-export default function UtangMobile({
-  ringkasan,
-  terurut,
-  filter,
-  setFilter,
-  onBayar,
-  onLunasin,
-  onEdit,
-  onHapus,
-}) {
-  const [halaman, setHalaman] = useState(0)
-  const { t: tr } = useBahasa() // label chip filter (tr(f.id)) + teks kartu
-  const cardWrapRef = useRef(null)
-  const dragXRef = useRef(0)
-  const dragRafRef = useRef(0)
-
-  useEffect(() => () => {
-    if (dragRafRef.current) cancelAnimationFrame(dragRafRef.current)
-  }, [])
-
-  const total = terurut.length
-  const idx = Math.min(Math.max(0, halaman), Math.max(0, total - 1))
-  const kartuAktif = terurut[idx]
-  const currencyTag = useKursVersi()
-
-  function playCardSlide(dir) {
-    const el = cardWrapRef.current
-    if (!el || typeof el.animate !== 'function') return
-    try {
-      if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return
-      const fromX = dir === 'next' ? 14 : -14
-      el.animate(
-        [
-          { opacity: 0.3, transform: `translate3d(${fromX}px, 0, 0)` },
-          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
-        ],
-        { duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-      )
-    } catch {
-      // abaikan bila WAAPI tidak didukung
-    }
-  }
-
-  function resetDragStyles() {
-    if (dragRafRef.current) {
-      cancelAnimationFrame(dragRafRef.current)
-      dragRafRef.current = 0
-    }
-    const prevX = dragXRef.current
-    dragXRef.current = 0
-    const el = cardWrapRef.current
-    if (!el) return 0
-    el.style.willChange = ''
-    el.style.transform = ''
-    return prevX
-  }
-
-  function snapBackCardDrag() {
-    const prevX = resetDragStyles()
-    const el = cardWrapRef.current
-    if (!el || !prevX || typeof el.animate !== 'function') return
-    try {
-      if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return
-      el.animate(
-        [{ transform: `translate3d(${prevX}px, 0, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
-        { duration: 180, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
-      )
-    } catch {
-      // abaikan
-    }
-  }
-
-  function pilihFilter(id) {
-    setHalaman(0)
-    setFilter(id)
-  }
-
-  function pindah(baru) {
-    if (baru < 0 || baru >= total || baru === idx) return
-    const dir = baru > idx ? 'next' : 'prev'
-    setHalaman(baru)
-    playCardSlide(dir)
-  }
-
-  const touchStartX = useRef(null)
-  const touchStartY = useRef(null)
-  const isHorizontalSwipe = useRef(false)
-
-  function handleTouchStart(e) {
-    if (!e.touches || e.touches.length !== 1) return
-    touchStartX.current = e.touches[0].clientX
-    touchStartY.current = e.touches[0].clientY
-    isHorizontalSwipe.current = false
-    dragXRef.current = 0
-  }
-
-  function handleTouchMove(e) {
-    if (touchStartX.current === null || touchStartY.current === null) return
-    const currentX = e.touches[0].clientX
-    const currentY = e.touches[0].clientY
-    const diffX = currentX - touchStartX.current
-    const diffY = currentY - touchStartY.current
-
-    if (!isHorizontalSwipe.current) {
-      if (Math.abs(diffX) > 10 && Math.abs(diffX) > Math.abs(diffY) * 1.2) {
-        isHorizontalSwipe.current = true
-        if (cardWrapRef.current) cardWrapRef.current.style.willChange = 'transform'
-      } else if (Math.abs(diffY) > 10) {
-        touchStartX.current = null
-        touchStartY.current = null
-        resetDragStyles()
-        return
-      }
-    }
-
-    if (isHorizontalSwipe.current) {
-      dragXRef.current = diffX * 0.4
-      if (!dragRafRef.current) {
-        dragRafRef.current = window.requestAnimationFrame(() => {
-          dragRafRef.current = 0
-          if (cardWrapRef.current && isHorizontalSwipe.current) {
-            cardWrapRef.current.style.transform = `translate3d(${dragXRef.current}px, 0, 0)`
-          }
-        })
-      }
-    }
-  }
-
-  function handleTouchEnd(e) {
-    if (touchStartX.current === null || touchStartY.current === null) {
-      snapBackCardDrag()
-      return
-    }
-    const touch = e.changedTouches[0]
-    const diffX = touch.clientX - touchStartX.current
-    const diffY = touch.clientY - touchStartY.current
-    touchStartX.current = null
-    touchStartY.current = null
-    const wasSwipe = isHorizontalSwipe.current
-    isHorizontalSwipe.current = false
-
-    if (wasSwipe && Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY) * 1.2) {
-      const targetIdx = diffX < 0 ? idx + 1 : idx - 1
-      if (targetIdx >= 0 && targetIdx < total) {
-        resetDragStyles()
-        pindah(targetIdx)
-        return
-      }
-    }
-    snapBackCardDrag()
-  }
-
+export default function UtangMobile({ ringkasan, terurut, filter, setFilter, onBayar, onLunasin, onEdit, onHapus }) {
+  const { t: tr } = useBahasa()
+  useKursVersi()
+  const ringkas = [
+    { label: 'Total', nilai: formatRupiah(ringkasan.totalSisa), sub: `${ringkasan.aktifCount} aktif`, cls: 'text-danger' },
+    { label: 'Lunas', nilai: formatRupiah(ringkasan.totalLunasNominal), sub: `${ringkasan.lunasCount} item`, cls: 'text-primary' },
+    { label: 'Cicilan', nilai: String(ringkasan.cicilanAktif), sub: `${formatRupiah(ringkasan.totalCicilanPerBulan)}/bln`, cls: 'text-info' },
+  ]
   return (
     <div className="view-panel-enter flex flex-col pb-28 pt-2 md:hidden">
-      {/* Header mobile (md:hidden) — logo handshake + judul embossed */}
-      <header className="pb-2.5">
-        <div className="flex items-center justify-between">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="clay-icon-tile clay-key-danger solid-danger flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white">
-              <span className="material-symbols-outlined icon-lg" style={{ fontVariationSettings: "'FILL' 1" }}>
-                handshake
-              </span>
-            </div>
-            <h2 className="brand-title-embossed font-display text-2xl font-extrabold leading-tight">Utang &amp; Cicilan</h2>
-          </div>
-          <span className="neu-inset rounded-full px-3 py-1 text-xs font-bold text-danger bg-[#E5E5E5]">
-            {ringkasan.aktifCount} aktif
-          </span>
+      <header className="flex items-center justify-between pb-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="clay-icon-tile clay-key-danger solid-danger flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white"><span className="material-symbols-outlined icon-lg" style={{ fontVariationSettings: "'FILL' 1" }}>handshake</span></div>
+          <h2 className="brand-title-embossed font-display text-2xl font-extrabold leading-tight">Utang &amp; Cicilan</h2>
         </div>
+        <span className="neu-inset shrink-0 rounded-full bg-[#E5E5E5] px-3 py-1 text-xs font-bold text-danger">{ringkasan.aktifCount} aktif</span>
       </header>
 
-      {/* 3 Metric Cards */}
-      <div className="grid grid-cols-3 gap-2 my-1">
-        <div className="neu-card rounded-2xl bg-[#E5E5E5] p-2 min-[360px]:p-2.5 flex flex-col justify-between">
-          <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            <span className="material-symbols-outlined icon-xs text-danger" style={{ fontVariationSettings: "'FILL' 1" }}>receipt_long</span>
-            <span>Total</span>
+      {/* Ringkasan 1 strip */}
+      <div className="neu-card grid grid-cols-3 divide-x divide-slate-300/50 rounded-2xl bg-[#E5E5E5] px-1 py-2">
+        {ringkas.map((r) => (
+          <div key={r.label} className="min-w-0 px-2 text-center">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">{r.label}</p>
+            <p className={`truncate font-mono text-[11px] font-black tabular-nums min-[360px]:text-xs ${r.cls}`}>{r.nilai}</p>
+            <p className="truncate text-[10px] font-semibold text-slate-600">{r.sub}</p>
           </div>
-          <p className="font-mono text-[10px] min-[360px]:text-[11px] sm:text-sm font-black text-danger tabular-nums mt-1 truncate">
-            {formatRupiah(ringkasan.totalSisa)}
-          </p>
-          <p className="text-[10px] font-semibold text-slate-500 mt-0.5 truncate">{ringkasan.aktifCount} aktif</p>
-        </div>
-
-        <div className="neu-card rounded-2xl bg-[#E5E5E5] p-2 min-[360px]:p-2.5 flex flex-col justify-between">
-          <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            <span className="material-symbols-outlined icon-xs text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-            <span>Lunas</span>
-          </div>
-          <p className="font-mono text-[10px] min-[360px]:text-[11px] sm:text-sm font-black text-primary tabular-nums mt-1 truncate">
-            {formatRupiah(ringkasan.totalLunasNominal)}
-          </p>
-          <p className="text-[10px] font-semibold text-slate-500 mt-0.5 truncate">{ringkasan.lunasCount} item</p>
-        </div>
-
-        <div className="neu-card rounded-2xl bg-[#E5E5E5] p-2 min-[360px]:p-2.5 flex flex-col justify-between">
-          <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            <span className="material-symbols-outlined icon-xs text-info">schedule</span>
-            <span>Cicilan</span>
-          </div>
-          <p className="font-mono text-[10px] min-[360px]:text-[11px] sm:text-sm font-black text-info tabular-nums mt-1 truncate">
-            {ringkasan.cicilanAktif}
-          </p>
-          <p className="text-[10px] font-semibold text-slate-500 mt-0.5 truncate">
-            {formatRupiah(ringkasan.totalCicilanPerBulan)}/bln
-          </p>
-        </div>
+        ))}
       </div>
 
-      {/* Filter Chips — flex-wrap (bukan overflow-x-auto): di HP sempit
-          (<=320px) keempat chip butuh ~298px sementara konten cuma ~288px,
-          jadi "Terlambat" terpotong tanpa petunjuk scroll. Dengan wrap, chip
-          yang tidak muat turun ke baris 2 dan semuanya tetap terlihat. */}
-      <div className="flex flex-wrap items-center gap-2 py-2 my-1">
+      {/* Filter Chips — 1 baris geser */}
+      <div className="hide-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 py-2" role="group" aria-label="Filter utang">
         {FILTERS.map((f) => {
           const active = filter === f.id
           return (
-            <button
-              key={f.id}
-              onClick={() => pilihFilter(f.id)}
-              aria-pressed={active}
-              className={`h-8.5 shrink-0 px-3.5 text-xs font-bold rounded-xl transition-[color,transform,box-shadow] duration-150 ${
-                active
-                  ? f.id === 'terlambat'
-                    ? 'neu-well text-danger'
-                    : 'neu-well text-primary'
-                  : 'neu-btn bg-[#E5E5E5] text-slate-600 hover:text-slate-900 active:scale-95'
-              }`}
-            >
-              {tr(f.id)}
-            </button>
+            <button key={f.id} onClick={() => setFilter(f.id)} aria-pressed={active} className={`h-8 shrink-0 rounded-xl px-3 text-xs font-bold ${active ? (f.id === 'terlambat' ? 'neu-well text-danger' : 'neu-well text-primary') : 'neu-btn bg-[#E5E5E5] text-slate-600 active:scale-95'}`}>{tr(f.id)}</button>
           )
         })}
       </div>
 
-      {/* Card Display with Pagination */}
-      {total === 0 ? (
-        <div className="pt-2">
-          <div className="neu-card rounded-2xl bg-[#E5E5E5] flex flex-col items-center justify-center p-8 text-center mt-2">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl neu-inset text-slate-400 mb-2">
-              <span className="material-symbols-outlined text-3xl">payments</span>
-            </div>
-            <p className="text-sm font-extrabold text-slate-800">Belum ada utang, cicilan, atau piutang</p>
-            <p className="mt-1 text-xs text-slate-500">Gunakan tombol + untuk mencatat utang, cicilan, atau piutang baru.</p>
-          </div>
+      {terurut.length === 0 ? (
+        <div className="neu-card mt-1 flex flex-col items-center justify-center rounded-2xl bg-[#E5E5E5] p-6 text-center">
+          <span className="material-symbols-outlined text-3xl text-slate-500">payments</span>
+          <p className="mt-1 text-sm font-extrabold text-slate-800">Belum ada utang, cicilan, atau piutang</p>
+          <p className="mt-1 text-xs text-slate-600">Gunakan tombol + untuk mencatat utang, cicilan, atau piutang baru.</p>
         </div>
       ) : (
-        <div className="pt-1 flex flex-col gap-3">
-          <div
-            ref={cardWrapRef}
-            data-utang-swipe=""
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-            onTouchCancel={snapBackCardDrag}
-            style={{ touchAction: 'pan-y', contain: 'layout style' }}
-            className="w-full min-h-[282px]"
-          >
-            <KartuUtangMobile
-              t={kartuAktif}
-              currencyTag={currencyTag}
-              onBayar={onBayar}
-              onLunasin={onLunasin}
-              onEdit={onEdit}
-              onHapus={onHapus}
-            />
-          </div>
-
-          {/* Pager Bar Neumorphic */}
-          {total > 1 && (
-            <div className="flex items-center justify-between gap-3 pt-1 px-1">
-              <button
-                type="button"
-                onClick={() => pindah(idx - 1)}
-                disabled={idx === 0}
-                aria-label="Kartu sebelumnya"
-                className="neu-btn flex h-9.5 w-9.5 shrink-0 items-center justify-center rounded-2xl bg-[#E5E5E5] text-slate-700 transition-[color,transform,box-shadow,opacity] duration-150 active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
-              >
-                <span className="material-symbols-outlined icon-md">chevron_left</span>
-              </button>
-
-              <div className="flex flex-col items-center gap-1.5">
-                <span className="neu-inset min-w-[68px] text-center rounded-full px-3.5 py-1 font-mono text-xs font-bold text-slate-700 bg-[#E5E5E5] tabular-nums">
-                  {idx + 1} dari {total}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => pindah(idx + 1)}
-                disabled={idx === total - 1}
-                aria-label="Kartu berikutnya"
-                className="neu-btn flex h-9.5 w-9.5 shrink-0 items-center justify-center rounded-2xl bg-[#E5E5E5] text-slate-700 transition-[color,transform,box-shadow,opacity] duration-150 active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
-              >
-                <span className="material-symbols-outlined icon-md">chevron_right</span>
-              </button>
-            </div>
-          )}
-        </div>
+        <ul className="flex flex-col gap-2">
+          {terurut.map((t) => <BarisUtangMobile key={t.id} t={t} onBayar={onBayar} onLunasin={onLunasin} onEdit={onEdit} onHapus={onHapus} />)}
+        </ul>
       )}
     </div>
   )

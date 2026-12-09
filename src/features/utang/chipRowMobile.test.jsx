@@ -48,20 +48,17 @@ function cek(nama, ok) {
 const blokChip = mobile.match(/\{[^}]*Filter Chips[^}]*\}([\s\S]*?)<\/div>/)
 cek('blok baris chip mobile ditemukan', Boolean(blokChip))
 const chip = blokChip ? blokChip[1] : ''
-cek('baris chip mobile memakai flex-wrap', chip.includes('flex-wrap'))
-cek('baris chip mobile tanpa overflow-x-auto', !chip.includes('overflow-x-auto'))
-cek('baris chip mobile tanpa hide-scrollbar', !chip.includes('hide-scrollbar'))
+cek('baris chip mobile 1 baris geser', chip.includes('overflow-x-auto'))
+cek('tanpa pager 1 kartu', !mobile.includes('dari {total}') && !mobile.includes('Kartu berikutnya'))
 cek('chip mobile memakai tr(f.id) untuk label', chip.includes('tr(f.id)'))
 cek('chip mobile tidak lagi memakai f.label', !chip.includes('f.label'))
 
 // Tiga angka ringkasan memakai ukuran responsif.
-const jumlahAngka = mobile.split('text-[10px] min-[360px]:text-[11px] sm:text-sm').length - 1
-cek(`ketiga angka ringkasan memakai ukuran responsif (${jumlahAngka}/3)`, jumlahAngka === 3)
+cek('ringkasan 1 strip grid-cols-3', mobile.includes('grid grid-cols-3 divide-x'))
 cek('tidak ada lagi text-[13px] di angka ringkasan mobile', !mobile.includes('text-[13px] sm:text-sm'))
 
 // Tiga kartu ringkasan memakai padding responsif.
-const jumlahKartu = mobile.split('p-2 min-[360px]:p-2.5 flex flex-col justify-between').length - 1
-cek(`ketiga kartu ringkasan memakai padding responsif (${jumlahKartu}/3)`, jumlahKartu === 3)
+cek('daftar padat semua item', mobile.includes('terurut.map'))
 
 // Baris chip desktop tetap wrap (konsistensi pola).
 const blokDesktop = desktop.match(/Filter desktop \+ mobile([\s\S]*?)<\/div>/)
@@ -92,7 +89,7 @@ const html = renderToString(
 // Label chip muncul sebagai teks langsung di dalam tombolnya. Periksa HANYA
 // di dalam baris chip (bukan seluruh halaman — "Lunas" juga muncul sebagai
 // judul kartu ringkasan, jadi cek global akan lolos palsu).
-const barisChip = html.match(/flex flex-wrap items-center gap-2 py-2 my-1">([\s\S]*?)<\/div>/)
+const barisChip = html.match(/overflow-x-auto px-1 py-2"[^>]*>([\s\S]*?)<\/div>/)
 cek('baris chip ditemukan di hasil render', Boolean(barisChip))
 const isiChip = barisChip ? barisChip[1] : ''
 console.log('  --- isi baris chip (hasil render) ---')
