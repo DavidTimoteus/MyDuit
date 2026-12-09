@@ -16,7 +16,12 @@
 // bisa tarik_perubahan (baca saja). Tanpa itu bagian JWT dilewati dan
 // dilaporkan sebagai belum terbukti, bukan lulus diam-diam.
 //
-// Exit 1 bila anon berhasil di mana pun ATAU penanda migrasi hilang.
+// 4. Provider Google OAuth Supabase Auth benar-benar aktif (V-02): klien
+//    hanya login lewat Google PKCE, jadi google=false = cutover mustahil
+//    walau semua migrasi terpasang. Dicek dari /auth/v1/settings publik.
+//
+// Exit 1 bila anon berhasil di mana pun, penanda migrasi hilang, ATAU
+// Google OAuth belum aktif.
 
 import { readFileSync, existsSync } from 'node:fs'
 
@@ -133,7 +138,16 @@ if (env.SUPABASE_TEST_JWT) {
   console.log('LEWAT JWT user nyata: SUPABASE_TEST_JWT tidak diisi — belum terbukti.')
 }
 
+// 4) Google OAuth aktif? Settings publik, tanpa login, tidak menulis data.
+{
+  const r = await fetch(`${base}/auth/v1/settings`, { headers: { apikey: anonKey } })
+  let google = false
+  try { google = (await r.json())?.external?.google === true } catch { /* bukan JSON */ }
+  catat(r.status === 200 && google,
+    `auth: provider Google OAuth ${google ? 'aktif' : 'BELUM aktif'} (HTTP ${r.status}) — aktifkan di dashboard Supabase Auth > Providers > Google`)
+}
+
 console.log(gagal === 0
-  ? '\nUji platform lulus: anon ditolak di semua jalur, semua penanda migrasi ada.'
+  ? '\nUji platform lulus: anon ditolak di semua jalur, semua penanda migrasi ada, Google OAuth aktif.'
   : `\nUji platform GAGAL ${gagal} cek — lihat baris GAGAL di atas.`)
 process.exit(gagal === 0 ? 0 : 1)

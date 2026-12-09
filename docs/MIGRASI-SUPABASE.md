@@ -1,7 +1,14 @@
 # Rancangan Migrasi MyDuit ke Supabase
 
-Status: rancangan, belum dieksekusi. Tujuan akhir MyDuit adalah dipakai banyak
-orang; versi Firestore dipertahankan sebagai rilis unduhan pribadi/testing.
+Status per 9 Des 2026 malam: kode cutover di branch `feat/cutover-supabase`
+di belakang flag `VITE_BACKEND=supabase`; migrasi 0004–0031 sudah terpasang di
+proyek Supabase produksi dan `npm run test:platform` membuktikan anon ditolak
+di semua tabel/RPC. Produksi UI masih Firestore. Belum terbukti/selesai:
+provider Google OAuth Supabase Auth belum aktif (`external.google=false`,
+authorize HTTP 400 — perlu diaktifkan Boss di dashboard), uji JWT user nyata,
+impor ulang terverifikasi, uji konflik dua perangkat, dan deploy cutover.
+Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
+sebagai rilis unduhan pribadi/testing.
 
 ## Prinsip
 
