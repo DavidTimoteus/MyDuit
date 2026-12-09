@@ -73,6 +73,16 @@ export async function simpanBarisLokal(tabel, baris, uid) {
   })
   return { disimpan: simpan.length, dilewati }
 }
+// Tulisan optimistis milik sendiri (mutasi UI): langsung put tanpa cek op
+// tertunda dan tanpa menggeser kursor pull; baris soft-delete tetap disimpan
+// agar daftarBarisLokal menyembunyikannya.
+export async function tulisBarisLokal(tabel, data, uid) {
+  const pemilik = wajibUid(uid)
+  await transaksi(pemilik, ['baris'], 'readwrite', (tx) => {
+    tx.objectStore('baris').put({ kunci: `${tabel}:${data.id}`, tabel, ...data })
+  })
+}
+
 export async function daftarBarisLokal(tabel, uid) {
   const db = await bukaDb(wajibUid(uid))
   const semua = await new Promise((resolve, reject) => {
