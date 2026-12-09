@@ -371,7 +371,7 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
       mode: range ? 'range' : 'single',
       dateFormat: 'Y-m-d',
       altInput: true,
-      altInputClass: 'clay-date-picker-field bg-transparent !bg-transparent outline-none border-none shadow-none w-full flex-1 min-w-0 text-slate-800 font-semibold text-sm cursor-text',
+      altInputClass: 'clay-date-picker-field bg-transparent !bg-transparent outline-none border-none shadow-none w-full flex-1 min-w-0 pr-1 text-slate-800 font-semibold text-sm tabular-nums cursor-text',
       altFormat: 'd/m/Y',
       allowInput: true,
       disableMobile: true,
@@ -648,7 +648,7 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
   return (
     <div
       ref={wrapRef}
-      className="clay-input field-lg flex w-full cursor-text items-center gap-2.5 text-sm font-semibold text-slate-800"
+      className="clay-input field-lg flex w-full cursor-text items-center gap-1.5 text-sm font-semibold text-slate-800"
     >
       <button
         ref={btnRef}

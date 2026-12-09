@@ -3,7 +3,7 @@ import { useDialogAkses } from '../../lib/aksesDialog.js'
 import { exportData, hapusAkunPermanen, hapusSemuaData, restoreData } from './backup.js'
 import { bacaSesi, segarkanSesi, simpanSesi } from '../../lib/supabaseAuth.js'
 import { buatAdaptorSupabase } from '../../lib/supabaseAdapter.js'
-import { petakanBackup, verifikasiImpor } from './imporSupabase.js'
+import { imporBackupKeSupabase, petakanBackup, verifikasiImpor } from './imporSupabase.js'
 import { normalisasiDataBackup } from './normalisasiBackup.js'
 import { portalBody } from '../../lib/portal.js'
 import { useBahasa } from '../../lib/i18n.js'
@@ -153,10 +153,10 @@ export default function BackupModal({ open, onClose, uid, userName }) {
       const baris = await petakanBackup(dataBersih, sub)
       const masalah = verifikasiImpor(dataBersih, baris)
       const adaptor = buatAdaptorSupabase({ url: import.meta.env.VITE_SUPABASE_URL, anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY, token: sesi.access_token })
-      for (const tabel of ['akun', 'kategori', 'utang']) await adaptor.imporBaris(tabel, baris[tabel])
-      await adaptor.imporBaris('transaksi', baris.transaksi.map(({ pembayaran_utang_id, ...sisa }) => sisa))
-      await adaptor.imporBaris('pembayaran_utang', baris.pembayaran_utang)
-      setMsg({ type: 'ok', text: `Impor Supabase selesai: ${baris.transaksi.length} transaksi.${masalah.length ? ` Catatan: ${masalah.join('; ')}` : ''}` })
+      await imporBackupKeSupabase(adaptor, baris)
+      const masalahServer = await adaptor.verifikasiServerImpor(baris)
+      const semuaMasalah = [...masalah, ...masalahServer]
+      setMsg({ type: semuaMasalah.length ? 'err' : 'ok', text: `Impor Supabase selesai: ${baris.transaksi.length} transaksi, ${baris.budget.length} budget.${semuaMasalah.length ? ` Catatan: ${semuaMasalah.join('; ')}` : ' Verifikasi server cocok.'}` })
     } catch (e) {
       setMsg({ type: 'err', text: e?.message ?? 'Impor Supabase gagal.' })
     } finally { setLoading(false) }
@@ -180,10 +180,10 @@ export default function BackupModal({ open, onClose, uid, userName }) {
         const baris = await petakanBackup(dataBersih, sub)
         const masalah = verifikasiImpor(dataBersih, baris)
         const adaptor = buatAdaptorSupabase({ url: urlSb, anonKey: kunciSb, token: sesi.access_token })
-        for (const tabel of ['akun', 'kategori', 'utang']) await adaptor.imporBaris(tabel, baris[tabel])
-        await adaptor.imporBaris('transaksi', baris.transaksi.map(({ pembayaran_utang_id, ...sisa }) => sisa))
-        await adaptor.imporBaris('pembayaran_utang', baris.pembayaran_utang)
-        tambahan = ` Impor Supabase selesai${masalah.length ? `, catatan: ${masalah.join('; ')}` : ''}.`
+        await imporBackupKeSupabase(adaptor, baris)
+        const masalahServer = await adaptor.verifikasiServerImpor(baris)
+        const semuaMasalah = [...masalah, ...masalahServer]
+        tambahan = ` Impor Supabase selesai${semuaMasalah.length ? `, catatan: ${semuaMasalah.join('; ')}` : ', verifikasi server cocok'}.`
       }
       setMsg({ type: 'ok', text: `Pemulihan ${n} dokumen selesai.${tambahan}` })
       setPreview(null)

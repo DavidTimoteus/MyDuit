@@ -43,7 +43,7 @@ globalThis.window = {
 
 const { restoreData } = await import(pathToFileURL(hasil).href)
 
-function buatDeps({ metaServer = null, docsServer = {} } = {}) {
+function buatDeps({ metaServer = null, docsServer = {}, commitMenggantung = false } = {}) {
   const writes = []
   const updates = []
   let committed = 0
@@ -63,7 +63,7 @@ function buatDeps({ metaServer = null, docsServer = {} } = {}) {
       writeBatch: () => ({
         set(ref, data) { writes.push({ ref, data }) },
         update(ref, data) { updates.push({ ref, data }) },
-        commit: async () => { committed++ },
+        commit: commitMenggantung ? () => new Promise(() => {}) : async () => { committed++ },
       }),
       serverTimestamp: () => 'TS',
     },
@@ -208,6 +208,19 @@ await cek('restore transaksi tanpa jam diisi jam 00:00 (REGRESI JAM)', async () 
   const tx = writes.find((w) => w.ref.__path === 'users/uid-1/transaksi/t1')
   assert.ok(tx, 't1 harus ditulis')
   assert.equal(tx.data.jam, '00:00')
+})
+
+// 11. Server/kuota tidak menjawab: restore tidak boleh menggantung tanpa
+// batas. Timeout harus menjelaskan status belum terkonfirmasi, bukan sukses.
+await cek('restore commit menggantung berhenti dengan timeout jelas', async () => {
+  const { deps } = buatDeps({ commitMenggantung: true })
+  const progres = []
+  await assert.rejects(
+    () => restoreData('uid-1', jsonDasar(), (p) => progres.push(p), { ...deps, timeoutMs: 20 }),
+    /belum terkonfirmasi/i,
+  )
+  assert.ok(progres.length > 0, 'progress awal harus tampil sebelum commit pertama')
+  assert.equal(progres[0].total, 2)
 })
 
 console.log(`restoreGuard.test: OK (${lulus} kasus lulus)`)

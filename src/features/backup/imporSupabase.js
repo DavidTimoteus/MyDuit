@@ -14,6 +14,7 @@ export async function petakanBackup(data, userId) {
   const idUtang = await peta('utang', data.utang)
   const idTx = await peta('transaksi', data.transaksi)
   const idBayar = await peta('pembayaranUtang', data.pembayaranUtang)
+  const idBudget = await peta('budget', data.budget)
   const hapus = (d) => (d.deleted ? '1970-01-01T00:00:00.000Z' : null)
   return {
     akun: (data.akun || []).map((d) => ({
@@ -57,12 +58,30 @@ export async function petakanBackup(data, userId) {
         jumlah, kredit, potongan: kredit - jumlah, tanggal: d.tanggal, deleted_at: hapus(d),
       }
     }),
-    budget: (data.budget || []).map((d, i) => ({
-      id: null, _urutan: i, user_id: userId,
-      kategori_id: idKategori.get(d.kategoriId),
-      bulan: `${d.tahun}-${String(d.bulan).padStart(2, '0')}`,
-      batas: Math.round(d.limitNominal || d.batas || 0), deleted_at: hapus(d),
-    })),
+    // Firestore: bulan 0-11. Postgres: teks YYYY-MM dengan bulan 01-12.
+    // Baris tanpa kategori/bulan valid dibuang dan dilaporkan verifikasiImpor,
+    // bukan dikirim untuk ditolak constraint di tengah impor.
+    budget: (data.budget || []).flatMap((d) => {
+      const bulan = Number(d.bulan)
+      const tahun = Number(d.tahun)
+      const kategoriId = idKategori.get(d.kategoriId)
+      if (!kategoriId || !Number.isInteger(bulan) || bulan < 0 || bulan > 11 ||
+          !Number.isInteger(tahun) || tahun < 2000 || tahun > 2100) return []
+      return [{
+        id: idBudget.get(d.id), user_id: userId,
+        kategori_id: kategoriId,
+        bulan: `${tahun}-${String(bulan + 1).padStart(2, '0')}`,
+        batas: Math.max(0, Math.round(d.limitNominal || d.batas || 0)), deleted_at: hapus(d),
+      }]
+    }),
+  }
+}
+
+export function laporanImpor(data) {
+  const aktif = (daftar) => (daftar || []).filter((d) => !d.deleted)
+  return {
+    transaksiNominalNol: aktif(data.transaksi).filter((t) => Math.round(t.jumlah || 0) <= 0).length,
+    transaksiTanpaAkun: aktif(data.transaksi).filter((t) => !t.akunId && t.jenis !== 'pindah').length,
   }
 }
 
@@ -81,7 +100,38 @@ export function verifikasiImpor(data, baris) {
   const totalTxData = aktif(data.transaksi).reduce((s, t) => s + Math.round(t.jumlah || 0), 0)
   const totalTxBaris = baris.transaksi.filter((t) => !t.deleted_at).reduce((s, t) => s + t.jumlah, 0)
   if (totalTxBaris !== totalTxData) masalah.push('total nominal transaksi aktif beda')
-  const tanpaAkun = aktif(data.transaksi).filter((t) => !t.akunId && t.jenis !== 'pindah').length
-  if (tanpaAkun) masalah.push(`${tanpaAkun} transaksi aktif tanpa akun, dialihkan ke akun pertama`)
+  const laporan = laporanImpor(data)
+  if (laporan.transaksiTanpaAkun) {
+    masalah.push(`${laporan.transaksiTanpaAkun} transaksi aktif tanpa akun; pilih akun tujuan eksplisit sebelum impor`)
+  }
+  if (laporan.transaksiNominalNol) {
+    masalah.push(`${laporan.transaksiNominalNol} transaksi nominal nol tidak diimpor`)
+  }
+  if (aktif(baris.budget).length !== aktif(data.budget).length) {
+    masalah.push('sebagian budget aktif tidak valid dan tidak diimpor')
+  }
   return masalah
+}
+
+// Urutan impor menghormati foreign key melingkar transaksi <-> pembayaran:
+// transaksi masuk tanpa tautan pembayaran, pembayaran masuk, budget masuk,
+// lalu tautan transaksi dipasang dengan PATCH per baris. Semua ID
+// deterministik dan impor memakai ignore-duplicates, jadi pengulangan aman.
+export async function imporBackupKeSupabase(adaptor, baris) {
+  for (const tabel of ['akun', 'kategori', 'utang']) {
+    await adaptor.imporBaris(tabel, baris[tabel])
+  }
+  await adaptor.imporBaris(
+    'transaksi',
+    baris.transaksi.map(({ pembayaran_utang_id: _tautan, ...sisa }) => sisa),
+  )
+  await adaptor.imporBaris('pembayaran_utang', baris.pembayaran_utang)
+  await adaptor.imporBaris('budget', baris.budget)
+  for (const tx of baris.transaksi) {
+    if (tx.pembayaran_utang_id) {
+      await adaptor.perbaruiBaris('transaksi', tx.id, {
+        pembayaran_utang_id: tx.pembayaran_utang_id,
+      })
+    }
+  }
 }

@@ -65,4 +65,22 @@ cek(
   src.includes('export async function migrasiJam') && appSrc.includes('migrasiJam'),
 )
 
+cek(
+  'rekening baru pending tidak dibaca runTransaction server oleh simpanTransaksi',
+  src.includes('akunBaruMasihPending(uid, data.akunId)') &&
+    src.includes('const akunBaruPending = new Map()'),
+)
+cek(
+  'gagal tulis rekening baru dimunculkan ke user, bukan hanya console',
+  src.includes("pesanErrorSimpan('Menyimpan rekening'"),
+)
+
+cek(
+  'rekening pending dialihkan ke batch di edit/hapus/pindah/bayar',
+  src.includes('adaAkunBaruPending(uid, [lama.akunId, baru.akunId])') &&
+    src.includes('adaAkunBaruPending(uid, [trans.akunId])') &&
+    src.includes('adaAkunBaruPending(uid, [dariId, keId])') &&
+    src.includes('adaAkunBaruPending(uid, [trans.dariId, trans.keId])') &&
+    src.includes('adaAkunBaruPending(uid, [akun.id])'),
+)
 console.log(`dbKontrak: ${lulus} cek lulus`)

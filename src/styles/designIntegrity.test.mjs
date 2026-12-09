@@ -264,5 +264,25 @@ const modalWebDuaKolom = fileFormModal.includes('sm:grid-cols-2') && fileFormMod
 const justAddedInsideLayer = fileCss.indexOf('.tx-card-just-added') > idxLayerSecondOpen
 cek('keamanan & ux transaksi: kalkulator bebas eval, modal web 2-kolom anti-scroll, dan .tx-card-just-added di @layer components', kalkulatorAmanCsp && modalWebDuaKolom && justAddedInsideLayer)
 
+// 33. Temuan tes web 9 Des 2026: aksi utama tidak boleh hanya ada di panel
+// kanan xl; menu Budget mendarat di Budget; teks kosong tidak merujuk FAB
+// mobile; target dropdown minimal 44px.
+const fileBudgetView = readFileSync(join(root, 'src/features/budget/BudgetView.jsx'), 'utf8')
+const fileI18n = readFileSync(join(root, 'src/lib/i18n.js'), 'utf8')
+cek(
+  'utang web: tombol Tambah Utang/Cicilan/Piutang terlihat di area utama desktop',
+  fileUtangView.includes("setFormModal({ open: true, edit: null, mode: 'piutang' })") &&
+    fileUtangView.includes('min-h-11'),
+)
+cek('budget: sub-tab awal adalah Budget, bukan Rekening', fileBudgetView.includes("useState('budget')"))
+cek(
+  'teks kosong transaksi tidak merujuk navigasi bawah',
+  !fileI18n.includes('di navigasi bawah untuk mencatat transaksi baru'),
+)
+cek(
+  'dropdown: opsi minimal 44px dan scroll-padding mencegah item kepotong',
+  fileCss.includes('min-height: 44px') && fileCss.includes('scroll-padding-block: 6px'),
+)
+
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${lulus}/${total} cek lolos`)
 if (galat.length) throw new Error(`Uji designIntegrity gagal: ${galat.join(' | ')}`)

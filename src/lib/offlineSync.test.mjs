@@ -65,7 +65,7 @@ const cek = [
   ['firestore.indexes.json memiliki composite index transaksi range (deleted, tanggal)', idxKeys.has('transaksi:deleted:ASCENDING|tanggal:ASCENDING')],
   ['firestore.rules mengizinkan soft-delete aman untuk dokumen lama (isSoftDelete)', /function isSoftDelete\(\)/.test(rulesSrc)],
   ['tambahAkun & simpanUtang tidak await ack server (ID langsung kembali saat offline)',
-    /void setDoc\(ref, \{\s*\n\s*nama: namaBersih/.test(src) && !/await addDoc\(userCol\(uid, 'utang'\)/.test(src)],
+    /const janjiTulis = setDoc\(ref, \{\s*\n\s*nama: namaBersih/.test(src) && !/await janjiTulis/.test(src) && !/await addDoc\(userCol\(uid, 'utang'\)/.test(src)],
   ['pop-up konflik sesudah offline lama terpasang di Shell',
     /SyncConflictPopup/.test(fs.readFileSync(new URL('../components/Shell.jsx', import.meta.url), 'utf8')) &&
     /60_000/.test(fs.readFileSync(new URL('../components/SyncConflictPopup.jsx', import.meta.url), 'utf8'))],

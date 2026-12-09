@@ -27,6 +27,7 @@ import { IS_DEMO_UID, MOCK_AKUN, MOCK_BUDGET, MOCK_KATEGORI, MOCK_PEMBAYARAN_UTA
 import { MAX_NOMINAL, jamSekarang, jamValid, kanonikTanggal, negaraUntukMataUang, simpanNegaraManual, uangAktif } from './format.js'
 import { bacaBasisMataUang, bacaStatusBasis, buatSnapshotKurs, desimalMataUang, mataUangDidukung, segarkanKursGlobal, simpanBasisMataUang } from './kurs.js'
 import { sudahDiproses, tandaiDiproses } from './idempotensi.js'
+import { pesanErrorSimpan } from './pesanError.js'
 
 function bulatkanKeBasis(nilai) {
   const n = Number(nilai)
@@ -234,6 +235,33 @@ export async function seedKategoriJikaKosong(uid) {
   return true
 }
 
+// Rekening yang setDoc-nya belum di-ack server. runTransaction membaca
+// server, jadi transaksi yang bergantung pada rekening ini tidak boleh lewat
+// jalur transaksi: dokumennya memang belum ada di server dan akan ditolak
+// "Rekening tidak ditemukan" walau UI lokal sudah menampilkannya. Jalur
+// batch masuk antrean mutasi Firestore sesudah setDoc rekening, berurutan.
+const akunBaruPending = new Map()
+export function akunBaruMasihPending(uid, id) {
+  return akunBaruPending.has(`${uid}:${id}`)
+}
+export function adaAkunBaruPending(uid, ids) {
+  return (ids || []).some((id) => id && akunBaruMasihPending(uid, id))
+}
+async function commitBatchMungkinPending(batch, pending, label) {
+  if (!pending) {
+    await batch.commit()
+    return
+  }
+  void batch.commit().catch((e) => {
+    console.warn(`[${label}] gagal sinkron:`, e?.message ?? e)
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('myduit:toast', {
+        detail: { type: 'error', msg: pesanErrorSimpan(label, e) },
+      }))
+    }
+  })
+}
+
 // ===== AKUN (minimal utk Fase 2; modul lengkap di Fase 3) =====
 export async function tambahAkun(uid, { nama, saldoAwal = 0, tipe = 'Rekening Utama' }) {
   const namaBersih = potongTeks(nama, 120)
@@ -250,7 +278,8 @@ export async function tambahAkun(uid, { nama, saldoAwal = 0, tipe = 'Rekening Ut
   // jadi offline seharian akan menggantung pemanggil yang butuh ID ini
   // (mis. transaksi ke rekening baru). Tulisannya tetap antre di
   // IndexedDB dan terkirim saat online.
-  void setDoc(ref, {
+  const kunciPending = `${uid}:${ref.id}`
+  const janjiTulis = setDoc(ref, {
     nama: namaBersih,
     tipe: tipeAman,
     saldo: saldoInt,
@@ -260,7 +289,20 @@ export async function tambahAkun(uid, { nama, saldoAwal = 0, tipe = 'Rekening Ut
     ...(saldoInt !== 0
       ? { mutasiTerakhir: { delta: saldoInt, keterangan: 'Saldo awal', at: serverTimestamp() } }
       : {}),
-  }).catch((e) => console.warn('[akun-tambah] gagal:', e?.message ?? e))
+  })
+  akunBaruPending.set(kunciPending, janjiTulis)
+  void janjiTulis
+    .catch((e) => {
+      console.warn('[akun-tambah] gagal:', e?.message ?? e)
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('myduit:toast', {
+          detail: { type: 'error', msg: pesanErrorSimpan('Menyimpan rekening', e) },
+        }))
+      }
+    })
+    .finally(() => {
+      if (akunBaruPending.get(kunciPending) === janjiTulis) akunBaruPending.delete(kunciPending)
+    })
   pastikanBasisTerkunciSetelahTulis(uid).catch(() => {})
   return ref.id
 }
@@ -467,24 +509,9 @@ export async function simpanTransaksi(uid, data) {
   }
   // Retry setelah commit berhasil: jangan tulis ulang saldo.
   if (sudahDiproses(uid, 'simpan', transId)) return transId
-  const hasil = await denganTransaksi(
-    db,
-    async (tx) => {
-      const snap = await tx.get(ref)
-      if (snap.exists()) return transId // dokumen sudah ada = retry; saldo sudah diterapkan
-      const akunSnap = await tx.get(akunDoc)
-      if (!akunSnap.exists()) throw new Error('Rekening tidak ditemukan.')
-      // R-07: pengeluaran tidak boleh membuat saldo negatif (baca dari server).
-      if (trans.jenis === 'pengeluaran') {
-        cekSaldoCukup({ saldo: akunSnap.data()?.saldo, jumlah: jumlahInt })
-      }
-      tx.set(ref, trans)
-      tx.update(akunDoc, mutasiAkun)
-      return transId
-    },
-    async () => {
-      // Offline: cek terhadap cache lokal bila ada (sumber kebenaran saat
-      // offline); tanpa cache, cek dilewati — tidak bisa dipastikan (R-07).
+  const tulisBatch = async () => {
+      // Offline / rekening baru pending: cek terhadap cache lokal bila ada
+      // (sumber kebenaran saat offline); tanpa cache, cek dilewati.
       if (trans.jenis === 'pengeluaran') {
         let akunCache = null
         try {
@@ -499,9 +526,40 @@ export async function simpanTransaksi(uid, data) {
       const batch = writeBatch(db)
       batch.set(ref, trans)
       batch.update(akunDoc, mutasiAkun)
-      await batch.commit()
+      if (akunBaruMasihPending(uid, data.akunId)) {
+        // Jangan tunggu ack server: batch antre sesudah setDoc rekening.
+        // Kegagalan akhir tetap dimunculkan, bukan ditelan.
+        void batch.commit().catch((e) => {
+          console.warn('[transaksi-simpan] gagal sinkron:', e?.message ?? e)
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('myduit:toast', {
+              detail: { type: 'error', msg: pesanErrorSimpan('Menyimpan transaksi', e) },
+            }))
+          }
+        })
+      } else {
+        await batch.commit()
+      }
+      return transId
+  }
+  const hasil = akunBaruMasihPending(uid, data.akunId)
+    ? await tulisBatch()
+    : await denganTransaksi(
+    db,
+    async (tx) => {
+      const snap = await tx.get(ref)
+      if (snap.exists()) return transId // dokumen sudah ada = retry; saldo sudah diterapkan
+      const akunSnap = await tx.get(akunDoc)
+      if (!akunSnap.exists()) throw new Error('Rekening tidak ditemukan.')
+      // R-07: pengeluaran tidak boleh membuat saldo negatif (baca dari server).
+      if (trans.jenis === 'pengeluaran') {
+        cekSaldoCukup({ saldo: akunSnap.data()?.saldo, jumlah: jumlahInt })
+      }
+      tx.set(ref, trans)
+      tx.update(akunDoc, mutasiAkun)
       return transId
     },
+    tulisBatch,
     // P3: bila dokumen sudah ada di server, percobaan transaksi pertama
     // sudah mendarat (responsnya saja yang hilang) — jangan increment lagi.
     async () => {
@@ -547,9 +605,43 @@ export async function updateTransaksi(uid, lama, data) {
   }
   const { db } = getFirebase()
   const ref = transaksiRef(uid, lama.id)
+  const pending = adaAkunBaruPending(uid, [lama.akunId, baru.akunId])
   // Jalur transaksi membaca transaksi LAMA dari server (bukan dari UI yang
   // bisa basi) untuk menghitung delta — edit dari dua tab tidak lagi memakai
   // nominal lama yang sudah kedaluwarsa.
+  const tulisBatch = async () => {
+      let lamaEfektif = lama
+      if (!pending) {
+        try {
+          const snapSegar = await getDocFromServer(ref)
+          if (snapSegar.exists() && !snapSegar.data()?.deleted) {
+            lamaEfektif = { id: snapSegar.id, ...snapSegar.data() }
+          }
+        } catch { /* cache/server belum tersedia; pakai data lokal */ }
+      }
+      const batch = writeBatch(db)
+      batch.update(ref, baru)
+      const akunLama = lamaEfektif.akunId
+      const akunBaru = baru.akunId
+      if (akunLama && akunLama === akunBaru) {
+        const delta = deltaSaldo(baru) - deltaSaldo(lamaEfektif)
+        batch.update(akunRef(uid, akunBaru), {
+          saldo: increment(delta), updatedAt: serverTimestamp(),
+          mutasiTerakhir: { delta, keterangan: 'Koreksi edit transaksi', at: serverTimestamp() },
+        })
+      } else {
+        if (akunLama) batch.update(akunRef(uid, akunLama), {
+          saldo: increment(-deltaSaldo(lamaEfektif)), updatedAt: serverTimestamp(),
+          mutasiTerakhir: { delta: -deltaSaldo(lamaEfektif), keterangan: 'Koreksi edit transaksi', at: serverTimestamp() },
+        })
+        batch.update(akunRef(uid, akunBaru), {
+          saldo: increment(deltaSaldo(baru)), updatedAt: serverTimestamp(),
+          mutasiTerakhir: { delta: deltaSaldo(baru), keterangan: `Transaksi ${data.kategoriNama ?? ''}`.trim(), at: serverTimestamp() },
+        })
+      }
+      await commitBatchMungkinPending(batch, pending, 'Mengedit transaksi')
+  }
+  if (pending) { await tulisBatch(); return }
   await denganTransaksi(
     db,
     async (tx) => {
@@ -585,46 +677,7 @@ export async function updateTransaksi(uid, lama, data) {
         })
       }
     },
-    async () => {
-      // Fallback online: hitung delta dari state server terbaru, bukan objek
-      // UI `lama` yang bisa basi (di-edit tab lain di sela waktu). Bila masih
-      // offline, baca gagal dan kita pakai `lama` (perilaku lama).
-      let lamaEfektif = lama
-      try {
-        const snapSegar = await getDocFromServer(ref)
-        if (snapSegar.exists() && !snapSegar.data()?.deleted) {
-          lamaEfektif = { id: snapSegar.id, ...snapSegar.data() }
-        }
-      } catch {
-        // Tetap pakai `lama`.
-      }
-      const batch = writeBatch(db)
-      batch.update(ref, baru)
-      const akunLama = lamaEfektif.akunId
-      const akunBaru = baru.akunId
-      if (akunLama && akunLama === akunBaru) {
-        const delta = deltaSaldo(baru) - deltaSaldo(lamaEfektif)
-        batch.update(akunRef(uid, akunBaru), {
-          saldo: increment(delta),
-          updatedAt: serverTimestamp(),
-          mutasiTerakhir: { delta, keterangan: 'Koreksi edit transaksi', at: serverTimestamp() },
-        })
-      } else {
-        if (akunLama) {
-          batch.update(akunRef(uid, akunLama), {
-            saldo: increment(-deltaSaldo(lamaEfektif)),
-            updatedAt: serverTimestamp(),
-            mutasiTerakhir: { delta: -deltaSaldo(lamaEfektif), keterangan: 'Koreksi edit transaksi', at: serverTimestamp() },
-          })
-        }
-        batch.update(akunRef(uid, akunBaru), {
-          saldo: increment(deltaSaldo(baru)),
-          updatedAt: serverTimestamp(),
-          mutasiTerakhir: { delta: deltaSaldo(baru), keterangan: `Transaksi ${data.kategoriNama ?? ''}`.trim(), at: serverTimestamp() },
-        })
-      }
-      await batch.commit()
-    },
+    tulisBatch,
     // P3: bila dokumen server sudah sama dengan state baru, transaksi pertama
     // sudah diterapkan (atomik — saldonya pun sudah) — lewati batch.
     async () => {
@@ -650,6 +703,33 @@ export async function hapusTransaksi(uid, trans) {
   const { db } = getFirebase()
   const ref = transaksiRef(uid, trans.id)
   if (sudahDiproses(uid, 'hapus', trans.id)) return
+  const pending = adaAkunBaruPending(uid, [trans.akunId])
+  const tulisBatch = async () => {
+      let transEfektif = trans
+      if (!pending) {
+        try {
+          const snapSegar = await getDocFromServer(ref)
+          if (snapSegar.exists() && !snapSegar.data()?.deleted) transEfektif = { id: snapSegar.id, ...snapSegar.data() }
+        } catch { /* cache/server belum tersedia; pakai data lokal */ }
+      }
+      const batch = writeBatch(db)
+      batch.update(ref, { deleted: true })
+      if (transEfektif.akunId) batch.update(akunRef(uid, transEfektif.akunId), {
+        saldo: increment(-deltaSaldo(transEfektif)), updatedAt: serverTimestamp(),
+        mutasiTerakhir: { delta: -deltaSaldo(transEfektif), keterangan: `Hapus transaksi ${transEfektif.kategoriNama ?? ''}`.trim(), at: serverTimestamp() },
+      })
+      if (transEfektif.utangId) {
+        const jml = Math.max(0, angkaAman(transEfektif.jumlah))
+        if (jml > 0) batch.update(utangRef(uid, transEfektif.utangId), {
+          sisa: increment(jml), status: 'Belum Lunas', updatedAt: serverTimestamp(),
+        })
+        if (transEfektif.pembayaranUtangId) batch.update(doc(userCol(uid, 'pembayaranUtang'), transEfektif.pembayaranUtangId), {
+          deleted: true, updatedAt: serverTimestamp(),
+        })
+      }
+      await commitBatchMungkinPending(batch, pending, 'Menghapus transaksi')
+  }
+  if (pending) { await tulisBatch(); tandaiDiproses(uid, 'hapus', trans.id); return }
   await denganTransaksi(
     db,
     async (tx) => {
@@ -682,45 +762,7 @@ export async function hapusTransaksi(uid, trans) {
         }
       }
     },
-    async () => {
-      // Fallback online: reversal harus memakai data server terbaru, bukan
-      // objek UI yang bisa basi (nominal/akun berubah di tab lain).
-      let transEfektif = trans
-      try {
-        const snapSegar = await getDocFromServer(ref)
-        if (snapSegar.exists() && !snapSegar.data()?.deleted) {
-          transEfektif = { id: snapSegar.id, ...snapSegar.data() }
-        }
-      } catch {
-        // Tetap pakai `trans`.
-      }
-      const batch = writeBatch(db)
-      batch.update(ref, { deleted: true })
-      if (transEfektif.akunId) {
-        batch.update(akunRef(uid, transEfektif.akunId), {
-          saldo: increment(-deltaSaldo(transEfektif)),
-          updatedAt: serverTimestamp(),
-          mutasiTerakhir: { delta: -deltaSaldo(transEfektif), keterangan: `Hapus transaksi ${transEfektif.kategoriNama ?? ''}`.trim(), at: serverTimestamp() },
-        })
-      }
-      if (transEfektif.utangId) {
-        const jml = Math.max(0, angkaAman(transEfektif.jumlah))
-        if (jml > 0) {
-          batch.update(utangRef(uid, transEfektif.utangId), {
-            sisa: increment(jml),
-            status: 'Belum Lunas',
-            updatedAt: serverTimestamp(),
-          })
-        }
-        if (transEfektif.pembayaranUtangId) {
-          batch.update(doc(userCol(uid, 'pembayaranUtang'), transEfektif.pembayaranUtangId), {
-            deleted: true,
-            updatedAt: serverTimestamp(),
-          })
-        }
-      }
-      await batch.commit()
-    },
+    tulisBatch,
     // P3: bila dokumen sudah tidak ada / sudah terhapus di server, reversal
     // sudah terjadi — jangan ulangi (reversal ganda = saldo naik dua kali).
     async () => {
@@ -794,7 +836,11 @@ export async function hapusTransaksiMassal(uid, targets) {
       })
     }
 
-    await batch.commit()
+    await commitBatchMungkinPending(
+      batch,
+      adaAkunBaruPending(uid, slice.flatMap((t) => [t.akunId, t.dariId, t.keId])),
+      'Menghapus transaksi',
+    )
   }
 }
 
@@ -835,7 +881,21 @@ export async function pindahSaldo(uid, { id, dariId, dariNama, keId, keNama, jum
   const dariDoc = akunRef(uid, dariId)
   const keDoc = akunRef(uid, keId)
   if (sudahDiproses(uid, 'pindah', transId)) return transId
-  const hasil = await denganTransaksi(
+  const pending = adaAkunBaruPending(uid, [dariId, keId])
+  const tulisBatch = async () => {
+      let dariCache = null
+      try { dariCache = await getDocFromCache(dariDoc) } catch { /* cache/server belum tersedia; pakai data lokal */ }
+      if (dariCache?.exists()) cekSaldoCukup({ saldo: dariCache.data()?.saldo, jumlah: jumlahInt })
+      const batch = writeBatch(db)
+      batch.set(ref, trans)
+      batch.update(dariDoc, { saldo: increment(-jumlahInt), updatedAt: serverTimestamp(),
+        mutasiTerakhir: { delta: -jumlahInt, keterangan: `Pindah saldo ke ${keNama}`, at: serverTimestamp() } })
+      batch.update(keDoc, { saldo: increment(jumlahInt), updatedAt: serverTimestamp(),
+        mutasiTerakhir: { delta: jumlahInt, keterangan: `Pindah saldo dari ${dariNama}`, at: serverTimestamp() } })
+      await commitBatchMungkinPending(batch, pending, 'Memindah saldo')
+      return transId
+  }
+  const hasil = pending ? await tulisBatch() : await denganTransaksi(
     db,
     async (tx) => {
       const snap = await tx.get(ref)
@@ -858,32 +918,7 @@ export async function pindahSaldo(uid, { id, dariId, dariNama, keId, keNama, jum
       })
       return transId
     },
-    async () => {
-      // Offline: cek terhadap cache lokal bila ada; tanpa cache dilewati (R-07).
-      let dariCache = null
-      try {
-        dariCache = await getDocFromCache(dariDoc)
-      } catch {
-        dariCache = null
-      }
-      if (dariCache?.exists()) {
-        cekSaldoCukup({ saldo: dariCache.data()?.saldo, jumlah: jumlahInt })
-      }
-      const batch = writeBatch(db)
-      batch.set(ref, trans)
-      batch.update(dariDoc, {
-        saldo: increment(-jumlahInt),
-        updatedAt: serverTimestamp(),
-        mutasiTerakhir: { delta: -jumlahInt, keterangan: `Pindah saldo ke ${keNama}`, at: serverTimestamp() },
-      })
-      batch.update(keDoc, {
-        saldo: increment(jumlahInt),
-        updatedAt: serverTimestamp(),
-        mutasiTerakhir: { delta: jumlahInt, keterangan: `Pindah saldo dari ${dariNama}`, at: serverTimestamp() },
-      })
-      await batch.commit()
-      return transId
-    },
+    tulisBatch,
     // P3: dokumen sudah ada di server = percobaan transaksi pertama mendarat.
     async () => {
       const snap = await getDocFromServer(ref)
@@ -906,6 +941,29 @@ export async function hapusPindahSaldo(uid, trans) {
   const { db } = getFirebase()
   const ref = transaksiRef(uid, trans.id)
   if (sudahDiproses(uid, 'hapus', trans.id)) return
+  const pending = adaAkunBaruPending(uid, [trans.dariId, trans.keId])
+  const tulisBatch = async () => {
+      let transEfektif = trans
+      if (!pending) {
+        try {
+          const snapSegar = await getDocFromServer(ref)
+          if (snapSegar.exists() && !snapSegar.data()?.deleted) transEfektif = { id: snapSegar.id, ...snapSegar.data() }
+        } catch { /* cache/server belum tersedia; pakai data lokal */ }
+      }
+      const jml = Math.max(0, angkaAman(transEfektif.jumlah))
+      const batch = writeBatch(db)
+      batch.update(ref, { deleted: true })
+      if (transEfektif.dariId && transEfektif.dariId !== transEfektif.keId) batch.update(akunRef(uid, transEfektif.dariId), {
+        saldo: increment(jml), updatedAt: serverTimestamp(),
+        mutasiTerakhir: { delta: jml, keterangan: 'Batal pindah saldo', at: serverTimestamp() },
+      })
+      if (transEfektif.keId && transEfektif.dariId !== transEfektif.keId) batch.update(akunRef(uid, transEfektif.keId), {
+        saldo: increment(-jml), updatedAt: serverTimestamp(),
+        mutasiTerakhir: { delta: -jml, keterangan: 'Batal pindah saldo', at: serverTimestamp() },
+      })
+      await commitBatchMungkinPending(batch, pending, 'Menghapus pindah saldo')
+  }
+  if (pending) { await tulisBatch(); tandaiDiproses(uid, 'hapus', trans.id); return }
   await denganTransaksi(
     db,
     async (tx) => {
@@ -929,36 +987,7 @@ export async function hapusPindahSaldo(uid, trans) {
         })
       }
     },
-    async () => {
-      // Fallback online: reversal memakai data server terbaru, bukan objek UI.
-      let transEfektif = trans
-      try {
-        const snapSegar = await getDocFromServer(ref)
-        if (snapSegar.exists() && !snapSegar.data()?.deleted) {
-          transEfektif = { id: snapSegar.id, ...snapSegar.data() }
-        }
-      } catch {
-        // Tetap pakai `trans`.
-      }
-      const jml = Math.max(0, angkaAman(transEfektif.jumlah))
-      const batch = writeBatch(db)
-      batch.update(ref, { deleted: true })
-      if (transEfektif.dariId && transEfektif.dariId !== transEfektif.keId) {
-        batch.update(akunRef(uid, transEfektif.dariId), {
-          saldo: increment(jml),
-          updatedAt: serverTimestamp(),
-          mutasiTerakhir: { delta: jml, keterangan: 'Batal pindah saldo', at: serverTimestamp() },
-        })
-      }
-      if (transEfektif.keId && transEfektif.dariId !== transEfektif.keId) {
-        batch.update(akunRef(uid, transEfektif.keId), {
-          saldo: increment(-jml),
-          updatedAt: serverTimestamp(),
-          mutasiTerakhir: { delta: -jml, keterangan: 'Batal pindah saldo', at: serverTimestamp() },
-        })
-      }
-      await batch.commit()
-    },
+    tulisBatch,
     // P3: dokumen sudah terhapus di server = reversal sudah terjadi.
     async () => {
       const snap = await getDocFromServer(ref)
@@ -1319,10 +1348,12 @@ export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, 
       if (idx !== -1) {
         MOCK_UTANG[idx] = { ...MOCK_UTANG[idx], ...data, sisa: sisaBaru, status: sisaBaru <= 0 ? 'Lunas' : 'Belum Lunas' }
       }
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('myduit:utang-changed'))
       return id
     }
     const newId = 'demo_ut_' + Date.now()
     MOCK_UTANG.unshift({ id: newId, ...data, sisa: totalInt, status: 'Belum Lunas', deleted: false })
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('myduit:utang-changed'))
     return newId
   }
   if (id) {
@@ -1395,6 +1426,7 @@ export async function hapusUtang(uid, id) {
   if (IS_DEMO_UID(uid)) {
     const idx = MOCK_UTANG.findIndex((u) => u.id === id)
     if (idx !== -1) MOCK_UTANG.splice(idx, 1)
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('myduit:utang-changed'))
     return
   }
   await updateDoc(utangRef(uid, id), { deleted: true, updatedAt: serverTimestamp() })
@@ -1625,7 +1657,27 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun
   const utangDoc = utangRef(uid, utang.id)
   const akunDoc = akunRef(uid, akun.id)
   if (sudahDiproses(uid, 'bayar', txId)) return txId
-  const hasil = await denganTransaksi(
+  const pending = adaAkunBaruPending(uid, [akun.id])
+  const tulisBatch = async () => {
+      let akunCache = null
+      try { akunCache = await getDocFromCache(akunDoc) } catch { /* cache/server belum tersedia; pakai data lokal */ }
+      if (akunCache?.exists() && !isPiutang) cekSaldoCukup({ saldo: akunCache.data()?.saldo, jumlah: jumlahInt })
+      const batch = writeBatch(db)
+      batch.set(bayarRef, { utangId: utang.id, transaksiId: txId, jumlah: jumlahInt, kredit: kreditInt,
+        potongan: Math.max(0, kreditInt - jumlahInt), tanggal: tglKanonik, akunId: akun.id,
+        kursSnapshot: snapKurs, deleted: false, createdAt: serverTimestamp() })
+      batch.set(txRef, { jumlah: jumlahInt, jenis: isPiutang ? 'pemasukan' : 'pengeluaran',
+        kategoriId: katId, akunId: akun.id, utangId: utang.id, pembayaranUtangId: bayarRef.id,
+        tanggal: tglKanonik, jam: jamSekarang(), catatan: ket, kursSnapshot: snapKurs,
+        deleted: false, createdAt: serverTimestamp() })
+      batch.update(utangDoc, { sisa: sisaBaru <= 0 ? 0 : increment(-kreditInt),
+        status: sisaBaru <= 0 ? 'Lunas' : 'Belum Lunas', terakhirBayar: tglKanonik, updatedAt: serverTimestamp() })
+      batch.update(akunDoc, { saldo: increment(isPiutang ? jumlahInt : -jumlahInt), updatedAt: serverTimestamp(),
+        mutasiTerakhir: { delta: isPiutang ? jumlahInt : -jumlahInt, keterangan: ket, at: serverTimestamp() } })
+      await commitBatchMungkinPending(batch, pending, 'Membayar utang')
+      return txId
+  }
+  const hasil = pending ? await tulisBatch() : await denganTransaksi(
     db,
     async (tx) => {
       const txSnap = await tx.get(txRef)
@@ -1685,60 +1737,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun
       })
       return txId
     },
-    async () => {
-      // Offline: cek saldo terhadap cache lokal bila ada; tanpa cache dilewati
-      // (R-07). Overpay offline tetap mengikuti perilaku lama (R-08, di luar
-      // cakupan perbaikan ini): sisa dijepit ke 0, bukan negatif.
-      let akunCache = null
-      try {
-        akunCache = await getDocFromCache(akunDoc)
-      } catch {
-        akunCache = null
-      }
-      if (akunCache?.exists()) {
-        cekSaldoCukup({ saldo: akunCache.data()?.saldo, jumlah: jumlahInt })
-      }
-      const batch = writeBatch(db)
-      batch.set(bayarRef, {
-        utangId: utang.id,
-        transaksiId: txId,
-        jumlah: jumlahInt,
-        kredit: kreditInt,
-        potongan: Math.max(0, kreditInt - jumlahInt),
-        tanggal: tglKanonik,
-        akunId: akun.id,
-        kursSnapshot: snapKurs,
-        deleted: false,
-        createdAt: serverTimestamp(),
-      })
-      batch.set(txRef, {
-        jumlah: jumlahInt,
-        jenis: isPiutang ? 'pemasukan' : 'pengeluaran',
-        kategoriId: katId,
-        akunId: akun.id,
-        utangId: utang.id,
-        pembayaranUtangId: bayarRef.id,
-        tanggal: tglKanonik,
-        jam: jamSekarang(),
-        catatan: ket,
-        kursSnapshot: snapKurs,
-        deleted: false,
-        createdAt: serverTimestamp(),
-      })
-      batch.update(utangDoc, {
-        sisa: sisaBaru <= 0 ? 0 : increment(-kreditInt),
-        status: sisaBaru <= 0 ? 'Lunas' : 'Belum Lunas',
-        terakhirBayar: tglKanonik,
-        updatedAt: serverTimestamp(),
-      })
-      batch.update(akunDoc, {
-        saldo: increment(isPiutang ? jumlahInt : -jumlahInt),
-        updatedAt: serverTimestamp(),
-        mutasiTerakhir: { delta: isPiutang ? jumlahInt : -jumlahInt, keterangan: ket, at: serverTimestamp() },
-      })
-      await batch.commit()
-      return txId
-    },
+    tulisBatch,
     // P3: dokumen transaksi sudah ada di server = pembayaran pertama mendarat
     // (pembayaranUtang dibuat bersamaan di transaksi yang sama, atomik).
     async () => {

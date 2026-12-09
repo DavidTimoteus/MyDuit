@@ -21,6 +21,8 @@ await db.exec(readFileSync(new URL('../migrations/202612090001_skema_awal.sql', 
 await db.exec(readFileSync(new URL('../migrations/202612090002_agregat_rekonsiliasi.sql', import.meta.url), 'utf8'))
 await db.exec(`grant select,insert,update,delete on all tables in schema public to authenticated;
   grant execute on all functions in schema public to authenticated;`)
+await db.exec(readFileSync(new URL('../migrations/202612090003_pengerasan_audit.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090004_op_umum_tarik.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -61,6 +63,93 @@ r = await db.query(`select * from rekonsiliasi_utang()`)
 cek('rekonsiliasi selisih 0 sesudah bayar potongan', r.rows.length===1 && Number(r.rows[0].selisih)===0)
 r = await db.query(`select pengeluaran from ringkasan_bulanan`)
 cek('agregat bulanan pengeluaran kas', r.rows.length===1 && Number(r.rows[0].pengeluaran)===232189)
+await db.exec(`reset role;`)
+
+// Pengerasan dari draf Fase 1 agent lain, disesuaikan nama skema MyDuit.
+// FK komposit: B tidak bisa menautkan transaksi miliknya ke akun A.
+await db.exec(`update auth._sesi set uid='${B}'; set role authenticated;`)
+let fkDitolak = false
+try { await db.query(`insert into transaksi(id,user_id,jenis,jumlah,akun_id,tanggal) values(gen_random_uuid(),'${B}','pengeluaran',1000,'${akun}','2026-12-09')`) } catch { fkDitolak = true }
+cek('FK komposit: transaksi B tidak bisa memakai akun A', fkDitolak)
+r = await db.query(`update akun set nama='Diretas' where id='${akun}' returning id`)
+cek('RLS: B update akun A 0 baris', r.rows.length === 0)
+let syncDitolak = false
+try { await db.query(`insert into sync_ops(op_id,user_id,hasil) values(gen_random_uuid(),'${B}','{}')`) } catch { syncDitolak = true }
+cek('sync_ops: klien tidak bisa insert langsung', syncDitolak)
+await db.exec(`reset role; update auth._sesi set uid='${A}'; set role authenticated;`)
+// Op transaksi harus menjaga saldo_cache.
+const saldoAwal = Number((await db.query(`select saldo_cache from akun where id='${akun}'`)).rows[0].saldo_cache)
+const opSaldo='34343434-3434-3434-3434-343434343434', txSaldo='45454545-4545-4545-4545-454545454545'
+const dataSaldo = JSON.stringify({jenis:'pengeluaran',jumlah:7000,akun_id:akun,tanggal:'2026-12-09',catatan:'Saldo op'})
+r = await db.query(`select terapkan_op_transaksi('${opSaldo}','${txSaldo}',0,'${dataSaldo}') h`)
+cek('op saldo tambah ok', r.rows[0].h.status === 'ok')
+r = await db.query(`select saldo_cache from akun where id='${akun}'`)
+cek('op tambah mengurangi saldo_cache', Number(r.rows[0].saldo_cache) === saldoAwal - 7000)
+const opSaldo2='56565656-5656-5656-5656-565656565656'
+const dataSaldo2 = JSON.stringify({jenis:'pengeluaran',jumlah:9000,akun_id:akun,tanggal:'2026-12-09',catatan:'Saldo op edit'})
+r = await db.query(`select terapkan_op_transaksi('${opSaldo2}','${txSaldo}',1,'${dataSaldo2}') h`)
+cek('op saldo edit ok', r.rows[0].h.status === 'ok')
+r = await db.query(`select saldo_cache from akun where id='${akun}'`)
+cek('op edit menyesuaikan saldo_cache', Number(r.rows[0].saldo_cache) === saldoAwal - 9000)
+const opSaldo3='67676767-6767-6767-6767-676767676767'
+const dataHapus = JSON.stringify({jenis:'pengeluaran',jumlah:9000,akun_id:akun,tanggal:'2026-12-09',catatan:'Saldo op edit',deleted:true})
+r = await db.query(`select terapkan_op_transaksi('${opSaldo3}','${txSaldo}',2,'${dataHapus}') h`)
+cek('op saldo hapus ok', r.rows[0].h.status === 'ok')
+r = await db.query(`select saldo_cache from akun where id='${akun}'`)
+cek('op hapus mengembalikan saldo_cache', Number(r.rows[0].saldo_cache) === saldoAwal)
+// Pindah saldo atomik + idempoten.
+const akun2='78787878-7878-7878-7878-787878787878'
+await db.exec(`reset role; insert into akun(id,user_id,nama,saldo_cache) values('${akun2}','${A}','Tabungan',0); set role authenticated;`)
+const opPindah='89898989-8989-8989-8989-898989898989', txPindah='90909090-9090-9090-9090-909090909090'
+r = await db.query(`select pindah_saldo('${opPindah}','${txPindah}','${akun}','${akun2}',10000,'2026-12-09') h`)
+cek('pindah_saldo ok', r.rows[0].h.status === 'ok')
+r = await db.query(`select pindah_saldo('${opPindah}','${txPindah}','${akun}','${akun2}',10000,'2026-12-09') h`)
+cek('pindah_saldo idempoten', r.rows[0].h.status === 'duplikat')
+r = await db.query(`select saldo_cache from akun where id='${akun2}'`)
+cek('pindah_saldo tidak dobel', Number(r.rows[0].saldo_cache) === 10000)
+// Bayar utang base_version konflik tidak mengubah cache.
+const utang2='a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1'
+await db.exec(`reset role; insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang2}','${A}','Tes',50000,50000); set role authenticated;`)
+r = await db.query(`select bayar_utang(gen_random_uuid(),gen_random_uuid(),'${utang2}','${akun}',null,10000,10000,'2026-12-09',99) h`)
+cek('bayar_utang base_version salah konflik', r.rows[0].h.status === 'konflik')
+r = await db.query(`select sisa_cache from utang where id='${utang2}'`)
+cek('konflik bayar tidak mengubah sisa', Number(r.rows[0].sisa_cache) === 50000)
+// Rebuild sisa termasuk utang tanpa pembayaran.
+await db.exec(`reset role; update utang set sisa_cache=1 where id='${utang2}'; set role authenticated; select rebuild_sisa_utang();`)
+r = await db.query(`select sisa_cache from utang where id='${utang2}'`)
+cek('rebuild sisa utang tanpa pembayaran', Number(r.rows[0].sisa_cache) === 50000)
+
+// Migrasi 0004: direct CRUD tidak bisa menghapus fisik / mengutak-atik cache.
+let hapusFisikDitolak = false
+try { await db.query(`delete from akun where id='${akun2}'`) } catch { hapusFisikDitolak = true }
+cek('direct delete fisik ditolak', hapusFisikDitolak)
+let cacheDitolak = false
+try { await db.query(`update akun set saldo_cache=999999 where id='${akun2}'`) } catch { cacheDitolak = true }
+cek('direct update saldo_cache ditolak', cacheDitolak)
+const versiSebelum = Number((await db.query(`select version from akun where id='${akun2}'`)).rows[0].version)
+await db.query(`update akun set nama='Tabungan Baru' where id='${akun2}'`)
+r = await db.query(`select version from akun where id='${akun2}'`)
+cek('direct update aman menaikkan version', Number(r.rows[0].version) === versiSebelum + 1)
+// Op umum kategori + konflik + soft-delete.
+const opKat='b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2', kat='c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3'
+r = await db.query(`select terapkan_op('${opKat}','kategori','insert','${kat}',0,'{"nama":"Transportasi","jenis":"pengeluaran","user_id":"${B}","version":99}') h`)
+cek('op umum kategori insert abaikan user_id/version payload', r.rows[0].h.status === 'ok')
+r = await db.query(`select user_id,version from kategori where id='${kat}'`)
+cek('op umum paksa user pemanggil version 1', r.rows[0].user_id === A && Number(r.rows[0].version) === 1)
+r = await db.query(`select terapkan_op(gen_random_uuid(),'kategori','update','${kat}',99,'{"nama":"Salah"}') h`)
+cek('op umum version salah konflik', r.rows[0].h.status === 'konflik')
+r = await db.query(`select terapkan_op(gen_random_uuid(),'kategori','delete','${kat}',1,'{}') h`)
+cek('op umum soft-delete ok', r.rows[0].h.status === 'ok')
+r = await db.query(`select deleted_at is not null terhapus from kategori where id='${kat}'`)
+cek('op umum delete bukan fisik', r.rows[0].terhapus === true)
+// Edit total utang menjaga jumlah terbayar.
+r = await db.query(`select terapkan_op(gen_random_uuid(),'utang','update','${utang2}',(select version from utang where id='${utang2}'),'{"total":60000}') h`)
+cek('op umum edit total utang ok', r.rows[0].h.status === 'ok')
+r = await db.query(`select sisa_cache from utang where id='${utang2}'`)
+cek('edit total menjaga terbayar', Number(r.rows[0].sisa_cache) === 60000)
+// Tarik perubahan hanya milik pemanggil.
+r = await db.query(`select tarik_perubahan('akun',null,null,100) h`)
+cek('tarik perubahan akun milik A', r.rows[0].h.baris.length >= 2 && r.rows[0].h.baris.every((x) => x.user_id === A))
 await db.exec(`reset role;`)
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)

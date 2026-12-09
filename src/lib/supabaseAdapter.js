@@ -2,6 +2,9 @@
 // Aktif hanya bila VITE_BACKEND=supabase dan URL + anon key terisi.
 // service_role TIDAK pernah di klien (audit F-03).
 export function konfigurasiSupabase(env = import.meta.env) {
+  if (env?.VITE_BACKEND && !['firestore', 'supabase'].includes(env.VITE_BACKEND)) {
+    throw new Error('VITE_BACKEND harus firestore atau supabase')
+  }
   const aktif = env?.VITE_BACKEND === 'supabase'
   const url = env?.VITE_SUPABASE_URL || ''
   const anonKey = env?.VITE_SUPABASE_ANON_KEY || ''
@@ -51,8 +54,57 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
           p_pembayaran_id: p.pembayaranId, p_transaksi_id: p.transaksiId,
           p_utang_id: p.utangId, p_akun_id: p.akunId, p_kategori_id: p.kategoriId || null,
           p_jumlah: p.jumlah, p_kredit: p.kredit ?? p.jumlah, p_tanggal: p.tanggal,
+          p_base_version: p.baseVersion ?? null,
         }),
       })
+    },
+    async terapkanOpUmum(op) {
+      return panggil('/rest/v1/rpc/terapkan_op', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_op_id: op.opId, p_tabel: op.tabel, p_operasi: op.operasi,
+          p_id: op.id, p_base_version: op.baseVersion || 0,
+          p_payload: op.data || {}, p_device_id: op.deviceId || null,
+        }),
+      })
+    },
+    async tarikPerubahan({ tabel, sejak = null, idTerakhir = null, batas = 500 }) {
+      return panggil('/rest/v1/rpc/tarik_perubahan', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_tabel: tabel, p_sejak: sejak, p_id_terakhir: idTerakhir, p_batas: batas,
+        }),
+      })
+    },
+    async pindahSaldo(p) {
+      return panggil('/rest/v1/rpc/pindah_saldo', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_op_id: p.opId, p_transaksi_id: p.transaksiId,
+          p_dari_id: p.dariId, p_ke_id: p.keId,
+          p_jumlah: p.jumlah, p_tanggal: p.tanggal, p_device_id: p.deviceId || null,
+        }),
+      })
+    },
+    async hitungBaris(tabel) {
+      const rows = await panggil(`/rest/v1/${tabel}?select=id&deleted_at=is.null`)
+      return rows.length
+    },
+    async rekonsiliasiUtang() {
+      return panggil('/rest/v1/rpc/rekonsiliasi_utang', { method: 'POST', body: '{}' })
+    },
+    async verifikasiServerImpor(baris) {
+      const masalah = []
+      for (const tabel of ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget']) {
+        const diharapkan = (baris[tabel] || []).filter((r) => !r.deleted_at).length
+        const tersimpan = await this.hitungBaris(tabel)
+        if (tersimpan < diharapkan) masalah.push(`${tabel}: server ${tersimpan}, diharapkan minimal ${diharapkan}`)
+      }
+      const rekonsiliasi = await this.rekonsiliasiUtang()
+      for (const r of rekonsiliasi || []) {
+        if (Number(r.selisih) !== 0) masalah.push(`sisa ${r.nama_pihak}: selisih server ${r.selisih}`)
+      }
+      return masalah
     },
     async imporBaris(tabel, baris) {
       if (!baris.length) return []
@@ -60,6 +112,14 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
         method: 'POST',
         headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
         body: JSON.stringify(baris),
+      })
+    },
+    async perbaruiBaris(tabel, id, patch) {
+      const q = new URLSearchParams({ id: `eq.${id}` })
+      return panggil(`/rest/v1/${tabel}?${q}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify(patch),
       })
     },
   }
