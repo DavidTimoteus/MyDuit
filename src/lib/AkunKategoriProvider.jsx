@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AkunKategoriCtx, langgananAkunKategori } from './useAkunKategori.js'
 import { getFirebase } from './firebase.js'
+import { konfigurasiSupabase } from './supabaseAdapter.js'
+import { IS_DEMO_UID } from './mockData.js'
 
 /**
  * Membuka SATU langganan akun+kategori untuk seluruh aplikasi.
@@ -18,7 +20,7 @@ export default function AkunKategoriProvider({ uid, children }) {
       setSiap(false)
       return
     }
-    const { db } = getFirebase()
+    const db = (IS_DEMO_UID(uid) || konfigurasiSupabase().aktif) ? null : getFirebase().db
     return langgananAkunKategori(db, uid, {
       onAkun: setAkunList,
       onKategori: setKategoriList,

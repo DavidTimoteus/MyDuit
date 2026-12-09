@@ -23,10 +23,12 @@ export function useMutasiLog(uid) {
       // Riwayat koreksi dari baris lokal per-UID (pull mutasi_log, migrasi
       // 0007); jangan sentuh Firestore dengan UID Supabase.
       let hidup = true
-      daftarBarisLokal('mutasi_log', uid)
+      const muat = () => daftarBarisLokal('mutasi_log', uid)
         .then((baris) => { if (hidup) setLogs(baris.slice(-BATAS).map(barisKeMutasiLog)) })
         .catch(() => { if (hidup) setLogs([]) })
-      return () => { hidup = false }
+      muat()
+      window.addEventListener('myduit:data-lokal-berubah', muat)
+      return () => { hidup = false; window.removeEventListener('myduit:data-lokal-berubah', muat) }
     }
     const q = query(userCol(uid, 'mutasiLog'), where('deleted', '==', false), limit(BATAS))
     return onSnapshot(

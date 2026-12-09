@@ -60,15 +60,17 @@ export function langgananAkunKategori(db, uid, { onAkun, onKategori, onSiap }) {
   }
   if (konfigurasiSupabase().aktif) {
     let hidup = true
-    Promise.all([daftarBarisLokal('akun'), daftarBarisLokal('kategori')])
+    const muat = () => Promise.all([daftarBarisLokal('akun', uid), daftarBarisLokal('kategori', uid)])
       .then(([akun, kategori]) => {
         if (!hidup) return
         onAkun(akun.map(barisKeAkun))
         onKategori(kategori.map(barisKeKategori))
         onSiap(true)
       })
-      .catch(() => onSiap(true))
-    return () => { hidup = false }
+      .catch(() => { if (hidup) onSiap(true) })
+    muat()
+    window.addEventListener('myduit:data-lokal-berubah', muat)
+    return () => { hidup = false; window.removeEventListener('myduit:data-lokal-berubah', muat) }
   }
   const unsubs = []
 
@@ -120,7 +122,8 @@ function useAkunKategoriMandiri(uid) {
 
   useEffect(() => {
     if (!uid) return
-    const { db } = getFirebase()
+    // Mode Supabase/demo tidak menyentuh Firebase sama sekali.
+    const db = (IS_DEMO_UID(uid) || konfigurasiSupabase().aktif) ? null : getFirebase().db
     return langgananAkunKategori(db, uid, {
       onAkun: setAkunList,
       onKategori: setKategoriList,

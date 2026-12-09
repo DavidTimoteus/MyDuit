@@ -20,13 +20,15 @@ export function useBudgetBulan(uid, bulan, tahun) {
     }
     if (konfigurasiSupabase().aktif) {
       let hidup = true
-      daftarBarisLokal('budget')
+      const muat = () => daftarBarisLokal('budget', uid)
         .then((baris) => {
           if (!hidup) return
           setList(baris.map(barisKeBudget).filter((b) => b.bulan === bulan && b.tahun === tahun))
         })
         .catch(() => { if (hidup) setList([]) })
-      return () => { hidup = false }
+      muat()
+      window.addEventListener('myduit:data-lokal-berubah', muat)
+      return () => { hidup = false; window.removeEventListener('myduit:data-lokal-berubah', muat) }
     }
     const { db } = getFirebase()
     const q = query(

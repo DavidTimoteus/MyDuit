@@ -44,7 +44,7 @@ function useUtangList(uid) {
     }
     if (konfigurasiSupabase().aktif) {
       let hidup = true
-      Promise.all([daftarBarisLokal('utang'), daftarBarisLokal('pembayaran_utang')])
+      const muat = () => Promise.all([daftarBarisLokal('utang', uid), daftarBarisLokal('pembayaran_utang', uid)])
         .then(([utang, bayar]) => {
           if (!hidup) return
           const perUtang = new Map()
@@ -60,7 +60,9 @@ function useUtangList(uid) {
           }))
         })
         .catch(() => { if (hidup) setList([]) })
-      return () => { hidup = false }
+      muat()
+      window.addEventListener('myduit:data-lokal-berubah', muat)
+      return () => { hidup = false; window.removeEventListener('myduit:data-lokal-berubah', muat) }
     }
     const { db } = getFirebase()
     const q = query(

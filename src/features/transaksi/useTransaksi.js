@@ -124,7 +124,7 @@ export function useTransaksi(uid, { jenis, range, pageSize = PAGE_SIZE } = {}) {
     }
     if (konfigurasiSupabase().aktif) {
       let hidup = true
-      daftarBarisLokal('transaksi').then((baris) => {
+      const muat = () => daftarBarisLokal('transaksi', uid).then((baris) => {
         if (!hidup) return
         let list = baris.map(barisKeTransaksi)
         if (jenis && jenis !== 'semua') list = list.filter((t) => t.jenis === jenis)
@@ -136,8 +136,10 @@ export function useTransaksi(uid, { jenis, range, pageSize = PAGE_SIZE } = {}) {
         dispatch(aksiSnap)
         setHasMore(Boolean(pageSize && list.length > pageSize))
         setLoading(false)
-      }).catch((e) => { setError(e?.message ?? String(e)); setLoading(false) })
-      return () => { hidup = false }
+      }).catch((e) => { if (hidup) { setError(e?.message ?? String(e)); setLoading(false) } })
+      muat()
+      window.addEventListener('myduit:data-lokal-berubah', muat)
+      return () => { hidup = false; window.removeEventListener('myduit:data-lokal-berubah', muat) }
     }
     const q = buildTransQuery(uid, { jenis, range, pageSize })
     const unsub = onSnapshot(

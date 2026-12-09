@@ -7,6 +7,14 @@ import { bacaSesi, uidDariSesi } from './supabaseAuth.js'
 
 const TABEL = ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget', 'mutasi_log']
 
+// Pembaca baris lokal (akun/kategori/budget/utang/transaksi/mutasi_log)
+// memuat ulang saat event ini terdengar: mutasi optimistis dan pull sync
+// mengubah IndexedDB tanpa langganan realtime seperti Firestore.
+export const EVENT_DATA_LOKAL = 'myduit:data-lokal-berubah'
+export function umumkanDataLokalBerubah() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('myduit:data-lokal-berubah'))
+}
+
 export function namaDbLokal(uid) {
   if (!uid || !String(uid).trim()) throw new Error('uid wajib untuk data lokal Supabase')
   return `myduit-lokal-${String(uid).trim()}`
@@ -74,6 +82,7 @@ export async function simpanBarisLokal(tabel, baris, uid) {
       tx.objectStore('kursor').put({ tabel, sejak: kursorBaris.updated_at, idTerakhir: kursorBaris.id })
     }
   })
+  if (simpan.length) umumkanDataLokalBerubah()
   return { disimpan: simpan.length, dilewati }
 }
 // Tulisan optimistis milik sendiri (mutasi UI): langsung put tanpa cek op
@@ -84,6 +93,7 @@ export async function tulisBarisLokal(tabel, data, uid) {
   await transaksi(pemilik, ['baris'], 'readwrite', (tx) => {
     tx.objectStore('baris').put({ kunci: `${tabel}:${data.id}`, tabel, ...data })
   })
+  umumkanDataLokalBerubah()
 }
 
 export async function daftarBarisLokal(tabel, uid) {
