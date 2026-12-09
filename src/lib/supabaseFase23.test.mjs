@@ -40,3 +40,23 @@ assert.deepEqual(barisKeBudget({ id, kategori_id: id, bulan: '2026-12', batas: 5
 assert.equal(opBudget('simpan', { id, kategoriId: id, bulan: 0, tahun: 2026, limitNominal: 5 }).data.bulan, '2026-01')
 assert.equal(opTransaksi('simpan', { id, jenis: 'pengeluaran', jumlah: 10, tanggal: '2026-12-09' }).tipe, 'transaksi')
 assert.throws(() => opTransaksi('simpan', { id: 'bukan-uuid' }), /UUID/)
+import { barisKePembayaran, barisKeUtang, normalisasiAksi, opUtang } from './supabaseDb.js'
+assert.equal(normalisasiAksi('simpan', null), 'insert')
+assert.equal(normalisasiAksi('simpan', 3), 'update')
+assert.equal(normalisasiAksi('hapus', 3), 'delete')
+assert.equal(opUtang('simpan', { id, namaPihak: 'X', total: 10 }).aksi, 'insert')
+assert.equal(opTransaksi('hapus', { id, version: 2, jenis: 'pengeluaran', jumlah: 10, tanggal: '2026-12-09' }).data.deleted, true)
+assert.equal(barisKeUtang({ id, nama_pihak: 'X', sisa_cache: 7 }).sisa, 7)
+assert.deepEqual(
+  barisKePembayaran({ id, utang_id: id, jumlah: 8, kredit: 10, potongan: 2, tanggal: '2026-12-09' }),
+  { id, utangId: id, transaksiId: undefined, akunId: undefined, jumlah: 8, kredit: 10, potongan: 2, tanggal: '2026-12-09', version: undefined },
+)
+// Adapter harus mengirim aksi op umum sebagai p_operasi (bukan undefined).
+import { buatAdaptorSupabase } from './supabaseAdapter.js'
+let badanRpc = null
+const adaptorUji = buatAdaptorSupabase({
+  url: 'https://x.supabase.co', anonKey: 'anon', token: 't',
+  fetchFn: async (_url, opsi) => { badanRpc = JSON.parse(opsi.body); return { ok: true, text: async () => '{"status":"ok"}' } },
+})
+await adaptorUji.terapkanOpUmum(opUtang('simpan', { id, namaPihak: 'X', total: 10 }))
+assert.equal(badanRpc.p_operasi, 'insert')

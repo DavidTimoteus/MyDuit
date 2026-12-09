@@ -2,6 +2,9 @@ import { IS_DEMO_UID, MOCK_BUDGET } from '../../lib/mockData.js';
 import { useEffect, useState } from 'react'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { getFirebase } from '../../lib/firebase.js'
+import { konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
+import { barisKeBudget } from '../../lib/supabaseDb.js'
+import { daftarBarisLokal } from '../../lib/supabaseSync.js'
 
 // Langganan budget bulan berjalan (equality saja — tak butuh composite index).
 export function useBudgetBulan(uid, bulan, tahun) {
@@ -14,6 +17,16 @@ export function useBudgetBulan(uid, bulan, tahun) {
     if (IS_DEMO_UID(uid)) {
       setList(MOCK_BUDGET);
       return () => {};
+    }
+    if (konfigurasiSupabase().aktif) {
+      let hidup = true
+      daftarBarisLokal('budget')
+        .then((baris) => {
+          if (!hidup) return
+          setList(baris.map(barisKeBudget).filter((b) => b.bulan === bulan && b.tahun === tahun))
+        })
+        .catch(() => { if (hidup) setList([]) })
+      return () => { hidup = false }
     }
     const { db } = getFirebase()
     const q = query(

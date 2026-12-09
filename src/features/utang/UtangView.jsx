@@ -8,6 +8,9 @@ import { useAkunKategori } from '../../lib/useAkunKategori.js'
 import { useKursVersi } from '../../lib/useKurs.js'
 import { useScrollReveal } from '../../lib/useScrollEffects.js'
 import { portalBody } from '../../lib/portal.js'
+import { konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
+import { barisKePembayaran, barisKeUtang } from '../../lib/supabaseDb.js'
+import { daftarBarisLokal } from '../../lib/supabaseSync.js'
 import { t as tTerjemah, useBahasa } from '../../lib/i18n.js'
 import { BayarUtangModal, FormUtangModal } from './UtangModals.jsx'
 import UtangMobile from './UtangMobile.jsx'
@@ -38,6 +41,26 @@ function useUtangList(uid) {
         window.removeEventListener('myduit:utang-changed', muatDemo);
         acaraDemo.forEach((a) => window.removeEventListener(a, muatDemo));
       };
+    }
+    if (konfigurasiSupabase().aktif) {
+      let hidup = true
+      Promise.all([daftarBarisLokal('utang'), daftarBarisLokal('pembayaran_utang')])
+        .then(([utang, bayar]) => {
+          if (!hidup) return
+          const perUtang = new Map()
+          for (const b of bayar.map(barisKePembayaran)) {
+            if (!perUtang.has(b.utangId)) perUtang.set(b.utangId, [])
+            perUtang.get(b.utangId).push(b)
+          }
+          setList(utang.map(barisKeUtang).map((u) => {
+            const pembayaran = perUtang.get(u.id) || []
+            const terakhirBayar = pembayaran.reduce(
+              (maks, b) => (b.tanggal && b.tanggal > maks ? b.tanggal : maks), '')
+            return { ...u, terakhirBayar: terakhirBayar || undefined, _pembayaran: pembayaran }
+          }))
+        })
+        .catch(() => { if (hidup) setList([]) })
+      return () => { hidup = false }
     }
     const { db } = getFirebase()
     const q = query(

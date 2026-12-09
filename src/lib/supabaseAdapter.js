@@ -62,7 +62,7 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
       return panggil('/rest/v1/rpc/terapkan_op', {
         method: 'POST',
         body: JSON.stringify({
-          p_op_id: op.opId, p_tabel: op.tabel, p_operasi: op.operasi,
+          p_op_id: op.opId, p_tabel: op.tabel, p_operasi: op.aksi ?? op.operasi,
           p_id: op.id, p_base_version: op.baseVersion || 0,
           p_payload: op.data || {}, p_device_id: op.deviceId || null,
         }),
