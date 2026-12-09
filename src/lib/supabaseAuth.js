@@ -24,17 +24,33 @@ export async function mulaiLoginGoogle({ url, redirectTo }) {
   sessionStorage.setItem(KUNCI_VERIFIER, verifier)
   return urlLoginGoogle(url, redirectTo, challenge)
 }
-export async function tukarKodePkce({ url, anonKey, code, fetchFn = fetch }) {
-  const verifier = sessionStorage.getItem(KUNCI_VERIFIER)
-  if (!verifier) throw new Error('PKCE verifier tidak ditemukan')
-  const res = await fetchFn(`${validasiUrlSupabase(url)}/auth/v1/token?grant_type=pkce`, {
-    method: 'POST',
-    headers: { apikey: anonKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ auth_code: code, code_verifier: verifier }),
-  })
-  if (!res.ok) throw new Error(`tukar kode PKCE gagal ${res.status}`)
-  sessionStorage.removeItem(KUNCI_VERIFIER)
-  return normalisasiSesi(await res.json())
+// Single-flight per kode: useAuth dan Shell sama-sama menukar ?code=
+// callback saat mount. Kode auth sekali pakai, jadi penukaran kedua
+// pasti ditolak server dan bisa mengubah login sukses jadi status error.
+// Pemanggil bersamaan berbagi satu request; entri dibuang begitu selesai.
+const tukarBerjalan = new Map()
+export function tukarKodePkce({ url, anonKey, code, fetchFn = fetch }) {
+  const kunci = `${validasiUrlSupabase(url)}\n${code}`
+  const berjalan = tukarBerjalan.get(kunci)
+  if (berjalan) return berjalan
+  const janji = (async () => {
+    const verifier = sessionStorage.getItem(KUNCI_VERIFIER)
+    if (!verifier) throw new Error('PKCE verifier tidak ditemukan')
+    const res = await fetchFn(`${validasiUrlSupabase(url)}/auth/v1/token?grant_type=pkce`, {
+      method: 'POST',
+      headers: { apikey: anonKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ auth_code: code, code_verifier: verifier }),
+    })
+    if (!res.ok) throw new Error(`tukar kode PKCE gagal ${res.status}`)
+    sessionStorage.removeItem(KUNCI_VERIFIER)
+    return normalisasiSesi(await res.json())
+  })()
+  tukarBerjalan.set(kunci, janji)
+  const bersihkan = () => {
+    if (tukarBerjalan.get(kunci) === janji) tukarBerjalan.delete(kunci)
+  }
+  janji.then(bersihkan, bersihkan)
+  return janji
 }
 export function normalisasiSesi(sesi, sekarang = Date.now()) {
   if (!sesi?.access_token) return null

@@ -210,6 +210,28 @@ await assert.rejects(() => auth.logoutSupabase({
 }), /jaringan putus/)
 assert.equal(simpanLokal.has('myduit:supabase-sesi'), false)
 
+// V-02/F-09: useAuth dan Shell sama-sama menukar ?code= PKCE saat callback.
+// Kode auth sekali pakai: dua penukaran bersamaan = satu request saja,
+// keduanya menerima sesi yang sama (bukan satu sukses, satu error).
+simpanSesiTab.set('myduit:supabase-pkce-verifier', 'verifier-pkce')
+let fetchPkce = 0
+const fetchTukar = async () => {
+  fetchPkce += 1
+  await new Promise((r) => setTimeout(r, 5))
+  return {
+    ok: true, status: 200,
+    json: async () => ({ access_token: 'tok-pkce', refresh_token: 'ref-pkce', expires_in: 3600, user: { id: 'uid-a' } }),
+  }
+}
+const [sesiPkce1, sesiPkce2] = await Promise.all([
+  auth.tukarKodePkce({ url: 'https://x.supabase.co', anonKey: 'anon', code: 'kode-sama', fetchFn: fetchTukar }),
+  auth.tukarKodePkce({ url: 'https://x.supabase.co', anonKey: 'anon', code: 'kode-sama', fetchFn: fetchTukar }),
+])
+assert.equal(fetchPkce, 1)
+assert.equal(sesiPkce1.access_token, 'tok-pkce')
+assert.equal(sesiPkce2.access_token, 'tok-pkce')
+assert.equal(simpanSesiTab.has('myduit:supabase-pkce-verifier'), false)
+
 // F-09: IndexedDB per-UID dihapus saat logout HANYA bila tidak ada op
 // pending/konflik; data belum sync tidak boleh hilang diam-diam.
 let dihapus = []
