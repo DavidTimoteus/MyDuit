@@ -37,6 +37,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090015_tutup_update_lang
 await db.exec(readFileSync(new URL('../migrations/202612090016_rebuild_tanpa_bump_palsu.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090017_kunci_basis_mata_uang.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090018_cabut_grant_berbahaya.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090019_tutup_fungsi_internal.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -450,8 +451,8 @@ await db.exec(`reset role;`)
 // 0013 dari katalog; anon ditolak (least privilege).
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0018: penanda versi 18 guard+status+update tertutup+rebuild+kunci basis+grant berbahaya tertutup terbukti',
-  r.rows[0].h.versi === 18 && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true && r.rows[0].h.kunci_basis_mata_uang === true && r.rows[0].h.grant_berbahaya_tertutup === true)
+cek('0019: penanda versi 19 semua bukti katalog termasuk fungsi internal tertutup terbukti',
+  r.rows[0].h.versi === 19 && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true && r.rows[0].h.kunci_basis_mata_uang === true && r.rows[0].h.grant_berbahaya_tertutup === true && r.rows[0].h.fungsi_internal_tertutup === true)
 await db.exec(`reset role; set role anon;`)
 let penandaAnonDitolak = false
 try { await db.query(`select penanda_migrasi()`) } catch { penandaAnonDitolak = true }
@@ -617,6 +618,25 @@ for (const [nama, sql] of [
 }
 r = await db.query(`select has_table_privilege('authenticated','public.akun','references') ref, has_table_privilege('authenticated','public.akun','trigger') trg, has_table_privilege('anon','public.akun','truncate') anon_trunc, has_table_privilege('authenticated','public.akun','select') sel`)
 cek('0018: references/trigger/anon-truncate tertutup, select tetap', r.rows[0].ref===false && r.rows[0].trg===false && r.rows[0].anon_trunc===false && r.rows[0].sel===true)
+await db.exec(`reset role;`)
+
+// 0019: fungsi internal/trigger tidak bisa dipanggil klien langsung
+// (default privileges Supabase memberi execute ke authenticated; revoke
+// dari public/anon saja tidak mencabut grant eksplisit itu).
+await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
+for (const [nama, sql] of [
+  ['_delta_transaksi', `select _delta_transaksi('pemasukan', 1000)`],
+  ['_jaga_version', `select _jaga_version()`],
+  ['_saldo_awal_dari_cache', `select _saldo_awal_dari_cache()`],
+  ['_status_utang_turunan', `select _status_utang_turunan()`],
+  ['_kunci_basis_mata_uang', `select _kunci_basis_mata_uang()`],
+]) {
+  let ditolak=false; try{ await db.query(sql)}catch{ditolak=true}
+  cek(`0019: authenticated panggil ${nama} ditolak`, ditolak)
+}
+// Trigger + RPC resmi tetap jalan sesudah pencabutan.
+r = await db.query(`select terapkan_op('19191919-1919-1919-1919-191919191919','kategori','insert','19191919-1919-1919-1919-191919191920',0,'{"nama":"Uji0019","jenis":"pengeluaran"}') h`)
+cek('0019: RPC resmi + trigger version tetap jalan', r.rows[0].h.status === 'ok')
 await db.exec(`reset role;`)
 
 console.log(`\n${lulus} lulus, ${gagal} gagal`)

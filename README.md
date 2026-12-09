@@ -187,8 +187,8 @@ tidak menulis data; bagian JWT user nyata hanya jalan bila
 `SUPABASE_TEST_JWT` diisi). Klien juga menjaga gerbang versi migrasi:
 sebelum push/pull, `sinkronSupabase` memanggil RPC `penanda_migrasi` dan
 menahan sinkronisasi (outbox lokal utuh, user diperingatkan) bila server
-belum membuktikan migrasi versi 18 lengkap — deploy mode Supabase sebelum
-`supabase/terapkan-0004-0018.sql` terpasang tidak menulis lewat RPC lama.
+belum membuktikan migrasi versi 19 lengkap — deploy mode Supabase sebelum
+`supabase/terapkan-0004-0019.sql` terpasang tidak menulis lewat RPC lama.
 Paginasi pull/hitung tidak berhenti di batas 1000 baris PostgREST: pull
 delta menghabiskan semua halaman per tabel dalam satu sync (berhenti aman
 bila baris tertunda menahan kursor), dan verifikasi impor menghitung baris
