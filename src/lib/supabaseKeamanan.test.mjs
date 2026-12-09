@@ -244,7 +244,7 @@ const penandaLengkap = {
   versi: VERSI_MIGRASI_MINIMUM, guard_multi_tabel: true, status_utang_turunan: true,
   update_langsung_tertutup: true, rebuild_tanpa_bump_palsu: true,
   kunci_basis_mata_uang: true, grant_berbahaya_tertutup: true,
-  fungsi_internal_tertutup: true, delete_langsung_tertutup: true, guard_kategori_terpakai: true, guard_baris_aktif: true, guard_transaksi_aktif: true, guard_pembayaran_aktif: true, guard_utang_tertaut: true, guard_total_utang: true, guard_op_racun: true, guard_hapus_khusus: true, guard_tautkan_impor: true, guard_op_racun_umum: true,
+  fungsi_internal_tertutup: true, delete_langsung_tertutup: true, guard_kategori_terpakai: true, guard_baris_aktif: true, guard_transaksi_aktif: true, guard_pembayaran_aktif: true, guard_utang_tertaut: true, guard_total_utang: true, guard_op_racun: true, guard_hapus_khusus: true, guard_tautkan_impor: true, guard_op_racun_umum: true, guard_op_tidak_diizinkan: true,
 }
 assert.equal(validasiPenandaMigrasi(penandaLengkap), penandaLengkap)
 assert.throws(() => validasiPenandaMigrasi({ ...penandaLengkap, versi: 3 }), /MIGRASI_BELUM_LENGKAP/)
@@ -275,7 +275,21 @@ assert.throws(() => validasiPenandaMigrasi({ ...penandaLengkap, guard_tautkan_im
   /MIGRASI_BELUM_LENGKAP.*guard_tautkan_impor/)
 assert.throws(() => validasiPenandaMigrasi({ ...penandaLengkap, guard_op_racun_umum: false }),
   /MIGRASI_BELUM_LENGKAP.*guard_op_racun_umum/)
+assert.throws(() => validasiPenandaMigrasi({ ...penandaLengkap, guard_op_tidak_diizinkan: false }),
+  /MIGRASI_BELUM_LENGKAP.*guard_op_tidak_diizinkan/)
 assert.throws(() => validasiPenandaMigrasi({ versi: '27' }), /MIGRASI_BELUM_LENGKAP/)
+// Migrasi 0031: op umum bertabel/operasi tidak sah atau payload bukan
+// objek JSON harus jadi tidak_valid tersimpan di sync_ops, bukan raise
+// P0001 sebelum ledger yang tidak dikenal klien sebagai deterministik
+// sehingga antrean outbox macet di belakangnya selamanya.
+{
+  const mig31 = readFileSync(new URL('../../supabase/migrations/202612090031_guard_op_tidak_diizinkan.sql', import.meta.url), 'utf8')
+  assert.match(mig31, /guard_op_tidak_diizinkan_0031/)
+  assert.match(mig31, /op_tidak_diizinkan/)
+  assert.match(mig31, /jsonb_typeof/)
+  assert.doesNotMatch(mig31, /raise exception 'op tidak diizinkan'/)
+  assert.match(mig31, /'versi', 31/)
+}
 // Adaptor memanggil RPC penanda_migrasi dan memvalidasi hasilnya.
 let pathPenanda = null
 const adaptorPenanda = buatAdaptorSupabase({
