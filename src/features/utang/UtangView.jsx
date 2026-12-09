@@ -280,8 +280,8 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
         </div>
         {!lunas && (
           <div className="flex shrink-0 items-center gap-2">
-            <button onClick={() => onLunasin?.(t)} className="neu-btn h-9 px-3.5 rounded-xl bg-[#E5E5E5] text-slate-700 font-bold text-xs transition-[color,transform,box-shadow] duration-150 active:scale-95">{tr(piutang ? 'terima_lunas' : 'lunasin')}</button>
-            <button onClick={() => onBayar?.(t)} className="neu-btn-primary solid-primary h-9 px-4 rounded-xl text-white font-bold text-xs transition-[transform,box-shadow,filter] duration-150 active:scale-95">{tr(piutang ? 'terima' : 'bayar')}</button>
+            <button onClick={() => onLunasin?.(t)} className="neu-btn h-9 px-3.5 rounded-xl bg-[#E5E5E5] text-slate-700 font-bold text-xs transition-[color,transform,box-shadow] duration-150 active:scale-95">{tr(piutang ? 'terima_pelunasan' : t.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin')}</button>
+            <button onClick={() => onBayar?.(t)} className="neu-btn-primary solid-primary h-9 px-4 rounded-xl text-white font-bold text-xs transition-[transform,box-shadow,filter] duration-150 active:scale-95">{tr(piutang ? 'terima' : t.tipe === 'Cicilan' ? 'bayar_cicilan' : 'bayar')}</button>
           </div>
         )}
       </div>

@@ -66,7 +66,7 @@ const dataBermasalah = structuredClone(data)
 dataBermasalah.transaksi[0].akunId = null
 const barisBermasalah = await petakanBackup(dataBermasalah, userId)
 const masalah = verifikasiImpor(dataBermasalah, barisBermasalah)
-assert.ok(masalah.some((m) => m.includes('tanpa akun')))
+assert.ok(masalah.some((m) => m.includes('tanpa rekening')))
 let terkirim = 0
 await assert.rejects(
   imporBackupKeSupabase({ async imporBaris() { terkirim += 1 } }, barisBermasalah, masalah),
@@ -77,10 +77,10 @@ assert.equal(terkirim, 0)
 // F-10 staging: referensi menggantung memblokir sebelum RPC impor apa pun,
 // bukan mendarat diam-diam di akun pertama / gagal di tengah impor parsial.
 for (const [nama, ubah, pola] of [
-  ['akun transaksi hilang', (d) => { d.transaksi[0].akunId = 'akun-hilang' }, /menunjuk akun/],
+  ['akun transaksi hilang', (d) => { d.transaksi[0].akunId = 'akun-hilang' }, /menunjuk rekening/],
   ['utang pembayaran hilang', (d) => { d.pembayaranUtang[0].utangId = 'utang-hilang' }, /menunjuk utang/],
   ['transaksi pasangan hilang', (d) => { d.pembayaranUtang[0].transaksiId = 'tx-hilang' }, /tanpa transaksi pasangan/],
-  ['akun pembayaran hilang', (d) => { d.pembayaranUtang[0].akunId = null }, /pembayaran aktif tanpa akun/],
+  ['akun pembayaran hilang', (d) => { d.pembayaranUtang[0].akunId = null }, /pembayaran aktif tanpa rekening/],
   ['kredit di bawah jumlah', (d) => { d.pembayaranUtang[0].kredit = 5000 }, /nominalnya tidak valid/],
   // F-06/F-10: pasangan pembayaran-transaksi tidak cocok (utang/akun/status
   // hapus beda) memblokir di staging, bukan lolos tautkan lalu hapus
@@ -108,7 +108,7 @@ for (const [nama, ubah, pola] of [
   assert.equal(terkirimRusak, 0, nama)
 }
 
-// Pilihan eksplisit user untuk baris tanpa akun / pasangan akun beda:
+// Pilihan eksplisit user untuk baris tanpa rekening / pasangan akun beda:
 // data backup asli tidak diubah, tanpa pilihan impor tetap terblokir.
 {
   const tanpaAkun = structuredClone(data)

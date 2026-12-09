@@ -260,7 +260,7 @@ export function ClayCombobox({ id, value, onChange, options, placeholder, requir
           >
             {matches.length === 0 ? (
               <div className="clay-select-option is-empty">
-                {kw ? `Ketik enter utk pakai "${value}"` : 'Belum ada kategori'}
+                {kw ? `Tekan Enter untuk memakai "${value}"` : 'Belum ada kategori'}
               </div>
             ) : (
               matches.map((o, i) => (

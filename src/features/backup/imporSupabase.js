@@ -178,7 +178,7 @@ export function laporanImpor(data) {
 export function verifikasiImpor(data, baris) {
   const masalah = []
   const aktif = (daftar) => (daftar || []).filter((d) => !d.deleted)
-  if (aktif(baris.akun).length !== aktif(data.akun).length) masalah.push('jumlah akun aktif beda')
+  if (aktif(baris.akun).length !== aktif(data.akun).length) masalah.push('jumlah rekening aktif beda')
   for (const u of aktif(data.utang)) {
     const kredit = aktif(data.pembayaranUtang).filter((b) => b.utangId === u.id)
       .reduce((s, b) => s + Math.round(b.kredit ?? b.jumlah ?? 0), 0)
@@ -192,16 +192,16 @@ export function verifikasiImpor(data, baris) {
   if (totalTxBaris !== totalTxData) masalah.push('total nominal transaksi aktif beda')
   const laporan = laporanImpor(data)
   if (laporan.transaksiTanpaAkun) {
-    masalah.push(`${laporan.transaksiTanpaAkun} transaksi aktif tanpa akun; pilih akun tujuan eksplisit sebelum impor`)
+    masalah.push(`${laporan.transaksiTanpaAkun} transaksi aktif tanpa rekening; pilih rekening tujuan sebelum impor`)
   }
   if (laporan.pindahTidakLengkap) {
-    masalah.push(`${laporan.pindahTidakLengkap} transaksi pindah saldo tanpa akun asal/tujuan yang berbeda`)
+    masalah.push(`${laporan.pindahTidakLengkap} transaksi pindah saldo tanpa rekening asal/tujuan yang berbeda`)
   }
   if (laporan.transaksiNominalNol) {
     masalah.push(`${laporan.transaksiNominalNol} transaksi nominal nol tidak diimpor`)
   }
   if (laporan.transaksiAkunMenggantung) {
-    masalah.push(`${laporan.transaksiAkunMenggantung} transaksi menunjuk akun yang tidak ada di backup`)
+    masalah.push(`${laporan.transaksiAkunMenggantung} transaksi menunjuk rekening yang tidak ada di cadangan`)
   }
   if (laporan.pembayaranTanpaUtang) {
     masalah.push(`${laporan.pembayaranTanpaUtang} pembayaran menunjuk utang yang tidak ada di backup`)
@@ -210,13 +210,13 @@ export function verifikasiImpor(data, baris) {
     masalah.push(`${laporan.pembayaranTanpaTransaksi} pembayaran aktif tanpa transaksi pasangan di backup`)
   }
   if (laporan.pembayaranAkunMenggantung) {
-    masalah.push(`${laporan.pembayaranAkunMenggantung} pembayaran aktif tanpa akun yang ada di backup`)
+    masalah.push(`${laporan.pembayaranAkunMenggantung} pembayaran aktif tanpa rekening yang ada di cadangan`)
   }
   if (laporan.pembayaranNominalTidakValid) {
     masalah.push(`${laporan.pembayaranNominalTidakValid} pembayaran aktif nominalnya tidak valid (jumlah <= 0 atau kredit < jumlah)`)
   }
   if (laporan.pembayaranPasanganTidakCocok) {
-    masalah.push(`${laporan.pembayaranPasanganTidakCocok} pembayaran pasangan transaksinya tidak cocok (utang/akun/status hapus beda)`)
+    masalah.push(`${laporan.pembayaranPasanganTidakCocok} pembayaran pasangan transaksinya tidak cocok (utang/rekening/status hapus beda)`)
   }
   if (aktif(baris.budget).length !== aktif(data.budget).length) {
     masalah.push('sebagian budget aktif tidak valid dan tidak diimpor')

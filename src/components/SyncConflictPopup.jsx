@@ -38,9 +38,9 @@ export default function SyncConflictPopup({ onPeriksa }) {
             <span className="material-symbols-outlined icon-md">sync_problem</span>
           </span>
           <div className="min-w-0">
-            <h3 className="text-base font-extrabold text-slate-800">Kembali Online</h3>
+            <h3 className="text-base font-extrabold text-slate-800">Kembali Daring</h3>
             <p className="mt-1 text-sm leading-relaxed text-slate-600">
-              Data offline sudah disinkronkan. Kalau ada catatan yang sama dari
+              Data saat luring sudah disinkronkan. Kalau ada catatan yang sama dari
               perangkat lain, bisa muncul duplikat atau konflik — periksa dan
               putuskan sendiri, sistem tidak menghapus apa pun otomatis.
             </p>

@@ -77,9 +77,9 @@ cek('panel rekening: modal riwayat tertutup di awal', htmlPanel, (s) => !s.inclu
 
 // ===== 3. BudgetView (induk sub-tab Rekening | Budget) =====
 const htmlView = renderToString(h(BudgetView, { user: { uid: 'u1' } }))
-cek('budget view: mendarat di sub-tab Budget', htmlView, 'Total Budget')
+cek('budget view: mendarat di sub-tab Budget', htmlView, 'Total Anggaran')
 cek('budget view: sub-tab Rekening tersedia', htmlView, 'Rekening')
-cek('budget view: sub-tab Budget tersedia', htmlView, 'Budget')
+cek('budget view: sub-tab Anggaran tersedia', htmlView, 'Anggaran')
 cek('budget view: sub-tab Kategori tersedia', htmlView, 'Kategori')
 
 // ===== 4. Panel Kategori (kelola kategori, audit 7 Des 2026) =====

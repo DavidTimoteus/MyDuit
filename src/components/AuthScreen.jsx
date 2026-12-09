@@ -34,7 +34,7 @@ export default function AuthScreen({ errorAwal = '' }) {
 
   async function masuk() {
     if (!navigator.onLine) {
-      setError('Login pertama butuh koneksi internet. Nanti setelah masuk, app jalan offline.')
+      setError('Masuk pertama kali butuh koneksi internet. Setelah itu, aplikasi bisa dipakai tanpa internet.')
       return
     }
     setError('')

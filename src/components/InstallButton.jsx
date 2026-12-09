@@ -38,7 +38,7 @@ export default function InstallButton({ variant = 'sidebar' }) {
 
   return (
     <>
-      <button onClick={klik} className={cls} title="Install aplikasi">
+      <button onClick={klik} className={cls} title="Pasang aplikasi">
         <span
           className={
             variant === 'sheet'
@@ -52,11 +52,11 @@ export default function InstallButton({ variant = 'sidebar' }) {
             'install_mobile'
           )}
         </span>
-        {variant === 'sidebar' && <span>Install App</span>}
+        {variant === 'sidebar' && <span>Pasang Aplikasi</span>}
         {variant === 'sheet' && (
           <span className="flex-1">
             <span className="block">Pasang Aplikasi</span>
-            <span className="block text-[11px] font-semibold text-slate-500">Akses cepat &amp; offline</span>
+            <span className="block text-[11px] font-semibold text-slate-500">Akses cepat tanpa internet</span>
           </span>
         )}
       </button>

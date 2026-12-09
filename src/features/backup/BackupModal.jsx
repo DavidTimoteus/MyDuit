@@ -222,7 +222,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
       } catch (eSb) {
         tambahan = ` Impor Supabase tidak jalan: ${eSb?.message ?? 'gagal'}. Data Firestore tetap pulih.`
       }
-      setMsg({ type: 'ok', text: `Pemulihan ${n} dokumen selesai.${tambahan}` })
+      setMsg({ type: 'ok', text: `Pemulihan ${n} data selesai.${tambahan}` })
       setPreview(null)
     } catch (e) {
       setMsg({ type: 'err', text: e?.message ?? 'Gagal memulihkan.' })
@@ -257,8 +257,8 @@ export default function BackupModal({ open, onClose, uid, userName }) {
         text: hapusAkunIkut
           ? 'Akun & seluruh data berhasil dihapus permanen.'
           : res.deleted > 0
-            ? `Hapus total selesai (${res.deleted} dokumen dihapus permanen).`
-            : 'Akun sudah bersih (tidak ada dokumen tersimpan).',
+            ? `Hapus semua data selesai (${res.deleted} data dihapus permanen).`
+            : 'Akun sudah bersih (tidak ada data tersimpan).',
       })
     } catch (e) {
       setMsg({ type: 'err', text: e?.message ?? 'Gagal menghapus seluruh data.' })
@@ -322,13 +322,13 @@ export default function BackupModal({ open, onClose, uid, userName }) {
             {kebutuhanImpor?.perluAkunTujuan && (
               <div className="mt-2">
                 <label htmlFor="akun-tujuan-impor" className="mb-1 block text-[11px] font-bold text-slate-600">
-                  Ada transaksi/pembayaran tanpa akun. Pilih akun tujuannya:
+                  Ada transaksi/pembayaran tanpa rekening. Pilih rekening tujuannya:
                 </label>
                 <ClaySelect
                   id="akun-tujuan-impor"
                   value={akunTujuanId}
                   onChange={setAkunTujuanId}
-                  placeholder="Pilih akun tujuan"
+                  placeholder="Pilih rekening tujuan"
                   options={kebutuhanImpor.akunAktif.map((a) => ({ value: a.id, label: a.nama || 'Rekening' }))}
                 />
               </div>
@@ -342,7 +342,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
                   id="akun-pasangan-impor"
                   value={akunPasangan}
                   onChange={setAkunPasangan}
-                  placeholder="Pilih akun pasangan"
+                  placeholder="Pilih rekening pasangan"
                   options={[
                     { value: 'transaksi', label: 'Transaksi' },
                     { value: 'pembayaran', label: 'Pembayaran' },

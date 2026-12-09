@@ -88,7 +88,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
   const fileUploadRef = useRef(null)
   const fileCameraRef = useRef(null)
 
-  // ===== Status OCR Scan Struk =====
+  // ===== Status OCR Pindai Struk =====
   const [scan, setScan] = useState(null) // { nama, url } pratinjau gambar
   const [scanProses, setScanProses] = useState(false)
   const [scanProgress, setScanProgress] = useState(0)
@@ -195,7 +195,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
 
   if (!open) return null
 
-  // ===== Handler OCR Scan Struk =====
+  // ===== Handler OCR Pindai Struk =====
   // Simpan rekening baru hasil deteksi struk, lalu PAKAI langsung sebagai
   // akun transaksi. Sengaja tidak diam-diam menebak: user menekan tombol dulu.
   async function tambahSumberBaru(saran, nama) {
@@ -358,7 +358,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
     scanGenRef.current++
     setScanProses(false)
     setScanProgress(0)
-    setScanPesan('Scan dibatalkan. Upload lagi atau isi manual.')
+    setScanPesan('Pemindaian dibatalkan. Unggah lagi atau isi manual.')
     matikanOcr()
   }
 
@@ -910,14 +910,14 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
               mode={mode === 'edit' && sumber?.kursSnapshot ? 'edit' : 'form'}
             />
           </div>
-          {/* Scan Struk / Foto — HANYA mode tambah pengeluaran (GAS menyembunyikannya saat edit / pemasukan).
+          {/* Pindai Struk / Foto — HANYA mode tambah pengeluaran (GAS menyembunyikannya saat edit / pemasukan).
               Di web (sm:) ditata 1 baris ringkas agar modal muat 1 layar tanpa scrolling. */}
           {mode === 'add' && !isPemasukan && (
             <div className="neu-inset flex flex-col gap-2 rounded-2xl p-2.5 sm:px-3 sm:py-2 bg-[#E5E5E5]">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="material-symbols-outlined icon-sm shrink-0 text-danger">document_scanner</span>
-                  <label className="truncate text-[11px] font-semibold text-textSecondary">Scan Struk</label>
+                  <label className="truncate text-[11px] font-semibold text-textSecondary">Pindai Struk</label>
                   {scanHasil?.engine === 'gemini-flash' ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
                       <span className="material-symbols-outlined icon-2xs">smart_toy</span>
@@ -937,8 +937,8 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                   <button
                     type="button"
                     onClick={() => setShowOcrConfig((s) => !s)}
-                    title="Pengaturan Engine OCR"
-                    aria-label="Pengaturan Engine OCR"
+                    title="Pengaturan Mesin OCR"
+                    aria-label="Pengaturan Mesin OCR"
                     className={`neu-btn ml-auto sm:ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E5E5E5] transition-transform active:scale-95 ${
                       showOcrConfig ? 'text-primary' : 'text-slate-500 hover:text-slate-800'
                     }`}
@@ -969,11 +969,11 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 )}
               </div>
 
-              {/* Panel Pengaturan Engine OCR */}
+              {/* Panel Pengaturan Mesin OCR */}
               {showOcrConfig && (
                 <div className="accordion-slide-down neu-card flex flex-col gap-2.5 rounded-2xl bg-[#E5E5E5] p-3.5 text-[11px] text-slate-700 border border-white/60">
                   <div className="flex items-center justify-between font-bold text-slate-800">
-                    <span>Pilihan Engine OCR:</span>
+                    <span>Pilihan Mesin OCR:</span>
                     <span className="text-[10px] text-slate-500 font-medium">
                       {ocrEnginePref === 'gemini'
                         ? 'Google Gemini Vision (Cloud)'
@@ -1006,7 +1006,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                   {/* Kunci API Gemini Section */}
                   <div className="border-t border-black/5 pt-2 mt-0.5">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-800">Kunci API Gemini (Akurasi &gt;99%):</span>
+                      <span className="font-bold text-slate-800">Kunci API Gemini:</span>
                       <button
                         type="button"
                         onClick={() => setShowTutorialModal(true)}
@@ -1019,7 +1019,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                     <div className="mt-1.5 flex gap-2">
                       <input
                         type="password"
-                        placeholder="Tempel API Key AI Studio..."
+                        placeholder="Tempel kunci API AI Studio…"
                         value={geminiKeyInput}
                         onChange={(e) => setGeminiKeyInput(e.target.value)}
                         className="neu-inset flex-1 rounded-xl bg-[#E5E5E5] px-3 py-1.5 text-[11px] font-semibold text-slate-800 placeholder:text-slate-400 outline-none"
@@ -1146,7 +1146,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 id="tx-akun"
                 value={akunId}
                 onChange={setAkunId}
-                placeholder="Pilih Sumber/Akun"
+                placeholder="Pilih Rekening"
                 aria-invalid={errorBidang === 'akun'}
                 aria-describedby={errorBidang === 'akun' ? 'tx-error' : undefined}
                 options={akunList.map((a) => ({ value: a.id, label: a.nama }))}
@@ -1406,7 +1406,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                   </span>
                   <div>
                     <p className="font-semibold text-slate-800">Masuk dengan Akun Google</p>
-                    <p className="text-[10px] text-slate-500">Login menggunakan akun Gmail / Google Anda seperti biasa.</p>
+                    <p className="text-[10px] text-slate-500">Masuk memakai akun Gmail / Google Anda seperti biasa.</p>
                   </div>
                 </div>
 

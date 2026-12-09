@@ -1081,8 +1081,7 @@ export default function Shell({ user }) {
                       Modul {aktif.label} menyusul di {aktif.fase}.
                     </p>
                     <p className="mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
-                      Fondasi offline-first (Auth + Firestore persistence) sudah
-                      siap — konten modul dibangun bertahap sesuai roadmap.
+                      Fondasi luring dan sinkronisasi sudah siap — fitur dibangun bertahap sesuai rencana.
                     </p>
                   </div>
                 </section>
@@ -1254,8 +1253,8 @@ export default function Shell({ user }) {
                     setFabDial(false);
                     window.dispatchEvent(new CustomEvent("myduit:budget-add-budget"));
                   }}
-                  aria-label="Tambah Budget"
-                  title="Tambah Budget"
+                  aria-label="Tambah Anggaran"
+                  title="Tambah Anggaran"
                   className="clay-fab clay-key-blue solid-blue fab-dial-btn flex items-center justify-center rounded-full text-white touch-manipulation"
                   style={{
                     "--tx": "42px",
@@ -1332,7 +1331,7 @@ export default function Shell({ user }) {
               onClick={() => setFabDial((v) => !v)}
               aria-label={
                 tab === "budget"
-                  ? "Tambah Rekening / Budget"
+                  ? "Tambah Rekening / Anggaran"
                   : tab === "utang"
                     ? "Tambah Utang / Cicilan / Piutang"
                     : tab === "statistik"

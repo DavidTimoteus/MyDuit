@@ -197,13 +197,13 @@ const KartuUtangMobile = memo(function KartuUtangMobile({ t, currencyTag: _curre
             onClick={() => onLunasin?.(t)}
             className="neu-btn h-8.5 px-3.5 rounded-xl bg-[#E5E5E5] text-slate-700 font-bold text-xs transition-[color,transform,box-shadow] duration-150 active:scale-95"
           >
-            {piutang ? tr('terima_lunas') : tr('lunasin')}
+            {tr(piutang ? 'terima_pelunasan' : t.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin')}
           </button>
           <button
             onClick={() => onBayar?.(t)}
             className="neu-btn-primary solid-primary h-8.5 px-4 rounded-xl text-white font-bold text-xs transition-[transform,box-shadow,filter] duration-150 active:scale-95"
           >
-            {piutang ? tr('terima') : tr('bayar')}
+            {tr(piutang ? 'terima' : t.tipe === 'Cicilan' ? 'bayar_cicilan' : 'bayar')}
           </button>
         </div>
       )}
@@ -453,7 +453,7 @@ export default function UtangMobile({
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl neu-inset text-slate-400 mb-2">
               <span className="material-symbols-outlined text-3xl">payments</span>
             </div>
-            <p className="text-sm font-extrabold text-slate-800">Belum ada utang/cicilan</p>
+            <p className="text-sm font-extrabold text-slate-800">Belum ada utang, cicilan, atau piutang</p>
             <p className="mt-1 text-xs text-slate-500">Gunakan tombol + untuk mencatat utang, cicilan, atau piutang baru.</p>
           </div>
         </div>

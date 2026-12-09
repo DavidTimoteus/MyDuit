@@ -99,7 +99,7 @@ export default function UserMenuSheet({
             <span className="material-symbols-outlined icon-md">backup</span>
           </span>
           <span className="flex-1">
-            <span className="block">Backup Data</span>
+            <span className="block">Cadangan Data</span>
             <span className="block text-[11px] font-semibold text-slate-500">Ekspor atau pulihkan data</span>
           </span>
         </button>
