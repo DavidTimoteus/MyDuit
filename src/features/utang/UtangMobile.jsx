@@ -197,7 +197,7 @@ const KartuUtangMobile = memo(function KartuUtangMobile({ t, currencyTag: _curre
             onClick={() => onLunasin?.(t)}
             className="neu-btn h-8.5 px-3.5 rounded-xl bg-[#E5E5E5] text-slate-700 font-bold text-xs transition-[color,transform,box-shadow] duration-150 active:scale-95"
           >
-            Lunasin
+            {piutang ? tr('terima_lunas') : tr('lunasin')}
           </button>
           <button
             onClick={() => onBayar?.(t)}

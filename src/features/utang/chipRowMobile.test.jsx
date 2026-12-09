@@ -107,5 +107,22 @@ cek('ringkasan TOTAL tampil', html.includes('>Total<'))
 cek('ringkasan LUNAS tampil', html.includes('>Lunas<'))
 cek('ringkasan CICILAN tampil', html.includes('>Cicilan<'))
 
+const renderKartuMobile = (kartu) => renderToString(
+  h(UtangMobile, {
+    ringkasan,
+    terurut: [kartu],
+    filter: 'semua',
+    setFilter: () => {},
+    onBayar: () => {},
+    onLunasin: () => {},
+    onEdit: () => {},
+    onHapus: () => {},
+  }),
+)
+const htmlPiutangMobile = renderKartuMobile({ id: 'p1', namaPihak: 'Teman', total: 500000, sisa: 500000, status: 'Belum Lunas', tipe: 'Utang', arah: 'piutang' })
+const htmlUtangMobile = renderKartuMobile({ id: 'u1', namaPihak: 'Bank', total: 500000, sisa: 500000, status: 'Belum Lunas', tipe: 'Utang' })
+cek('kartu mobile piutang memakai Terima Lunas', htmlPiutangMobile.includes('Terima Lunas') && !htmlPiutangMobile.includes('Lunasin'))
+cek('kartu mobile utang tetap Lunasin', htmlUtangMobile.includes('Lunasin'))
+
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${total - galat.length}/${total} cek lolos`)
 if (galat.length) throw new Error(`Kontrak chip mobile gagal: ${galat.join(' | ')}`)

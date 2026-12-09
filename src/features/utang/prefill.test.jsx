@@ -163,6 +163,13 @@ const htmlKartuPiutang = renderToString(h(KartuUtang,{t:campuran[1]}))
 cek('kartu piutang berlabel Piutang + Sisa piutang + Terima', htmlKartuPiutang, () => htmlKartuPiutang.includes('Piutang') && htmlKartuPiutang.includes('Sisa piutang') && htmlKartuPiutang.includes('Terima') && !htmlKartuPiutang.includes('Sisa utang'))
 const htmlTerima = renderToString(h(BayarUtangModal,{open:true,onClose:()=>{},uid:'u1',utang:campuran[1],akunList,lunasin:false}))
 cek('modal terima piutang bukan bayar utang', htmlTerima, () => htmlTerima.includes('Terima') && htmlTerima.includes('Nominal diterima') && htmlTerima.includes('Rekening Tujuan') && !htmlTerima.includes('Nominal bayar'))
+cek('kartu piutang memakai Terima Lunas, kartu utang tetap Lunasin', '', () => {
+  const htmlKartuUtang = renderToString(h(KartuUtang,{t:campuran[0]}))
+  return htmlKartuPiutang.includes('Terima Lunas') && !htmlKartuPiutang.includes('Lunasin') && htmlKartuUtang.includes('Lunasin')
+})
+cek('modal piutang memakai Terima Lunas di pintasan', htmlTerima, () => htmlTerima.includes('Terima Lunas') && !htmlTerima.includes('Lunasin'))
+const htmlTerimaLunas = renderToString(h(BayarUtangModal,{open:true,onClose:()=>{},uid:'u1',utang:campuran[1],akunList,lunasin:true}))
+cek('modal terima lunas piutang memakai judul dan tombol Terima Lunas', htmlTerimaLunas, () => htmlTerimaLunas.includes('Terima Lunas — Teman') && htmlTerimaLunas.includes('Terima Lunas Sekarang') && !htmlTerimaLunas.includes('Lunasin'))
 
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${total - galat.length}/${total} cek lolos`)
 if (galat.length) throw new Error(`Prefill form utang/bayar gagal: ${galat.join(' | ')}`)
