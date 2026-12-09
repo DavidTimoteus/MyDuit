@@ -42,7 +42,7 @@ An **offline-first** personal finance Progressive Web App (PWA) crafted with tac
 | :--- | :--- |
 | **Frontend** | [React 19](https://react.dev/) + [Vite 6](https://vite.dev/) + [@vite-pwa](https://vite-pwa-org.netlify.app/) |
 | **Styling** | [Tailwind CSS v4](https://tailwindcss.com/) + Custom Claymorphism / Neumorphism Tokens |
-| **Backend & Sync** | Production: [Firebase Auth](https://firebase.google.com/) (Google Sign-In) + [Cloud Firestore](https://firebase.google.com/) (Persistent Multi-Tab Cache). Cutover branch `feat/cutover-supabase`: Supabase Auth (Google OAuth PKCE) + Postgres with Row Level Security and an offline outbox, enabled only with `VITE_BACKEND=supabase` (not yet the production backend) |
+| **Backend & Sync** | Production (live since 9 Dec 2026): Supabase Auth (Google OAuth PKCE) + Postgres with Row Level Security and an offline outbox, built with `VITE_BACKEND=supabase` via `npm run deploy:cutover`. Firebase Hosting still serves the app; the Firestore build remains the frozen personal/testing variant |
 | **Receipt OCR** | [Tesseract.js](https://tesseract.projectnaptha.com/) (Local) & Optional [Google Gemini API](https://ai.google.dev/) |
 | **Charts & PDF** | [Chart.js](https://www.chartjs.org/), [jsPDF](https://github.com/parallax/jsPDF), [jspdf-autotable](https://github.com/simonbengtsson/jsPDF-AutoTable) |
 | **Spreadsheets** | [SheetJS (xlsx)](https://sheetjs.com/) |
@@ -122,9 +122,10 @@ npm run build
 
 ## Backend Supabase (cutover, di belakang flag)
 
-Backend Supabase dibangun di branch `feat/cutover-supabase` dan hanya aktif
-bila `VITE_BACKEND=supabase` (produksi tetap Firestore sampai cutover
-terverifikasi). Sudah ada: auth Google PKCE, baca akun/kategori/transaksi/
+Backend Supabase dibangun di branch `feat/cutover-supabase`, aktif bila
+`VITE_BACKEND=supabase`, dan LIVE di produksi sejak 9 Des 2026 23:11 WIB
+(login Google + data + panel terverifikasi; belum publik massal —
+consent Google masih mode testing). Sudah ada: auth Google PKCE, baca akun/kategori/transaksi/
 budget/utang, transaksi bulanan Budget, laporan bulanan, dan statistik dari data lokal per-UID, lapisan mutasi outbox
 (`src/lib/supabaseMutasi.js`: transaksi, akun, kategori, utang, budget,
 pindah saldo, bayar utang — op idempoten diantre dulu, baris lokal
@@ -213,9 +214,11 @@ Deploy cutover produksi hanya lewat `npm run deploy:cutover` (menyetel
 mode Supabase, lalu deploy hosting `myduit001`); `deploy:hosting` biasa
 tetap membangun Firestore dan bukan jalur cutover. Impor ulang backup
 bersih terverifikasi di preview 9 Des 2026 (458 transaksi, 4 budget,
-verifikasi server cocok) dan uji konflik dua sesi PGlite lulus
-(edit-vs-edit, hapus-vs-edit, bayar cicilan sama); jalankan deploy
-cutover hanya sesudah uji konflik dua perangkat nyata terverifikasi.
+verifikasi server cocok), uji konflik dua sesi PGlite lulus
+(edit-vs-edit, hapus-vs-edit, bayar cicilan sama), dan deploy cutover
+produksi live terverifikasi 9 Des 2026 23:11 WIB. Masih belum terbukti:
+uji konflik dua perangkat nyata + RLS dua JWT user nyata dan publikasi
+consent Google sebelum go-public.
 Rancangan dan status: `docs/MIGRASI-SUPABASE.md`.
 
 ## Contributing

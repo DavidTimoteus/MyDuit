@@ -16,8 +16,10 @@ preview, sesi bertahan, aplikasi lolos gerbang login dan data
 akun/kategori/transaksi tampil. Script `deploy:cutover` menyetel
 `VITE_BACKEND=supabase` + `npm run check` sebelum deploy hosting, dan
 build mode Supabase tidak lagi membundel SDK Firebase (alias stub
-gagal-keras). Produksi UI masih Firestore; preview sudah di-redeploy ke
-HEAD `b8c67e1`. Impor ulang backup bersih di preview berhasil 9 Des 2026
+gagal-keras). Produksi LIVE Supabase sejak 9 Des 2026 23:11 WIB
+(deploy `d5fed2c`, perbaikan panel `00b70e6` di-redeploy; login Google
+produksi + data + panel kanan terverifikasi cocok dengan data utama).
+Belum publik massal. Impor ulang backup bersih di preview berhasil 9 Des 2026
 23:07 WIB sesudah migrasi 0032/0033: "Impor Supabase selesai: 458
 transaksi, 4 budget. Verifikasi server cocok." (akun 7, kategori 87,
 utang 12, pembayaranUtang 11, mutasiLog 71; dua pembayaran bermasalah
@@ -35,8 +37,9 @@ Uji konflik dua sesi aman tanpa data Boss lulus di PGlite
 bayar cicilan sama = satu ok, satu konflik, cache berubah tepat
 sekali) + kontrak UI konflik manual di Periksa Data.
 Belum terbukti/selesai: uji konflik dua perangkat/sesi nyata bersamaan
-(termasuk pop-up konflik end-to-end dan RLS dua JWT user nyata) dan
-deploy cutover produksi.
+(termasuk pop-up konflik end-to-end dan RLS dua JWT user nyata),
+publikasi consent screen Google, dan keputusan biaya Supabase Pro
+saat go-public (F-13, butuh persetujuan Boss).
 Consent screen Google masih mode testing, jadi hanya test user terdaftar
 yang bisa masuk.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
