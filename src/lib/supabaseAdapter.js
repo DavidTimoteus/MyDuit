@@ -48,11 +48,11 @@ export function konfigurasiSupabase(env = {
 // migrasi 0014-0033 memeriksa katalog). Tanpa gerbang ini, deploy
 // VITE_BACKEND=supabase sebelum migrasi terpasang menulis lewat RPC lama
 // yang belum tertutup insert/update langsungnya.
-export const VERSI_MIGRASI_MINIMUM = 33
+export const VERSI_MIGRASI_MINIMUM = 35
 const BUKTI_MIGRASI = [
   'guard_multi_tabel', 'status_utang_turunan', 'update_langsung_tertutup',
   'rebuild_tanpa_bump_palsu', 'kunci_basis_mata_uang', 'grant_berbahaya_tertutup',
-  'fungsi_internal_tertutup', 'delete_langsung_tertutup', 'guard_kategori_terpakai', 'guard_baris_aktif', 'guard_transaksi_aktif', 'guard_pembayaran_aktif', 'guard_utang_tertaut', 'guard_total_utang', 'guard_op_racun', 'guard_hapus_khusus', 'guard_tautkan_impor', 'guard_op_racun_umum', 'guard_op_tidak_diizinkan', 'impor_ulang_rekening', 'impor_ulang_pindah',
+  'fungsi_internal_tertutup', 'delete_langsung_tertutup', 'guard_kategori_terpakai', 'guard_baris_aktif', 'guard_transaksi_aktif', 'guard_pembayaran_aktif', 'guard_utang_tertaut', 'guard_total_utang', 'guard_op_racun', 'guard_hapus_khusus', 'guard_tautkan_impor', 'guard_op_racun_umum', 'guard_op_tidak_diizinkan', 'impor_ulang_rekening', 'impor_ulang_pindah', 'jam_bayar_cicilan',
 ]
 export function validasiPenandaMigrasi(penanda) {
   const versi = Number(penanda?.versi)
@@ -62,7 +62,7 @@ export function validasiPenandaMigrasi(penanda) {
       `MIGRASI_BELUM_LENGKAP: server versi ${Number.isFinite(versi) ? versi : 'tidak dikenal'}, ` +
       `butuh >= ${VERSI_MIGRASI_MINIMUM}` +
       (kurang.length ? `; bukti belum ada: ${kurang.join(', ')}` : '') +
-      '. Terapkan supabase/terapkan-0004-0033.sql dulu; sinkronisasi ditahan, data lokal utuh.',
+      '. Terapkan supabase/terapkan-0004-0035.sql dulu; sinkronisasi ditahan, data lokal utuh.',
     )
   }
   return penanda
@@ -140,7 +140,7 @@ export function buatAdaptorSupabase({ url: urlMentah, anonKey, token, fetchFn = 
         body: JSON.stringify({
           p_pembayaran_id: p.pembayaranId, p_transaksi_id: p.transaksiId,
           p_utang_id: p.utangId, p_akun_id: p.akunId, p_kategori_id: p.kategoriId || null,
-          p_jumlah: p.jumlah, p_kredit: p.kredit ?? p.jumlah, p_tanggal: p.tanggal,
+          p_jumlah: p.jumlah, p_kredit: p.kredit ?? p.jumlah, p_tanggal: p.tanggal, p_jam: p.jam || '00:00',
           p_base_version: p.baseVersion ?? null,
         }),
       })

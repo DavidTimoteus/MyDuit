@@ -1634,14 +1634,16 @@ export async function hapusKategori(uid, id) {
 // Bayar utang/cicilan: catat pembayaran + transaksi pengeluaran + kurangi sisa + saldo akun.
 // ATOMIK: keempat penulisan dibungkus SATU runTransaction (baca sisa dari server);
 // bila offline, jatuh ke writeBatch + penanda idempotensi (lihat denganTransaksi).
-export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun }) {
+export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, jam, akun }) {
+  const jamBayar = jamValid(jam) || jamSekarang()
+  const namaKat = utang?.arah === 'piutang' ? 'Piutang' : utang?.tipe === 'Cicilan' ? 'Cicilan' : 'Utang'
   const jumlahInt = wajibAngkaPositif(jumlah, 'Nominal pembayaran')
   if (!utang?.id) throw new Error('Data utang tidak valid.')
   if (!akun?.id) throw new Error('Pilih rekening sumber dana.')
   const isPiutang = utang.arah === 'piutang'
   const ket = potongTeks(isPiutang ? `Terima piutang ${utang.namaPihak}` : `Bayar ${utang.tipe === 'Cicilan' ? 'cicilan' : 'utang'} ${utang.namaPihak}`, 500)
   const sisaSebelum = Math.max(0, angkaAman(utang.sisa))
-  if (sbAktif(uid)) return facadeSupabase.bayarUtang(uid, { id, utang, jumlah: jumlahInt, kredit, tanggal: kanonikTanggal(tanggal), akun })
+  if (sbAktif(uid)) return facadeSupabase.bayarUtang(uid, { id, utang, jumlah: jumlahInt, kredit, tanggal: kanonikTanggal(tanggal), jam: jamBayar, akun })
   // F02 (audit 25 Nov 2026): overpay harus ditolak — sebelumnya bayar di atas
   // sisa membuat status "Lunas" sementara rekening tetap terdebit penuh dan
   // kelebihannya menguap tanpa jejak.
@@ -1656,7 +1658,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun
   const tglKanonik = kanonikTanggal(tanggal)
   const snapKurs = buatSnapshotKurs(bacaBasisMataUang() || 'IDR', tglKanonik)
   if (IS_DEMO_UID(uid)) {
-    const katId = await ambilAtauBuatKategori(uid, 'Pembayaran', 'Pengeluaran')
+    const katId = await ambilAtauBuatKategori(uid, namaKat, isPiutang ? 'Pemasukan' : 'Pengeluaran')
     const txId = id || buatTransaksiId(uid)
     MOCK_TRANSAKSI.unshift({
       id: txId,
@@ -1667,7 +1669,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun
       utangId: utang.id,
       pembayaranUtangId: 'demo_bayar_' + txId,
       tanggal: tglKanonik,
-      jam: jamSekarang(),
+      jam: jamBayar,
       catatan: ket,
       kursSnapshot: snapKurs,
       deleted: false,
@@ -1675,7 +1677,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun
     })
     MOCK_PEMBAYARAN_UTANG.push({
       id: 'demo_bayar_' + txId, utangId: utang.id, transaksiId: txId,
-      jumlah: jumlahInt, kredit: kreditInt, potongan: Math.max(0, kreditInt - jumlahInt), tanggal: tglKanonik, akunId: akun.id, deleted: false,
+      jumlah: jumlahInt, kredit: kreditInt, potongan: Math.max(0, kreditInt - jumlahInt), tanggal: tglKanonik, jam: jamBayar, akunId: akun.id, deleted: false,
     })
     const uIdx = MOCK_UTANG.findIndex((u) => u.id === utang.id)
     if (uIdx !== -1) {
@@ -1688,7 +1690,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun
   const { db } = getFirebase()
   // Kategori diselesaikan SEBELUM transaksi (tidak bisa di dalam transaksi):
   // tungguServer agar tx tidak pernah merujuk kategori yang belum ada.
-  const katId = await ambilAtauBuatKategori(uid, 'Pembayaran', 'Pengeluaran', { tungguServer: true })
+  const katId = await ambilAtauBuatKategori(uid, namaKat, isPiutang ? 'Pemasukan' : 'Pengeluaran', { tungguServer: true })
   const txRef = id ? doc(userCol(uid, 'transaksi'), id) : doc(userCol(uid, 'transaksi'))
   const txId = txRef.id
   const bayarRef = doc(userCol(uid, 'pembayaranUtang'))
@@ -1706,7 +1708,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun
         kursSnapshot: snapKurs, deleted: false, createdAt: serverTimestamp() })
       batch.set(txRef, { jumlah: jumlahInt, jenis: isPiutang ? 'pemasukan' : 'pengeluaran',
         kategoriId: katId, akunId: akun.id, utangId: utang.id, pembayaranUtangId: bayarRef.id,
-        tanggal: tglKanonik, jam: jamSekarang(), catatan: ket, kursSnapshot: snapKurs,
+        tanggal: tglKanonik, jam: jamBayar, catatan: ket, kursSnapshot: snapKurs,
         deleted: false, createdAt: serverTimestamp() })
       batch.update(utangDoc, { sisa: sisaBaru <= 0 ? 0 : increment(-kreditInt),
         status: sisaBaru <= 0 ? 'Lunas' : 'Belum Lunas', terakhirBayar: tglKanonik, updatedAt: serverTimestamp() })
@@ -1743,6 +1745,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun
         kredit: kreditInt,
         potongan: Math.max(0, kreditInt - jumlahInt),
         tanggal: tglKanonik,
+        jam: jamBayar,
         akunId: akun.id,
         kursSnapshot: snapKurs,
         deleted: false,
@@ -1756,7 +1759,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun
         utangId: utang.id,
         pembayaranUtangId: bayarRef.id,
         tanggal: tglKanonik,
-        jam: jamSekarang(),
+        jam: jamBayar,
         catatan: ket,
         kursSnapshot: snapKurs,
         deleted: false,

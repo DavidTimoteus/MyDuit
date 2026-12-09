@@ -92,7 +92,7 @@ assert.equal(opTransaksi('hapus', { id, version: 2, jenis: 'pengeluaran', jumlah
 assert.equal(barisKeUtang({ id, nama_pihak: 'X', sisa_cache: 7 }).sisa, 7)
 assert.deepEqual(
   barisKePembayaran({ id, utang_id: id, jumlah: 8, kredit: 10, potongan: 2, tanggal: '2026-12-09' }),
-  { id, utangId: id, transaksiId: undefined, akunId: undefined, jumlah: 8, kredit: 10, potongan: 2, tanggal: '2026-12-09', version: undefined },
+  { id, utangId: id, transaksiId: undefined, akunId: undefined, jumlah: 8, kredit: 10, potongan: 2, tanggal: '2026-12-09', jam: '00:00', version: undefined },
 )
 // Adapter harus mengirim aksi op umum sebagai p_operasi (bukan undefined).
 import { buatAdaptorSupabase } from './supabaseAdapter.js'

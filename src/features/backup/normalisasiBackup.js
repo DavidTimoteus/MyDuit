@@ -86,9 +86,11 @@ export function normalisasiDataBackup(data) {
   const transaksi = hasil.transaksi || []
   const pembayaran = hasil.pembayaranUtang || []
   const utangById = new Map((hasil.utang || []).map((u) => [u.id, u]))
-  const kategoriBayar = (hasil.kategori || []).find(
-    (k) => !k.deleted && /^pembayaran$/i.test(k.nama || ''),
-  )
+  const kategoriBayarUntuk = (pihak) => {
+    const nama = pihak?.arah === 'piutang' ? 'Piutang' : pihak?.tipe === 'Cicilan' ? 'Cicilan' : 'Utang'
+    return (hasil.kategori || []).find((k) => !k.deleted && (k.nama || '').toLowerCase() === nama.toLowerCase())
+      || (hasil.kategori || []).find((k) => !k.deleted && /^pembayaran$/i.test(k.nama || ''))
+  }
   const terpakai = new Set(transaksi.filter((t) => t.pembayaranUtangId).map((t) => t.id))
 
   for (const bayar of pembayaran) {
@@ -112,10 +114,10 @@ export function normalisasiDataBackup(data) {
         id: `bayar-${bayar.id}`,
         jumlah: bayar.jumlah,
         jenis: pihak?.arah === 'piutang' ? 'pemasukan' : 'pengeluaran',
-        kategoriId: kategoriBayar?.id,
+        kategoriId: kategoriBayarUntuk(pihak)?.id,
         akunId: bayar.akunId || undefined,
         tanggal: bayar.tanggal,
-        jam: '00:00',
+        jam: bayar.jam || '00:00',
         catatan: pihak?.arah === 'piutang' ? `Terima piutang ${pihak?.namaPihak || ''}`.trim() : `Bayar ${pihak?.tipe === 'Cicilan' ? 'cicilan' : 'utang'} ${pihak?.namaPihak || ''}`.trim(),
         deleted: false,
         createdAt: bayar.createdAt,
@@ -124,7 +126,8 @@ export function normalisasiDataBackup(data) {
     }
     tx.utangId = bayar.utangId
     tx.pembayaranUtangId = bayar.id
-    if (!tx.jam) tx.jam = '00:00'
+    if (!tx.jam) tx.jam = bayar.jam || '00:00'
+    if (!bayar.jam) bayar.jam = tx.jam
     bayar.transaksiId = tx.id
     terpakai.add(tx.id)
   }
@@ -149,6 +152,7 @@ export function normalisasiDataBackup(data) {
       kredit: utang.cicilanPerBulan,
       potongan: utang.cicilanPerBulan - tx.jumlah,
       tanggal: tx.tanggal,
+      jam: tx.jam || '00:00',
       deleted: false,
       createdAt: tx.createdAt,
     }

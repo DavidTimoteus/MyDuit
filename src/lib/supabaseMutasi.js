@@ -9,6 +9,7 @@ import { daftarBarisLokal, tulisBarisLokal } from './supabaseSync.js'
 import { normalisasiRefStruk, opAkun, opBudget, opKategori, opTransaksi, opUtang, wajibUuid } from './supabaseDb.js'
 
 const sekarang = () => new Date().toISOString()
+export const namaKategoriBayar = (utang) => utang?.arah === 'piutang' ? 'Piutang' : utang?.tipe === 'Cicilan' ? 'Cicilan' : 'Utang'
 const versiBaru = (lama) => (lama?.version || 0) + 1
 const delta = (t) => (t.jenis === 'pemasukan' ? Math.round(t.jumlah) : -Math.round(t.jumlah))
 
@@ -116,7 +117,8 @@ export function rencanaPindahSaldo({ id, dariId, keId, jumlah, tanggal, jam, cat
   }
 }
 
-export function rencanaBayarUtang({ pembayaranId, transaksiId, tanggal, jumlah, kredit, kategoriId, akun, utang }) {
+export function rencanaBayarUtang({ pembayaranId, transaksiId, tanggal, jam, jumlah, kredit, kategoriId, akun, utang }) {
+  const jamAman = /^([01]\d|2[0-3]):[0-5]\d$/.test(jam || '') ? jam : '00:00'
   const kas = Math.round(jumlah)
   const kreditBulat = Math.round(kredit ?? jumlah)
   if (!(kas > 0) || kreditBulat < kas) throw new Error('kredit pembayaran tidak boleh di bawah kas dibayar')
@@ -130,7 +132,7 @@ export function rencanaBayarUtang({ pembayaranId, transaksiId, tanggal, jumlah, 
         pembayaranId: wajibUuid(pembayaranId, 'pembayaranId'),
         transaksiId: wajibUuid(transaksiId, 'transaksiId'),
         utangId: wajibUuid(utang.id, 'utangId'), akunId: wajibUuid(akun.id, 'akunId'),
-        kategoriId: kategoriId || null, jumlah: kas, kredit: kreditBulat, tanggal,
+        kategoriId: kategoriId || null, jumlah: kas, kredit: kreditBulat, tanggal, jam: jamAman,
         baseVersion: utang.version ?? null,
       },
     },
@@ -140,8 +142,8 @@ export function rencanaBayarUtang({ pembayaranId, transaksiId, tanggal, jumlah, 
         data: {
           id: transaksiId, jenis: piutang ? 'pemasukan' : 'pengeluaran', jumlah: kas,
           akun_id: akun.id, dari_id: null, ke_id: null, kategori_id: kategoriId || null,
-          utang_id: utang.id, pembayaran_utang_id: pembayaranId, tanggal, jam: '00:00',
-          catatan: `${piutang ? 'Terima piutang ' : 'Bayar utang '}${utang.namaPihak || ''}`.trim(),
+          utang_id: utang.id, pembayaran_utang_id: pembayaranId, tanggal, jam: jamAman,
+          catatan: `${piutang ? 'Terima piutang ' : utang.tipe === 'Cicilan' ? 'Bayar cicilan ' : 'Bayar utang '}${utang.namaPihak || ''}`.trim(),
           version: 1, updated_at: sekarang(), deleted_at: null,
         },
       },
@@ -149,7 +151,7 @@ export function rencanaBayarUtang({ pembayaranId, transaksiId, tanggal, jumlah, 
         tabel: 'pembayaran_utang',
         data: {
           id: pembayaranId, utang_id: utang.id, transaksi_id: transaksiId, akun_id: akun.id,
-          jumlah: kas, kredit: kreditBulat, potongan: kreditBulat - kas, tanggal,
+          jumlah: kas, kredit: kreditBulat, potongan: kreditBulat - kas, tanggal, jam: jamAman,
           version: 1, updated_at: sekarang(), deleted_at: null,
         },
       },
