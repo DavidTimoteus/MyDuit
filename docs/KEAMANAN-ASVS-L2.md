@@ -43,10 +43,10 @@ Dokumen ini bukan sertifikat dan bukan klaim lulus penuh. Status hanya
 | `npm audit` | **Gagal dijalankan** | Registry policy 403 `policy_denied`; bukan bukti bersih |
 | OSV dependensi | Lulus kecuali false positive xlsx | Ulang OSV root+desktop: 1.262 paket unik, sisa 2 advisory `xlsx` 0.20.3. Range rentan GHSA `<0.19.3`/`<0.20.2`, jadi vendor 0.20.3 sudah patched; OSV tetap menandai karena npm mentok 0.18.5 tanpa fixed version. Tes `dependensiKeamanan` menjaga versi patched minimum |
 | GitHub Actions pin SHA | Lulus | Semua `uses:` dipin commit 40 hex; tes `keamananHeader` menjaga |
-| Audit log sensitif | Sebagian | `mutasi_log` live; `audit_keamanan` baru di migrasi 0034 belum apply |
-| Retensi/purge soft-delete | **Belum live** | `purge_soft_delete` retensi minimum 90 hari di 0034, lulus PGlite, belum apply/schedule |
-| Hapus akun login | **Belum live** | `supabase/functions/hapus-akun/index.ts` ada; belum deploy, secret server belum dikonfigurasi, UI belum disambungkan |
-| Rate limit/abuse | **Belum live** | Trigger 300 op/menit/user di 0034 lulus PGlite; limit Auth/API Supabase belum diverifikasi |
+| Audit log sensitif | Sebagian | `mutasi_log` + `audit_keamanan` migrasi 0034 live; audit hapus akun menunggu Edge Function deploy |
+| Retensi/purge soft-delete | Sebagian | `purge_soft_delete` retensi minimum 90 hari migrasi 0034 live; purge berkala belum terjadwal |
+| Hapus akun login | **Belum live** | UI tersambung ke Edge Function `hapus-akun` (JWT pemilik + konfirmasi, tes klien lulus); function belum deploy dan secret server belum terbukti, jadi belum boleh diklaim bekerja live |
+| Rate limit/abuse | Sebagian | Trigger 300 op/menit/user migrasi 0034 live; limit Auth/API Supabase belum diverifikasi |
 | Backup-restore drill | Lulus lokal | `drillCadangan.test.mjs`: ekspor→petakan→verifikasi; restore server/PITR belum diuji |
 | Backup/PITR Supabase Free | **Belum terbukti** | Tidak diverifikasi dari dashboard; jangan dianggap ada |
 | Enkripsi transit | Lulus | HTTPS/HSTS live |
@@ -56,10 +56,9 @@ Dokumen ini bukan sertifikat dan bukan klaim lulus penuh. Status hanya
 
 ## Urutan penutupan
 
-1. Apply migrasi 0034 di dashboard, lalu verifikasi penanda/platform dan
-   jadwalkan purge berkala.
-2. Deploy Edge Function hapus akun dengan secret server, sambungkan UI,
-   uji akun sekali pakai.
+1. Jadwalkan purge berkala migrasi 0034.
+2. Deploy Edge Function hapus akun (`npm run deploy:hapus-akun`, token operator
+   di luar repo), verifikasi secret server, uji akun sekali pakai.
 3. Uji dua JWT user nyata + konflik dua perangkat nyata.
 4. Merge remediasi dependensi ke branch default, lalu verifikasi alert
    Dependabot benar-benar tertutup per severity.

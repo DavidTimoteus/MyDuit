@@ -1,5 +1,5 @@
-// Hapus akun login Supabase. BELUM ter-deploy: butuh deploy Edge Function
-// + secret SUPABASE_SERVICE_ROLE_KEY di server. Klien tidak pernah
+// Hapus akun login Supabase. Deploy: npm run deploy:hapus-akun
+// (SUPABASE_ACCESS_TOKEN operator; service_role hanya secret server). Klien tidak pernah
 // memegang service_role. Urutan: verifikasi JWT pemilik -> hapus data
 // lewat RPC sebagai pemilik -> audit -> hapus user auth admin.
 const url = Deno.env.get('SUPABASE_URL') ?? ''
@@ -16,12 +16,22 @@ function jawab(req: Request, status: number, body: unknown) {
     status,
     headers: {
       'content-type': 'application/json',
-      ...(asalDiizinkan.has(asal) ? { 'access-control-allow-origin': asal, vary: 'origin' } : {}),
+      ...(asalDiizinkan.has(asal) ? {
+        'access-control-allow-origin': asal,
+        'access-control-allow-methods': 'POST, OPTIONS',
+        'access-control-allow-headers': 'authorization, apikey, content-type',
+        vary: 'origin',
+      } : {}),
     },
   })
 }
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return asalDiizinkan.has(req.headers.get('origin') ?? '')
+      ? jawab(req, 204, {})
+      : jawab(req, 403, { error: 'asal tidak diizinkan' })
+  }
   if (req.method !== 'POST') return jawab(req, 405, { error: 'metode tidak diizinkan' })
   if (!url || !anon || !service) return jawab(req, 503, { error: 'layanan belum dikonfigurasi' })
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')

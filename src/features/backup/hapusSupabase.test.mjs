@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { hapusSemuaDataSupabase } from './hapusSupabase.js'
+import { hapusAkunSupabase, hapusSemuaDataSupabase } from './hapusSupabase.js'
 
 let lulus = 0
 const cek = async (nama, fn) => { await fn(); lulus++; console.log('OK  ', nama) }
@@ -53,6 +53,49 @@ await cek('gerbang migrasi wajib: tanpa/gagal gerbang, server+lokal tidak disent
       /pastikanMigrasiLengkap|MIGRASI_BELUM_LENGKAP/,
     )
   }
+  assert.equal(disentuh, 0)
+})
+
+await cek('hapus akun: JWT pemilik ke Edge Function, lalu lokal+sesi dibersihkan', async () => {
+  const urutan = []
+  const hasil = await hapusAkunSupabase('uid-1', 'HAPUS SEMUA', {
+    konfigurasi: { aktif: true, url: 'https://contoh.supabase.co', anonKey: 'anon-publik' },
+    sesi: { access_token: 'jwt-pemilik', user: { id: 'uid-1' } },
+    adaptor: { pastikanMigrasiLengkap: async () => urutan.push('gerbang') },
+    fetchFn: async (url, opsi) => {
+      urutan.push(`fetch:${url}`)
+      assert.equal(opsi.method, 'POST')
+      assert.equal(opsi.headers.apikey, 'anon-publik')
+      assert.equal(opsi.headers.Authorization, 'Bearer jwt-pemilik')
+      assert.deepEqual(JSON.parse(opsi.body), { konfirmasi: 'HAPUS AKUN' })
+      return { ok: true, status: 200, json: async () => ({ status: 'ok' }) }
+    },
+    hapusDbLokal: async (uid) => urutan.push(`lokal:${uid}`),
+    hapusDbOutbox: async (uid) => urutan.push(`outbox:${uid}`),
+    hapusSesi: () => urutan.push('sesi'),
+    umumkan: () => urutan.push('event'),
+  })
+  assert.deepEqual(urutan, ['gerbang', 'fetch:https://contoh.supabase.co/functions/v1/hapus-akun', 'lokal:uid-1', 'outbox:uid-1', 'sesi', 'event'])
+  assert.equal(hasil.accountDeleted, true)
+})
+
+await cek('hapus akun: uid sesi beda/function gagal, lokal+sesi tidak disentuh', async () => {
+  let disentuh = 0
+  const deps = {
+    konfigurasi: { aktif: true, url: 'https://contoh.supabase.co', anonKey: 'anon' },
+    adaptor: { pastikanMigrasiLengkap: async () => {} },
+    hapusDbLokal: async () => { disentuh++ },
+    hapusDbOutbox: async () => { disentuh++ },
+    hapusSesi: () => { disentuh++ },
+  }
+  await assert.rejects(hapusAkunSupabase('uid-1', 'HAPUS SEMUA', {
+    ...deps, sesi: { access_token: 'jwt', user: { id: 'uid-lain' } },
+    fetchFn: async () => { disentuh++; return { ok: true, json: async () => ({ status: 'ok' }) } },
+  }), /sesi/i)
+  await assert.rejects(hapusAkunSupabase('uid-1', 'HAPUS SEMUA', {
+    ...deps, sesi: { access_token: 'jwt', user: { id: 'uid-1' } },
+    fetchFn: async () => ({ ok: false, status: 503, json: async () => ({ error: 'rahasia server' }) }),
+  }), (e) => /503/.test(e.message) && !/rahasia/.test(e.message))
   assert.equal(disentuh, 0)
 })
 

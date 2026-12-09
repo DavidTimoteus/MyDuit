@@ -62,7 +62,8 @@
     "desktop:dist": "npm run build && npm --prefix desktop run dist",
     "desktop:dist:local": "npm run build && npm --prefix desktop run dist:local",
     "test:statistik": "node src/features/statistik/dataStatistik.test.mjs",
-    "test:platform": "node supabase/tests/uji-platform.mjs"
+    "test:platform": "node supabase/tests/uji-platform.mjs",
+    "deploy:hapus-akun": "npx --yes supabase@3.5.0 functions deploy hapus-akun --project-ref lgziykrwsvzsaplspuvw"
   },
   "dependencies": {
     "chart.js": "^4.5.1",
