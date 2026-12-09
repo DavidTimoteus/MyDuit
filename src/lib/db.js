@@ -665,6 +665,11 @@ export async function updateTransaksi(uid, lama, data) {
       if (!snap.exists()) throw new Error('Transaksi tidak ditemukan.')
       const lamaServer = { id: snap.id, ...snap.data() }
       if (lamaServer.deleted) throw new Error('Transaksi sudah dihapus.')
+      const akunBaruSnap = await tx.get(akunRef(uid, baru.akunId))
+      if (akunBaruSnap.exists()) {
+        const deltaBaru = deltaSaldo(baru) - (lamaServer.akunId === baru.akunId ? deltaSaldo(lamaServer) : 0)
+        if (deltaBaru < 0) cekSaldoCukup({ saldo: akunBaruSnap.data()?.saldo, jumlah: -deltaBaru })
+      }
       tx.update(ref, baru)
       const akunLama = lamaServer.akunId
       const akunBaru = baru.akunId
@@ -1736,8 +1741,8 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, jam,
         )
       }
       const sisaBaruServer = sisaServer - kreditInt
-      // R-07: rekening sumber harus cukup (baca dari server).
-      cekSaldoCukup({ saldo: akunSnap.data()?.saldo, jumlah: jumlahInt })
+      // R-07: rekening sumber harus cukup; piutang justru menambah saldo.
+      if (!isPiutang) cekSaldoCukup({ saldo: akunSnap.data()?.saldo, jumlah: jumlahInt })
       tx.set(bayarRef, {
         utangId: utang.id,
         transaksiId: txId,

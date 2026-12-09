@@ -10,6 +10,7 @@ import {
 } from './supabaseDb.js'
 import { daftarBarisLokal } from './supabaseSync.js'
 import { cariDuplikatKategori, normalisasiNamaKategori } from './kategori.js'
+import { wajibSaldoCukup } from './saldoAkun.js'
 
 const PETA = {
   akun: barisKeAkun, kategori: barisKeKategori, transaksi: barisKeTransaksi,
@@ -20,7 +21,17 @@ const uuidBaru = () => globalThis.crypto.randomUUID()
 
 export function buatFacadeSupabase(deps = {}) {
   const daftar = deps.daftar || ((tabel, uid) => daftarBarisLokal(tabel, uid))
-  const jalankan = deps.jalankan || jalankanRencana
+  const jalankanMentah = deps.jalankan || jalankanRencana
+  async function jalankan(uid, rencana) {
+    // Guard saldo lokal: delta negatif tidak boleh membuat saldo minus.
+    // Delta positif (pemasukan/piutang/perbaikan saldo historis) tetap lolos.
+    for (const p of rencana.penyesuaianAkun || []) {
+      if (p.delta >= 0) continue
+      const akun = await cariLokal('akun', uid, p.akunId)
+      if (akun) wajibSaldoCukup(akun, -p.delta)
+    }
+    return jalankanMentah(uid, rencana)
+  }
   const buatId = deps.buatId || uuidBaru
 
   async function cariLokal(tabel, uid, id) {
@@ -35,6 +46,7 @@ export function buatFacadeSupabase(deps = {}) {
   }
 
   async function tambahAkun(uid, { nama, saldoAwal = 0, tipe = 'Rekening Utama' }) {
+    if (Math.round(saldoAwal || 0) < 0) throw new Error('Saldo awal tidak boleh minus.')
     const id = buatId()
     await jalankan(uid, rencanaUmum('akun', null, {
       id, nama, tipe, saldo: Math.round(saldoAwal || 0),
@@ -44,6 +56,7 @@ export function buatFacadeSupabase(deps = {}) {
 
   async function updateAkun(uid, id, { nama, tipe, saldo }) {
     const lama = await wajibLokal('akun', uid, id, 'Rekening')
+    if (saldo !== undefined && saldo !== null && Math.round(saldo) < 0) throw new Error('Saldo rekening tidak boleh minus.')
     const adaSaldo = saldo !== undefined && saldo !== null && Number.isFinite(Number(saldo))
     if (adaSaldo && Math.round(saldo) !== Math.round(lama.saldo || 0)) {
       // Koreksi saldo lewat RPC khusus; op umum akun menolak saldo_cache.

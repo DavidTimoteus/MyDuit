@@ -76,7 +76,7 @@ const htmlBayar = renderToString(
 )
 
 cek('lunasin: nominal default = sisa', htmlBayar, `value="${formatRibuanInput(String(cicilan.sisa))}"`)
-cek('lunasin: rekening sumber terpilih', htmlBayar, 'font-medium text-slate-800">Tunai</span>')
+cek('lunasin: rekening saldo kurang berlabel jelas', htmlBayar, 'Tunai — saldo kurang')
 cek('lunasin: pratinjau "LUNAS" muncul', htmlBayar, 'LUNAS')
 
 // ===== 4. Bayar (tanpa lunasin): nominal default = cicilan/bulan =====
