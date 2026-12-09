@@ -63,11 +63,16 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
     })
     if (!res.ok) {
       const teksGalat = await res.text()
-      const galat = new Error(`Supabase ${res.status}: ${teksGalat}`)
       // Kode SQLSTATE/PostgREST terstruktur agar pemanggil bisa membedakan
       // payload ditolak deterministik dari galat auth/jaringan (F-06).
+      // Teks mentah server TIDAK masuk pesan: detail FK/unik PostgREST
+      // memuat nilai baris dan pesan galat mengalir ke UI/log (OWASP ASVS
+      // error handling; pola sama dengan supabaseAuth status-saja).
+      let kode = null
+      try { kode = JSON.parse(teksGalat)?.code || null } catch { kode = null }
+      const galat = new Error(`Supabase ${res.status}${kode ? ` (${kode})` : ''}`)
       galat.statusHttp = res.status
-      try { galat.kodeSupabase = JSON.parse(teksGalat)?.code || null } catch { galat.kodeSupabase = null }
+      galat.kodeSupabase = kode
       throw galat
     }
     return res

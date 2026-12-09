@@ -364,6 +364,24 @@ await assert.rejects(() => adaptorHitungRusak.hitungBaris('akun'), /Content-Rang
   const galat = await adaptor400.bayarUtang({ pembayaranId: 'bukan-uuid' }).catch((e) => e)
   assert.equal(galat.statusHttp, 400)
   assert.equal(galat.kodeSupabase, '22P02')
+  // Pesan galat tidak boleh membawa teks mentah server: detail PostgREST
+  // (FK/unik) memuat nilai baris dan pesan ini mengalir ke UI/log.
+  // Status + kode terstruktur cukup untuk klasifikasi (OWASP ASVS).
+  const adaptor409 = buatAdaptorSupabase({
+    url: 'https://x.supabase.co', anonKey: 'anon', token: 'tok',
+    fetchFn: async () => ({
+      ok: false, status: 409,
+      text: async () => JSON.stringify({
+        code: '23505', message: 'duplicate key value violates unique constraint',
+        details: 'Key (nama)=(RAHASIA-NILAI-BARIS) already exists.',
+      }),
+    }),
+  })
+  const galat409 = await adaptor409.bayarUtang({ pembayaranId: 'x' }).catch((e) => e)
+  assert.equal(galat409.statusHttp, 409)
+  assert.equal(galat409.kodeSupabase, '23505')
+  assert.ok(!galat409.message.includes('RAHASIA-NILAI-BARIS'), galat409.message)
+  assert.ok(!galat409.message.includes('duplicate key'), galat409.message)
   assert.equal(galatOpDeterministik(galat), true)
   for (const kode of ['23514', '23502', '22007', '22008', '22003', '22001', '22023']) {
     assert.equal(galatOpDeterministik({ statusHttp: 400, kodeSupabase: kode }), true, kode)
