@@ -52,6 +52,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090030_guard_op_racun_um
 await db.exec(readFileSync(new URL('../migrations/202612090031_guard_op_tidak_diizinkan.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090032_impor_ulang_rekening.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090033_impor_ulang_pindah.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090034_audit_purge_batas_op.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -1008,6 +1009,36 @@ r = await db.query(`select jenis, akun_id, dari_id, ke_id from transaksi where i
 cek('0033: baris lama terkoreksi jadi pindah dari-ke', r.rows[0].jenis==='pindah' && r.rows[0].akun_id===null && r.rows[0].dari_id===a33a && r.rows[0].ke_id===a33b)
 r = await db.query(`select penanda_migrasi() h`)
 cek('0033: penanda versi 33 + impor ulang pindah', r.rows[0].h.versi===33 && r.rows[0].h.impor_ulang_pindah===true)
+// 0034: payload injeksi/XSS tersimpan sebagai teks, IDOR ditolak,
+// purge hanya soft-delete tua milik pemanggil, audit tidak bisa dipalsu.
+const a35='35353535-3535-3535-3535-353535353501', t35='35353535-3535-3535-3535-353535353502'
+await db.exec(`reset role; insert into akun(id,user_id,nama,saldo_cache) values('${a35}','${A}','<script>alert(1)</script>',100000); update auth._sesi set uid='${A}'; set role authenticated;`)
+const payload=JSON.stringify({jenis:'pengeluaran',jumlah:1000,akun_id:a35,tanggal:'2026-12-09',catatan:"'; drop table akun; -- <img src=x onerror=alert(1)>",user_id:B})
+r=await db.query(`select terapkan_op_transaksi(gen_random_uuid(),'${t35}',0,$1::jsonb) h`,[payload])
+cek('0034: payload injeksi/XSS jadi data teks', r.rows[0].h.status==='ok')
+r=await db.query(`select user_id,catatan from transaksi where id='${t35}'`)
+cek('0034: mass-assignment user_id payload diabaikan', r.rows[0].user_id===A && r.rows[0].catatan.includes('drop table'))
+await db.exec(`reset role; update auth._sesi set uid='${B}'; set role authenticated;`)
+r=await db.query(`select count(*)::int c from transaksi where id='${t35}'`)
+cek('0034: IDOR B tidak melihat transaksi A', r.rows[0].c===0)
+let auditPalsu=false
+try{await db.query(`insert into audit_keamanan(user_id,aksi) values('${A}','hapus_akun')`)}catch{auditPalsu=true}
+cek('0034: klien tidak bisa memalsu audit', auditPalsu)
+await db.exec(`reset role; update transaksi set deleted_at=now()-interval '100 days' where id='${t35}'; update auth._sesi set uid='${A}'; set role authenticated;`)
+let retensiDitolak=false
+try{await db.query(`select purge_soft_delete(30)`)}catch{retensiDitolak=true}
+cek('0034: purge retensi <90 hari ditolak', retensiDitolak)
+r=await db.query(`select purge_soft_delete(90) h`)
+cek('0034: purge soft-delete tua ok', r.rows[0].h.status==='ok' && r.rows[0].h.total>=1)
+r=await db.query(`select count(*)::int c from transaksi where id='${t35}'`)
+cek('0034: baris purge hilang fisik', r.rows[0].c===0)
+r=await db.query(`select count(*)::int c from audit_keamanan where aksi='purge_soft_delete'`)
+cek('0034: audit purge tercatat milik A', r.rows[0].c===1)
+await db.exec(`reset role; delete from sync_ops where user_id='${A}'; insert into sync_ops(op_id,user_id,hasil) select gen_random_uuid(),'${A}','{}' from generate_series(1,300); update auth._sesi set uid='${A}'; set role authenticated;`)
+let batasOp=false
+try{await db.query(`select terapkan_op_transaksi(gen_random_uuid(),gen_random_uuid(),0,$1::jsonb)`,[JSON.stringify({jenis:'pengeluaran',jumlah:1,akun_id:a35,tanggal:'2026-12-09'})])}catch(e){batasOp=String(e.message).includes('BATAS_OP')}
+cek('0034: batas 300 op/menit/user menahan op berikutnya', batasOp)
+await db.exec(`reset role; delete from sync_ops where user_id='${A}';`)
 await db.exec(`reset role;`)
 
 // Dua sesi perangkat yang sama (user A, base_version basi di sesi 2):

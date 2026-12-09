@@ -43,7 +43,7 @@ export default class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, info) {
-    console.error('[MyDuit] render error:', error, info?.componentStack)
+    console.error('[MyDuit] render error')
     const m = String(error?.message ?? error ?? '')
     const chunkHilang = /dynamically imported module|ChunkLoadError|Loading chunk|Importing a module script failed/i.test(m)
     // Muat ulang otomatis HANYA sekali per sesi, khusus chunk hilang.
