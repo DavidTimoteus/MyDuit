@@ -2,7 +2,7 @@ name: CI Check
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/cutover-supabase]
   pull_request:
     branches: [main]
 
@@ -36,3 +36,20 @@ jobs:
         run: |
           npm i --no-save @electric-sql/pglite
           node supabase/tests/uji-skema.mjs
+
+  firestore-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install dependencies
+        run: npm ci
+      - name: Uji firestore.rules di emulator
+        run: npx firebase emulators:exec --only firestore,auth --project myduit001 "node src/lib/firestoreRules.test.mjs"
