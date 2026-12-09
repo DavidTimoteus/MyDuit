@@ -127,8 +127,8 @@ if (env.SUPABASE_TEST_JWT) {
   })
   catat(r.status === 200, `JWT user nyata: tarik_perubahan HTTP ${r.status} (auth.uid() platform)`)
   const p = await panggil('/rest/v1/rpc/penanda_migrasi', { method: 'POST', token: env.SUPABASE_TEST_JWT, body: {} })
-  catat(p.status === 200 && p.json?.versi >= 17 && p.json?.guard_multi_tabel === true && p.json?.status_utang_turunan === true && p.json?.update_langsung_tertutup === true && p.json?.rebuild_tanpa_bump_palsu === true && p.json?.kunci_basis_mata_uang === true,
-    `JWT user nyata: penanda_migrasi 0012/0013/0015/0016/0017 terbukti (HTTP ${p.status})`)
+  catat(p.status === 200 && p.json?.versi >= 18 && p.json?.guard_multi_tabel === true && p.json?.status_utang_turunan === true && p.json?.update_langsung_tertutup === true && p.json?.rebuild_tanpa_bump_palsu === true && p.json?.kunci_basis_mata_uang === true && p.json?.grant_berbahaya_tertutup === true,
+    `JWT user nyata: penanda_migrasi 0012/0013/0015/0016/0017/0018 terbukti (HTTP ${p.status})`)
 } else {
   console.log('LEWAT JWT user nyata: SUPABASE_TEST_JWT tidak diisi — belum terbukti.')
 }

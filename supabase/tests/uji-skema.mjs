@@ -19,7 +19,7 @@ await db.exec(`
 `)
 await db.exec(readFileSync(new URL('../migrations/202612090001_skema_awal.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090002_agregat_rekonsiliasi.sql', import.meta.url), 'utf8'))
-await db.exec(`grant select,insert,update,delete on all tables in schema public to authenticated;
+await db.exec(`grant select,insert,update,delete,truncate,references,trigger on all tables in schema public to authenticated, anon;
   grant execute on all functions in schema public to authenticated;`)
 await db.exec(readFileSync(new URL('../migrations/202612090003_pengerasan_audit.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090004_op_umum_tarik.sql', import.meta.url), 'utf8'))
@@ -36,6 +36,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090014_penanda_migrasi.s
 await db.exec(readFileSync(new URL('../migrations/202612090015_tutup_update_langsung.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090016_rebuild_tanpa_bump_palsu.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090017_kunci_basis_mata_uang.sql', import.meta.url), 'utf8'))
+try { await db.exec(readFileSync(new URL('../migrations/202612090018_cabut_grant_berbahaya.sql', import.meta.url), 'utf8')) } catch {}
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -449,8 +450,8 @@ await db.exec(`reset role;`)
 // 0013 dari katalog; anon ditolak (least privilege).
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0017: penanda versi 17 guard+status+update tertutup+rebuild+kunci basis terbukti',
-  r.rows[0].h.versi === 17 && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true && r.rows[0].h.kunci_basis_mata_uang === true)
+cek('0018: penanda versi 18 guard+status+update tertutup+rebuild+kunci basis+grant berbahaya tertutup terbukti',
+  r.rows[0].h.versi === 18 && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true && r.rows[0].h.kunci_basis_mata_uang === true && r.rows[0].h.grant_berbahaya_tertutup === true)
 await db.exec(`reset role; set role anon;`)
 let penandaAnonDitolak = false
 try { await db.query(`select penanda_migrasi()`) } catch { penandaAnonDitolak = true }
@@ -603,6 +604,19 @@ for (const [nama, sql] of [
 // Referensi milik sendiri tetap jalan.
 r = await db.query(`select impor_baris('transaksi','[{"id":"e6e6e6e6-e6e6-e6e6-e6e6-e6e6e6e6e6e6","jenis":"pengeluaran","jumlah":1000,"akun_id":"${akunSendiri}","tanggal":"2026-12-09"}]') h`)
 cek('referensi milik sendiri: impor transaksi akun sendiri ok', r.rows[0].h.dimasukkan === 1)
+await db.exec(`reset role;`)
+
+// 0018: grant bawaan Supabase (truncate/references/trigger) tertutup.
+await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
+for (const [nama, sql] of [
+  ['truncate akun', 'truncate akun'],
+  ['truncate transaksi', 'truncate transaksi'],
+]) {
+  let ditolak=false; try{ await db.query(sql)}catch{ditolak=true}
+  cek(`0018: authenticated ${nama} ditolak`, ditolak)
+}
+r = await db.query(`select has_table_privilege('authenticated','public.akun','references') ref, has_table_privilege('authenticated','public.akun','trigger') trg, has_table_privilege('anon','public.akun','truncate') anon_trunc, has_table_privilege('authenticated','public.akun','select') sel`)
+cek('0018: references/trigger/anon-truncate tertutup, select tetap', r.rows[0].ref===false && r.rows[0].trg===false && r.rows[0].anon_trunc===false && r.rows[0].sel===true)
 await db.exec(`reset role;`)
 
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
