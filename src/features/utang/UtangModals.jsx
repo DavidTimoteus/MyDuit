@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDialogAkses } from '../../lib/aksesDialog.js'
-import { formatInputTampil, formatRupiah, isoHariIni, konversiKeBasis, konversiUntukTampil, parseInputTampil, rasioKursTampil, sanitizeKetikNominal, simbolUang } from '../../lib/format.js'
+import { formatInputTampil, formatRupiah, isoHariIni, jamSekarang, jamValid, konversiKeBasis, konversiUntukTampil, parseInputTampil, rasioKursTampil, sanitizeKetikNominal, simbolUang } from '../../lib/format.js'
 import { bayarUtang, buatTransaksiId, simpanUtang } from '../../lib/db.js'
 import { bacaBasisMataUang, buatSnapshotKurs } from '../../lib/kurs.js'
 import { ClayDateInput, ClaySelect } from '../../components/clay-ui.jsx'
+import ClayTimeInput from '../../components/ClayTimeInput.jsx'
 import InfoLensaKurs from '../../components/InfoLensaKurs.jsx'
 import { pesanErrorSimpan } from '../../lib/pesanError.js'
 import { portalBody } from '../../lib/portal.js'
@@ -202,7 +203,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
           {tr(tipe === 'Cicilan' ? 'tanggal_jatuh_tempo_bulanan' : 'jatuh_tempo')}
         </label>
         <div className="mb-3">
-          <ClayDateInput value={tgl} onChange={setTgl} />
+          <ClayDateInput id="utang-jatuh-tempo" value={tgl} onChange={setTgl} />
         </div>
 
         <label className="mb-0.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{tr('catatan')}</label>
@@ -229,6 +230,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
   const [jumlah, setJumlah] = useState('')
   const [potonganPenuh, setPotonganPenuh] = useState(false)
   const [tanggal, setTanggal] = useState(isoHariIni())
+  const [jam, setJam] = useState(jamSekarang())
   const [akunId, setAkunId] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -258,6 +260,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
     setJumlah(defaultNominal ? formatInputTampil(defaultNominal) : '')
     setPotonganPenuh(false)
     setTanggal(isoHariIni())
+    setJam(jamSekarang())
     setAkunId(akunList[0]?.id ?? '')
     setError('')
   }
@@ -282,6 +285,8 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
   async function submit(e) {
     e.preventDefault()
     if (submittedRef.current) return
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return setError('Tanggal tidak valid.')
+    if (!jamValid(jam)) return setError('Jam tidak valid.')
     if (n <= 0) return setError('Nominal harus lebih dari nol.')
     if (!akun) return setError(piutang ? 'Pilih rekening tujuan.' : 'Pilih rekening sumber.')
     if (n > (utang.sisa || 0)) return setError(piutang ? 'Nominal melebihi sisa piutang.' : 'Nominal melebihi sisa utang.')
@@ -302,6 +307,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
     const nSnap = n
     const kreditSnap = kredit
     const tanggalSnap = tanggal
+    const jamSnap = jamValid(jam) || jamSekarang()
     const akunSnap = akun
     // ID sekali per sesi form (lihat docIdRef di atas) — retry pakai ID sama.
     const docId = (docIdRef.current ??= buatTransaksiId(uid))
@@ -311,10 +317,11 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
       jumlah: nSnap,
       jenis: piutang ? 'pemasukan' : 'pengeluaran',
       kategoriId: '',
-      kategoriNama: 'Pembayaran',
+      kategoriNama: piutang ? 'Piutang' : utangSnap.tipe === 'Cicilan' ? 'Cicilan' : 'Utang',
       akunId: akunSnap.id,
       akunNama: akunSnap.nama,
       tanggal: tanggalSnap,
+      jam: jamSnap,
       catatan: piutang ? `Terima piutang ${utangSnap.namaPihak}` : `Bayar ${utangSnap.tipe === 'Cicilan' ? 'cicilan' : 'utang'} ${utangSnap.namaPihak}`,
       kursSnapshot: buatSnapshotKurs(bacaBasisMataUang() || 'IDR', tanggalSnap),
       deleted: false,
@@ -331,7 +338,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
 
     ;(async () => {
       try {
-        await bayarUtang(uid, { id: docId, utang: utangSnap, jumlah: nSnap, kredit: kreditSnap, tanggal: tanggalSnap, akun: akunSnap })
+        await bayarUtang(uid, { id: docId, utang: utangSnap, jumlah: nSnap, kredit: kreditSnap, tanggal: tanggalSnap, jam: jamSnap, akun: akunSnap })
       } catch (e2) {
         console.warn('[utang-bayar] gagal:', e2?.message ?? e2)
         window.dispatchEvent(new CustomEvent('myduit:transaksi-deleted', { detail: { ids: [docId] } }))
@@ -376,12 +383,16 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
           </label>
         )}
 
-        <div className="mb-3.5 grid grid-cols-2 gap-2.5">
-          <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{tr('tanggal')}</label>
-            <ClayDateInput value={tanggal} onChange={setTanggal} />
+        <div className="mb-3.5 grid grid-cols-[1fr_96px] gap-2.5">
+          <div className="min-w-0">
+            <label htmlFor="bayar-tanggal" className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{tr('tanggal')}</label>
+            <ClayDateInput id="bayar-tanggal" value={tanggal} onChange={setTanggal} />
           </div>
           <div>
+            <label htmlFor="bayar-jam" className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{tr('jam')}</label>
+            <ClayTimeInput id="bayar-jam" value={jam} onChange={setJam} />
+          </div>
+          <div className="col-span-2">
             <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{tr(piutang ? 'rekening_tujuan' : 'sumber_dana')}</label>
             <ClaySelect
               value={akunId}

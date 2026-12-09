@@ -97,6 +97,15 @@ assert.equal(r.baris.find((b) => b.tabel === 'pembayaran_utang').data.potongan, 
 assert.equal(r.baris.find((b) => b.tabel === 'utang').data.sisa_cache, 0)
 assert.equal(r.baris.find((b) => b.tabel === 'utang').data.status, 'Lunas')
 assert.deepEqual(r.penyesuaianAkun, [{ akunId: AKUN, delta: -227189 }])
+// Cicilan: catatan + jam pilihan tersimpan di transaksi & pembayaran.
+r = rencanaBayarUtang({
+  pembayaranId: BAYAR, transaksiId: TX, tanggal: '2026-08-14', jam: '13:45', jumlah: 229689,
+  akun: { id: AKUN }, utang: { id: UTANG, namaPihak: 'Spinjam', arah: 'utang', tipe: 'Cicilan', sisa: 2067201, version: 2 },
+})
+assert.equal(r.baris.find((b) => b.tabel === 'transaksi').data.catatan, 'Bayar cicilan Spinjam')
+assert.equal(r.baris.find((b) => b.tabel === 'transaksi').data.jam, '13:45')
+assert.equal(r.baris.find((b) => b.tabel === 'pembayaran_utang').data.jam, '13:45')
+assert.equal(r.op.data.jam, '13:45')
 assert.throws(() => rencanaBayarUtang({
   pembayaranId: BAYAR, transaksiId: TX, tanggal: '2026-12-09', jumlah: 10, kredit: 5,
   akun: { id: AKUN }, utang: { id: UTANG, arah: 'utang', sisa: 100, version: 1 },

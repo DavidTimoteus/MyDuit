@@ -3,7 +3,7 @@
 // nilai untuk delta saldo) dibaca dari IndexedDB lokal; tulisan menjadi op
 // outbox idempoten + baris optimistis lewat supabaseMutasi.
 import {
-  jalankanRencana, rencanaBayarUtang, rencanaPindahSaldo, rencanaTransaksi, rencanaUmum,
+  jalankanRencana, namaKategoriBayar, rencanaBayarUtang, rencanaPindahSaldo, rencanaTransaksi, rencanaUmum,
 } from './supabaseMutasi.js'
 import {
   barisKeAkun, barisKeBudget, barisKeKategori, barisKePembayaran, barisKeTransaksi, barisKeUtang,
@@ -320,15 +320,15 @@ export function buatFacadeSupabase(deps = {}) {
     if (lama) await jalankan(uid, rencanaUmum('kategori', lama, null))
   }
 
-  async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun }) {
+  async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, jam, akun }) {
     const transaksiId = id || buatId()
     if (await cariLokal('transaksi', uid, transaksiId)) return transaksiId
     const utangLokal = (await cariLokal('utang', uid, utang?.id)) || utang
     const akunLokal = (await cariLokal('akun', uid, akun?.id)) || akun
-    const kategori = await ambilAtauBuatKategori(uid, 'Pembayaran', 'pengeluaran')
+    const kategori = await ambilAtauBuatKategori(uid, namaKategoriBayar(utangLokal), utangLokal.arah === 'piutang' ? 'pemasukan' : 'pengeluaran')
       .catch(() => null)
     await jalankan(uid, rencanaBayarUtang({
-      pembayaranId: buatId(), transaksiId, tanggal, jumlah, kredit,
+      pembayaranId: buatId(), transaksiId, tanggal, jam, jumlah, kredit,
       kategoriId: kategori, akun: akunLokal, utang: utangLokal,
     }))
     return transaksiId

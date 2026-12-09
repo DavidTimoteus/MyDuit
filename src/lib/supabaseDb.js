@@ -19,7 +19,7 @@ export const barisKeTransaksi = (r) => ({
   // ini, kalau tidak semua tampilan menganggapnya pengeluaran tanpa kategori.
   id: r.id, jenis: r.jenis === 'pindah' ? 'pindah saldo' : r.jenis, jumlah: r.jumlah, akunId: r.akun_id, dariId: r.dari_id,
   keId: r.ke_id, kategoriId: r.jenis === 'pindah' ? null : r.kategori_id, utangId: r.utang_id,
-  pembayaranUtangId: r.pembayaran_utang_id, tanggal: r.tanggal, jam: r.jam,
+  pembayaranUtangId: r.pembayaran_utang_id, tanggal: r.tanggal, jam: String(r.jam || '00:00').slice(0, 5),
   catatan: r.catatan || '', refStruk: r.ref_struk || null, version: r.version,
 })
 export const barisKeUtang = (r) => ({
@@ -31,7 +31,7 @@ export const barisKeUtang = (r) => ({
 export const barisKePembayaran = (r) => ({
   id: r.id, utangId: r.utang_id, transaksiId: r.transaksi_id, akunId: r.akun_id,
   jumlah: r.jumlah, kredit: r.kredit, potongan: r.potongan || 0,
-  tanggal: r.tanggal, version: r.version,
+  tanggal: r.tanggal, jam: String(r.jam || '00:00').slice(0, 5), version: r.version,
 })
 // RPC terapkan_op hanya menerima insert/update/delete; UI memakai istilah
 // simpan/hapus. Normalisasi di sini agar op tidak ditolak tidak_valid.

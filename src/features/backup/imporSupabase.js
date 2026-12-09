@@ -83,7 +83,7 @@ export async function petakanBackup(data, userId) {
         id: idBayar.get(d.id), user_id: userId,
         utang_id: idUtang.get(d.utangId), transaksi_id: d.transaksiId ? idTx.get(d.transaksiId) || null : null,
         akun_id: (d.akunId && idAkun.get(d.akunId)) || [...idAkun.values()][0] || null,
-        jumlah, kredit, potongan: kredit - jumlah, tanggal: d.tanggal, deleted_at: hapus(d),
+        jumlah, kredit, potongan: kredit - jumlah, tanggal: d.tanggal, jam: d.jam || '00:00', deleted_at: hapus(d),
       }
     }),
     // Firestore: bulan 0-11. Postgres: teks YYYY-MM dengan bulan 01-12.
