@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { buatBackupDariBarisLokal } from './backupSupabase.js'
-import { petakanBackup, verifikasiImpor } from './imporSupabase.js'
+import { laporanImpor, petakanBackup, verifikasiImpor } from './imporSupabase.js'
 import { normalisasiDataBackup } from './normalisasiBackup.js'
 
 const uid = '11111111-1111-4111-8111-111111111111'
@@ -79,5 +79,38 @@ const rusak = structuredClone(bersih)
 delete rusak.transaksi.find((t) => t.jenis === 'pindah saldo').keId
 const masalah = verifikasiImpor(rusak, await petakanBackup(rusak, uid))
 assert.ok(masalah.some((m) => m.includes('pindah saldo')), masalah.join('; '))
+
+
+// Round-trip lengkap: piutang + potongan cicilan + soft-delete tidak ikut ekspor.
+const baris2 = structuredClone(baris)
+baris2.utang[0].sisa_cache = 10000 // total 30000 - kredit p1 10000 - kredit p3 10000
+baris2.utang.push({ id:'u2', user_id:uid, nama_pihak:'Budi', deskripsi:'', arah:'piutang', tipe:'Piutang', total:40000, sisa_cache:30000, cicilan_per_bulan:null, tgl_jatuh_tempo:null, status:'Belum Lunas', version:1, deleted_at:null })
+baris2.transaksi.push(
+  { id:'t3', user_id:uid, jenis:'pemasukan', jumlah:10000, akun_id:'a2', dari_id:null, ke_id:null, kategori_id:null, utang_id:'u2', pembayaran_utang_id:'p2', tanggal:'2026-12-09', jam:'12:00', catatan:'Terima piutang Budi', version:1, deleted_at:null },
+  { id:'t4', user_id:uid, jenis:'pengeluaran', jumlah:9750, akun_id:'a1', dari_id:null, ke_id:null, kategori_id:null, utang_id:'u1', pembayaran_utang_id:'p3', tanggal:'2026-12-09', jam:'13:00', catatan:'Bayar cicilan Toko', version:1, deleted_at:null },
+  { id:'t5', user_id:uid, jenis:'pengeluaran', jumlah:999, akun_id:'a1', dari_id:null, ke_id:null, kategori_id:'k1', utang_id:null, pembayaran_utang_id:null, tanggal:'2026-12-09', jam:'14:00', catatan:'sudah dihapus', version:2, deleted_at:'2026-12-09T07:00:00.000Z' },
+)
+baris2.pembayaran_utang.push(
+  { id:'p2', user_id:uid, utang_id:'u2', transaksi_id:'t3', akun_id:'a2', jumlah:10000, kredit:10000, potongan:0, tanggal:'2026-12-09', version:1, deleted_at:null },
+  { id:'p3', user_id:uid, utang_id:'u1', transaksi_id:'t4', akun_id:'a1', jumlah:9750, kredit:10000, potongan:250, tanggal:'2026-12-09', version:1, deleted_at:null },
+)
+const ekspor2 = buatBackupDariBarisLokal(baris2, { uid })
+assert.equal(ekspor2.data.transaksi.some((t)=>t.id==='t5'), false, 'soft-delete tidak ikut ekspor')
+const bersih2 = normalisasiDataBackup(structuredClone(ekspor2.data))
+const kembali2 = await petakanBackup(bersih2, uid)
+assert.deepEqual(verifikasiImpor(bersih2, kembali2), [])
+assert.ok(Object.values(laporanImpor(bersih2)).every((n) => n === 0), JSON.stringify(laporanImpor(bersih2)))
+const piutang = kembali2.utang.find((u)=>u.arah==='piutang')
+assert.ok(piutang && piutang.sisa_cache === 30000)
+const potongan = kembali2.pembayaran_utang.find((b)=>b.potongan===250)
+assert.ok(potongan && potongan.jumlah===9750 && potongan.kredit===10000)
+
+// Field legacy GAS ternormalisasi lalu terpetakan tanpa masalah.
+const legacy = structuredClone(bersih2)
+legacy.transaksi.push({ ID:'t9', Nominal:7000, Jenis:'Pengeluaran', KategoriID:'k1', AkunID:'a1', Tanggal:'2026-12-08', Keterangan:'legacy' })
+const bersihLegacy = normalisasiDataBackup(legacy)
+const kembaliLegacy = await petakanBackup(bersihLegacy, uid)
+assert.deepEqual(verifikasiImpor(bersihLegacy, kembaliLegacy), [])
+assert.ok(kembaliLegacy.transaksi.some((t)=>t.jumlah===7000 && t.jenis==='pengeluaran'))
 
 console.log('backupSupabase.test: OK')

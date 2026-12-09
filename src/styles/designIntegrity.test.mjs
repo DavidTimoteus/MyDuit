@@ -274,7 +274,7 @@ cek(
   fileUtangView.includes("setFormModal({ open: true, edit: null, mode: 'piutang' })") &&
     fileUtangView.includes('min-h-11'),
 )
-cek('budget: sub-tab awal adalah Budget, bukan Rekening', fileBudgetView.includes("useState('budget')"))
+cek('menu Rekening: sub-tab awal Rekening, Anggaran tetap ada', fileBudgetView.includes("useState('rekening')") && fileBudgetView.includes("setSub('budget')"))
 cek(
   'teks kosong transaksi tidak merujuk navigasi bawah',
   !fileI18n.includes('di navigasi bawah untuk mencatat transaksi baru'),

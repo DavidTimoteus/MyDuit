@@ -12,6 +12,8 @@ import { normalisasiDataBackup } from './normalisasiBackup.js'
 const tanpaVersi = ({ version: _v, ...rest }) => ({ ...rest, deleted: false })
 
 export function buatBackupDariBarisLokal(baris, { uid, baseCurrency = 'IDR', exportedAt } = {}) {
+  // Baris soft-delete tidak boleh ikut ekspor (akan hidup lagi saat restore).
+  baris = Object.fromEntries(Object.entries(baris).map(([k, v]) => [k, (v || []).filter((r) => !r.deleted_at)]))
   const data = {
     akun: (baris.akun || []).map((r) => tanpaVersi(barisKeAkun(r))),
     kategori: (baris.kategori || []).map((r) => tanpaVersi(barisKeKategori(r))),

@@ -27,6 +27,7 @@ for (const k of keysId) {
 simpanBahasa('en')
 assert.equal(bacaBahasaAktif(), 'en')
 assert.equal(t('nav_transaksi'), 'Transactions')
+assert.equal(t('nav_rekening'), 'Accounts')
 assert.equal(t('onboard_tetapkan', { currency: 'USD' }), 'Use USD as Recording Currency')
 
 simpanBahasa('id')
@@ -34,6 +35,7 @@ assert.equal(bacaBahasaAktif(), 'id')
 assert.equal(t('nav_transaksi'), 'Transaksi')
 assert.equal(t('onboard_tetapkan', { currency: 'IDR' }), 'Gunakan IDR sebagai Mata Uang Pencatatan')
 assert.equal(t('nav_budget'), 'Anggaran')
+assert.equal(t('nav_rekening'), 'Rekening')
 assert.equal(t('backup_restore'), 'Cadangan & Pulihkan')
 assert.equal(t('terima_pelunasan'), 'Terima Pelunasan')
 

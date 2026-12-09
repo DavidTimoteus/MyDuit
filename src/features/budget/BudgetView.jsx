@@ -37,7 +37,7 @@ export default function BudgetView({ user }) {
   useKursVersi()
   const { t: tr } = useBahasa()
   const uid = user.uid
-  const [sub, setSub] = useState('budget')
+  const [sub, setSub] = useState('rekening')
 
   // State periode untuk sub-tab Budget
   const [bulan, setBulan] = useState(new Date().getMonth())

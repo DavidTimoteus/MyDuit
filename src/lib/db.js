@@ -1129,8 +1129,8 @@ export function enrichTransaksi(docs, akunById, kategoriById) {
           : ''
       return {
         ...t,
-        kategoriNama: t.kategoriNama ?? kategoriById[t.kategoriId] ?? 'Pindah Saldo',
-        akunNama: t.akunNama ?? derived,
+        kategoriNama: t.kategoriNama || kategoriById[t.kategoriId] || 'Pindah Saldo',
+        akunNama: t.akunNama || derived,
       }
     }
     return {

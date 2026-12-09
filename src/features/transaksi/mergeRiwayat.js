@@ -257,3 +257,11 @@ export function kurangRiwayat(state, aksi) {
       return state
   }
 }
+
+// Data lokal Supabase sudah lengkap di perangkat: "muat lagi" cukup membuka
+// chunk berikutnya, bukan query server. Tanpa ini daftar mentok di pageSize
+// pertama (50 baris = 3 halaman UI) walau filter "semua transaksi".
+export function bukaHalamanLokal(list, sudahTampil, pageSize) {
+  const tampil = pageSize > 0 ? Math.min(list.length, sudahTampil + pageSize) : list.length
+  return { tampil, list: list.slice(0, tampil), hasMore: tampil < list.length }
+}

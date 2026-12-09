@@ -7,6 +7,7 @@ import { daftarKonflik } from '../../lib/outbox.js'
 import { buangKonflikPulihkanServer } from '../../lib/supabaseSync.js'
 import { hapusTransaksi } from '../../lib/db.js'
 import { formatRupiah } from '../../lib/format.js'
+import { hitungTanpaKategori } from '../transaksi/transaksiFilter.js'
 
 const KUNCI_ABAIKAN = 'myduit:periksa-abaikan'
 
@@ -46,7 +47,7 @@ export default function PeriksaData({ uid, disabled }) {
         perTanda.set(k, [...(perTanda.get(k) || []), t])
       }
       setGrup([...perTanda.entries()].filter(([, v]) => v.length > 1))
-      setTanpaKategori(tx.filter((t) => !t.kategoriId).length)
+      setTanpaKategori(hitungTanpaKategori(tx))
       // Rekonsiliasi: sisa utang vs total - kredit pembayaran, tautan yatim.
       const utang = (json.data.utang || []).filter((u) => !u.deleted)
       const bayar = (json.data.pembayaranUtang || []).filter((b) => !b.deleted)
