@@ -19,7 +19,7 @@ export function buatBackupDariBarisLokal(baris, { uid, baseCurrency = 'IDR', exp
       const t = tanpaVersi(barisKeTransaksi(r))
       // Postgres memakai 'pindah'; format backup/Firestore 'pindah saldo'.
       if (t.jenis === 'pindah') t.jenis = 'pindah saldo'
-      for (const k of ['akunId', 'dariId', 'keId', 'kategoriId', 'utangId', 'pembayaranUtangId']) {
+      for (const k of ['akunId', 'dariId', 'keId', 'kategoriId', 'utangId', 'pembayaranUtangId', 'refStruk']) {
         if (t[k] == null) delete t[k]
       }
       return t

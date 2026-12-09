@@ -78,8 +78,20 @@ export function buatFacadeSupabase(deps = {}) {
     return {
       id, jenis: data.jenis, jumlah: Math.round(data.jumlah), akunId: data.akunId,
       kategoriId: data.kategoriId || null, tanggal: data.tanggal,
-      jam: data.jam || '00:00', catatan: data.catatan || '',
+      jam: data.jam || '00:00', catatan: data.catatan || '', refStruk: data.refStruk || null,
     }
+  }
+
+  // Anti-duplikat struk dari baris lokal per-UID (pengganti query Firestore
+  // refStruk); baris terhapus dan transaksi yang sedang diedit dikecualikan.
+  async function cariTransaksiByRefStruk(uid, ref, excludeId = null) {
+    const r = String(ref || '').trim()
+    if (!r) return null
+    const ketemu = (await daftar('transaksi', uid)).find((b) =>
+      !b.deleted_at && b.ref_struk === r && b.id !== excludeId)
+    return ketemu
+      ? { id: ketemu.id, tanggal: ketemu.tanggal, jumlah: ketemu.jumlah, catatan: ketemu.catatan || '' }
+      : null
   }
 
   async function simpanTransaksi(uid, data) {
@@ -112,7 +124,7 @@ export function buatFacadeSupabase(deps = {}) {
           id: lama.id, jenis: 'pindah', jumlah: Math.round(lama.jumlah),
           akun_id: null, dari_id: lama.dariId, ke_id: lama.keId, kategori_id: null,
           utang_id: null, pembayaran_utang_id: null, tanggal: lama.tanggal,
-          jam: lama.jam || '00:00', catatan: lama.catatan || '',
+          jam: lama.jam || '00:00', catatan: lama.catatan || '', ref_struk: lama.refStruk || null,
           version: (lama.version || 0) + 1, updated_at: sekarang(), deleted_at: sekarang(),
         },
       }],
@@ -138,7 +150,7 @@ export function buatFacadeSupabase(deps = {}) {
           akun_id: lama.akunId, dari_id: null, ke_id: null,
           kategori_id: lama.kategoriId || null, utang_id: lama.utangId || null,
           pembayaran_utang_id: lama.pembayaranUtangId, tanggal: lama.tanggal,
-          jam: lama.jam || '00:00', catatan: lama.catatan || '',
+          jam: lama.jam || '00:00', catatan: lama.catatan || '', ref_struk: lama.refStruk || null,
           version: (lama.version || 0) + 1, updated_at: sekarang(), deleted_at: sekarang(),
         },
       }]
@@ -308,7 +320,7 @@ export function buatFacadeSupabase(deps = {}) {
   }
 
   return {
-    tambahAkun, updateAkun, hapusAkun, simpanTransaksi, updateTransaksi,
+    tambahAkun, updateAkun, hapusAkun, simpanTransaksi, updateTransaksi, cariTransaksiByRefStruk,
     hapusTransaksi, hapusTransaksiMassal, pindahSaldo, hapusPindahSaldo,
     simpanBudget, hapusBudget, simpanUtang, hapusUtang, ambilAtauBuatKategori,
     cekPemakaianKategori, updateKategori, hapusKategori, bayarUtang, seedKategori,

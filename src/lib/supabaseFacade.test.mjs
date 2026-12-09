@@ -148,4 +148,24 @@ function buatFacade(baris = {}) {
   assert.equal(r2.length, 0)
 }
 
+// Anti-duplikat refStruk mode Supabase: baca baris lokal per-UID, abaikan
+// yang terhapus dan transaksi yang sedang diedit (excludeId).
+{
+  const { facade, rencana } = buatFacade({
+    transaksi: [
+      { id: TX, jenis: 'pengeluaran', jumlah: 5000, akun_id: AKUN, tanggal: '2026-12-09', jam: '10:00', catatan: 'Galon', ref_struk: 'INV-123', version: 1 },
+      { id: AKUN2, jenis: 'pengeluaran', jumlah: 7000, akun_id: AKUN, tanggal: '2026-12-08', jam: '09:00', catatan: '', ref_struk: 'INV-HAPUS', deleted_at: '2026-12-09T00:00:00Z', version: 2 },
+    ],
+  })
+  assert.deepEqual(await facade.cariTransaksiByRefStruk('u1', ' INV-123 '),
+    { id: TX, tanggal: '2026-12-09', jumlah: 5000, catatan: 'Galon' })
+  assert.equal(await facade.cariTransaksiByRefStruk('u1', 'INV-123', TX), null)
+  assert.equal(await facade.cariTransaksiByRefStruk('u1', 'INV-HAPUS'), null)
+  assert.equal(await facade.cariTransaksiByRefStruk('u1', '  '), null)
+  await facade.simpanTransaksi('u1', {
+    jenis: 'pengeluaran', jumlah: 9000, akunId: AKUN, tanggal: '2026-12-09', refStruk: 'INV-999',
+  })
+  assert.equal(rencana[0].baris[0].data.ref_struk, 'INV-999')
+}
+
 console.log('supabaseFacade: semua tes lulus')

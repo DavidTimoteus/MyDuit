@@ -23,6 +23,8 @@ await db.exec(`grant select,insert,update,delete on all tables in schema public 
   grant execute on all functions in schema public to authenticated;`)
 await db.exec(readFileSync(new URL('../migrations/202612090003_pengerasan_audit.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090004_op_umum_tarik.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090005_koreksi_hapus_khusus.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090006_ref_struk.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -150,6 +152,16 @@ cek('edit total menjaga terbayar', Number(r.rows[0].sisa_cache) === 60000)
 // Tarik perubahan hanya milik pemanggil.
 r = await db.query(`select tarik_perubahan('akun',null,null,100) h`)
 cek('tarik perubahan akun milik A', r.rows[0].h.baris.length >= 2 && r.rows[0].h.baris.every((x) => x.user_id === A))
+// Migrasi 0006: ref_struk ikut RPC transaksi, dinormalisasi server.
+const txRef='d4d4d4d4-d4d4-d4d4-d4d4-d4d4d4d4d4d4'
+const dataRef = JSON.stringify({jenis:'pengeluaran',jumlah:3000,akun_id:akun,tanggal:'2026-12-09',catatan:'Struk',ref_struk:'  INV-123  '})
+r = await db.query(`select terapkan_op_transaksi(gen_random_uuid(),'${txRef}',0,'${dataRef}') h`)
+cek('op transaksi ref_struk ok', r.rows[0].h.status === 'ok')
+r = await db.query(`select ref_struk from transaksi where id='${txRef}'`)
+cek('ref_struk tersimpan ter-trim', r.rows[0].ref_struk === 'INV-123')
+let refPanjangDitolak = false
+try { await db.exec(`reset role; update transaksi set ref_struk='${'x'.repeat(41)}' where id='${txRef}'`) } catch { refPanjangDitolak = true }
+cek('check ref_struk maks 40 ditolak', refPanjangDitolak)
 await db.exec(`reset role;`)
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)

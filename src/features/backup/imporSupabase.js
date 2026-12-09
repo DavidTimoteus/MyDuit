@@ -48,6 +48,7 @@ export async function petakanBackup(data, userId) {
       utang_id: d.utangId ? idUtang.get(d.utangId) || null : null,
       pembayaran_utang_id: d.pembayaranUtangId ? idBayar.get(d.pembayaranUtangId) || null : null,
       tanggal: d.tanggal, jam: d.jam || '00:00', catatan: d.catatan || '',
+      ref_struk: String(d.refStruk || '').trim().slice(0, 40) || null,
       deleted_at: hapus(d),
     })),
     pembayaran_utang: (data.pembayaranUtang || []).map((d) => {

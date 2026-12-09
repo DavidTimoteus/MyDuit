@@ -461,7 +461,7 @@ export function buatTransaksiId(uid) {
 export async function cariTransaksiByRefStruk(uid, ref, excludeId = null) {
   const r = String(ref || '').trim()
   if (!r) return null
-  if (sbAktif(uid)) return null
+  if (sbAktif(uid)) return facadeSupabase.cariTransaksiByRefStruk(uid, r, excludeId)
   if (IS_DEMO_UID(uid)) {
     const ketemu = MOCK_TRANSAKSI.find((t) => t.refStruk === r && !t.deleted && t.id !== excludeId)
     return ketemu

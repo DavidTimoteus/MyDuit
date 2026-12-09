@@ -109,4 +109,17 @@ assert.equal(urutan[0], 'antre:uid-a')
 assert.equal(lokal.get('akun:' + AKUN).saldo_cache, 95000)
 assert.equal(lokal.get('transaksi:' + TX).jumlah, 5000)
 
+// refStruk anti-duplikat ikut op + baris lokal, dinormalisasi (trim, maks 40).
+r = rencanaTransaksi(null, {
+  id: TX, jenis: 'pengeluaran', jumlah: 5000, akunId: AKUN, tanggal: '2026-12-09',
+  refStruk: '  INV-123  ',
+})
+assert.equal(r.op.data.ref_struk, 'INV-123')
+assert.equal(r.baris[0].data.ref_struk, 'INV-123')
+r = rencanaTransaksi(null, {
+  id: TX, jenis: 'pengeluaran', jumlah: 5000, akunId: AKUN, tanggal: '2026-12-09',
+})
+assert.equal(r.op.data.ref_struk, null)
+assert.equal(r.baris[0].data.ref_struk, null)
+
 console.log('supabaseMutasi.test: OK')

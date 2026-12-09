@@ -8,11 +8,17 @@ export function wajibUuid(id, nama = 'id') {
 }
 export const barisKeAkun = (r) => ({ id: r.id, nama: r.nama, tipe: r.tipe, saldo: r.saldo_cache, version: r.version })
 export const barisKeKategori = (r) => ({ id: r.id, nama: r.nama, jenis: r.jenis, version: r.version })
+// Nomor referensi struk anti-duplikat: trim + maks 40, kosong jadi null
+// (sama dengan batas field Firestore di db.js dan check kolom Postgres).
+export function normalisasiRefStruk(ref) {
+  const r = String(ref || '').trim().slice(0, 40)
+  return r || null
+}
 export const barisKeTransaksi = (r) => ({
   id: r.id, jenis: r.jenis, jumlah: r.jumlah, akunId: r.akun_id, dariId: r.dari_id,
   keId: r.ke_id, kategoriId: r.kategori_id, utangId: r.utang_id,
   pembayaranUtangId: r.pembayaran_utang_id, tanggal: r.tanggal, jam: r.jam,
-  catatan: r.catatan || '', version: r.version,
+  catatan: r.catatan || '', refStruk: r.ref_struk || null, version: r.version,
 })
 export const barisKeUtang = (r) => ({
   id: r.id, namaPihak: r.nama_pihak, deskripsi: r.deskripsi || '', arah: r.arah,
@@ -59,7 +65,8 @@ export function opTransaksi(aksi, t) {
       jenis: t.jenis, jumlah: Math.round(t.jumlah), akun_id: t.akunId || null,
       dari_id: t.dariId || null, ke_id: t.keId || null, kategori_id: t.kategoriId || null,
       utang_id: t.utangId || null, tanggal: t.tanggal, jam: t.jam || '00:00',
-      catatan: t.catatan || '', deleted: normalisasiAksi(aksi, t.version) === 'delete',
+      catatan: t.catatan || '', ref_struk: normalisasiRefStruk(t.refStruk),
+      deleted: normalisasiAksi(aksi, t.version) === 'delete',
     },
   }
 }

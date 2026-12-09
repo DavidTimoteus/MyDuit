@@ -6,7 +6,7 @@
 // RPC server; konflik versi dimunculkan outbox, tidak ditimpa diam-diam.
 import { antreOp } from './outbox.js'
 import { daftarBarisLokal, tulisBarisLokal } from './supabaseSync.js'
-import { opAkun, opBudget, opKategori, opTransaksi, opUtang, wajibUuid } from './supabaseDb.js'
+import { normalisasiRefStruk, opAkun, opBudget, opKategori, opTransaksi, opUtang, wajibUuid } from './supabaseDb.js'
 
 const sekarang = () => new Date().toISOString()
 const versiBaru = (lama) => (lama?.version || 0) + 1
@@ -43,6 +43,7 @@ export function rencanaTransaksi(lama, baru) {
         kategori_id: t.kategoriId || null, utang_id: t.utangId || null,
         pembayaran_utang_id: t.pembayaranUtangId || null,
         tanggal: t.tanggal, jam: t.jam || '00:00', catatan: t.catatan || '',
+        ref_struk: normalisasiRefStruk(t.refStruk),
         version: versiBaru(lama), updated_at: sekarang(),
         deleted_at: baru ? null : sekarang(),
       },
