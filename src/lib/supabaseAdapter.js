@@ -196,6 +196,11 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
     async rebuildSaldoCache() {
       return panggil('/rest/v1/rpc/rebuild_saldo_cache', { method: 'POST', body: '{}' })
     },
+    // F-02: sisa utang impor juga dibangun ulang server dari total -
+    // kredit pembayaran aktif, bukan dipercaya dari payload sisa_cache.
+    async rebuildSisaUtang() {
+      return panggil('/rest/v1/rpc/rebuild_sisa_utang', { method: 'POST', body: '{}' })
+    },
     async rekonsiliasiSaldo() {
       return panggil('/rest/v1/rpc/rekonsiliasi_saldo', { method: 'POST', body: '{}' })
     },

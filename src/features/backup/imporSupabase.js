@@ -211,6 +211,9 @@ export async function imporBackupKeSupabase(adaptor, baris, masalah = []) {
   if (typeof adaptor.rebuildSaldoCache !== 'function') {
     throw new Error('Impor Supabase diblokir: adaptor tanpa rebuildSaldoCache (F-02)')
   }
+  if (typeof adaptor.rebuildSisaUtang !== 'function') {
+    throw new Error('Impor Supabase diblokir: adaptor tanpa rebuildSisaUtang (F-02)')
+  }
   if (typeof adaptor.tautkanPembayaranImpor !== 'function') {
     throw new Error('Impor Supabase diblokir: adaptor tanpa tautkanPembayaranImpor (0015)')
   }
@@ -228,6 +231,9 @@ export async function imporBackupKeSupabase(adaptor, baris, masalah = []) {
       await adaptor.tautkanPembayaranImpor(tx.id, tx.pembayaran_utang_id)
     }
   }
+  // F-02: sesudah pembayaran masuk, server membangun ulang sisa_cache
+  // utang dari total - kredit aktif; sisa payload tidak dipercaya.
+  await adaptor.rebuildSisaUtang()
   // F-02: sesudah semua transaksi masuk, server membangun ulang
   // saldo_cache dari saldo_awal + delta; hasil beda dari harapan
   // (saldo backup) memblokir status impor selesai.

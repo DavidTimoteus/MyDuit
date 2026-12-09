@@ -35,6 +35,7 @@ const panggilan = []
 const adaptor = {
   async imporBaris(tabel, rows) { panggilan.push(['impor', tabel, rows]) },
   async tautkanPembayaranImpor(txId, bayarId) { panggilan.push(['tautkan', txId, bayarId]) },
+  async rebuildSisaUtang() { panggilan.push(['rebuild', 'utang']) },
   async rebuildSaldoCache() {
     panggilan.push(['rebuild', 'akun'])
     return [{ akun_id: baris.akun[0].id, saldo_cache: 100000 }]
@@ -51,6 +52,7 @@ assert.deepEqual(
     ['impor', 'pembayaran_utang'],
     ['impor', 'budget'],
     ['tautkan', baris.transaksi[0].id],
+    ['rebuild', 'utang'],
     ['rebuild', 'akun'],
   ],
 )
@@ -111,7 +113,21 @@ await assert.rejects(
   imporBackupKeSupabase({
     async imporBaris() {},
     async tautkanPembayaranImpor() {},
+    async rebuildSisaUtang() {},
     async rebuildSaldoCache() { return [{ akun_id: baris.akun[0].id, saldo_cache: 99999 }] },
   }, baris),
   /selisih saldo/,
 )
+
+// F-02: adaptor tanpa rebuildSisaUtang memblokir sebelum baris terkirim,
+// sisa utang payload tidak boleh dipercaya begitu saja.
+let terkirimTanpaRebuild = 0
+await assert.rejects(
+  imporBackupKeSupabase({
+    async imporBaris() { terkirimTanpaRebuild += 1 },
+    async tautkanPembayaranImpor() {},
+    async rebuildSaldoCache() { return [] },
+  }, baris),
+  /rebuildSisaUtang/,
+)
+assert.equal(terkirimTanpaRebuild, 0)
