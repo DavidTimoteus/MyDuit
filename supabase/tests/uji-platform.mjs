@@ -1,0 +1,132 @@
+// Uji platform Supabase NYATA (audit F-04): PostgREST produksi, bukan PGlite.
+//
+// Yang dibuktikan di sini:
+// 1. Anon (publishable/anon key saja, tanpa JWT user) DITOLAK membaca tabel
+//    data dan menjalankan RPC tulis/baca — OWASP: least privilege, RLS.
+// 2. Penanda tiap migrasi 0004-0011 benar-benar ada di server (RPC/kolom/
+//    tabel), jadi status apply tidak lagi ditebak dari laporan.
+//
+// Aman dijalankan ke produksi: semua panggilan anon harus ditolak sebelum
+// menyentuh data; hapus_semua_data dipanggil dengan konfirmasi SALAH dan
+// impor_baris dengan array kosong. Tidak ada baris dibuat/diubah/dihapus.
+//
+// Pakai: npm run test:platform   (baca VITE_SUPABASE_URL/ANON_KEY dari
+// .env.local atau environment; kunci tidak pernah dicetak)
+// Opsional: SUPABASE_TEST_JWT=<jwt user uji> untuk membuktikan JWT nyata
+// bisa tarik_perubahan (baca saja). Tanpa itu bagian JWT dilewati dan
+// dilaporkan sebagai belum terbukti, bukan lulus diam-diam.
+//
+// Exit 1 bila anon berhasil di mana pun ATAU penanda migrasi hilang.
+
+import { readFileSync, existsSync } from 'node:fs'
+
+function bacaEnv() {
+  const env = { ...process.env }
+  if (existsSync('.env.local')) {
+    for (const baris of readFileSync('.env.local', 'utf8').split('\n')) {
+      const m = baris.match(/^([A-Z_]+)=(.*)$/)
+      if (m && !env[m[1]]) env[m[1]] = m[2].trim()
+    }
+  }
+  return env
+}
+
+const env = bacaEnv()
+const base = (env.VITE_SUPABASE_URL || '').replace(/\/$/, '')
+const anonKey = env.VITE_SUPABASE_ANON_KEY || ''
+if (!base || !anonKey) {
+  console.error('VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY kosong — uji platform tidak bisa jalan.')
+  process.exit(2)
+}
+
+let gagal = 0
+const catat = (ok, pesan) => {
+  console.log(`${ok ? 'OK  ' : 'GAGAL'} ${pesan}`)
+  if (!ok) gagal++
+}
+
+async function panggil(path, { method = 'GET', body, token } = {}) {
+  const res = await fetch(`${base}${path}`, {
+    method,
+    headers: {
+      apikey: anonKey,
+      Authorization: `Bearer ${token || anonKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  const teks = await res.text()
+  let json = null
+  try { json = JSON.parse(teks) } catch { /* bukan JSON */ }
+  return { status: res.status, kode: json?.code || '', json }
+}
+
+// 1) Anon tidak boleh membaca tabel data apa pun.
+for (const tabel of ['profil', 'akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget', 'mutasi_log']) {
+  const r = await panggil(`/rest/v1/${tabel}?select=*&limit=1`)
+  catat(r.status === 401 || r.status === 403 || r.status === 404,
+    `anon select ${tabel} ditolak (HTTP ${r.status}${r.kode ? ' ' + r.kode : ''})`)
+}
+
+// 2) Penanda migrasi: RPC ada = anon ditolak 401/403 (42501);
+//    RPC hilang = 404 PGRST202. Kolom ada = 401; hilang = 400 42703.
+const NOL = '00000000-0000-0000-0000-000000000000'
+const penandaRpc = [
+  ['0004', 'terapkan_op', { p_op_id: NOL, p_tabel: 'akun', p_operasi: 'insert', p_id: NOL, p_base_version: 0, p_payload: {}, p_device_id: null }],
+  ['0004', 'tarik_perubahan', { p_tabel: 'akun', p_sejak: null, p_id_terakhir: null, p_batas: 1 }],
+  ['0005', 'koreksi_saldo', { p_op_id: NOL, p_akun_id: NOL, p_saldo_baru: 0, p_nama: null, p_tipe: null, p_base_version: null, p_device_id: null }],
+  ['0005', 'hapus_pindah_saldo', { p_op_id: NOL, p_transaksi_id: NOL, p_base_version: null, p_device_id: null }],
+  ['0005', 'hapus_pembayaran_utang', { p_op_id: NOL, p_transaksi_id: NOL, p_base_version: null, p_device_id: null }],
+  ['0008', 'hapus_semua_data', { p_konfirmasi: 'BUKAN-KONFIRMASI' }],
+  ['0010', 'impor_baris', { p_tabel: 'akun', p_baris: [] }],
+  ['0010', 'pastikan_profil', { p_nama: '' }],
+  ['0011', 'rebuild_saldo_cache', {}],
+]
+for (const [migrasi, fn, body] of penandaRpc) {
+  const r = await panggil(`/rest/v1/rpc/${fn}`, { method: 'POST', body })
+  if (r.status === 401 || r.status === 403) {
+    catat(true, `migrasi ${migrasi}: rpc ${fn} ada, anon ditolak (HTTP ${r.status})`)
+  } else if (r.status === 404) {
+    catat(false, `migrasi ${migrasi}: rpc ${fn} BELUM ada di server (HTTP 404 ${r.kode})`)
+  } else {
+    catat(false, `migrasi ${migrasi}: rpc ${fn} anon TIDAK ditolak (HTTP ${r.status}) — bahaya`)
+  }
+}
+
+const penandaKolom = [
+  ['0006', 'transaksi', 'ref_struk'],
+  ['0009', 'profil', 'mata_uang_ditetapkan'],
+  ['0011', 'akun', 'saldo_awal'],
+]
+for (const [migrasi, tabel, kolom] of penandaKolom) {
+  const r = await panggil(`/rest/v1/${tabel}?select=${kolom}&limit=1`)
+  if (r.status === 401 || r.status === 403) {
+    catat(true, `migrasi ${migrasi}: kolom ${tabel}.${kolom} ada, anon ditolak`)
+  } else {
+    catat(false, `migrasi ${migrasi}: kolom ${tabel}.${kolom} BELUM ada (HTTP ${r.status} ${r.kode})`)
+  }
+}
+
+// 0007: tabel mutasi_log ada = anon ditolak; hilang = 404 PGRST205.
+{
+  const r = await panggil('/rest/v1/mutasi_log?select=id&limit=1')
+  catat(r.status === 401 || r.status === 403,
+    `migrasi 0007: tabel mutasi_log ${r.status === 404 ? 'BELUM ada di server' : 'ada, anon ditolak'} (HTTP ${r.status} ${r.kode})`)
+}
+
+// 3) JWT user nyata (opsional, baca saja).
+if (env.SUPABASE_TEST_JWT) {
+  const r = await panggil('/rest/v1/rpc/tarik_perubahan', {
+    method: 'POST',
+    token: env.SUPABASE_TEST_JWT,
+    body: { p_tabel: 'akun', p_sejak: null, p_id_terakhir: null, p_batas: 1 },
+  })
+  catat(r.status === 200, `JWT user nyata: tarik_perubahan HTTP ${r.status} (auth.uid() platform)`)
+} else {
+  console.log('LEWAT JWT user nyata: SUPABASE_TEST_JWT tidak diisi — belum terbukti.')
+}
+
+console.log(gagal === 0
+  ? '\nUji platform lulus: anon ditolak di semua jalur, semua penanda migrasi ada.'
+  : `\nUji platform GAGAL ${gagal} cek — lihat baris GAGAL di atas.`)
+process.exit(gagal === 0 ? 0 : 1)

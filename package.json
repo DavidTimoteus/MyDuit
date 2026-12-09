@@ -60,7 +60,8 @@
     "desktop:prepare": "npm run build && npm --prefix desktop run prepare-web",
     "desktop:dist": "npm run build && npm --prefix desktop run dist",
     "desktop:dist:local": "npm run build && npm --prefix desktop run dist:local",
-    "test:statistik": "node src/features/statistik/dataStatistik.test.mjs"
+    "test:statistik": "node src/features/statistik/dataStatistik.test.mjs",
+    "test:platform": "node supabase/tests/uji-platform.mjs"
   },
   "dependencies": {
     "chart.js": "^4.5.1",
