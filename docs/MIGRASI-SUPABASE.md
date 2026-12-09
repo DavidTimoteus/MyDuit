@@ -18,7 +18,9 @@ akun/kategori/transaksi tampil. Script `deploy:cutover` menyetel
 build mode Supabase tidak lagi membundel SDK Firebase (alias stub
 gagal-keras). Produksi LIVE Supabase sejak 9 Des 2026 23:11 WIB
 (deploy `d5fed2c`, perbaikan panel `00b70e6` di-redeploy; login Google
-produksi + data + panel kanan terverifikasi cocok dengan data utama).
+produksi + data + panel kanan terverifikasi cocok dengan data utama;
+perbaikan OCR/UI `7490a21` di-redeploy live 9 Des 2026 23:33 WIB,
+bundel live cocok dengan bundel lokal).
 Belum publik massal. Impor ulang backup bersih di preview berhasil 9 Des 2026
 23:07 WIB sesudah migrasi 0032/0033: "Impor Supabase selesai: 458
 transaksi, 4 budget. Verifikasi server cocok." (akun 7, kategori 87,
