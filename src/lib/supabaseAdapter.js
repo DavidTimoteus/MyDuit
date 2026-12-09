@@ -1,6 +1,23 @@
 // Adaptor Supabase di belakang flag (Fase 2). Tanpa SDK: REST PostgREST + RPC.
 // Aktif hanya bila VITE_BACKEND=supabase dan URL + anon key terisi.
 // service_role TIDAK pernah di klien (audit F-03).
+
+// OWASP ASVS transport: token sesi/refresh hanya lewat https (localhost
+// dev dikecualikan), tanpa kredensial tertanam, dan URL harus origin saja
+// (path/query akan menggeser endpoint REST/auth). Fail-closed di semua
+// jalur: konfigurasi env, adaptor data, dan auth (supabaseAuth).
+export function validasiUrlSupabase(url) {
+  let u
+  try { u = new URL(url) } catch { throw new Error('URL Supabase tidak sah') }
+  const lokal = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname)
+  if ((u.protocol !== 'https:' && !(lokal && u.protocol === 'http:'))
+    || u.username || u.password || (u.pathname !== '/' && u.pathname !== '')
+    || u.search || u.hash) {
+    throw new Error('URL Supabase harus https origin tanpa kredensial/path/query')
+  }
+  return u.origin
+}
+
 export function konfigurasiSupabase(env = import.meta.env) {
   if (env?.VITE_BACKEND && !['firestore', 'supabase'].includes(env.VITE_BACKEND)) {
     throw new Error('VITE_BACKEND harus firestore atau supabase')
@@ -11,7 +28,13 @@ export function konfigurasiSupabase(env = import.meta.env) {
   if (aktif && (!url || !anonKey)) {
     throw new Error('VITE_BACKEND=supabase tetapi VITE_SUPABASE_URL/ANON_KEY kosong')
   }
-  return { aktif, url: url.replace(/\/$/, ''), anonKey }
+  let urlSah = url.replace(/\/$/, '')
+  if (aktif) {
+    try { urlSah = validasiUrlSupabase(url) } catch {
+      throw new Error('VITE_SUPABASE_URL harus https origin tanpa kredensial/path/query')
+    }
+  }
+  return { aktif, url: urlSah, anonKey }
 }
 
 // Gerbang versi migrasi (F-01/F-04): klien hanya boleh sinkron bila server
@@ -46,8 +69,9 @@ export function teksKeamananBackend(supabaseAktif) {
     : 'Data hanya bisa diakses oleh akunmu — dijaga Firebase Security Rules.'
 }
 
-export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
-  if (!url || !anonKey) throw new Error('konfigurasi Supabase kosong')
+export function buatAdaptorSupabase({ url: urlMentah, anonKey, token, fetchFn = fetch }) {
+  if (!urlMentah || !anonKey) throw new Error('konfigurasi Supabase kosong')
+  const url = validasiUrlSupabase(urlMentah)
   async function panggilRes(path, opsi = {}) {
     // Audit V-05: semua operasi adaptor butuh login. Tanpa token, tolak di
     // klien; jangan pernah mengirim anonKey sebagai Bearer diam-diam.

@@ -1,5 +1,6 @@
 // Auth Supabase tanpa SDK: Google OAuth PKCE + sesi lokal ber-expires_at.
 // Aktif hanya di belakang flag VITE_BACKEND=supabase.
+import { validasiUrlSupabase } from './supabaseAdapter.js'
 const KUNCI_SESI = 'myduit:supabase-sesi'
 const KUNCI_VERIFIER = 'myduit:supabase-pkce-verifier'
 function base64Url(bytes) {
@@ -16,7 +17,7 @@ export function urlLoginGoogle(url, redirectTo, challenge) {
     q.set('code_challenge', challenge)
     q.set('code_challenge_method', 'S256')
   }
-  return `${url.replace(/\/$/, '')}/auth/v1/authorize?${q}`
+  return `${validasiUrlSupabase(url)}/auth/v1/authorize?${q}`
 }
 export async function mulaiLoginGoogle({ url, redirectTo }) {
   const { verifier, challenge } = await buatPkce()
@@ -26,7 +27,7 @@ export async function mulaiLoginGoogle({ url, redirectTo }) {
 export async function tukarKodePkce({ url, anonKey, code, fetchFn = fetch }) {
   const verifier = sessionStorage.getItem(KUNCI_VERIFIER)
   if (!verifier) throw new Error('PKCE verifier tidak ditemukan')
-  const res = await fetchFn(`${url.replace(/\/$/, '')}/auth/v1/token?grant_type=pkce`, {
+  const res = await fetchFn(`${validasiUrlSupabase(url)}/auth/v1/token?grant_type=pkce`, {
     method: 'POST',
     headers: { apikey: anonKey, 'Content-Type': 'application/json' },
     body: JSON.stringify({ auth_code: code, code_verifier: verifier }),
@@ -91,7 +92,7 @@ export function penggunaDariSesi(sesi) {
   }
 }
 export async function segarkanSesi({ url, anonKey, refreshToken, fetchFn = fetch }) {
-  const res = await fetchFn(`${url.replace(/\/$/, '')}/auth/v1/token?grant_type=refresh_token`, {
+  const res = await fetchFn(`${validasiUrlSupabase(url)}/auth/v1/token?grant_type=refresh_token`, {
     method: 'POST',
     headers: { apikey: anonKey, 'Content-Type': 'application/json' },
     body: JSON.stringify({ refresh_token: refreshToken }),
@@ -105,7 +106,7 @@ export async function segarkanSesi({ url, anonKey, refreshToken, fetchFn = fetch
 export async function logoutSupabase({ url, anonKey, token, fetchFn = fetch }) {
   try {
     if (token) {
-      await fetchFn(`${url.replace(/\/$/, '')}/auth/v1/logout?scope=global`, {
+      await fetchFn(`${validasiUrlSupabase(url)}/auth/v1/logout?scope=global`, {
         method: 'POST',
         headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
       })
@@ -119,7 +120,7 @@ export async function logoutSupabase({ url, anonKey, token, fetchFn = fetch }) {
 export async function pastikanProfil({ url, anonKey, token, user, fetchFn = fetch }) {
   if (!token) throw new Error('PERLU_LOGIN: token sesi Supabase kosong')
   if (!user?.id) throw new Error('user sesi tidak ada')
-  const res = await fetchFn(`${url.replace(/\/$/, '')}/rest/v1/rpc/pastikan_profil`, {
+  const res = await fetchFn(`${validasiUrlSupabase(url)}/rest/v1/rpc/pastikan_profil`, {
     method: 'POST',
     headers: { apikey: anonKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -151,7 +152,7 @@ function headerProfil(anonKey, token) {
 }
 export async function bacaProfilMataUang({ url, anonKey, token, fetchFn = fetch }) {
   const headers = headerProfil(anonKey, token)
-  const dasar = `${url.replace(/\/$/, '')}/rest/v1/profil`
+  const dasar = `${validasiUrlSupabase(url)}/rest/v1/profil`
   let res = await fetchFn(`${dasar}?select=mata_uang,mata_uang_ditetapkan`, { headers })
   if (!res.ok && res.status === 400) {
     // Server belum migrasi 0009: baca kolom lama, penanda dianggap belum ada.
@@ -168,7 +169,7 @@ export async function tulisProfilMataUang({ url, anonKey, token, uid, mataUang, 
   if (!/^[A-Z]{3}$/.test(kode)) throw new Error('Kode mata uang tidak valid.')
   if (!uid) throw new Error('uid wajib untuk menulis profil')
   const headers = { ...headerProfil(anonKey, token), Prefer: 'return=representation' }
-  const target = `${url.replace(/\/$/, '')}/rest/v1/profil?user_id=eq.${encodeURIComponent(uid)}`
+  const target = `${validasiUrlSupabase(url)}/rest/v1/profil?user_id=eq.${encodeURIComponent(uid)}`
   const kirim = (body) => fetchFn(target, { method: 'PATCH', headers, body: JSON.stringify(body) })
   let res = await kirim({ mata_uang: kode, mata_uang_ditetapkan: true, updated_at: new Date().toISOString() })
   if (!res.ok && res.status === 400) {

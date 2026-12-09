@@ -15,6 +15,17 @@ assert.equal(sesi.expires_at, 61000)
 assert.match(urlLoginGoogle('https://x.supabase.co', 'https://app', 'challenge'), /code_challenge=challenge/)
 assert.match(urlLoginGoogle('https://x.supabase.co', 'https://app', 'challenge'), /code_challenge_method=S256/)
 assert.throws(() => konfigurasiSupabase({ VITE_BACKEND: 'Supabase' }), /VITE_BACKEND/)
+// OWASP transport: token sesi tidak boleh dikirim lewat http cleartext
+// atau URL ber-kredensial; localhost dev tetap boleh.
+const cfgSb = (url) => ({ VITE_BACKEND: 'supabase', VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: 'anon' })
+assert.equal(konfigurasiSupabase(cfgSb('https://x.supabase.co/')).url, 'https://x.supabase.co')
+assert.equal(konfigurasiSupabase(cfgSb('http://localhost:54321')).url, 'http://localhost:54321')
+assert.equal(konfigurasiSupabase(cfgSb('http://127.0.0.1:54321')).url, 'http://127.0.0.1:54321')
+for (const buruk of ['http://x.supabase.co', 'https://user:pass@x.supabase.co', 'bukan-url', 'https://x.supabase.co/rest/v1', 'https://x.supabase.co/?a=1']) {
+  assert.throws(() => konfigurasiSupabase(cfgSb(buruk)), /VITE_SUPABASE_URL/, buruk)
+  assert.throws(() => buatAdaptorSupabase({ url: buruk, anonKey: 'anon', token: 't' }), /URL Supabase/, buruk)
+  assert.throws(() => urlLoginGoogle(buruk, 'https://app', 'c'), /URL Supabase/, buruk)
+}
 assert.deepEqual(
   laporanImpor({
     akun: [{ id: 'a' }],
