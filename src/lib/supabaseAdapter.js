@@ -1,0 +1,66 @@
+// Adaptor Supabase di belakang flag (Fase 2). Tanpa SDK: REST PostgREST + RPC.
+// Aktif hanya bila VITE_BACKEND=supabase dan URL + anon key terisi.
+// service_role TIDAK pernah di klien (audit F-03).
+export function konfigurasiSupabase(env = import.meta.env) {
+  const aktif = env?.VITE_BACKEND === 'supabase'
+  const url = env?.VITE_SUPABASE_URL || ''
+  const anonKey = env?.VITE_SUPABASE_ANON_KEY || ''
+  if (aktif && (!url || !anonKey)) {
+    throw new Error('VITE_BACKEND=supabase tetapi VITE_SUPABASE_URL/ANON_KEY kosong')
+  }
+  return { aktif, url: url.replace(/\/$/, ''), anonKey }
+}
+
+export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
+  if (!url || !anonKey) throw new Error('konfigurasi Supabase kosong')
+  async function panggil(path, opsi = {}) {
+    const res = await fetchFn(`${url}${path}`, {
+      ...opsi,
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${token || anonKey}`,
+        'Content-Type': 'application/json',
+        ...(opsi.headers || {}),
+      },
+    })
+    if (!res.ok) throw new Error(`Supabase ${res.status}: ${await res.text()}`)
+    const teks = await res.text()
+    return teks ? JSON.parse(teks) : null
+  }
+  return {
+    async daftarTransaksi({ dari, sampai, batas = 50 } = {}) {
+      const q = new URLSearchParams({ select: '*', order: 'tanggal.desc,jam.desc', limit: String(batas) })
+      if (dari) q.append('tanggal', `gte.${dari}`)
+      if (sampai) q.append('tanggal', `lte.${sampai}`)
+      q.append('deleted_at', 'is.null')
+      return panggil(`/rest/v1/transaksi?${q}`)
+    },
+    async terapkanOp(op) {
+      return panggil('/rest/v1/rpc/terapkan_op_transaksi', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_op_id: op.opId, p_id: op.id, p_base_version: op.baseVersion || 0,
+          p_data: op.data, p_device_id: op.deviceId || null,
+        }),
+      })
+    },
+    async bayarUtang(p) {
+      return panggil('/rest/v1/rpc/bayar_utang', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_pembayaran_id: p.pembayaranId, p_transaksi_id: p.transaksiId,
+          p_utang_id: p.utangId, p_akun_id: p.akunId, p_kategori_id: p.kategoriId || null,
+          p_jumlah: p.jumlah, p_kredit: p.kredit ?? p.jumlah, p_tanggal: p.tanggal,
+        }),
+      })
+    },
+    async imporBaris(tabel, baris) {
+      if (!baris.length) return []
+      return panggil(`/rest/v1/${tabel}`, {
+        method: 'POST',
+        headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+        body: JSON.stringify(baris),
+      })
+    },
+  }
+}
