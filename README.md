@@ -153,7 +153,10 @@ migrasi `202612090009`: pilihan sinkron antar-perangkat, default IDR tidak
 mengunci onboarding akun kosong, fallback lokal saat offline/server belum
 migrasi), insert langsung ke tabel data ditutup (migrasi `202612090010`:
 impor backup lewat RPC `impor_baris` dan pembuatan profil lewat RPC
-`pastikan_profil`, keduanya memaksa `user_id` dari JWT), saldo impor
+`pastikan_profil`, keduanya memaksa `user_id` dari JWT), update dan delete fisik
+langsung juga ditutup (migrasi `202612090015`/`202612090020`: hapus
+resmi hanya soft-delete lewat RPC, jadi tombstone sync dan
+saldo/sisa cache tidak dilewati), saldo impor
 dibangun ulang server (migrasi `202612090011`: kolom `saldo_awal`, RPC
 `rebuild_saldo_cache` menghitung `saldo_cache = saldo_awal + delta
 transaksi aktif`, `saldo_cache` dari berkas backup diabaikan, koreksi
@@ -187,8 +190,8 @@ tidak menulis data; bagian JWT user nyata hanya jalan bila
 `SUPABASE_TEST_JWT` diisi). Klien juga menjaga gerbang versi migrasi:
 sebelum push/pull, `sinkronSupabase` memanggil RPC `penanda_migrasi` dan
 menahan sinkronisasi (outbox lokal utuh, user diperingatkan) bila server
-belum membuktikan migrasi versi 19 lengkap — deploy mode Supabase sebelum
-`supabase/terapkan-0004-0019.sql` terpasang tidak menulis lewat RPC lama.
+belum membuktikan migrasi versi 20 lengkap — deploy mode Supabase sebelum
+`supabase/terapkan-0004-0020.sql` terpasang tidak menulis lewat RPC lama.
 Paginasi pull/hitung tidak berhenti di batas 1000 baris PostgREST: pull
 delta menghabiskan semua halaman per tabel dalam satu sync (berhenti aman
 bila baris tertunda menahan kursor), dan verifikasi impor menghitung baris

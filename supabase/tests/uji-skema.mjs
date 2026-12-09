@@ -38,6 +38,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090016_rebuild_tanpa_bum
 await db.exec(readFileSync(new URL('../migrations/202612090017_kunci_basis_mata_uang.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090018_cabut_grant_berbahaya.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090019_tutup_fungsi_internal.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090020_tutup_delete_langsung.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -451,8 +452,8 @@ await db.exec(`reset role;`)
 // 0013 dari katalog; anon ditolak (least privilege).
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0019: penanda versi 19 semua bukti katalog termasuk fungsi internal tertutup terbukti',
-  r.rows[0].h.versi === 19 && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true && r.rows[0].h.kunci_basis_mata_uang === true && r.rows[0].h.grant_berbahaya_tertutup === true && r.rows[0].h.fungsi_internal_tertutup === true)
+cek('0020: penanda versi 20 semua bukti katalog termasuk delete langsung tertutup terbukti',
+  r.rows[0].h.versi === 20 && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true && r.rows[0].h.kunci_basis_mata_uang === true && r.rows[0].h.grant_berbahaya_tertutup === true && r.rows[0].h.fungsi_internal_tertutup === true && r.rows[0].h.delete_langsung_tertutup === true)
 await db.exec(`reset role; set role anon;`)
 let penandaAnonDitolak = false
 try { await db.query(`select penanda_migrasi()`) } catch { penandaAnonDitolak = true }
@@ -637,6 +638,24 @@ for (const [nama, sql] of [
 // Trigger + RPC resmi tetap jalan sesudah pencabutan.
 r = await db.query(`select terapkan_op('19191919-1919-1919-1919-191919191919','kategori','insert','19191919-1919-1919-1919-191919191920',0,'{"nama":"Uji0019","jenis":"pengeluaran"}') h`)
 cek('0019: RPC resmi + trigger version tetap jalan', r.rows[0].h.status === 'ok')
+await db.exec(`reset role;`)
+
+// 0020: DELETE fisik langsung ditolak izin, termasuk baris sendiri yang
+// tidak dirujuk FK (tes lama hanya membuktikan penolakan FK). Soft-delete
+// lewat RPC dan hapus_semua_data tetap jalan sebagai pemilik fungsi.
+await db.exec(`insert into kategori(id,user_id,nama,jenis) values('20202020-2020-2020-2020-202020202020','${A}','Uji0020','pengeluaran');
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+for (const [nama, sql] of [
+  ['delete kategori sendiri', `delete from kategori where id='20202020-2020-2020-2020-202020202020'`],
+  ['delete transaksi sendiri', `delete from transaksi where id='${tx2}'`],
+  ['delete akun sendiri', `delete from akun where id='${akun}'`],
+  ['delete profil sendiri', `delete from profil where user_id='${A}'`],
+]) {
+  let ditolak=false; try{ await db.query(sql)}catch{ditolak=true}
+  cek(`0020: authenticated ${nama} ditolak`, ditolak)
+}
+r = await db.query(`select terapkan_op('20202020-2020-2020-2020-202020202021','kategori','delete','20202020-2020-2020-2020-202020202020',1,'{}') h`)
+cek('0020: soft-delete lewat RPC tetap jalan', r.rows[0].h.status === 'ok')
 await db.exec(`reset role;`)
 
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
