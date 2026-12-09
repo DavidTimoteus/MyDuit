@@ -9,6 +9,7 @@ import { useKursVersi } from '../../lib/useKurs.js'
 import { useBahasa } from '../../lib/i18n.js'
 import { useScrollReveal } from '../../lib/useScrollEffects.js'
 import { useBudgetBulan } from './useBudgetBulan.js'
+import { ambilTransaksiBudgetBulan } from './dataBudget.js'
 import BudgetPanel from './BudgetPanel.jsx'
 import FormBudgetModal from './FormBudgetModal.jsx'
 import KategoriPanel from './KategoriPanel.jsx'
@@ -60,21 +61,34 @@ export default function BudgetView({ user }) {
       )
       return
     }
-    const { db } = getFirebase()
-    const q = query(
-      collection(db, 'users', uid, 'transaksi'),
-      where('deleted', '==', false),
-      where('tanggal', '>=', range.start),
-      where('tanggal', '<=', range.end),
-      orderBy('tanggal', 'desc'),
-      // R-03 Fase 5: rentang bulan tanpa limit menarik sebulan penuh dokumen
-      // dalam satu snapshot. 1000 dokumen terbaru jauh di atas pemakaian wajar.
-      fbLimit(BATAS_DOKUMEN_QUERY),
-    )
     let hidup = true
-    const muat = () => ambilDocsCacheDulu(q)
-      .then((snap) => { if (hidup) setTransBulan(snap.docs.map((d) => ({ id: d.id, ...d.data() }))) })
-      .catch(() => { if (hidup) setTransBulan([]) })
+    const muat = async () => {
+      try {
+        // Mode Supabase: baris lokal per-UID, tanpa menyentuh Firestore.
+        const lokal = await ambilTransaksiBudgetBulan(uid, {
+          start: range.start, end: range.end, batas: BATAS_DOKUMEN_QUERY,
+        })
+        if (lokal) {
+          if (hidup) setTransBulan(lokal)
+          return
+        }
+        const { db } = getFirebase()
+        const q = query(
+          collection(db, 'users', uid, 'transaksi'),
+          where('deleted', '==', false),
+          where('tanggal', '>=', range.start),
+          where('tanggal', '<=', range.end),
+          orderBy('tanggal', 'desc'),
+          // R-03 Fase 5: rentang bulan tanpa limit menarik sebulan penuh dokumen
+          // dalam satu snapshot. 1000 dokumen terbaru jauh di atas pemakaian wajar.
+          fbLimit(BATAS_DOKUMEN_QUERY),
+        )
+        const snap = await ambilDocsCacheDulu(q)
+        if (hidup) setTransBulan(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+      } catch {
+        if (hidup) setTransBulan([])
+      }
+    }
     muat()
     const acara = ['myduit:transaksi-added', 'myduit:transaksi-updated', 'myduit:transaksi-deleted']
     acara.forEach((a) => window.addEventListener(a, muat))

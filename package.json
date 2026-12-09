@@ -27,7 +27,7 @@
     "test:ocr": "node src/lib/ocrStruk.test.mjs",
     "test:filter": "node src/features/transaksi/mergeRiwayat.test.mjs && node src/features/transaksi/transaksiCache.test.mjs",
     "test:katakunci": "node src/features/statistik/kataKunci.test.mjs",
-    "test:riwayat": "node src/features/budget/riwayatSaldo.test.mjs && node src/features/budget/mutasiKoreksi.test.mjs",
+    "test:riwayat": "node src/features/budget/riwayatSaldo.test.mjs && node src/features/budget/mutasiKoreksi.test.mjs && node src/features/budget/dataBudget.test.mjs",
     "test:render": "node src/features/budget/render.test.mjs && node src/features/statistik/statistikRender.test.mjs",
     "test:perf": "node src/lib/bundleAwal.test.mjs && node src/lib/batasQuery.test.mjs",
     "test:a11y": "node src/lib/dialogAkses.test.mjs && node src/components/clayAria.test.mjs",

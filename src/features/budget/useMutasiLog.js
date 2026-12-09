@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { limit, onSnapshot, query, where } from 'firebase/firestore'
 import { userCol } from '../../lib/db.js'
 import { IS_DEMO_UID } from '../../lib/mockData.js'
+import { konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
 
 const BATAS = 200
 
@@ -12,7 +13,9 @@ export function useMutasiLog(uid) {
   const [logs, setLogs] = useState([])
 
   useEffect(() => {
-    if (!uid || IS_DEMO_UID(uid)) {
+    // Mode Supabase belum punya tabel mutasi_log; jangan sentuh Firestore
+    // dengan UID Supabase. Riwayat koreksi tampil kosong sampai tabel itu ada.
+    if (!uid || IS_DEMO_UID(uid) || konfigurasiSupabase().aktif) {
       setLogs([])
       return undefined
     }
