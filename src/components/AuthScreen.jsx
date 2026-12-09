@@ -69,21 +69,21 @@ export default function AuthScreen({ errorAwal = '' }) {
   }
 
   return (
-    <div className="min-h-full flex flex-col items-center justify-center p-6 bg-surface">
-      <div className="clay-card w-full max-w-sm rounded-[32px] p-8 text-center">
-        <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-3xl clay-hero text-4xl font-extrabold text-white">
-          M
+    <main className="auth-screen min-h-dvh flex flex-col items-center justify-center p-6">
+      <div className="auth-card clay-card w-full max-w-sm rounded-[32px] p-8 text-center">
+        <div className="auth-logo mx-auto mb-5">
+          <img src="/favicon.svg" alt="" width="88" height="88" />
         </div>
         <h1 className="brand-title-embossed text-4xl sm:text-5xl font-black tracking-tight">MyDuit</h1>
-        <p className="mt-1 text-sm font-semibold text-slate-500">Catat. Pantau. Kendalikan.</p>
-        <p className="mt-4 text-sm leading-relaxed text-slate-500">
+        <p className="mt-1 text-sm font-semibold text-slate-600">Catat. Pantau. Kendalikan.</p>
+        <p className="mt-4 text-sm leading-relaxed text-slate-600">
           Keuanganmu tersimpan aman di akunmu sendiri dan tetap bisa dibuka tanpa internet.
         </p>
 
         <button
           onClick={masuk}
           disabled={loading}
-          className="clay-btn btn-lg mt-6 flex w-full items-center justify-center gap-3 text-sm font-bold text-slate-700 transition-all active:scale-[0.98] disabled:opacity-60"
+          className="clay-btn btn-lg mt-6 flex w-full items-center justify-center gap-3 text-sm font-bold text-slate-700 transition-all active:scale-[0.98] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
         >
           {loading ? (
             <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-primary" />
@@ -103,9 +103,9 @@ export default function AuthScreen({ errorAwal = '' }) {
         {teksKeamananBackend((() => { try { return konfigurasiSupabase().aktif } catch { return false } })())}
       </p>
       <nav aria-label="Dokumen publik" className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs font-semibold">
-        <a className="text-primary underline-offset-4 hover:underline" href="/privacy.html">Kebijakan Privasi</a>
-        <a className="text-primary underline-offset-4 hover:underline" href="/terms.html">Ketentuan Layanan</a>
+        <a className="min-h-6 text-emerald-800 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700" href="/privacy.html">Kebijakan Privasi</a>
+        <a className="min-h-6 text-emerald-800 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700" href="/terms.html">Ketentuan Layanan</a>
       </nav>
-    </div>
+    </main>
   )
 }

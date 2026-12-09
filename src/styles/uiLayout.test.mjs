@@ -41,5 +41,12 @@ cek('nama kategori panjang tidak mendorong kartu', row.includes('min-w-0 truncat
 const pindah = baca('../features/transaksi/ModalPindahSaldo.jsx')
 cek('tanda wajib kontras AA', !pindah.includes('text-red-500') && pindah.includes('text-red-700'))
 
+const auth = baca('../components/AuthScreen.jsx')
+cek('login memakai ikon dompet sama dengan splash/manifest', auth.includes('src="/favicon.svg"') && !auth.includes('clay-hero text-4xl'))
+cek('login dvh + fokus terlihat', auth.includes('min-h-dvh') && auth.includes('focus-visible:outline'))
+const vite = baca('../../vite.config.js')
+cek('splash Android selaras latar app', vite.includes("background_color: '#E5E5E5'") && vite.includes("theme_color: '#E5E5E5'"))
+cek('teks splash kontras AA di latar terang', css.includes('.splash-tagline') && !css.includes('color: #e2e8f0'))
+
 if (gagal) { console.error(`${gagal} cek gagal`); process.exit(1) }
 console.log('uiLayout: semua lulus')
