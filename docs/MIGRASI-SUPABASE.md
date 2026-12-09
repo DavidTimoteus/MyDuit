@@ -8,8 +8,17 @@ provider Google OAuth Supabase Auth sudah aktif (`npm run test:platform`
 lulus penuh 9 Des 2026 20:56 WIB; cek JWT user nyata dilewati karena
 `SUPABASE_TEST_JWT` tidak diisi). Konfigurasi URL Auth terverifikasi di
 dashboard 9 Des 2026 21:27 WIB: Site URL `https://myduit001.web.app`,
-Redirect URLs hanya `https://myduit001.web.app/**` — callback PKCE
-produksi tidak akan jatuh ke Site URL bawaan. Produksi UI masih Firestore.
+Redirect URLs produksi `https://myduit001.web.app/**` plus preview
+`https://myduit001--cutover-supabase-st25qqq7.web.app/**` (kedaluwarsa
+2026-12-16) — callback PKCE tidak jatuh ke Site URL bawaan. Login Google
+nyata di preview terverifikasi 9 Des 2026 malam: callback kembali ke
+preview, sesi bertahan, aplikasi lolos gerbang login dan data
+akun/kategori/transaksi tampil. Script `deploy:cutover` menyetel
+`VITE_BACKEND=supabase` + `npm run check` sebelum deploy hosting, dan
+build mode Supabase tidak lagi membundel SDK Firebase (alias stub
+gagal-keras). CI branch hijau di HEAD `e17149b`. Produksi UI masih
+Firestore; preview belum di-redeploy ke HEAD terbaru karena Boss sedang
+memilih akun tujuan impor di preview.
 Temuan audit F-02 (saldo impor dibangun ulang server), F-03 (insert/
 update/delete langsung tertutup), F-04 (uji platform PostgREST nyata,
 anon + JWT palsu ditolak), F-06 (rekonsiliasi drift konflik), F-07
@@ -18,10 +27,11 @@ impor memblokir), F-11 (CI firestore rules + PGlite), F-12 (peringatan
 belum sync di laporan/PDF/statistik), dan F-14 (copy/privacy Supabase)
 sudah tertutup di kode + tes; F-13 (Supabase Pro) hanya saat go-public
 dengan persetujuan biaya Boss.
-Belum terbukti/selesai: uji JWT user nyata (login Google sungguhan;
-consent screen Google masih mode testing, jadi hanya test user terdaftar
-yang bisa masuk), impor ulang terverifikasi, uji konflik dua perangkat
-nyata, dan deploy cutover.
+Belum terbukti/selesai: impor ulang terverifikasi (menunggu Boss memilih
+akun tujuan dan pasangan secara eksplisit di preview; sistem tidak
+menebak), uji konflik dua perangkat nyata, dan deploy cutover produksi.
+Consent screen Google masih mode testing, jadi hanya test user terdaftar
+yang bisa masuk.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 
