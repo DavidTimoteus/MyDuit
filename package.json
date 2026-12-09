@@ -21,7 +21,7 @@
     "test:kurs": "node src/lib/kurs.test.mjs && node src/lib/snapshotKursRules.test.mjs && node src/lib/rulesKeamanan.test.mjs",
     "test:rules": "unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy; export JAVA_HOME=\"$HOME/workspace/.java/current\"; export PATH=\"$JAVA_HOME/bin:$PATH\" XDG_CONFIG_HOME=\"$HOME/.firebase-cli-config\" NO_UPDATE_NOTIFIER=1; firebase emulators:exec --only firestore,auth --project myduit001 \"node src/lib/firestoreRules.test.mjs\"",
     "test:idempotensi": "node src/lib/idempotensi.test.mjs",
-    "test:backup": "node src/features/backup/backupDelete.test.mjs && node src/features/backup/restoreGuard.test.mjs && node src/features/backup/normalisasiBackup.test.mjs && node src/features/backup/imporSupabase.test.mjs && node src/lib/supabaseFase23.test.mjs",
+    "test:backup": "node src/features/backup/backupDelete.test.mjs && node src/features/backup/restoreGuard.test.mjs && node src/features/backup/normalisasiBackup.test.mjs && node src/features/backup/imporSupabase.test.mjs && node src/lib/supabaseFase23.test.mjs && node src/lib/supabaseKeamanan.test.mjs",
     "test:i18n": "node src/lib/i18n.test.mjs && node src/lib/i18nKunci.test.mjs",
     "test:applock": "node src/lib/appLock.test.mjs",
     "test:ocr": "node src/lib/ocrStruk.test.mjs",

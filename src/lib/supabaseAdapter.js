@@ -17,11 +17,14 @@ export function konfigurasiSupabase(env = import.meta.env) {
 export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
   if (!url || !anonKey) throw new Error('konfigurasi Supabase kosong')
   async function panggil(path, opsi = {}) {
+    // Audit V-05: semua operasi adaptor butuh login. Tanpa token, tolak di
+    // klien; jangan pernah mengirim anonKey sebagai Bearer diam-diam.
+    if (!token) throw new Error('PERLU_LOGIN: token sesi Supabase kosong')
     const res = await fetchFn(`${url}${path}`, {
       ...opsi,
       headers: {
         apikey: anonKey,
-        Authorization: `Bearer ${token || anonKey}`,
+        Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
         ...(opsi.headers || {}),
       },

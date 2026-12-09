@@ -1,13 +1,21 @@
 // Outbox offline per baris di IndexedDB (Fase 2 migrasi Supabase).
 // Konflik dipindah ke store persisten dalam transaksi IndexedDB yang sama
 // dengan penghapusan dari antrean, jadi reload tidak menghilangkan konflik.
-const DB_NAMA = 'myduit-outbox'
+// Nama database per-UID (audit V-04): antrean akun A tidak pernah terbaca
+// atau terkirim sebagai milik akun B di perangkat yang sama. Database lama
+// bernama global tidak dimigrasikan otomatis karena pemiliknya tidak bisa
+// dibuktikan; isinya dibiarkan utuh, tidak dihapus.
 const STORE = 'ops'
 const STORE_KONFLIK = 'konflik'
 
-function bukaDb() {
+export function namaDbOutbox(uid) {
+  if (!uid || !String(uid).trim()) throw new Error('uid wajib untuk outbox Supabase')
+  return `myduit-outbox-${String(uid).trim()}`
+}
+
+function bukaDb(uid) {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAMA, 2)
+    const req = indexedDB.open(namaDbOutbox(uid), 2)
     req.onupgradeneeded = () => {
       const db = req.result
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'opId' })
@@ -17,8 +25,8 @@ function bukaDb() {
     req.onerror = () => reject(req.error)
   })
 }
-async function transaksi(stores, mode, fn) {
-  const db = await bukaDb()
+async function transaksi(uid, stores, mode, fn) {
+  const db = await bukaDb(uid)
   return new Promise((resolve, reject) => {
     const tx = db.transaction(stores, mode)
     const hasil = fn(tx)
@@ -27,13 +35,13 @@ async function transaksi(stores, mode, fn) {
     tx.onabort = () => reject(tx.error)
   })
 }
-export async function antreOp(op) {
+export async function antreOp(uid, op) {
   const lengkap = { opId: crypto.randomUUID(), dibuat: Date.now(), percobaan: 0, ...op }
-  await transaksi([STORE], 'readwrite', (tx) => tx.objectStore(STORE).put(lengkap))
+  await transaksi(uid, [STORE], 'readwrite', (tx) => tx.objectStore(STORE).put(lengkap))
   return lengkap
 }
-async function daftarStore(store) {
-  const db = await bukaDb()
+async function daftarStore(uid, store) {
+  const db = await bukaDb(uid)
   const semua = await new Promise((resolve, reject) => {
     const req = db.transaction(store).objectStore(store).getAll()
     req.onsuccess = () => resolve(req.result)
@@ -41,13 +49,22 @@ async function daftarStore(store) {
   })
   return semua.sort((a, b) => a.dibuat - b.dibuat)
 }
-export function daftarOp() { return daftarStore(STORE) }
-export function daftarKonflik() { return daftarStore(STORE_KONFLIK) }
-export async function hapusOp(opId) {
-  await transaksi([STORE], 'readwrite', (tx) => tx.objectStore(STORE).delete(opId))
+export function daftarOp(uid) { return daftarStore(uid, STORE) }
+export function daftarKonflik(uid) { return daftarStore(uid, STORE_KONFLIK) }
+export async function hapusOp(uid, opId) {
+  await transaksi(uid, [STORE], 'readwrite', (tx) => tx.objectStore(STORE).delete(opId))
 }
-export async function hapusKonflik(opId) {
-  await transaksi([STORE_KONFLIK], 'readwrite', (tx) => tx.objectStore(STORE_KONFLIK).delete(opId))
+export async function hapusKonflik(uid, opId) {
+  await transaksi(uid, [STORE_KONFLIK], 'readwrite', (tx) => tx.objectStore(STORE_KONFLIK).delete(opId))
+}
+// Untuk alur "keluar & hapus lokal": hanya database milik uid itu yang hilang.
+export function hapusDbOutbox(uid) {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.deleteDatabase(namaDbOutbox(uid))
+    req.onsuccess = () => resolve(true)
+    req.onerror = () => reject(req.error)
+    req.onblocked = () => resolve(false)
+  })
 }
 export async function mintaStoragePersisten() {
   try {
@@ -60,10 +77,27 @@ export function keputusanHasilOp(hasil) {
   if (hasil?.status === 'proses') return 'coba-lagi'
   return 'konflik'
 }
+// Kunci baris yang masih punya op tertunda, untuk menjaga pull (audit V-10).
+export function kunciOpTertunda(ops) {
+  const kunci = new Set()
+  for (const op of ops || []) {
+    const tabel = op.tabel || (op.tipe === 'transaksi' ? 'transaksi' : null)
+    if (tabel && op.id) kunci.add(`${tabel}:${op.id}`)
+    if (op.tipe === 'bayar_utang') {
+      if (op.data?.utangId) kunci.add(`utang:${op.data.utangId}`)
+      if (op.data?.transaksiId) kunci.add(`transaksi:${op.data.transaksiId}`)
+      if (op.data?.pembayaranId) kunci.add(`pembayaran_utang:${op.data.pembayaranId}`)
+    }
+    if (op.tipe === 'pindah_saldo' && op.data?.transaksiId) {
+      kunci.add(`transaksi:${op.data.transaksiId}`)
+    }
+  }
+  return kunci
+}
 // Kirim berurutan. Gagal jaringan/status proses: op tetap di antrean dan
 // sinkron berhenti agar urutan tidak rusak. Konflik persisten untuk user.
-export async function sinkronOutbox(pengirim) {
-  const ops = await daftarOp()
+export async function sinkronOutbox(uid, pengirim) {
+  const ops = await daftarOp(uid)
   const konflik = []
   let terkirim = 0
   for (const op of ops) {
@@ -75,20 +109,20 @@ export async function sinkronOutbox(pengirim) {
     }
     const keputusan = keputusanHasilOp(hasil)
     if (keputusan === 'coba-lagi') {
-      await transaksi([STORE], 'readwrite', (tx) => tx.objectStore(STORE).put({
+      await transaksi(uid, [STORE], 'readwrite', (tx) => tx.objectStore(STORE).put({
         ...op, percobaan: (op.percobaan || 0) + 1, percobaanTerakhir: Date.now(),
       }))
       return { terkirim, konflik, cobaLagi: true, sisa: ops.length - terkirim }
     }
     if (keputusan === 'konflik') {
       const catatan = { ...op, hasil, konflikPada: Date.now() }
-      await transaksi([STORE, STORE_KONFLIK], 'readwrite', (tx) => {
+      await transaksi(uid, [STORE, STORE_KONFLIK], 'readwrite', (tx) => {
         tx.objectStore(STORE_KONFLIK).put(catatan)
         tx.objectStore(STORE).delete(op.opId)
       })
       konflik.push(catatan)
     } else {
-      await hapusOp(op.opId)
+      await hapusOp(uid, op.opId)
     }
     terkirim++
   }

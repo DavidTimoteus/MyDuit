@@ -5,7 +5,7 @@ import ModulSkeleton from "./ModulSkeleton.jsx";
 import UserMenuSheet from "./UserMenuSheet.jsx";
 import SyncConflictPopup from "./SyncConflictPopup.jsx";
 import { mintaStoragePersisten } from "../lib/outbox.js";
-import { bacaSesi, pastikanProfil, sesiDariHash, simpanSesi, tukarKodePkce } from "../lib/supabaseAuth.js";
+import { bacaSesi, pastikanProfil, simpanSesi, tukarKodePkce, uidDariSesi } from "../lib/supabaseAuth.js";
 import { buatAdaptorSupabase, konfigurasiSupabase } from "../lib/supabaseAdapter.js";
 // Theme locked to Neumorphism
 import { getFirebase, hapusCacheFirestoreLokal } from "../lib/firebase.js";
@@ -619,19 +619,24 @@ export default function Shell({ user }) {
       try {
         const cfg = konfigurasiSupabase();
         const code = new URLSearchParams(window.location.search).get("code");
-        let sesi = sesiDariHash(window.location.hash);
+        // PKCE satu-satunya jalur callback (audit V-03). Token yang terlanjur
+        // datang lewat hash tidak dipakai; hash dibersihkan dari URL.
+        let sesi = null;
         if (code && cfg.url && cfg.anonKey) {
           sesi = await tukarKodePkce({ url: cfg.url, anonKey: cfg.anonKey, code });
         }
-        if (sesi) {
-          simpanSesi(sesi);
+        if (sesi || window.location.hash.includes("access_token")) {
+          if (sesi) simpanSesi(sesi);
           history.replaceState(null, "", window.location.pathname);
         }
         sesi = sesi || bacaSesi();
         if (cfg.aktif && sesi?.access_token) {
           if (sesi.user) await pastikanProfil({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token, user: sesi.user }).catch(() => {});
           const { sinkronSupabase } = await import("../lib/supabaseSync.js");
-          const hasil = await sinkronSupabase(buatAdaptorSupabase({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token }));
+          const hasil = await sinkronSupabase(
+            buatAdaptorSupabase({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token }),
+            uidDariSesi(sesi),
+          );
           if (hasil.konflikTersimpan?.length) {
             window.dispatchEvent(new CustomEvent("myduit:toast", { detail: { type: "error", msg: `${hasil.konflikTersimpan.length} konflik sinkronisasi perlu ditinjau.` } }));
           }

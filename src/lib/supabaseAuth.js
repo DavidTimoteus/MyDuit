@@ -56,11 +56,17 @@ export function sesiKedaluwarsa(sesi, sekarang = Date.now()) {
   return !sesi?.expires_at || sesi.expires_at <= sekarang
 }
 export function hapusSesi() { localStorage.removeItem(KUNCI_SESI) }
-export function sesiDariHash(hash) {
-  const p = new URLSearchParams(String(hash || '').replace(/^#/, ''))
-  const access = p.get('access_token')
-  if (!access) return null
-  return normalisasiSesi({ access_token: access, refresh_token: p.get('refresh_token'), expires_in: Number(p.get('expires_in') || 3600) })
+// UID pemilik sesi: user.id bila ikut tersimpan, selain itu klaim sub JWT.
+// Dipakai menamai IndexedDB per-UID (audit V-04). Implicit-flow hash sudah
+// dihapus (audit V-03): callback hanya menerima ?code= PKCE.
+export function uidDariSesi(sesi) {
+  if (sesi?.user?.id) return sesi.user.id
+  const bagian = String(sesi?.access_token || '').split('.')
+  if (bagian.length !== 3) return null
+  try {
+    const payload = JSON.parse(atob(bagian[1].replace(/-/g, '+').replace(/_/g, '/')))
+    return payload?.sub || null
+  } catch { return null }
 }
 export async function segarkanSesi({ url, anonKey, refreshToken, fetchFn = fetch }) {
   const res = await fetchFn(`${url.replace(/\/$/, '')}/auth/v1/token?grant_type=refresh_token`, {
@@ -82,6 +88,7 @@ export async function logoutSupabase({ url, anonKey, token, fetchFn = fetch }) {
   }
 }
 export async function pastikanProfil({ url, anonKey, token, user, fetchFn = fetch }) {
+  if (!token) throw new Error('PERLU_LOGIN: token sesi Supabase kosong')
   if (!user?.id) throw new Error('user sesi tidak ada')
   const res = await fetchFn(`${url.replace(/\/$/, '')}/rest/v1/profil?on_conflict=user_id`, {
     method: 'POST',
