@@ -3,6 +3,9 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore'
 import { seedKategoriJikaKosong } from './db.js'
 import { getFirebase } from './firebase.js'
+import { konfigurasiSupabase } from './supabaseAdapter.js'
+import { barisKeAkun, barisKeKategori } from './supabaseDb.js'
+import { daftarBarisLokal } from './supabaseSync.js'
 
 /**
  * Langganan akun + kategori.
@@ -54,6 +57,18 @@ export function langgananAkunKategori(db, uid, { onAkun, onKategori, onSiap }) {
     onKategori(MOCK_KATEGORI);
     onSiap(true);
     return () => {};
+  }
+  if (konfigurasiSupabase().aktif) {
+    let hidup = true
+    Promise.all([daftarBarisLokal('akun'), daftarBarisLokal('kategori')])
+      .then(([akun, kategori]) => {
+        if (!hidup) return
+        onAkun(akun.map(barisKeAkun))
+        onKategori(kategori.map(barisKeKategori))
+        onSiap(true)
+      })
+      .catch(() => onSiap(true))
+    return () => { hidup = false }
   }
   const unsubs = []
 
