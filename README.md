@@ -172,7 +172,10 @@ pembayaran nominal tidak valid, menghentikan impor sebelum baris pertama
 dikirim — tidak ada lagi penempatan diam-diam ke akun pertama), dan
 migrasi SQL + RLS/RPC di `supabase/` (uji PGlite termasuk hapus pembayaran
 utang dan hapus pindah saldo multi-baris: atomik, idempoten, konflik versi,
-penolakan user lain/anon), dan uji platform nyata `npm run test:platform`
+penolakan user lain/anon; edit/hapus transaksi pembayaran utang dan pindah
+saldo lewat op umum dilarang server + klien, migrasi `202612090012`, agar
+sisa/saldo cache tidak rusak diam-diam), dan uji platform nyata
+`npm run test:platform`
 (F-04: anon ditolak membaca tabel/RPC di PostgREST produksi dan penanda
 migrasi 0004–0011 diverifikasi ada di server; aman dijalankan ke produksi,
 tidak menulis data; bagian JWT user nyata hanya jalan bila

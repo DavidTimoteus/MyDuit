@@ -110,6 +110,15 @@ export function buatFacadeSupabase(deps = {}) {
 
   async function updateTransaksi(uid, lamaArg, data) {
     const lama = (await cariLokal('transaksi', uid, lamaArg?.id)) || lamaArg
+    // Baris multi-tabel tidak diedit lewat jalur umum (server migrasi 0012
+    // menolak konflik): pembayaran utang/pindah saldo dihapus lalu dibuat
+    // ulang lewat menu Utang/pindah saldo agar cache tetap konsisten.
+    if (lama?.pembayaranUtangId) {
+      throw new Error('Transaksi pembayaran utang tidak bisa diedit langsung. Hapus pembayaran dari menu Utang lalu bayar ulang.')
+    }
+    if (lama?.jenis === 'pindah' || lama?.jenis === 'pindah saldo') {
+      throw new Error('Transaksi pindah saldo tidak bisa diedit langsung. Hapus lalu buat pindah saldo baru.')
+    }
     await jalankan(uid, rencanaTransaksi(lama, normalTransaksi(data, lama.id)))
   }
 

@@ -30,6 +30,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090008_hapus_semua_data.
 await db.exec(readFileSync(new URL('../migrations/202612090009_mata_uang_profil.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090010_tutup_insert_langsung.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090011_saldo_awal_rebuild.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090012_larang_edit_multi_tabel.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -358,6 +359,59 @@ try { await db.query(`select hapus_pembayaran_utang(gen_random_uuid(),'${txBayar
 try { await db.query(`select hapus_pindah_saldo(gen_random_uuid(),'${txPindahF07}')`) } catch { anonHapusPindah = true }
 cek('F-07: anon hapus pembayaran ditolak', anonHapusBayar)
 cek('F-07: anon hapus pindah ditolak', anonHapusPindah)
+await db.exec(`reset role;`)
+
+// F-07 lanjutan (migrasi 0012): baris multi-tabel tidak boleh diedit/dihapus
+// lewat op transaksi umum — pembayaran utang dan pindah saldo hanya lewat
+// RPC khusus, kalau tidak sisa_cache/pembayaran/dari-ke ikut rusak diam-diam.
+const akunG='11111111-2222-4333-8444-555555555555', akunG2='22222222-3333-4444-8555-666666666666'
+const utangG='33333333-4444-4555-8666-777777777777'
+await db.exec(`insert into akun(id,user_id,nama,saldo_awal,saldo_cache) values
+  ('${akunG}','${A}','G',300000,300000),('${akunG2}','${A}','G2',0,0);
+  insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utangG}','${A}','G',100000,100000);
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+const bayarG='44444444-5555-4666-8777-888888888888', txBayarG='55555555-6666-4777-8888-999999999999'
+r = await db.query(`select bayar_utang('${bayarG}','${txBayarG}','${utangG}','${akunG}',null,40000,40000,'2026-12-09') h`)
+cek('F-07G: bayar utang ok sisa 60000', r.rows[0].h.sisa === 60000)
+const versiTxBayar = Number((await db.query(`select version from transaksi where id='${txBayarG}'`)).rows[0].version)
+const editBayar = JSON.stringify({ jenis: 'pengeluaran', jumlah: 99999, akun_id: akunG, tanggal: '2026-12-09' })
+r = await db.query(`select terapkan_op_transaksi(gen_random_uuid(),'${txBayarG}',${versiTxBayar},'${editBayar}') h`)
+cek('F-07G: edit transaksi pembayaran via op umum konflik', r.rows[0].h.status === 'konflik')
+const hapusBayar = JSON.stringify({ jenis: 'pengeluaran', jumlah: 40000, akun_id: akunG, tanggal: '2026-12-09', deleted: true })
+r = await db.query(`select terapkan_op_transaksi(gen_random_uuid(),'${txBayarG}',${versiTxBayar},'${hapusBayar}') h`)
+cek('F-07G: hapus transaksi pembayaran via op umum konflik', r.rows[0].h.status === 'konflik')
+r = await db.query(`select (select jumlah from transaksi where id='${txBayarG}') jumlah,
+  (select deleted_at is null from transaksi where id='${txBayarG}') aktif,
+  (select sisa_cache from utang where id='${utangG}') sisa,
+  (select saldo_cache from akun where id='${akunG}') saldo`)
+cek('F-07G: konflik op umum tidak mengubah jumlah/sisa/saldo',
+  Number(r.rows[0].jumlah) === 40000 && r.rows[0].aktif === true &&
+  Number(r.rows[0].sisa) === 60000 && Number(r.rows[0].saldo) === 260000)
+const txPindahG='66666666-7777-4888-8999-aaaaaaaaaaaa'
+r = await db.query(`select pindah_saldo(gen_random_uuid(),'${txPindahG}','${akunG}','${akunG2}',50000,'2026-12-09') h`)
+cek('F-07G: pindah saldo ok', r.rows[0].h.status === 'ok')
+const versiTxPindah = Number((await db.query(`select version from transaksi where id='${txPindahG}'`)).rows[0].version)
+r = await db.query(`select terapkan_op_transaksi(gen_random_uuid(),'${txPindahG}',${versiTxPindah},'${editBayar}') h`)
+cek('F-07G: edit transaksi pindah via op umum konflik', r.rows[0].h.status === 'konflik')
+r = await db.query(`select (select jenis from transaksi where id='${txPindahG}') jenis,
+  (select saldo_cache from akun where id='${akunG}') asal,
+  (select saldo_cache from akun where id='${akunG2}') tujuan`)
+cek('F-07G: konflik edit pindah tidak mengubah jenis/saldo',
+  r.rows[0].jenis === 'pindah' && Number(r.rows[0].asal) === 210000 && Number(r.rows[0].tujuan) === 50000)
+// Akun tujuan/sumber terhapus di perangkat lain: RPC khusus menolak utuh.
+await db.exec(`reset role; update akun set deleted_at=now() where id='${akunG2}';
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+r = await db.query(`select pindah_saldo(gen_random_uuid(),gen_random_uuid(),'${akunG}','${akunG2}',10000,'2026-12-09') h`)
+cek('F-07G: pindah ke akun terhapus tidak ditemukan', r.rows[0].h.status === 'tidak_ditemukan')
+let bayarAkunHapusDitolak = false
+try {
+  await db.query(`select bayar_utang(gen_random_uuid(),gen_random_uuid(),'${utangG}','${akunG2}',null,10000,10000,'2026-12-09')`)
+} catch { bayarAkunHapusDitolak = true }
+cek('F-07G: bayar utang dari akun terhapus ditolak', bayarAkunHapusDitolak)
+r = await db.query(`select (select saldo_cache from akun where id='${akunG}') saldo,
+  (select sisa_cache from utang where id='${utangG}') sisa`)
+cek('F-07G: penolakan akun terhapus tidak mengubah saldo/sisa',
+  Number(r.rows[0].saldo) === 210000 && Number(r.rows[0].sisa) === 60000)
 await db.exec(`reset role;`)
 
 console.log(`\n${lulus} lulus, ${gagal} gagal`)

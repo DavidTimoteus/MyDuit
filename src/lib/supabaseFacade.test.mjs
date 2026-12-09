@@ -169,4 +169,23 @@ function buatFacade(baris = {}) {
   assert.equal(rencana[0].baris[0].data.ref_struk, 'INV-999')
 }
 
+// F-07: edit transaksi pembayaran utang / pindah saldo lewat jalur umum
+// dilarang di klien juga (server menolak konflik) supaya baris optimistis
+// tidak merusak sisa/saldo lokal sebelum pop-up konflik muncul.
+{
+  const { facade, rencana } = buatFacade({
+    transaksi: [
+      { id: TX, jenis: 'pengeluaran', jumlah: 40000, akun_id: AKUN, utang_id: UTANG, pembayaran_utang_id: BAYAR, tanggal: '2026-12-09', jam: '10:00', catatan: 'Bayar utang', version: 1 },
+      { id: AKUN2, jenis: 'pindah', jumlah: 50000, akun_id: null, dari_id: AKUN, ke_id: KAT, tanggal: '2026-12-09', jam: '10:00', catatan: '', version: 1 },
+    ],
+  })
+  await assert.rejects(
+    facade.updateTransaksi('u1', { id: TX }, { jenis: 'pengeluaran', jumlah: 1, akunId: AKUN, tanggal: '2026-12-09' }),
+    /pembayaran utang/)
+  await assert.rejects(
+    facade.updateTransaksi('u1', { id: AKUN2 }, { jenis: 'pengeluaran', jumlah: 1, akunId: AKUN, tanggal: '2026-12-09' }),
+    /pindah saldo/)
+  assert.equal(rencana.length, 0)
+}
+
 console.log('supabaseFacade: semua tes lulus')
