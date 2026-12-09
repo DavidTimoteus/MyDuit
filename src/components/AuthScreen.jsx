@@ -102,6 +102,10 @@ export default function AuthScreen({ errorAwal = '' }) {
       <p className="mt-6 text-xs font-semibold text-textSecondary">
         {teksKeamananBackend((() => { try { return konfigurasiSupabase().aktif } catch { return false } })())}
       </p>
+      <nav aria-label="Dokumen publik" className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs font-semibold">
+        <a className="text-primary underline-offset-4 hover:underline" href="/privacy.html">Kebijakan Privasi</a>
+        <a className="text-primary underline-offset-4 hover:underline" href="/terms.html">Ketentuan Layanan</a>
+      </nav>
     </div>
   )
 }
