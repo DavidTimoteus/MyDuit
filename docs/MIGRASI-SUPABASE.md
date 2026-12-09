@@ -285,3 +285,33 @@ bila konfigurasi database kosong.
 Mode dua backend: MyDuit Cloud (Supabase bersama, pengguna tinggal login)
 untuk umum; MyDuit Sendiri (Firestore milik pengguna, kuota dan data
 sendiri) sebagai mode lanjutan pengguna teknis dari rilis GitHub.
+
+## Audit rencana migrasi (9 Des 2026) — verdikt dan koreksi wajib
+
+Verdikt audit independen: arsitektur matang, belum layak cutover.
+Layak mulai Fase 0-1 sebagai spike terverifikasi. Terverifikasi di repo:
+belum ada supabase/migrations atau SQL, prototipe server masih simulasi,
+navigator.storage.persist belum ada.
+
+Lima koreksi wajib sebelum pengguna dicutover:
+1. RLS + RPC nyata di Postgres sungguhan: migrasi SQL berversi, RLS
+   enable+force, RPC security definer memfilter auth.uid() sendiri,
+   idempoten per UUID (insert on conflict do nothing), konflik version
+   atomik (update where version = base_version). Skenario prototipe
+   diport ke integration test Postgres.
+2. CI keamanan hijau: test rules/RLS + tes negatif service_role/definer
+   (pengguna A memakai UUID B harus ditolak), bukan dilewati.
+3. Konflik multi-baris: bayar utang satu op outbox ke satu RPC atomik;
+   dua perangkat bayar cicilan sama offline = satu sukses, satu konflik utuh.
+4. Impor deterministik: UUIDv5 namespace tetap per tipe, re-impor nol
+   duplikat, verifikasi sisa per utang dan saldo per akun, tautan heuristik
+   ditandai perlu ditinjau.
+5. Biaya dan durability: baseline Pro $25/bulan sejak go-public (Free
+   pause 1 minggu, tidak untuk produksi), model egress/MAU 1.000 pengguna,
+   storage.persist + uji antrean IndexedDB bertahan, SQLite native di
+   Capacitor/Tauri.
+
+Catatan lain: spike PowerSync/Electric 2-3 hari sebelum outbox produksi;
+closed testing Play Store 12 penguji x 14 hari dimulai paralel;
+mode Firestore Sendiri best-effort agar tidak menggandakan matriks tes.
+Estimasi audit: 8-13 minggu paruh waktu sebelum cutover aman pertama.
