@@ -39,6 +39,7 @@ function buatFacade(baris = {}) {
   assert.equal(rencana[0].op.data.saldoBaru, 45000)
   assert.equal(rencana[0].op.data.baseVersion, 3)
   assert.equal(rencana[0].baris[0].data.saldo_cache, 45000)
+  assert.deepEqual(rencana[0].logKoreksi, { akun_id: AKUN, aksi: 'koreksi saldo', delta: -5000 })
   // Saldo sama: cukup op umum nama/tipe.
   await facade.updateAkun('u1', AKUN, { nama: 'BCA Baru', tipe: 'Bank', saldo: 50000 })
   assert.equal(rencana[1].op.tipe, 'umum')

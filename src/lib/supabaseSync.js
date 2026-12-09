@@ -5,7 +5,7 @@
 import { daftarKonflik, daftarOp, kunciOpTertunda, sinkronOutbox } from './outbox.js'
 import { bacaSesi, uidDariSesi } from './supabaseAuth.js'
 
-const TABEL = ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget']
+const TABEL = ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget', 'mutasi_log']
 
 export function namaDbLokal(uid) {
   if (!uid || !String(uid).trim()) throw new Error('uid wajib untuk data lokal Supabase')

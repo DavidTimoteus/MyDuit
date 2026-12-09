@@ -63,6 +63,12 @@ export function buatFacadeSupabase(deps = {}) {
           },
         }],
         penyesuaianAkun: [],
+        // Riwayat koreksi optimistis; server menulis baris yang sama
+        // dengan id = op_id (migrasi 0007), pull menimpanya tanpa dobel.
+        logKoreksi: {
+          akun_id: id, aksi: 'koreksi saldo',
+          delta: Math.round(saldo) - Math.round(lama.saldo || 0),
+        },
       })
       return
     }

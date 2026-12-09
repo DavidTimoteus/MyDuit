@@ -39,6 +39,11 @@ export function normalisasiAksi(aksi, baseVersion) {
   if (['update', 'edit'].includes(aksi)) return 'update'
   return baseVersion ? 'update' : 'insert'
 }
+export const barisKeMutasiLog = (r) => ({
+  id: r.id, akunId: r.akun_id, transaksiId: r.transaksi_id || null,
+  aksi: r.aksi, delta: r.delta, timestamp: r.created_at, createdAt: r.created_at,
+  version: r.version,
+})
 export const barisKeBudget = (r) => {
   const [tahun, bulan] = String(r.bulan).split('-').map(Number)
   return { id: r.id, kategoriId: r.kategori_id, limitNominal: r.batas, bulan: bulan - 1, tahun, version: r.version }

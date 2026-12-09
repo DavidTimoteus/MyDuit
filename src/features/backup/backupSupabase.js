@@ -3,7 +3,7 @@
 // lewat jalur impor Supabase maupun versi Firestore. Kolom internal server
 // (user_id, version, *_cache) tidak ikut keluar.
 import {
-  barisKeAkun, barisKeBudget, barisKeKategori, barisKePembayaran, barisKeTransaksi, barisKeUtang,
+  barisKeAkun, barisKeBudget, barisKeKategori, barisKeMutasiLog, barisKePembayaran, barisKeTransaksi, barisKeUtang,
 } from '../../lib/supabaseDb.js'
 import { daftarBarisLokal } from '../../lib/supabaseSync.js'
 import { bacaBasisMataUang } from '../../lib/kurs.js'
@@ -27,7 +27,11 @@ export function buatBackupDariBarisLokal(baris, { uid, baseCurrency = 'IDR', exp
     budget: (baris.budget || []).map((r) => tanpaVersi(barisKeBudget(r))),
     utang: (baris.utang || []).map((r) => tanpaVersi(barisKeUtang(r))),
     pembayaranUtang: (baris.pembayaran_utang || []).map((r) => tanpaVersi(barisKePembayaran(r))),
-    mutasiLog: [],
+    mutasiLog: (baris.mutasi_log || []).map((r) => {
+      const m = tanpaVersi(barisKeMutasiLog(r))
+      if (m.transaksiId == null) delete m.transaksiId
+      return m
+    }),
   }
   return {
     app: 'MyDuit',
@@ -42,7 +46,7 @@ export function buatBackupDariBarisLokal(baris, { uid, baseCurrency = 'IDR', exp
 export async function eksporBackupSupabase(uid, deps = {}) {
   if (!uid) throw new Error('PERLU_LOGIN: uid Supabase kosong untuk ekspor backup')
   const daftar = deps.daftar || daftarBarisLokal
-  const tabel = ['akun', 'kategori', 'transaksi', 'budget', 'utang', 'pembayaran_utang']
+  const tabel = ['akun', 'kategori', 'transaksi', 'budget', 'utang', 'pembayaran_utang', 'mutasi_log']
   const baris = {}
   for (const t of tabel) baris[t] = await daftar(t, uid)
   return buatBackupDariBarisLokal(baris, {

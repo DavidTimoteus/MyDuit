@@ -139,8 +139,10 @@ impor Supabase, tanpa menyentuh Firestore), perlindungan pull agar baris
 ber-op tertunda/konflik tidak tertimpa server, anti-duplikat struk
 (`ref_struk`, migrasi `202612090006`: kolom + indeks parsial per pengguna,
 RPC transaksi menulisnya, pencarian duplikat dari data lokal per-UID,
-impor/ekspor backup mempertahankannya), dan migrasi SQL + RLS/RPC di
-`supabase/`.
+impor/ekspor backup mempertahankannya), riwayat koreksi saldo
+(`mutasi_log`, migrasi `202612090007`: append-only ditulis server di RPC
+koreksi, klien hanya membaca baris miliknya, ikut pull + ekspor backup +
+menu Budget), dan migrasi SQL + RLS/RPC di `supabase/`.
 Rancangan dan status: `docs/MIGRASI-SUPABASE.md`.
 
 ## Contributing

@@ -122,4 +122,24 @@ r = rencanaTransaksi(null, {
 assert.equal(r.op.data.ref_struk, null)
 assert.equal(r.baris[0].data.ref_struk, null)
 
+// Koreksi saldo: baris log lokal optimistis memakai id = op_id (sama dengan
+// baris server migrasi 0007) supaya pull tidak mendobelkan riwayat.
+{
+  const ditulis = []
+  await jalankanRencana('uid-a', {
+    op: { tipe: 'koreksi_saldo', data: { akunId: AKUN, saldoBaru: 45000 } },
+    baris: [],
+    penyesuaianAkun: [],
+    logKoreksi: { akun_id: AKUN, aksi: 'koreksi saldo', delta: -5000 },
+  }, {
+    antre: async (uid, op) => ({ opId: 'op-koreksi', ...op }),
+    tulis: async (tabel, data) => ditulis.push([tabel, data]),
+    daftarAkun: async () => [],
+  })
+  assert.equal(ditulis.length, 1)
+  assert.equal(ditulis[0][0], 'mutasi_log')
+  assert.equal(ditulis[0][1].id, 'op-koreksi')
+  assert.equal(ditulis[0][1].delta, -5000)
+}
+
 console.log('supabaseMutasi.test: OK')

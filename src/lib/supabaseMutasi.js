@@ -176,6 +176,13 @@ export async function jalankanRencana(uid, rencana, deps = {}) {
   const daftarAkun = deps.daftarAkun || (() => daftarBarisLokal('akun', uid))
   const op = await antre(uid, rencana.op)
   for (const b of rencana.baris) await tulis(b.tabel, b.data)
+  if (rencana.logKoreksi?.delta) {
+    // Id sama dengan baris server (op_id) supaya pull tidak mendobelkan.
+    await tulis('mutasi_log', {
+      id: op.opId, transaksi_id: null, ...rencana.logKoreksi,
+      created_at: sekarang(), updated_at: sekarang(), deleted_at: null, version: 1,
+    })
+  }
   if (rencana.penyesuaianAkun?.length) {
     const akunLokal = await daftarAkun()
     for (const p of rencana.penyesuaianAkun) {

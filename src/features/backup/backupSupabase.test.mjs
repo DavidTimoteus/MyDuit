@@ -35,6 +35,10 @@ const baris = {
     id: 'b1', user_id: uid, kategori_id: 'k1', bulan: '2026-12', batas: 500000,
     version: 1, deleted_at: null,
   }],
+  mutasi_log: [{
+    id: 'm1', user_id: uid, akun_id: 'a1', transaksi_id: null, aksi: 'koreksi saldo',
+    delta: -5000, created_at: '2026-12-09T03:00:00.000Z', version: 1, deleted_at: null,
+  }],
 }
 
 const backup = buatBackupDariBarisLokal(baris, { uid, baseCurrency: 'IDR', exportedAt: '2026-12-09T08:00:00.000Z' })
@@ -47,6 +51,9 @@ assert.equal(backup.data.transaksi[1].keId, 'a2')
 assert.equal(backup.data.budget[0].bulan, 11)
 assert.equal(backup.data.budget[0].limitNominal, 500000)
 assert.equal(backup.data.pembayaranUtang[0].kredit, 10000)
+assert.equal(backup.data.mutasiLog.length, 1)
+assert.equal(backup.data.mutasiLog[0].akunId, 'a1')
+assert.equal(backup.data.mutasiLog[0].delta, -5000)
 // Kolom internal server tidak bocor ke berkas backup.
 assert.equal(JSON.stringify(backup).includes('user_id'), false)
 assert.equal(JSON.stringify(backup).includes('saldo_cache'), false)
