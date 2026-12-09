@@ -136,6 +136,26 @@ export default function BackupModal({ open, onClose, uid, userName }) {
     }
   }
 
+  async function imporSupabaseSaja() {
+    if (!preview) return
+    setLoading(true); setMsg(null)
+    try {
+      const sesi = bacaSesi()
+      if (!sesi?.access_token) throw new Error('Belum login Supabase. Klik link login email dulu.')
+      const sub = JSON.parse(atob(sesi.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub
+      const dataBersih = normalisasiDataBackup(preview.json.data)
+      const baris = await petakanBackup(dataBersih, sub)
+      const masalah = verifikasiImpor(dataBersih, baris)
+      const adaptor = buatAdaptorSupabase({ url: import.meta.env.VITE_SUPABASE_URL, anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY, token: sesi.access_token })
+      for (const tabel of ['akun', 'kategori', 'utang']) await adaptor.imporBaris(tabel, baris[tabel])
+      await adaptor.imporBaris('transaksi', baris.transaksi.map(({ pembayaran_utang_id, ...sisa }) => sisa))
+      await adaptor.imporBaris('pembayaran_utang', baris.pembayaran_utang)
+      setMsg({ type: 'ok', text: `Impor Supabase selesai: ${baris.transaksi.length} transaksi.${masalah.length ? ` Catatan: ${masalah.join('; ')}` : ''}` })
+    } catch (e) {
+      setMsg({ type: 'err', text: e?.message ?? 'Impor Supabase gagal.' })
+    } finally { setLoading(false) }
+  }
+
   async function pulihkan() {
     if (!preview) return
     setLoading(true)
@@ -264,6 +284,13 @@ export default function BackupModal({ open, onClose, uid, userName }) {
                   ? `Memulihkan… ${progress.done}/${progress.total}`
                   : 'Memulihkan…'
                 : 'Pulihkan Data Ini'}
+            </button>
+            <button
+              onClick={imporSupabaseSaja}
+              disabled={loading}
+              className="clay-btn clay-btn-secondary btn-md mt-2 w-full text-slate-700 disabled:opacity-60"
+            >
+              Impor ke Supabase Saja
             </button>
             {loading && progress?.total > 0 && (
               <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
