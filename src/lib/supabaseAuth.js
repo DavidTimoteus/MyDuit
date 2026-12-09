@@ -119,6 +119,31 @@ export async function segarkanSesi({ url, anonKey, refreshToken, fetchFn = fetch
   if (!res.ok) throw new Error(`refresh sesi gagal ${res.status}`)
   return normalisasiSesi(await res.json())
 }
+// F-09 lanjutan: access token Supabase berumur pendek (~1 jam), sedangkan
+// sync bisa terjadi jauh sesudah mount (kembali online, PWA lama terbuka).
+// Refresh proaktif bila token kedaluwarsa atau <60 detik lagi kedaluwarsa
+// supaya sync tidak putus 401 di tengah jalan. Token masih segar = tanpa
+// fetch. Refresh gagal: token sudah mati -> sesi dibersihkan + null
+// (fail-closed); token masih berlaku -> sesi lama dipertahankan.
+export async function pastikanSesiSegar({
+  url, anonKey, sesi = bacaSesi(), fetchFn = fetch, sekarang = Date.now(), ambangMs = 60_000,
+} = {}) {
+  if (!sesi?.access_token) return null
+  const kedaluwarsa = sesiKedaluwarsa(sesi, sekarang)
+  if (!kedaluwarsa && sesi.expires_at - sekarang > ambangMs) return sesi
+  if (!sesi.refresh_token) {
+    if (kedaluwarsa) { hapusSesi(); return null }
+    return sesi
+  }
+  try {
+    return simpanSesi(await segarkanSesi({
+      url, anonKey, refreshToken: sesi.refresh_token, fetchFn,
+    }))
+  } catch {
+    if (kedaluwarsa) { hapusSesi(); return null }
+    return sesi
+  }
+}
 // F-09: logout scope global (semua sesi/refresh token dicabut server),
 // sesi + verifier PKCE selalu dibersihkan lokal. Tanpa token tidak ada
 // request yang dikirim (jangan kirim Authorization kosong).

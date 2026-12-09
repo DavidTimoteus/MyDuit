@@ -193,6 +193,11 @@ klien memanggil RPC `penanda_migrasi` dan menahan operasi (data lokal utuh)
 bila server belum membuktikan migrasi versi 31 lengkap — deploy mode
 Supabase sebelum `supabase/terapkan-0004-0031.sql` terpasang tidak menulis
 lewat RPC lama.
+Sinkronisasi berjalan saat aplikasi dibuka dan lagi saat koneksi kembali
+online (tanpa menunggu reload), dengan penjaga anti-sync-dobel; sebelum
+sync, sesi Supabase di-refresh proaktif bila access token kedaluwarsa atau
+mendekati kedaluwarsa (F-09), dan token mati yang gagal di-refresh
+dibersihkan alih-alih dipakai sync.
 Paginasi pull/hitung tidak berhenti di batas 1000 baris PostgREST: pull
 delta menghabiskan semua halaman per tabel dalam satu sync (berhenti aman
 bila baris tertunda menahan kursor), dan verifikasi impor menghitung baris

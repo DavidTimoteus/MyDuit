@@ -435,4 +435,75 @@ await assert.rejects(() => adaptorHitungRusak.hitungBaris('akun'), /Content-Rang
   ]) assert.equal(galatOpDeterministik(e), false, String(e.kodeSupabase || e.message))
 }
 
+// F-09 lanjutan: sesi hanya di-refresh saat mount, padahal access token
+// ~1 jam dan sync bisa jalan jauh sesudahnya (kembali online). Helper
+// pastikanSesiSegar wajib me-refresh token kedaluwarsa/mendekati
+// kedaluwarsa sebelum sync, tanpa fetch bila token masih segar.
+{
+  const sekarang = 1_800_000_000_000
+  let fetchSegar = 0
+  const fetchOk = async () => {
+    fetchSegar += 1
+    return {
+      ok: true,
+      json: async () => ({
+        access_token: 'tok-baru', refresh_token: 'ref-baru',
+        expires_at: Math.floor(sekarang / 1000) + 3600, user: { id: 'uid-a' },
+      }),
+    }
+  }
+  // Token masih segar: tidak ada fetch, sesi sama dikembalikan.
+  const segar = { access_token: 'tok', refresh_token: 'ref', expires_at: sekarang + 3_600_000 }
+  assert.equal(await auth.pastikanSesiSegar({
+    url: 'https://x.supabase.co', anonKey: 'anon', sesi: segar, sekarang, fetchFn: fetchOk,
+  }), segar)
+  assert.equal(fetchSegar, 0)
+  // Kedaluwarsa + refresh token: di-refresh dan hasil tersimpan lokal.
+  const hasil = await auth.pastikanSesiSegar({
+    url: 'https://x.supabase.co', anonKey: 'anon', sekarang, fetchFn: fetchOk,
+    sesi: { access_token: 'tok-lama', refresh_token: 'ref', expires_at: sekarang - 1000 },
+  })
+  assert.equal(hasil.access_token, 'tok-baru')
+  assert.equal(fetchSegar, 1)
+  assert.match(simpanLokal.get('myduit:supabase-sesi'), /tok-baru/)
+  // Mendekati kedaluwarsa (<60 dtk) juga di-refresh agar sync panjang
+  // tidak putus 401 di tengah jalan.
+  await auth.pastikanSesiSegar({
+    url: 'https://x.supabase.co', anonKey: 'anon', sekarang, fetchFn: fetchOk,
+    sesi: { access_token: 'tok', refresh_token: 'ref', expires_at: sekarang + 30_000 },
+  })
+  assert.equal(fetchSegar, 2)
+  // Refresh gagal saat token SUDAH kedaluwarsa: sesi dibersihkan, null
+  // (fail-closed, jangan sync pakai token mati).
+  const fetchGagal = async () => ({ ok: false, status: 401, json: async () => ({}) })
+  assert.equal(await auth.pastikanSesiSegar({
+    url: 'https://x.supabase.co', anonKey: 'anon', sekarang, fetchFn: fetchGagal,
+    sesi: { access_token: 'tok-lama', refresh_token: 'ref', expires_at: sekarang - 1000 },
+  }), null)
+  assert.equal(simpanLokal.has('myduit:supabase-sesi'), false)
+  // Refresh gagal tapi token masih berlaku: sesi lama dipertahankan.
+  const masihBerlaku = { access_token: 'tok', refresh_token: 'ref', expires_at: sekarang + 30_000 }
+  assert.equal(await auth.pastikanSesiSegar({
+    url: 'https://x.supabase.co', anonKey: 'anon', sekarang, fetchFn: fetchGagal, sesi: masihBerlaku,
+  }), masihBerlaku)
+  // Tanpa refresh token + kedaluwarsa: null, sesi dibersihkan, tanpa fetch.
+  simpanLokal.set('myduit:supabase-sesi', '{"access_token":"tok-lama"}')
+  assert.equal(await auth.pastikanSesiSegar({
+    url: 'https://x.supabase.co', anonKey: 'anon', sekarang,
+    fetchFn: async () => { throw new Error('tidak boleh fetch') },
+    sesi: { access_token: 'tok-lama', expires_at: sekarang - 1000 },
+  }), null)
+  assert.equal(simpanLokal.has('myduit:supabase-sesi'), false)
+  // Tanpa sesi: null tanpa fetch.
+  assert.equal(await auth.pastikanSesiSegar({
+    url: 'https://x.supabase.co', anonKey: 'anon', sekarang, sesi: null,
+    fetchFn: async () => { throw new Error('tidak boleh fetch') },
+  }), null)
+  // Shell wajib memicu sync lagi saat kembali online (bukan hanya mount)
+  // dan memakai sesi segar, dengan penjaga anti-sync-dobel.
+  assert.match(shell, /pastikanSesiSegar/)
+  assert.match(shell, /addEventListener\("online", on\)/)
+  assert.match(shell, /sinkronSupabaseAktif/)
+}
+
 console.log('supabaseKeamanan.test: OK')
