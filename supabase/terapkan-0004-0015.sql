@@ -1,0 +1,1255 @@
+-- HASIL GENERATE — JANGAN EDIT TANGAN.
+-- Gabungan migrasi 0004-0015 MyDuit, satu transaksi.
+-- Paste utuh ke Supabase SQL Editor lalu Run SEKALI.
+-- Gagal di tengah = rollback semua (tidak setengah jadi).
+-- Sesudahnya buktikan: npm run test:platform
+-- Regenerate: node scripts/gabung-migrasi-supabase.mjs
+
+begin;
+-- ===== 202612090004_op_umum_tarik.sql =====
+-- Lanjutan lokal draf Fase 1: op umum tabel non-transaksi, kursor tarik,
+-- dan pengetatan direct CRUD tanpa memutus jalur impor yang sudah live.
+-- Belum di-apply ke Supabase nyata.
+
+-- Hapus fisik bukan jalur normal. Soft-delete lewat update deleted_at/RPC.
+do $$
+declare t text;
+begin
+  foreach t in array array['profil','akun','kategori','utang','transaksi','pembayaran_utang','budget'] loop
+    execute format('drop policy if exists %I_delete on public.%I', t, t);
+    execute format('revoke delete on public.%I from authenticated', t);
+  end loop;
+end $$;
+
+-- Klien tidak boleh mengubah cache/version/user lewat PATCH langsung.
+-- Kolom update yang tersisa adalah kolom aman + tautan impor transaksi.
+revoke update on public.profil, public.akun, public.kategori, public.utang,
+  public.transaksi, public.pembayaran_utang, public.budget from authenticated;
+grant update (nama, mata_uang, updated_at) on public.profil to authenticated;
+grant update (nama, tipe, deleted_at, updated_at) on public.akun to authenticated;
+grant update (nama, jenis, deleted_at, updated_at) on public.kategori to authenticated;
+grant update (nama_pihak, arah, tipe, cicilan_per_bulan, tgl_jatuh_tempo, status, deleted_at, updated_at)
+  on public.utang to authenticated;
+grant update (pembayaran_utang_id, deleted_at, updated_at) on public.transaksi to authenticated;
+grant update (deleted_at, updated_at) on public.pembayaran_utang to authenticated;
+grant update (kategori_id, bulan, batas, deleted_at, updated_at) on public.budget to authenticated;
+
+-- Version/updated_at dijaga database. RPC yang sudah menaikkan version
+-- tidak dinaikkan dua kali; PATCH langsung yang tidak menyentuh version
+-- tetap tercatat sebagai perubahan baru untuk konflik + kursor pull.
+create or replace function public._jaga_version()
+returns trigger language plpgsql as $$
+begin
+  if tg_op = 'INSERT' then
+    new.version := 1;
+    new.created_at := now();
+    new.updated_at := now();
+  else
+    if new.version = old.version then
+      new.version := old.version + 1;
+    end if;
+    new.updated_at := now();
+  end if;
+  return new;
+end $$;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['profil','akun','kategori','utang','transaksi','pembayaran_utang','budget'] loop
+    execute format('drop trigger if exists %I_jaga_version on public.%I', t, t);
+    execute format(
+      'create trigger %I_jaga_version before insert or update on public.%I
+       for each row execute function public._jaga_version()', t, t);
+  end loop;
+end $$;
+
+-- Op umum untuk akun/kategori/utang/budget. Ledger dicatat dulu, payload
+-- di-allowlist per tabel, user_id/version/cache tidak dipercaya dari klien.
+create or replace function public.terapkan_op(
+  p_op_id uuid, p_tabel text, p_operasi text, p_id uuid,
+  p_base_version int, p_payload jsonb, p_device_id text default null
+) returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_hasil jsonb;
+  v_baris int;
+  v_allowed text[];
+  v_cols text[];
+  v_set text;
+  v_old_total bigint;
+  v_old_sisa bigint;
+begin
+  if v_uid is null then raise exception 'tidak login'; end if;
+  if p_tabel not in ('akun','kategori','utang','budget')
+     or p_operasi not in ('insert','update','delete') then
+    raise exception 'op tidak diizinkan';
+  end if;
+
+  insert into sync_ops (op_id, user_id, hasil, device_id, tipe)
+    values (p_op_id, v_uid, '{"status":"proses"}'::jsonb, p_device_id, 'terapkan_op')
+    on conflict (op_id) do nothing;
+  get diagnostics v_baris = row_count;
+  if v_baris = 0 then
+    select hasil into v_hasil from sync_ops where op_id = p_op_id and user_id = v_uid;
+    return coalesce(v_hasil, '{"status":"duplikat"}'::jsonb);
+  end if;
+
+  v_allowed := case p_tabel
+    when 'akun' then array['nama','tipe','saldo_cache']
+    when 'kategori' then array['nama','jenis']
+    when 'utang' then array['nama_pihak','arah','tipe','total','cicilan_per_bulan','tgl_jatuh_tempo','status']
+    when 'budget' then array['kategori_id','bulan','batas']
+  end;
+  if p_operasi = 'update' and p_tabel = 'akun' then
+    v_allowed := array['nama','tipe'];
+  end if;
+
+  select array_agg(k) into v_cols
+  from jsonb_object_keys(coalesce(p_payload,'{}'::jsonb)) k
+  where k = any(v_allowed);
+
+  begin
+    if p_operasi = 'insert' then
+      if v_cols is null then
+        v_hasil := '{"status":"tidak_valid"}'::jsonb;
+      else
+        if p_tabel = 'utang' then
+          insert into utang (id,user_id,nama_pihak,arah,tipe,total,sisa_cache,cicilan_per_bulan,tgl_jatuh_tempo,status)
+          select p_id, v_uid, r.nama_pihak, coalesce(r.arah,'utang'), coalesce(r.tipe,'Utang'),
+            r.total, r.total, r.cicilan_per_bulan, r.tgl_jatuh_tempo, coalesce(r.status,'Belum Lunas')
+          from jsonb_populate_record(null::public.utang, p_payload) r
+          on conflict (id) do nothing;
+        else
+          execute format(
+            'insert into public.%I (id, user_id, %s) select $1, $2, %s
+               from jsonb_populate_record(null::public.%I, $3) r
+             on conflict (id) do nothing',
+            p_tabel, array_to_string(v_cols, ','),
+            (select string_agg('r.'||quote_ident(c), ',') from unnest(v_cols) c), p_tabel)
+          using p_id, v_uid, p_payload;
+        end if;
+        get diagnostics v_baris = row_count;
+        v_hasil := jsonb_build_object(
+          'status', case when v_baris = 1 then 'ok' else 'konflik' end,
+          'id', p_id, 'version', 1);
+      end if;
+    else
+      if p_tabel = 'utang' and p_operasi = 'update' and p_payload ? 'total' then
+        select total, sisa_cache into v_old_total, v_old_sisa from utang
+          where id = p_id and user_id = v_uid and version = p_base_version for update;
+        if not found then
+          v_hasil := '{"status":"konflik"}'::jsonb;
+        else
+          update utang set
+            nama_pihak = coalesce(p_payload->>'nama_pihak', nama_pihak),
+            arah = coalesce(p_payload->>'arah', arah),
+            tipe = coalesce(p_payload->>'tipe', tipe),
+            total = (p_payload->>'total')::bigint,
+            sisa_cache = greatest(0, (p_payload->>'total')::bigint - (v_old_total - v_old_sisa)),
+            cicilan_per_bulan = case when p_payload ? 'cicilan_per_bulan'
+              then nullif(p_payload->>'cicilan_per_bulan','')::bigint else cicilan_per_bulan end,
+            tgl_jatuh_tempo = case when p_payload ? 'tgl_jatuh_tempo'
+              then nullif(p_payload->>'tgl_jatuh_tempo','')::date else tgl_jatuh_tempo end,
+            status = case
+              when greatest(0, (p_payload->>'total')::bigint - (v_old_total - v_old_sisa)) = 0 then 'Lunas'
+              else coalesce(p_payload->>'status','Belum Lunas') end,
+            version = version + 1
+          where id = p_id;
+          v_hasil := jsonb_build_object('status','ok','id',p_id,'version',p_base_version+1);
+        end if;
+      else
+        v_set := case when p_operasi = 'delete' then 'deleted_at = now()'
+          else (select string_agg(quote_ident(c)||' = r.'||quote_ident(c), ', ') from unnest(v_cols) c) end;
+        if v_set is null then
+          v_hasil := '{"status":"tidak_valid"}'::jsonb;
+        else
+          execute format(
+            'update public.%I t set %s, version = t.version + 1
+               from jsonb_populate_record(null::public.%I, $1) r
+              where t.id = $2 and t.user_id = $3 and t.version = $4',
+            p_tabel, v_set, p_tabel)
+          using coalesce(p_payload,'{}'::jsonb), p_id, v_uid, p_base_version;
+          get diagnostics v_baris = row_count;
+          v_hasil := jsonb_build_object(
+            'status', case when v_baris = 1 then 'ok' else 'konflik' end,
+            'id', p_id, 'version', p_base_version + 1);
+        end if;
+      end if;
+    end if;
+  exception when unique_violation then
+    v_hasil := '{"status":"konflik"}'::jsonb;
+  end;
+
+  update sync_ops set hasil = v_hasil where op_id = p_op_id;
+  return v_hasil;
+end $$;
+
+-- Kursor tarik per tabel: (updated_at,id) stabil, hanya baris pemanggil,
+-- termasuk soft-delete agar perangkat lain tahu baris sudah dihapus.
+create or replace function public.tarik_perubahan(
+  p_tabel text, p_sejak timestamptz default null,
+  p_id_terakhir uuid default null, p_batas int default 500
+) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_baris jsonb;
+begin
+  if v_uid is null then raise exception 'tidak login'; end if;
+  if p_tabel not in ('akun','kategori','utang','transaksi','pembayaran_utang','budget') then
+    raise exception 'tabel tidak diizinkan';
+  end if;
+  execute format(
+    'select coalesce(jsonb_agg(to_jsonb(x) order by x.updated_at, x.id), ''[]''::jsonb)
+       from (select * from public.%I
+              where user_id = $1
+                and ($2 is null or (updated_at, id) > ($2, coalesce($3, ''00000000-0000-0000-0000-000000000000''::uuid)))
+              order by updated_at, id limit $4) x',
+    p_tabel)
+  into v_baris using v_uid, p_sejak, p_id_terakhir, greatest(1, least(coalesce(p_batas,500), 1000));
+  return jsonb_build_object('tabel', p_tabel, 'baris', v_baris);
+end $$;
+
+revoke all on function public._jaga_version() from public, anon;
+revoke all on function public.terapkan_op(uuid,text,text,uuid,int,jsonb,text) from public, anon;
+revoke all on function public.tarik_perubahan(text,timestamptz,uuid,int) from public, anon;
+grant execute on function public.terapkan_op(uuid,text,text,uuid,int,jsonb,text) to authenticated;
+grant execute on function public.tarik_perubahan(text,timestamptz,uuid,int) to authenticated;
+
+-- ===== 202612090005_koreksi_hapus_khusus.sql =====
+-- RPC khusus yang belum ada di 0001-0004: koreksi saldo akun (update umum
+-- akun sengaja menolak saldo_cache), hapus pindah saldo (op transaksi
+-- menolak jenis 'pindah'), dan hapus pembayaran utang (sisa utang harus
+-- pulih, bukan hanya saldo akun). Semua idempoten via sync_ops, cek versi,
+-- dan hanya menyentuh baris milik auth.uid().
+
+create or replace function public.koreksi_saldo(
+  p_op_id uuid, p_akun_id uuid, p_saldo_baru bigint,
+  p_nama text default null, p_tipe text default null,
+  p_base_version int default null, p_device_id text default null
+) returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_hasil jsonb;
+  v_baris int;
+  v_akun public.akun%rowtype;
+begin
+  if v_uid is null then raise exception 'tidak login'; end if;
+  insert into sync_ops (op_id, user_id, hasil, device_id, tipe)
+    values (p_op_id, v_uid, '{"status":"proses"}'::jsonb, p_device_id, 'koreksi_saldo')
+    on conflict (op_id) do nothing;
+  get diagnostics v_baris = row_count;
+  if v_baris = 0 then
+    select hasil into v_hasil from sync_ops where op_id = p_op_id and user_id = v_uid;
+    return coalesce(v_hasil, '{"status":"duplikat"}'::jsonb);
+  end if;
+  select * into v_akun from akun
+    where id = p_akun_id and user_id = v_uid and deleted_at is null for update;
+  if not found then
+    v_hasil := '{"status":"tidak_ditemukan"}'::jsonb;
+  elsif p_base_version is not null and v_akun.version <> p_base_version then
+    v_hasil := jsonb_build_object('status','konflik','version_server',v_akun.version);
+  else
+    update akun set saldo_cache = p_saldo_baru,
+      nama = coalesce(nullif(p_nama,''), nama),
+      tipe = coalesce(nullif(p_tipe,''), tipe),
+      version = version + 1, updated_at = now()
+      where id = p_akun_id;
+    v_hasil := jsonb_build_object('status','ok','version',v_akun.version + 1,
+      'delta', p_saldo_baru - v_akun.saldo_cache);
+  end if;
+  update sync_ops set hasil = v_hasil where op_id = p_op_id;
+  return v_hasil;
+end $$;
+
+create or replace function public.hapus_pindah_saldo(
+  p_op_id uuid, p_transaksi_id uuid, p_base_version int default null,
+  p_device_id text default null
+) returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_hasil jsonb;
+  v_baris int;
+  v_tx public.transaksi%rowtype;
+begin
+  if v_uid is null then raise exception 'tidak login'; end if;
+  insert into sync_ops (op_id, user_id, hasil, device_id, tipe)
+    values (p_op_id, v_uid, '{"status":"proses"}'::jsonb, p_device_id, 'hapus_pindah_saldo')
+    on conflict (op_id) do nothing;
+  get diagnostics v_baris = row_count;
+  if v_baris = 0 then
+    select hasil into v_hasil from sync_ops where op_id = p_op_id and user_id = v_uid;
+    return coalesce(v_hasil, '{"status":"duplikat"}'::jsonb);
+  end if;
+  select * into v_tx from transaksi
+    where id = p_transaksi_id and user_id = v_uid and jenis = 'pindah' for update;
+  if not found then
+    v_hasil := '{"status":"tidak_ditemukan"}'::jsonb;
+  elsif v_tx.deleted_at is not null then
+    v_hasil := '{"status":"duplikat"}'::jsonb;
+  elsif p_base_version is not null and v_tx.version <> p_base_version then
+    v_hasil := jsonb_build_object('status','konflik','version_server',v_tx.version);
+  else
+    perform 1 from akun where id in (v_tx.dari_id, v_tx.ke_id)
+      and user_id = v_uid order by id for update;
+    update akun set saldo_cache = saldo_cache + v_tx.jumlah,
+      version = version + 1, updated_at = now() where id = v_tx.dari_id and user_id = v_uid;
+    update akun set saldo_cache = saldo_cache - v_tx.jumlah,
+      version = version + 1, updated_at = now() where id = v_tx.ke_id and user_id = v_uid;
+    update transaksi set deleted_at = now(), version = version + 1, updated_at = now()
+      where id = p_transaksi_id;
+    v_hasil := jsonb_build_object('status','ok','version',v_tx.version + 1);
+  end if;
+  update sync_ops set hasil = v_hasil where op_id = p_op_id;
+  return v_hasil;
+end $$;
+
+create or replace function public.hapus_pembayaran_utang(
+  p_op_id uuid, p_transaksi_id uuid, p_base_version int default null,
+  p_device_id text default null
+) returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_hasil jsonb;
+  v_baris int;
+  v_tx public.transaksi%rowtype;
+  v_bayar public.pembayaran_utang%rowtype;
+  v_utang public.utang%rowtype;
+  v_sisa bigint;
+begin
+  if v_uid is null then raise exception 'tidak login'; end if;
+  insert into sync_ops (op_id, user_id, hasil, device_id, tipe)
+    values (p_op_id, v_uid, '{"status":"proses"}'::jsonb, p_device_id, 'hapus_pembayaran_utang')
+    on conflict (op_id) do nothing;
+  get diagnostics v_baris = row_count;
+  if v_baris = 0 then
+    select hasil into v_hasil from sync_ops where op_id = p_op_id and user_id = v_uid;
+    return coalesce(v_hasil, '{"status":"duplikat"}'::jsonb);
+  end if;
+  select * into v_tx from transaksi
+    where id = p_transaksi_id and user_id = v_uid and pembayaran_utang_id is not null for update;
+  if not found then
+    v_hasil := '{"status":"tidak_ditemukan"}'::jsonb;
+  elsif v_tx.deleted_at is not null then
+    v_hasil := '{"status":"duplikat"}'::jsonb;
+  elsif p_base_version is not null and v_tx.version <> p_base_version then
+    v_hasil := jsonb_build_object('status','konflik','version_server',v_tx.version);
+  else
+    select * into v_bayar from pembayaran_utang
+      where id = v_tx.pembayaran_utang_id and user_id = v_uid for update;
+    select * into v_utang from utang
+      where id = v_tx.utang_id and user_id = v_uid for update;
+    if v_bayar.id is null or v_utang.id is null then
+      v_hasil := '{"status":"tidak_ditemukan"}'::jsonb;
+    else
+      v_sisa := least(v_utang.total, v_utang.sisa_cache + v_bayar.kredit);
+      perform 1 from akun where id = v_tx.akun_id and user_id = v_uid for update;
+      update akun set saldo_cache = saldo_cache
+          + case when v_utang.arah = 'piutang' then -v_bayar.jumlah else v_bayar.jumlah end,
+        version = version + 1, updated_at = now()
+        where id = v_tx.akun_id and user_id = v_uid;
+      update utang set sisa_cache = v_sisa,
+        status = case when v_sisa = 0 then 'Lunas' else 'Belum Lunas' end,
+        version = version + 1, updated_at = now() where id = v_utang.id;
+      update pembayaran_utang set deleted_at = now(), version = version + 1, updated_at = now()
+        where id = v_bayar.id;
+      update transaksi set deleted_at = now(), version = version + 1, updated_at = now()
+        where id = p_transaksi_id;
+      v_hasil := jsonb_build_object('status','ok','sisa',v_sisa);
+    end if;
+  end if;
+  update sync_ops set hasil = v_hasil where op_id = p_op_id;
+  return v_hasil;
+end $$;
+
+revoke all on function public.koreksi_saldo(uuid,uuid,bigint,text,text,int,text) from public, anon;
+revoke all on function public.hapus_pindah_saldo(uuid,uuid,int,text) from public, anon;
+revoke all on function public.hapus_pembayaran_utang(uuid,uuid,int,text) from public, anon;
+grant execute on function public.koreksi_saldo(uuid,uuid,bigint,text,text,int,text) to authenticated;
+grant execute on function public.hapus_pindah_saldo(uuid,uuid,int,text) to authenticated;
+grant execute on function public.hapus_pembayaran_utang(uuid,uuid,int,text) to authenticated;
+
+-- ===== 202612090006_ref_struk.sql =====
+-- ref_struk: nomor referensi struk (No. Pesanan/Invoice) untuk
+-- anti-duplikat OCR, setara field refStruk Firestore. Indeks parsial
+-- per pengguna untuk pencarian duplikat; sengaja BUKAN unik karena UI
+-- hanya memperingatkan duplikat (pengguna boleh tetap menyimpan) dan
+-- backup lama bisa berisi ref yang sama.
+alter table public.transaksi
+  add column if not exists ref_struk text
+  check (ref_struk is null or (char_length(ref_struk) between 1 and 40));
+create index if not exists transaksi_user_ref_struk_idx
+  on public.transaksi (user_id, ref_struk)
+  where ref_struk is not null and deleted_at is null;
+
+-- RPC transaksi versi 0003, kini menulis ref_struk (dinormalisasi
+-- trim + maks 40 di server; klien tidak dipercaya).
+create or replace function public.terapkan_op_transaksi(
+  p_op_id uuid, p_id uuid, p_base_version int, p_data jsonb, p_device_id text default null
+) returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_hasil jsonb;
+  v_baris int;
+  v_old public.transaksi%rowtype;
+  v_jenis text := p_data->>'jenis';
+  v_jumlah bigint := (p_data->>'jumlah')::bigint;
+  v_akun uuid := nullif(p_data->>'akun_id','')::uuid;
+  v_kategori uuid := nullif(p_data->>'kategori_id','')::uuid;
+  v_deleted boolean := coalesce((p_data->>'deleted')::boolean, false);
+  v_ref_struk text := nullif(btrim(left(coalesce(p_data->>'ref_struk',''), 40)), '');
+begin
+  if v_uid is null then raise exception 'tidak login'; end if;
+  insert into sync_ops (op_id, user_id, hasil, device_id, tipe)
+    values (p_op_id, v_uid, '{"status":"proses"}'::jsonb, p_device_id, 'terapkan_op_transaksi')
+    on conflict (op_id) do nothing;
+  get diagnostics v_baris = row_count;
+  if v_baris = 0 then
+    select hasil into v_hasil from sync_ops where op_id = p_op_id and user_id = v_uid;
+    return coalesce(v_hasil, '{"status":"duplikat"}'::jsonb);
+  end if;
+
+  if v_jenis not in ('pemasukan','pengeluaran') or v_jumlah is null or v_jumlah <= 0 or v_akun is null then
+    v_hasil := '{"status":"tidak_valid"}'::jsonb;
+  elsif not exists (select 1 from akun where id = v_akun and user_id = v_uid and deleted_at is null)
+     or (v_kategori is not null and not exists (
+       select 1 from kategori where id = v_kategori and user_id = v_uid and deleted_at is null)) then
+    v_hasil := '{"status":"tidak_ditemukan"}'::jsonb;
+  elsif p_base_version = 0 then
+    insert into transaksi (id,user_id,jenis,jumlah,akun_id,kategori_id,tanggal,jam,catatan,ref_struk,deleted_at)
+      values (p_id, v_uid, v_jenis, v_jumlah, v_akun, v_kategori,
+        (p_data->>'tanggal')::date, coalesce(nullif(p_data->>'jam','')::time,'00:00'),
+        coalesce(p_data->>'catatan',''), v_ref_struk, case when v_deleted then now() end)
+      on conflict (id) do nothing;
+    get diagnostics v_baris = row_count;
+    if v_baris = 1 then
+      if not v_deleted then
+        update akun set saldo_cache = saldo_cache + public._delta_transaksi(v_jenis, v_jumlah),
+          version = version + 1, updated_at = now() where id = v_akun and user_id = v_uid;
+      end if;
+      v_hasil := '{"status":"ok","version":1}'::jsonb;
+    else
+      v_hasil := '{"status":"konflik"}'::jsonb;
+    end if;
+  else
+    select * into v_old from transaksi
+      where id = p_id and user_id = v_uid and version = p_base_version for update;
+    if not found then
+      v_hasil := '{"status":"konflik"}'::jsonb;
+    else
+      -- Kunci akun lama+baru urutan tetap untuk mencegah deadlock.
+      perform 1 from akun where id in (v_old.akun_id, v_akun) and user_id = v_uid order by id for update;
+      if v_old.deleted_at is null and v_old.akun_id is not null then
+        update akun set saldo_cache = saldo_cache - public._delta_transaksi(v_old.jenis, v_old.jumlah),
+          version = version + 1, updated_at = now() where id = v_old.akun_id and user_id = v_uid;
+      end if;
+      update transaksi set jenis = v_jenis, jumlah = v_jumlah, akun_id = v_akun,
+        kategori_id = v_kategori, tanggal = (p_data->>'tanggal')::date,
+        jam = coalesce(nullif(p_data->>'jam','')::time, jam),
+        catatan = coalesce(p_data->>'catatan', catatan), ref_struk = v_ref_struk,
+        deleted_at = case when v_deleted then now() else null end,
+        version = version + 1, updated_at = now()
+        where id = p_id;
+      if not v_deleted then
+        update akun set saldo_cache = saldo_cache + public._delta_transaksi(v_jenis, v_jumlah),
+          version = version + 1, updated_at = now() where id = v_akun and user_id = v_uid;
+      end if;
+      v_hasil := jsonb_build_object('status','ok','version',p_base_version+1);
+    end if;
+  end if;
+
+  update sync_ops set hasil = v_hasil where op_id = p_op_id;
+  return v_hasil;
+end $$;
+
+grant execute on function public.terapkan_op_transaksi(uuid,uuid,int,jsonb,text) to authenticated;
+
+-- ===== 202612090007_mutasi_log.sql =====
+-- Riwayat koreksi saldo (append-only) untuk mode Supabase: sebelumnya
+-- koreksi_saldo hanya mengubah saldo_cache tanpa jejak, dan menu Budget
+-- menampilkan riwayat kosong. Log ditulis server di dalam RPC yang sama
+-- (id = op_id, idempoten), klien hanya boleh membaca baris miliknya.
+
+create table public.mutasi_log (
+  id uuid primary key, user_id uuid not null,
+  akun_id uuid not null,
+  transaksi_id uuid,
+  aksi text not null check (char_length(btrim(aksi)) between 1 and 60),
+  delta bigint not null check (delta <> 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  deleted_at timestamptz, version int not null default 1,
+  constraint mutasi_log_akun_user_fk foreign key (akun_id, user_id)
+    references public.akun (id, user_id),
+  constraint mutasi_log_transaksi_user_fk foreign key (transaksi_id, user_id)
+    references public.transaksi (id, user_id)
+);
+create unique index mutasi_log_id_user_uidx on public.mutasi_log (id, user_id);
+create index mutasi_log_user_created_idx on public.mutasi_log (user_id, created_at desc);
+
+alter table public.mutasi_log enable row level security;
+alter table public.mutasi_log force row level security;
+create policy mutasi_log_select on public.mutasi_log
+  for select to authenticated using ((select auth.uid()) = user_id);
+revoke all on table public.mutasi_log from public, anon, authenticated;
+grant select on table public.mutasi_log to authenticated;
+
+-- koreksi_saldo: sama seperti 0005, ditambah satu baris log per koreksi
+-- berdelta bukan nol. Retry op yang sama berhenti di sync_ops sebelum
+-- menulis apa pun, jadi log tidak dobel.
+create or replace function public.koreksi_saldo(
+  p_op_id uuid, p_akun_id uuid, p_saldo_baru bigint,
+  p_nama text default null, p_tipe text default null,
+  p_base_version int default null, p_device_id text default null
+) returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_hasil jsonb;
+  v_baris int;
+  v_delta bigint;
+  v_akun public.akun%rowtype;
+begin
+  if v_uid is null then raise exception 'tidak login'; end if;
+  insert into sync_ops (op_id, user_id, hasil, device_id, tipe)
+    values (p_op_id, v_uid, '{"status":"proses"}'::jsonb, p_device_id, 'koreksi_saldo')
+    on conflict (op_id) do nothing;
+  get diagnostics v_baris = row_count;
+  if v_baris = 0 then
+    select hasil into v_hasil from sync_ops where op_id = p_op_id and user_id = v_uid;
+    return coalesce(v_hasil, '{"status":"duplikat"}'::jsonb);
+  end if;
+  select * into v_akun from akun
+    where id = p_akun_id and user_id = v_uid and deleted_at is null for update;
+  if not found then
+    v_hasil := '{"status":"tidak_ditemukan"}'::jsonb;
+  elsif p_base_version is not null and v_akun.version <> p_base_version then
+    v_hasil := jsonb_build_object('status','konflik','version_server',v_akun.version);
+  else
+    v_delta := p_saldo_baru - v_akun.saldo_cache;
+    update akun set saldo_cache = p_saldo_baru,
+      nama = coalesce(nullif(p_nama,''), nama),
+      tipe = coalesce(nullif(p_tipe,''), tipe),
+      version = version + 1, updated_at = now()
+      where id = p_akun_id;
+    if v_delta <> 0 then
+      insert into mutasi_log (id, user_id, akun_id, aksi, delta)
+        values (p_op_id, v_uid, p_akun_id, 'koreksi saldo', v_delta)
+        on conflict (id) do nothing;
+    end if;
+    v_hasil := jsonb_build_object('status','ok','version',v_akun.version + 1,
+      'delta', v_delta);
+  end if;
+  update sync_ops set hasil = v_hasil where op_id = p_op_id;
+  return v_hasil;
+end $$;
+
+-- tarik_perubahan: sama seperti 0004, mutasi_log ikut ditarik per-UID.
+create or replace function public.tarik_perubahan(
+  p_tabel text, p_sejak timestamptz default null,
+  p_id_terakhir uuid default null, p_batas int default 500
+) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_baris jsonb;
+begin
+  if v_uid is null then raise exception 'tidak login'; end if;
+  if p_tabel not in ('akun','kategori','utang','transaksi','pembayaran_utang','budget','mutasi_log') then
+    raise exception 'tabel tidak diizinkan';
+  end if;
+  execute format(
+    'select coalesce(jsonb_agg(to_jsonb(x) order by x.updated_at, x.id), ''[]''::jsonb)
+       from (select * from public.%I
+              where user_id = $1
+                and ($2 is null or (updated_at, id) > ($2, coalesce($3, ''00000000-0000-0000-0000-000000000000''::uuid)))
+              order by updated_at, id limit $4) x',
+    p_tabel)
+  into v_baris using v_uid, p_sejak, p_id_terakhir, greatest(1, least(coalesce(p_batas,500), 1000));
+  return jsonb_build_object('tabel', p_tabel, 'baris', v_baris);
+end $$;
+
+revoke all on function public.koreksi_saldo(uuid,uuid,bigint,text,text,int,text) from public, anon;
+revoke all on function public.tarik_perubahan(text,timestamptz,uuid,int) from public, anon;
+grant execute on function public.koreksi_saldo(uuid,uuid,bigint,text,text,int,text) to authenticated;
+grant execute on function public.tarik_perubahan(text,timestamptz,uuid,int) to authenticated;
+
+-- ===== 202612090008_hapus_semua_data.sql =====
+-- Hapus total data milik pemanggil (mode Supabase). Sebelumnya zona bahaya
+-- di UI dimatikan di mode Supabase karena belum ada jalur server.
+-- Keamanan: security definer dengan search_path tetap, hanya baris
+-- auth.uid(), konfirmasi teks persis, anon/public dicabut. Akun auth dan
+-- profil TIDAK dihapus (setara hapusSemuaData Firestore: login tetap ada);
+-- hapus akun login butuh jalur admin terpisah, bukan dari klien.
+-- Urutan hapus mengikuti FK komposit (anak sebelum induk).
+
+create or replace function public.hapus_semua_data(p_konfirmasi text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_per jsonb := '{}'::jsonb;
+  v_n int;
+  v_total int := 0;
+  v_tabel text;
+begin
+  if v_uid is null then raise exception 'tidak login'; end if;
+  if p_konfirmasi is distinct from 'HAPUS SEMUA' then
+    raise exception 'konfirmasi tidak cocok';
+  end if;
+  -- FK transaksi <-> pembayaran_utang sirkular: putus tautan dulu.
+  update public.transaksi set pembayaran_utang_id = null
+    where user_id = v_uid and pembayaran_utang_id is not null;
+  foreach v_tabel in array array[
+    'mutasi_log','pembayaran_utang','transaksi','budget',
+    'utang','kategori','akun','sync_ops'
+  ] loop
+    execute format('delete from public.%I where user_id = $1', v_tabel) using v_uid;
+    get diagnostics v_n = row_count;
+    v_per := v_per || jsonb_build_object(v_tabel, v_n);
+    v_total := v_total + v_n;
+  end loop;
+  return jsonb_build_object('status', 'ok', 'total', v_total, 'per_tabel', v_per);
+end $$;
+
+revoke all on function public.hapus_semua_data(text) from public, anon;
+grant execute on function public.hapus_semua_data(text) to authenticated;
+
+-- ===== 202612090009_mata_uang_profil.sql =====
+-- Basis mata uang profil: penanda "sudah ditetapkan" supaya default
+-- mata_uang='IDR' tidak mengunci onboarding akun kosong (setara
+-- meta/mataUang Firestore). Klien membaca/menulis lewat PostgREST;
+-- RLS profil (0001) membatasi ke baris pemilik, grant kolom di bawah
+-- membatasi kolom yang boleh diubah klien (least privilege).
+alter table public.profil
+  add column if not exists mata_uang_ditetapkan boolean not null default false;
+
+revoke update on public.profil from authenticated;
+grant update (nama, mata_uang, mata_uang_ditetapkan, updated_at)
+  on public.profil to authenticated;
+
+-- ===== 202612090010_tutup_insert_langsung.sql =====
+-- F-03 (audit migrasi): tutup insert langsung ke tabel data.
+-- Sebelumnya klien bisa POST /rest/v1/<tabel> melewati outbox/RPC,
+-- sehingga integritas sync/idempotensi hilang. Impor backup dan
+-- pembuatan profil kini lewat RPC security definer di bawah;
+-- semua mutasi normal sudah lewat terapkan_op*/bayar_utang/dll.
+-- RPC memaksa user_id = auth.uid() dan version = 1, mengabaikan
+-- user_id/version/created_at dari payload (least privilege, OWASP).
+
+create or replace function public.pastikan_profil(p_nama text default '')
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'PERLU_LOGIN'; end if;
+  insert into public.profil (user_id, nama)
+  values (v_uid, left(coalesce(p_nama, ''), 200))
+  on conflict (user_id) do nothing;
+  return jsonb_build_object('status', 'ok');
+end $$;
+
+-- Impor baris backup per tabel (whitelist). ID deterministik dari
+-- klien + on conflict do nothing membuat impor ulang idempoten.
+create or replace function public.impor_baris(p_tabel text, p_baris jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_n int := 0;
+begin
+  if v_uid is null then raise exception 'PERLU_LOGIN'; end if;
+  if p_baris is null or jsonb_typeof(p_baris) <> 'array' then
+    raise exception 'p_baris harus array JSON';
+  end if;
+  if jsonb_array_length(p_baris) > 10000 then
+    raise exception 'p_baris melebihi 10000 baris per panggilan';
+  end if;
+
+  if p_tabel = 'akun' then
+    insert into public.akun (id, user_id, nama, tipe, saldo_cache, deleted_at)
+    select id, v_uid, nama, coalesce(tipe, 'Lainnya'), coalesce(saldo_cache, 0), deleted_at
+    from jsonb_to_recordset(p_baris) as x(
+      id uuid, nama text, tipe text, saldo_cache bigint, deleted_at timestamptz)
+    on conflict do nothing;
+  elsif p_tabel = 'kategori' then
+    insert into public.kategori (id, user_id, nama, jenis, deleted_at)
+    select id, v_uid, nama, jenis, deleted_at
+    from jsonb_to_recordset(p_baris) as x(
+      id uuid, nama text, jenis text, deleted_at timestamptz)
+    on conflict do nothing;
+  elsif p_tabel = 'utang' then
+    insert into public.utang (id, user_id, nama_pihak, arah, tipe, total,
+      sisa_cache, cicilan_per_bulan, tgl_jatuh_tempo, status, deleted_at)
+    select id, v_uid, nama_pihak, coalesce(arah, 'utang'), coalesce(tipe, 'Utang'),
+      total, sisa_cache, cicilan_per_bulan, tgl_jatuh_tempo,
+      coalesce(status, 'Belum Lunas'), deleted_at
+    from jsonb_to_recordset(p_baris) as x(
+      id uuid, nama_pihak text, arah text, tipe text, total bigint,
+      sisa_cache bigint, cicilan_per_bulan bigint, tgl_jatuh_tempo date,
+      status text, deleted_at timestamptz)
+    on conflict do nothing;
+  elsif p_tabel = 'transaksi' then
+    insert into public.transaksi (id, user_id, jenis, jumlah, akun_id, dari_id,
+      ke_id, kategori_id, utang_id, pembayaran_utang_id, tanggal, jam,
+      catatan, ref_struk, deleted_at)
+    select id, v_uid, jenis, jumlah, akun_id, dari_id, ke_id, kategori_id,
+      utang_id, pembayaran_utang_id, tanggal, coalesce(jam, '00:00'::time),
+      coalesce(catatan, ''), nullif(left(trim(coalesce(ref_struk, '')), 40), ''),
+      deleted_at
+    from jsonb_to_recordset(p_baris) as x(
+      id uuid, jenis text, jumlah bigint, akun_id uuid, dari_id uuid,
+      ke_id uuid, kategori_id uuid, utang_id uuid, pembayaran_utang_id uuid,
+      tanggal date, jam time, catatan text, ref_struk text,
+      deleted_at timestamptz)
+    on conflict do nothing;
+  elsif p_tabel = 'pembayaran_utang' then
+    insert into public.pembayaran_utang (id, user_id, utang_id, transaksi_id,
+      akun_id, jumlah, kredit, potongan, tanggal, deleted_at)
+    select id, v_uid, utang_id, transaksi_id, akun_id, jumlah, kredit,
+      coalesce(potongan, kredit - jumlah), tanggal, deleted_at
+    from jsonb_to_recordset(p_baris) as x(
+      id uuid, utang_id uuid, transaksi_id uuid, akun_id uuid, jumlah bigint,
+      kredit bigint, potongan bigint, tanggal date, deleted_at timestamptz)
+    on conflict do nothing;
+  elsif p_tabel = 'budget' then
+    insert into public.budget (id, user_id, kategori_id, bulan, batas, deleted_at)
+    select id, v_uid, kategori_id, bulan, batas, deleted_at
+    from jsonb_to_recordset(p_baris) as x(
+      id uuid, kategori_id uuid, bulan text, batas bigint,
+      deleted_at timestamptz)
+    on conflict do nothing;
+  else
+    raise exception 'tabel impor tidak dikenal: %', p_tabel;
+  end if;
+
+  get diagnostics v_n = row_count;
+  return jsonb_build_object('status', 'ok', 'dimasukkan', v_n);
+end $$;
+
+revoke all on function public.pastikan_profil(text) from public, anon;
+revoke all on function public.impor_baris(text, jsonb) from public, anon;
+grant execute on function public.pastikan_profil(text) to authenticated;
+grant execute on function public.impor_baris(text, jsonb) to authenticated;
+
+-- Tutup jalur insert langsung: cabut privilege + hapus policy insert.
+-- Select dan update kolom aman (0004/0009) tetap; tulis lewat RPC.
+revoke insert on public.profil, public.akun, public.kategori, public.utang,
+  public.transaksi, public.pembayaran_utang, public.budget from authenticated;
+drop policy if exists profil_insert on public.profil;
+drop policy if exists akun_insert on public.akun;
+drop policy if exists kategori_insert on public.kategori;
+drop policy if exists utang_insert on public.utang;
+drop policy if exists transaksi_insert on public.transaksi;
+drop policy if exists pembayaran_utang_insert on public.pembayaran_utang;
+drop policy if exists budget_insert on public.budget;
+
+-- ===== 202612090011_saldo_awal_rebuild.sql =====
+-- F-02 (audit migrasi): saldo impor dibangun ulang server, bukan disalin.
+-- Sebelumnya impor_baris menyalin saldo_cache dari backup, jadi cache bisa
+-- cocok dengan backup walau transaksi penyusunnya tidak cocok. Kini akun
+-- punya saldo_awal eksplisit dan saldo_cache selalu dapat dibangun ulang:
+--   saldo_cache = saldo_awal + delta transaksi aktif
+-- (pemasukan +, pengeluaran -, pindah -asal/+tujuan; pembayaran utang
+-- sudah terwakili transaksi pasangannya). Koreksi saldo menggeser
+-- saldo_awal sebesar deltanya agar rebuild tidak membatalkan koreksi.
+
+alter table public.akun add column if not exists saldo_awal bigint not null default 0;
+
+-- Backfill baris lama: saldo_awal turunan dari cache saat ini dikurangi
+-- delta transaksi, supaya rebuild pertama tidak mengubah saldo siapa pun.
+update public.akun a set saldo_awal = a.saldo_cache - coalesce(d.delta, 0)
+from (
+  select a2.id, (
+    select coalesce(sum(case
+      when t.jenis = 'pindah' and t.dari_id = a2.id then -t.jumlah
+      when t.jenis = 'pindah' and t.ke_id = a2.id then t.jumlah
+      when t.akun_id = a2.id then public._delta_transaksi(t.jenis, t.jumlah)
+      else 0 end), 0)
+    from public.transaksi t
+    where t.user_id = a2.user_id and t.deleted_at is null
+      and (t.akun_id = a2.id or t.dari_id = a2.id or t.ke_id = a2.id)
+  ) as delta
+  from public.akun a2
+) d
+where d.id = a.id;
+
+-- Akun baru lewat op umum hanya mengirim saldo_cache (saldo pembuka);
+-- catat nilai yang sama sebagai saldo_awal di server.
+create or replace function public._saldo_awal_dari_cache()
+returns trigger language plpgsql as $$
+begin
+  if new.saldo_awal = 0 and new.saldo_cache <> 0 then
+    new.saldo_awal := new.saldo_cache;
+  end if;
+  return new;
+end $$;
+drop trigger if exists akun_saldo_awal on public.akun;
+create trigger akun_saldo_awal before insert on public.akun
+  for each row execute function public._saldo_awal_dari_cache();
+revoke all on function public._saldo_awal_dari_cache() from public, anon;
+
+-- Rebuild semua akun pemanggil; kembalikan hasil per akun untuk
+-- diverifikasi klien terhadap saldo backup (selisih memblokir selesai).
+create or replace function public.rebuild_saldo_cache()
+returns table (akun_id uuid, nama text, saldo_cache bigint)
+language plpgsql security definer set search_path = public as $$
+declare v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'PERLU_LOGIN'; end if;
+  return query
+  update public.akun a set
+    saldo_cache = a.saldo_awal + coalesce(d.delta, 0),
+    version = a.version + 1, updated_at = now()
+  from (
+    select a2.id, (
+      select coalesce(sum(case
+        when t.jenis = 'pindah' and t.dari_id = a2.id then -t.jumlah
+        when t.jenis = 'pindah' and t.ke_id = a2.id then t.jumlah
+        when t.akun_id = a2.id then public._delta_transaksi(t.jenis, t.jumlah)
+        else 0 end), 0)
+      from public.transaksi t
+      where t.user_id = a2.user_id and t.deleted_at is null
+        and (t.akun_id = a2.id or t.dari_id = a2.id or t.ke_id = a2.id)
+    ) as delta
+    from public.akun a2 where a2.user_id = v_uid
+  ) d
+  where d.id = a.id and a.user_id = v_uid and a.deleted_at is null
+  returning a.id, a.nama, a.saldo_cache;
+end $$;
+revoke all on function public.rebuild_saldo_cache() from public, anon;
+grant execute on function public.rebuild_saldo_cache() to authenticated;
+
+-- Rekonsiliasi kini terhadap saldo_awal + delta: selisih bukan nol
+-- berarti cache drift dari transaksi (bukan lagi saldo awal historis).
+drop function if exists public.rekonsiliasi_saldo();
+create function public.rekonsiliasi_saldo()
+returns table (akun_id uuid, nama text, saldo_cache bigint,
+               saldo_awal bigint, delta_transaksi bigint, selisih bigint)
+language sql stable security definer set search_path = public as $$
+  select a.id, a.nama, a.saldo_cache, a.saldo_awal, coalesce(d.delta, 0),
+         a.saldo_cache - a.saldo_awal - coalesce(d.delta, 0)
+  from public.akun a
+  left join (
+    select akun, sum(delta) as delta from (
+      select akun_id as akun, sum(public._delta_transaksi(jenis, jumlah)) as delta
+      from public.transaksi
+      where user_id = auth.uid() and deleted_at is null and akun_id is not null
+      group by akun_id
+      union all
+      select dari_id, -sum(jumlah) from public.transaksi
+      where user_id = auth.uid() and deleted_at is null and jenis = 'pindah'
+      group by dari_id
+      union all
+      select ke_id, sum(jumlah) from public.transaksi
+      where user_id = auth.uid() and deleted_at is null and jenis = 'pindah'
+      group by ke_id
+    ) s group by akun
+  ) d on d.akun = a.id
+  where a.user_id = auth.uid() and a.deleted_at is null
+$$;
+revoke all on function public.rekonsiliasi_saldo() from public, anon;
+grant execute on function public.rekonsiliasi_saldo() to authenticated;
+
+-- koreksi_saldo (0007) + geser saldo_awal sebesar delta koreksi.
+create or replace function public.koreksi_saldo(
+  p_op_id uuid, p_akun_id uuid, p_saldo_baru bigint,
+  p_nama text default null, p_tipe text default null,
+  p_base_version int default null, p_device_id text default null
+) returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_hasil jsonb;
+  v_baris int;
+  v_delta bigint;
+  v_akun public.akun%rowtype;
+begin
+  if v_uid is null then raise exception 'tidak login'; end if;
+  insert into sync_ops (op_id, user_id, hasil, device_id, tipe)
+    values (p_op_id, v_uid, '{"status":"proses"}'::jsonb, p_device_id, 'koreksi_saldo')
+    on conflict (op_id) do nothing;
+  get diagnostics v_baris = row_count;
+  if v_baris = 0 then
+    select hasil into v_hasil from sync_ops where op_id = p_op_id and user_id = v_uid;
+    return coalesce(v_hasil, '{"status":"duplikat"}'::jsonb);
+  end if;
+  select * into v_akun from akun
+    where id = p_akun_id and user_id = v_uid and deleted_at is null for update;
+  if not found then
+    v_hasil := '{"status":"tidak_ditemukan"}'::jsonb;
+  elsif p_base_version is not null and v_akun.version <> p_base_version then
+    v_hasil := jsonb_build_object('status','konflik','version_server',v_akun.version);
+  else
+    v_delta := p_saldo_baru - v_akun.saldo_cache;
+    update akun set saldo_cache = p_saldo_baru,
+      saldo_awal = saldo_awal + v_delta,
+      nama = coalesce(nullif(p_nama,''), nama),
+      tipe = coalesce(nullif(p_tipe,''), tipe),
+      version = version + 1, updated_at = now()
+      where id = p_akun_id;
+    if v_delta <> 0 then
+      insert into mutasi_log (id, user_id, akun_id, aksi, delta)
+        values (p_op_id, v_uid, p_akun_id, 'koreksi saldo', v_delta)
+        on conflict (id) do nothing;
+    end if;
+    v_hasil := jsonb_build_object('status','ok','version',v_akun.version + 1,
+      'delta', v_delta);
+  end if;
+  update sync_ops set hasil = v_hasil where op_id = p_op_id;
+  return v_hasil;
+end $$;
+revoke all on function public.koreksi_saldo(uuid,uuid,bigint,text,text,int,text) from public, anon;
+grant execute on function public.koreksi_saldo(uuid,uuid,bigint,text,text,int,text) to authenticated;
+
+-- impor_baris (0010): cabang akun menerima saldo_awal dan MENGABAIKAN
+-- saldo_cache payload; cache mulai dari saldo_awal lalu rebuild sesudah
+-- transaksi masuk. Cabang lain sama persis dengan 0010.
+create or replace function public.impor_baris(p_tabel text, p_baris jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_n int := 0;
+begin
+  if v_uid is null then raise exception 'PERLU_LOGIN'; end if;
+  if p_baris is null or jsonb_typeof(p_baris) <> 'array' then
+    raise exception 'p_baris harus array JSON';
+  end if;
+  if jsonb_array_length(p_baris) > 10000 then
+    raise exception 'p_baris melebihi 10000 baris per panggilan';
+  end if;
+
+  if p_tabel = 'akun' then
+    insert into public.akun (id, user_id, nama, tipe, saldo_awal, saldo_cache, deleted_at)
+    select id, v_uid, nama, coalesce(tipe, 'Lainnya'),
+      coalesce(saldo_awal, 0), coalesce(saldo_awal, 0), deleted_at
+    from jsonb_to_recordset(p_baris) as x(
+      id uuid, nama text, tipe text, saldo_awal bigint, deleted_at timestamptz)
+    on conflict do nothing;
+  elsif p_tabel = 'kategori' then
+    insert into public.kategori (id, user_id, nama, jenis, deleted_at)
+    select id, v_uid, nama, jenis, deleted_at
+    from jsonb_to_recordset(p_baris) as x(
+      id uuid, nama text, jenis text, deleted_at timestamptz)
+    on conflict do nothing;
+  elsif p_tabel = 'utang' then
+    insert into public.utang (id, user_id, nama_pihak, arah, tipe, total,
+      sisa_cache, cicilan_per_bulan, tgl_jatuh_tempo, status, deleted_at)
+    select id, v_uid, nama_pihak, coalesce(arah, 'utang'), coalesce(tipe, 'Utang'),
+      total, sisa_cache, cicilan_per_bulan, tgl_jatuh_tempo,
+      coalesce(status, 'Belum Lunas'), deleted_at
+    from jsonb_to_recordset(p_baris) as x(
+      id uuid, nama_pihak text, arah text, tipe text, total bigint,
+      sisa_cache bigint, cicilan_per_bulan bigint, tgl_jatuh_tempo date,
+      status text, deleted_at timestamptz)
+    on conflict do nothing;
+  elsif p_tabel = 'transaksi' then
+    insert into public.transaksi (id, user_id, jenis, jumlah, akun_id, dari_id,
+      ke_id, kategori_id, utang_id, pembayaran_utang_id, tanggal, jam,
+      catatan, ref_struk, deleted_at)
+    select id, v_uid, jenis, jumlah, akun_id, dari_id, ke_id, kategori_id,
+      utang_id, pembayaran_utang_id, tanggal, coalesce(jam, '00:00'::time),
+      coalesce(catatan, ''), nullif(left(trim(coalesce(ref_struk, '')), 40), ''),
+      deleted_at
+    from jsonb_to_recordset(p_baris) as x(
+      id uuid, jenis text, jumlah bigint, akun_id uuid, dari_id uuid,
+      ke_id uuid, kategori_id uuid, utang_id uuid, pembayaran_utang_id uuid,
+      tanggal date, jam time, catatan text, ref_struk text,
+      deleted_at timestamptz)
+    on conflict do nothing;
+  elsif p_tabel = 'pembayaran_utang' then
+    insert into public.pembayaran_utang (id, user_id, utang_id, transaksi_id,
+      akun_id, jumlah, kredit, potongan, tanggal, deleted_at)
+    select id, v_uid, utang_id, transaksi_id, akun_id, jumlah, kredit,
+      coalesce(potongan, kredit - jumlah), tanggal, deleted_at
+    from jsonb_to_recordset(p_baris) as x(
+      id uuid, utang_id uuid, transaksi_id uuid, akun_id uuid, jumlah bigint,
+      kredit bigint, potongan bigint, tanggal date, deleted_at timestamptz)
+    on conflict do nothing;
+  elsif p_tabel = 'budget' then
+    insert into public.budget (id, user_id, kategori_id, bulan, batas, deleted_at)
+    select id, v_uid, kategori_id, bulan, batas, deleted_at
+    from jsonb_to_recordset(p_baris) as x(
+      id uuid, kategori_id uuid, bulan text, batas bigint,
+      deleted_at timestamptz)
+    on conflict do nothing;
+  else
+    raise exception 'tabel impor tidak dikenal: %', p_tabel;
+  end if;
+
+  get diagnostics v_n = row_count;
+  return jsonb_build_object('status', 'ok', 'dimasukkan', v_n);
+end $$;
+revoke all on function public.impor_baris(text, jsonb) from public, anon;
+grant execute on function public.impor_baris(text, jsonb) to authenticated;
+
+-- ===== 202612090012_larang_edit_multi_tabel.sql =====
+-- F-07: larang edit/hapus baris multi-tabel lewat op transaksi umum.
+-- Transaksi pembayaran utang dan pindah saldo menyentuh tabel lain
+-- (pembayaran_utang, sisa_cache utang, saldo dua akun); mengeditnya lewat
+-- terapkan_op_transaksi merusak cache diam-diam. Server mengembalikan
+-- konflik agar klien memunculkan pop-up, bukan menerapkan sebagian.
+-- Isi fungsi sama dengan migrasi 0006 (ref_struk) + guard di cabang update.
+-- trim + maks 40 di server; klien tidak dipercaya).
+create or replace function public.terapkan_op_transaksi(
+  p_op_id uuid, p_id uuid, p_base_version int, p_data jsonb, p_device_id text default null
+) returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_hasil jsonb;
+  v_baris int;
+  v_old public.transaksi%rowtype;
+  v_jenis text := p_data->>'jenis';
+  v_jumlah bigint := (p_data->>'jumlah')::bigint;
+  v_akun uuid := nullif(p_data->>'akun_id','')::uuid;
+  v_kategori uuid := nullif(p_data->>'kategori_id','')::uuid;
+  v_deleted boolean := coalesce((p_data->>'deleted')::boolean, false);
+  v_ref_struk text := nullif(btrim(left(coalesce(p_data->>'ref_struk',''), 40)), '');
+begin
+  if v_uid is null then raise exception 'tidak login'; end if;
+  insert into sync_ops (op_id, user_id, hasil, device_id, tipe)
+    values (p_op_id, v_uid, '{"status":"proses"}'::jsonb, p_device_id, 'terapkan_op_transaksi')
+    on conflict (op_id) do nothing;
+  get diagnostics v_baris = row_count;
+  if v_baris = 0 then
+    select hasil into v_hasil from sync_ops where op_id = p_op_id and user_id = v_uid;
+    return coalesce(v_hasil, '{"status":"duplikat"}'::jsonb);
+  end if;
+
+  if v_jenis not in ('pemasukan','pengeluaran') or v_jumlah is null or v_jumlah <= 0 or v_akun is null then
+    v_hasil := '{"status":"tidak_valid"}'::jsonb;
+  elsif not exists (select 1 from akun where id = v_akun and user_id = v_uid and deleted_at is null)
+     or (v_kategori is not null and not exists (
+       select 1 from kategori where id = v_kategori and user_id = v_uid and deleted_at is null)) then
+    v_hasil := '{"status":"tidak_ditemukan"}'::jsonb;
+  elsif p_base_version = 0 then
+    insert into transaksi (id,user_id,jenis,jumlah,akun_id,kategori_id,tanggal,jam,catatan,ref_struk,deleted_at)
+      values (p_id, v_uid, v_jenis, v_jumlah, v_akun, v_kategori,
+        (p_data->>'tanggal')::date, coalesce(nullif(p_data->>'jam','')::time,'00:00'),
+        coalesce(p_data->>'catatan',''), v_ref_struk, case when v_deleted then now() end)
+      on conflict (id) do nothing;
+    get diagnostics v_baris = row_count;
+    if v_baris = 1 then
+      if not v_deleted then
+        update akun set saldo_cache = saldo_cache + public._delta_transaksi(v_jenis, v_jumlah),
+          version = version + 1, updated_at = now() where id = v_akun and user_id = v_uid;
+      end if;
+      v_hasil := '{"status":"ok","version":1}'::jsonb;
+    else
+      v_hasil := '{"status":"konflik"}'::jsonb;
+    end if;
+  else
+    select * into v_old from transaksi
+      where id = p_id and user_id = v_uid and version = p_base_version for update;
+    if not found then
+      v_hasil := '{"status":"konflik"}'::jsonb;
+    elsif v_old.pembayaran_utang_id is not null or v_old.jenis = 'pindah' then
+      -- Baris multi-tabel: edit/hapus hanya lewat RPC khusus
+      -- (hapus_pembayaran_utang / hapus_pindah_saldo), bukan op umum.
+      v_hasil := '{"status":"konflik"}'::jsonb;
+    else
+      -- Kunci akun lama+baru urutan tetap untuk mencegah deadlock.
+      perform 1 from akun where id in (v_old.akun_id, v_akun) and user_id = v_uid order by id for update;
+      if v_old.deleted_at is null and v_old.akun_id is not null then
+        update akun set saldo_cache = saldo_cache - public._delta_transaksi(v_old.jenis, v_old.jumlah),
+          version = version + 1, updated_at = now() where id = v_old.akun_id and user_id = v_uid;
+      end if;
+      update transaksi set jenis = v_jenis, jumlah = v_jumlah, akun_id = v_akun,
+        kategori_id = v_kategori, tanggal = (p_data->>'tanggal')::date,
+        jam = coalesce(nullif(p_data->>'jam','')::time, jam),
+        catatan = coalesce(p_data->>'catatan', catatan), ref_struk = v_ref_struk,
+        deleted_at = case when v_deleted then now() else null end,
+        version = version + 1, updated_at = now()
+        where id = p_id;
+      if not v_deleted then
+        update akun set saldo_cache = saldo_cache + public._delta_transaksi(v_jenis, v_jumlah),
+          version = version + 1, updated_at = now() where id = v_akun and user_id = v_uid;
+      end if;
+      v_hasil := jsonb_build_object('status','ok','version',p_base_version+1);
+    end if;
+  end if;
+
+  update sync_ops set hasil = v_hasil where op_id = p_op_id;
+  return v_hasil;
+end $$;
+
+grant execute on function public.terapkan_op_transaksi(uuid,uuid,int,jsonb,text) to authenticated;
+
+-- ===== 202612090013_status_utang_turunan.sql =====
+-- F-07 lanjutan: status utang adalah turunan sisa_cache, bukan input.
+-- Sebelumnya payload op/impor/PATCH bisa menyimpan status 'Lunas' dengan
+-- sisa > 0 (atau nilai bebas apa pun: tidak ada check constraint), dan
+-- baris lokal klien mempertahankan status lama saat total dinaikkan.
+-- Trigger menurunkan status di semua jalur tulis (op umum, impor_baris,
+-- bayar/hapus pembayaran, rebuild sisa); constraint jadi backstop.
+
+create or replace function public._status_utang_turunan()
+returns trigger language plpgsql as $$
+begin
+  new.status := case when new.sisa_cache = 0 then 'Lunas' else 'Belum Lunas' end;
+  return new;
+end $$;
+drop trigger if exists utang_status_turunan on public.utang;
+create trigger utang_status_turunan before insert or update on public.utang
+  for each row execute function public._status_utang_turunan();
+revoke all on function public._status_utang_turunan() from public, anon;
+
+-- Perbaiki baris lama yang tidak konsisten saja (version naik lewat
+-- trigger _jaga_version, jadi perangkat lain menarik koreksinya).
+update public.utang
+set status = case when sisa_cache = 0 then 'Lunas' else 'Belum Lunas' end
+where status <> case when sisa_cache = 0 then 'Lunas' else 'Belum Lunas' end;
+
+alter table public.utang
+  add constraint utang_status_turunan
+  check (status in ('Lunas', 'Belum Lunas')
+     and (status = 'Lunas') = (sisa_cache = 0));
+
+-- Status tidak lagi kolom PATCH langsung klien (least privilege).
+revoke update (status) on public.utang from authenticated;
+
+-- ===== 202612090014_penanda_migrasi.sql =====
+-- F-04 lanjutan: penanda migrasi yang bisa dibuktikan dari luar.
+-- Migrasi 0012 (guard multi-tabel) dan 0013 (trigger status utang) tidak
+-- menambah RPC/kolom/tabel, jadi uji platform anon tidak bisa membedakan
+-- "sudah diterapkan" dari "belum". RPC ini memeriksa katalog sungguhan:
+-- isi fungsi terapkan_op_transaksi, trigger, dan constraint 0013.
+-- Hanya authenticated (anon ditolak = penanda RPC ada, pola uji-platform);
+-- tidak mengembalikan data pengguna apa pun (OWASP: least privilege).
+
+create or replace function public.penanda_migrasi()
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'tidak login'; end if;
+  return jsonb_build_object(
+    'versi', 14,
+    'guard_multi_tabel', exists (
+      select 1 from pg_catalog.pg_proc p
+      join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.proname = 'terapkan_op_transaksi'
+        and p.prosrc like '%pembayaran_utang_id is not null%'
+    ),
+    'status_utang_turunan',
+      exists (
+        select 1 from pg_catalog.pg_trigger t
+        join pg_catalog.pg_class c on c.oid = t.tgrelid
+        join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'public' and c.relname = 'utang'
+          and t.tgname = 'utang_status_turunan' and not t.tgisinternal
+      ) and exists (
+        select 1 from pg_catalog.pg_constraint k
+        join pg_catalog.pg_class c on c.oid = k.conrelid
+        join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'public' and c.relname = 'utang'
+          and k.conname = 'utang_status_turunan'
+      )
+  );
+end $$;
+
+revoke all on function public.penanda_migrasi() from public, anon;
+grant execute on function public.penanda_migrasi() to authenticated;
+
+-- ===== 202612090015_tutup_update_langsung.sql =====
+-- F-03 lanjutan (OWASP least privilege): UPDATE langsung via PostgREST
+-- masih terbuka per kolom sejak 0004 (nama/tipe/deleted_at akun, arah/tipe
+-- utang, batas budget, deleted_at pembayaran, tautan transaksi). Itu
+-- melewati version/konflik outbox dan cache saldo/sisa: soft-delete atau
+-- ubah baris tanpa op membuat perangkat lain tidak pernah melihatnya.
+-- Semua mutasi sah sudah lewat RPC (terapkan_op*, bayar/pindah/koreksi/
+-- hapus khusus, impor_baris); satu-satunya PATCH klien tersisa adalah
+-- tautan transaksi->pembayaran saat impor dan profil.mata_uang.
+-- Tautan impor pindah ke RPC tervalidasi, UPDATE tabel data dicabut,
+-- profil hanya mata_uang/mata_uang_ditetapkan/updated_at.
+
+create or replace function public.tautkan_pembayaran_impor(
+  p_transaksi_id uuid, p_pembayaran_id uuid
+) returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_tx public.transaksi%rowtype;
+  v_bayar public.pembayaran_utang%rowtype;
+begin
+  if v_uid is null then raise exception 'tidak login'; end if;
+  select * into v_tx from transaksi
+    where id = p_transaksi_id and user_id = v_uid for update;
+  if not found then raise exception 'transaksi tidak ditemukan'; end if;
+  select * into v_bayar from pembayaran_utang
+    where id = p_pembayaran_id and user_id = v_uid for update;
+  if not found then raise exception 'pembayaran tidak ditemukan'; end if;
+  -- Pasangan harus konsisten dua arah; tautan lama yang beda tidak ditimpa.
+  if v_bayar.transaksi_id is not null and v_bayar.transaksi_id <> p_transaksi_id then
+    raise exception 'pembayaran sudah tertaut transaksi lain';
+  end if;
+  if v_tx.pembayaran_utang_id is not null
+     and v_tx.pembayaran_utang_id <> p_pembayaran_id then
+    raise exception 'transaksi sudah tertaut pembayaran lain';
+  end if;
+  if exists (select 1 from transaksi
+             where pembayaran_utang_id = p_pembayaran_id
+               and id <> p_transaksi_id) then
+    raise exception 'pembayaran sudah tertaut transaksi lain';
+  end if;
+  update transaksi set pembayaran_utang_id = p_pembayaran_id
+    where id = p_transaksi_id and user_id = v_uid;
+  update pembayaran_utang set transaksi_id = p_transaksi_id
+    where id = p_pembayaran_id and user_id = v_uid and transaksi_id is null;
+  return jsonb_build_object('status', 'ok');
+end $$;
+
+revoke all on function public.tautkan_pembayaran_impor(uuid, uuid) from public, anon;
+grant execute on function public.tautkan_pembayaran_impor(uuid, uuid) to authenticated;
+
+revoke update on public.akun, public.kategori, public.utang,
+  public.transaksi, public.pembayaran_utang, public.budget from authenticated;
+drop policy if exists akun_update on public.akun;
+drop policy if exists kategori_update on public.kategori;
+drop policy if exists utang_update on public.utang;
+drop policy if exists transaksi_update on public.transaksi;
+drop policy if exists pembayaran_utang_update on public.pembayaran_utang;
+drop policy if exists budget_update on public.budget;
+
+-- Profil: nama ditulis pastikan_profil (RPC), klien hanya basis mata uang.
+revoke update on public.profil from authenticated;
+grant update (mata_uang, mata_uang_ditetapkan, updated_at)
+  on public.profil to authenticated;
+
+-- Penanda naik ke 15: buktikan UPDATE langsung tertutup dari katalog grant.
+create or replace function public.penanda_migrasi()
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'tidak login'; end if;
+  return jsonb_build_object(
+    'versi', 15,
+    'guard_multi_tabel', exists (
+      select 1 from pg_catalog.pg_proc p
+      join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.proname = 'terapkan_op_transaksi'
+        and p.prosrc like '%pembayaran_utang_id is not null%'
+    ),
+    'status_utang_turunan',
+      exists (
+        select 1 from pg_catalog.pg_trigger t
+        join pg_catalog.pg_class c on c.oid = t.tgrelid
+        join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'public' and c.relname = 'utang'
+          and t.tgname = 'utang_status_turunan' and not t.tgisinternal
+      ) and exists (
+        select 1 from pg_catalog.pg_constraint k
+        join pg_catalog.pg_class c on c.oid = k.conrelid
+        join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'public' and c.relname = 'utang'
+          and k.conname = 'utang_status_turunan'
+      ),
+    'update_langsung_tertutup',
+      not has_table_privilege('authenticated', 'public.akun', 'update')
+      and not has_table_privilege('authenticated', 'public.kategori', 'update')
+      and not has_table_privilege('authenticated', 'public.utang', 'update')
+      and not has_table_privilege('authenticated', 'public.transaksi', 'update')
+      and not has_table_privilege('authenticated', 'public.pembayaran_utang', 'update')
+      and not has_table_privilege('authenticated', 'public.budget', 'update')
+      and exists (
+        select 1 from pg_catalog.pg_proc p
+        join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.proname = 'tautkan_pembayaran_impor'
+      )
+  );
+end $$;
+
+revoke all on function public.penanda_migrasi() from public, anon;
+grant execute on function public.penanda_migrasi() to authenticated;
+commit;

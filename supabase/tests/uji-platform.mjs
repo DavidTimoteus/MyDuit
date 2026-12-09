@@ -62,7 +62,7 @@ async function panggil(path, { method = 'GET', body, token } = {}) {
 }
 
 // 1) Anon tidak boleh membaca tabel data apa pun.
-for (const tabel of ['profil', 'akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget', 'mutasi_log']) {
+for (const tabel of ['profil', 'akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget', 'mutasi_log', 'sync_ops', 'ringkasan_bulanan']) {
   const r = await panggil(`/rest/v1/${tabel}?select=*&limit=1`)
   catat(r.status === 401 || r.status === 403 || r.status === 404,
     `anon select ${tabel} ditolak (HTTP ${r.status}${r.kode ? ' ' + r.kode : ''})`)
