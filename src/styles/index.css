@@ -1343,6 +1343,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   background: #f7faf8;
   border: 1px solid rgba(255, 255, 255, 0.85);
   padding: 6px;
+  scroll-padding-block: 6px;
   box-shadow:
     0 6px 0 var(--clay-lip-card-raised),
     0 20px 40px -8px rgba(0, 0, 0, 0.14),
@@ -1363,6 +1364,9 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   border-radius: 999px;
 }
 .clay-select-option {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   padding: 8px 10px;
   border-radius: calc(var(--clay-r-input) - 6px);
   font-size: 0.875rem;

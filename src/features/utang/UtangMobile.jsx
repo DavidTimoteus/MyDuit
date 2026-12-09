@@ -14,6 +14,8 @@ import { t as tTerjemah, useBahasa } from '../../lib/i18n.js'
 
 const FILTERS = [
   { id: 'semua' },
+  { id: 'utang' },
+  { id: 'piutang' },
   { id: 'aktif' },
   { id: 'lunas' },
   { id: 'terlambat' },
@@ -451,7 +453,7 @@ export default function UtangMobile({
               <span className="material-symbols-outlined text-3xl">payments</span>
             </div>
             <p className="text-sm font-extrabold text-slate-800">Belum ada utang/cicilan</p>
-            <p className="mt-1 text-xs text-slate-500">Tekan tombol + untuk mencatat utang atau cicilan baru.</p>
+            <p className="mt-1 text-xs text-slate-500">Gunakan tombol + untuk mencatat utang, cicilan, atau piutang baru.</p>
           </div>
         </div>
       ) : (

@@ -29,8 +29,15 @@ function useUtangList(uid) {
   useEffect(() => {
     if (!uid) return
     if (IS_DEMO_UID(uid)) {
-      setList(MOCK_UTANG.map((u) => ({ ...u, _pembayaran: MOCK_PEMBAYARAN_UTANG.filter((b) => b.utangId === u.id) })));
-      return () => {};
+      const muatDemo = () => setList(MOCK_UTANG.map((u) => ({ ...u, _pembayaran: MOCK_PEMBAYARAN_UTANG.filter((b) => b.utangId === u.id) })));
+      muatDemo();
+      const acaraDemo = ['myduit:transaksi-added', 'myduit:transaksi-updated', 'myduit:transaksi-deleted'];
+      window.addEventListener('myduit:utang-changed', muatDemo);
+      acaraDemo.forEach((a) => window.addEventListener(a, muatDemo));
+      return () => {
+        window.removeEventListener('myduit:utang-changed', muatDemo);
+        acaraDemo.forEach((a) => window.removeEventListener(a, muatDemo));
+      };
     }
     const { db } = getFirebase()
     const q = query(
@@ -397,6 +404,20 @@ export default function UtangView({ user }) {
 
       {/* ===== TAMPILAN DESKTOP (grid 2 kolom, semua kartu tampil) ===== */}
       <section ref={desktopSectionRef} className="view-panel-enter mx-auto hidden max-w-3xl px-5 pb-20 pt-4 md:block">
+      {/* Aksi utama selalu terlihat di desktop. Panel kanan hanya tampil xl,
+          jadi mengandalkan panel itu membuat Utang/Piutang tidak bisa dibuat
+          pada lebar web 768-1279px. */}
+      <div className="mb-4 flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={() => setFormModal({ open: true, edit: null, mode: 'utang' })} className="neu-btn min-h-11 rounded-xl bg-[#E5E5E5] px-4 text-xs font-bold text-danger">
+          + {tr('tambah_utang')}
+        </button>
+        <button type="button" onClick={() => setFormModal({ open: true, edit: null, mode: 'cicilan' })} className="neu-btn min-h-11 rounded-xl bg-[#E5E5E5] px-4 text-xs font-bold text-danger">
+          + Tambah Cicilan
+        </button>
+        <button type="button" onClick={() => setFormModal({ open: true, edit: null, mode: 'piutang' })} className="neu-btn min-h-11 rounded-xl bg-[#E5E5E5] px-4 text-xs font-bold text-primary">
+          + Tambah Piutang
+        </button>
+      </div>
       {/* Ringkasan 3 kartu (desktop) */}
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <div data-reveal="" className="neu-card rounded-2xl p-4 bg-[#E5E5E5]">

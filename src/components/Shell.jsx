@@ -777,7 +777,7 @@ export default function Shell({ user }) {
             </div>
             <div>
               <p className="brand-title-embossed text-2xl font-black leading-tight tracking-tight">MyDuit</p>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-textSecondary">
+              <p className="whitespace-nowrap text-[9px] font-semibold uppercase tracking-normal text-textSecondary">
                 {tr("tagline")}
               </p>
             </div>
@@ -829,7 +829,7 @@ export default function Shell({ user }) {
                 <p className="truncate text-xs font-bold text-slate-800">
                   {user.displayName ?? "Pengguna"}
                 </p>
-                <p className="truncate text-[10px] text-slate-500">
+                <p className="truncate text-[10px] text-slate-500" title={user.email}>
                   {user.email}
                 </p>
                 <button

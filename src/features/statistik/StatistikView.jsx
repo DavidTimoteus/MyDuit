@@ -707,7 +707,8 @@ export default function StatistikView({ user }) {
             ticks: {
               color: "#64748B",
               font: { size: 10, weight: "600" },
-              maxTicksLimit: 6,
+              maxTicksLimit: 5,
+              precision: 0,
               padding: 6,
               callback: (v) =>
                 formatCurrency(Math.abs(v), kur, loc, { compact: true }),

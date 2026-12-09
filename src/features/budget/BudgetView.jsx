@@ -35,7 +35,7 @@ export default function BudgetView({ user }) {
   useKursVersi()
   const { t: tr } = useBahasa()
   const uid = user.uid
-  const [sub, setSub] = useState('rekening')
+  const [sub, setSub] = useState('budget')
 
   // State periode untuk sub-tab Budget
   const [bulan, setBulan] = useState(new Date().getMonth())
@@ -367,7 +367,7 @@ export default function BudgetView({ user }) {
                   {formatRupiah(ringkasan.totalPemasukan)}
                 </p>
               </div>
-              <div className="neu-inset rounded-xl p-2.5 min-w-0 text-right">
+              <div className="neu-inset rounded-xl p-2.5 min-w-0">
                 <p className="text-[10px] font-medium text-slate-500">{tr('pengeluaran_bulan_ini')}</p>
                 <p className="font-mono truncate text-sm font-black text-danger tabular-nums mt-0.5">
                   {formatRupiah(ringkasan.totalPengeluaran)}

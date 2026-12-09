@@ -104,11 +104,11 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
 
   return portalBody(
     <div className="modal-backdrop-wrap fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" onClick={onClose}>
-      <form ref={refDialog} role="dialog" aria-modal="true" aria-label={tr(edit ? 'edit_utang' : 'tambah_utang')} tabIndex={-1} onClick={(e) => e.stopPropagation()} onSubmit={submit} className="neu-card w-full max-w-sm rounded-3xl bg-[#E5E5E5] p-6 shadow-2xl border border-white/50">
+      <form ref={refDialog} role="dialog" aria-modal="true" aria-label={tr(edit ? (arah === 'piutang' ? 'edit_piutang' : 'edit_utang') : (arah === 'piutang' ? 'tambah_piutang' : 'tambah_utang'))} tabIndex={-1} onClick={(e) => e.stopPropagation()} onSubmit={submit} className="neu-card w-full max-w-sm rounded-3xl bg-[#E5E5E5] p-6 shadow-2xl border border-white/50">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-800">
-            <span className="material-symbols-outlined text-danger">account_balance_wallet</span>
-            {tr(edit ? 'edit_utang' : 'tambah_utang')}
+            <span className={`material-symbols-outlined ${arah === 'piutang' ? 'text-primary' : 'text-danger'}`}>account_balance_wallet</span>
+            {tr(edit ? (arah === 'piutang' ? 'edit_piutang' : 'edit_utang') : (arah === 'piutang' ? 'tambah_piutang' : 'tambah_utang'))}
           </h3>
           <button type="button" onClick={onClose} aria-label={tr('tutup_form_utang')} className="neu-btn flex h-8 w-8 items-center justify-center rounded-full bg-[#E5E5E5] text-slate-600 hover:text-slate-900 active:scale-95 transition-all">
             <span className="material-symbols-outlined icon-md">close</span>
@@ -128,7 +128,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
               }`}
             >
               <span className="material-symbols-outlined icon-sm">receipt_long</span>
-              Utang
+              {arah === 'piutang' ? 'Piutang' : 'Utang'}
             </button>
             <button
               type="button"
@@ -149,10 +149,10 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
         {/* Hero Nominal Total Display */}
         <div className="mb-3 flex flex-col gap-1">
           <label className="block text-[11px] font-bold tracking-wide uppercase text-slate-500">
-            {tr('total_tipe', { tipe, symbol: simbolUang() })}
+            {tr('total_tipe', { tipe: arah === 'piutang' ? (tipe === 'Cicilan' ? 'Cicilan Piutang' : 'Piutang') : tipe, symbol: simbolUang() })}
           </label>
           <div className="relative flex items-center">
-            <span className="pointer-events-none absolute left-3.5 text-base font-extrabold font-mono text-danger">
+            <span className={`pointer-events-none absolute left-3.5 text-base font-extrabold font-mono ${arah === 'piutang' ? 'text-primary' : 'text-danger'}`}>
               {simbolUang()}
             </span>
             <input
@@ -161,7 +161,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
               inputMode="decimal"
               placeholder="0"
               required
-              className="clay-input field-lg w-full rounded-2xl pl-11 pr-4 text-xl font-black font-mono tracking-tight tx-nominal-expense !text-danger"
+              className={`clay-input field-lg w-full rounded-2xl pl-11 pr-4 text-xl font-black font-mono tracking-tight ${arah === 'piutang' ? 'tx-nominal-income !text-primary' : 'tx-nominal-expense !text-danger'}`}
             />
           </div>
           <InfoLensaKurs nilaiBasis={konversiKeBasis(parseInputTampil(total))} className="mt-1" />
