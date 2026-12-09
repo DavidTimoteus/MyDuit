@@ -117,7 +117,14 @@ export function verifikasiImpor(data, baris) {
 // transaksi masuk tanpa tautan pembayaran, pembayaran masuk, budget masuk,
 // lalu tautan transaksi dipasang dengan PATCH per baris. Semua ID
 // deterministik dan impor memakai ignore-duplicates, jadi pengulangan aman.
-export async function imporBackupKeSupabase(adaptor, baris) {
+export async function imporBackupKeSupabase(adaptor, baris, masalah = []) {
+  // Audit V-11: baris bermasalah (tanpa akun, nominal nol, sisa utang beda,
+  // budget tidak valid) memblokir impor sebelum baris pertama dikirim.
+  // Melaporkan sesudah impor tidak cukup: transaksi tanpa akun terlanjur
+  // mendarat di akun pertama oleh petakanBackup.
+  if (masalah?.length) {
+    throw new Error(`Impor Supabase diblokir, perbaiki dulu: ${masalah.join('; ')}`)
+  }
   for (const tabel of ['akun', 'kategori', 'utang']) {
     await adaptor.imporBaris(tabel, baris[tabel])
   }

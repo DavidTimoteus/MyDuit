@@ -153,7 +153,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
       const baris = await petakanBackup(dataBersih, sub)
       const masalah = verifikasiImpor(dataBersih, baris)
       const adaptor = buatAdaptorSupabase({ url: import.meta.env.VITE_SUPABASE_URL, anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY, token: sesi.access_token })
-      await imporBackupKeSupabase(adaptor, baris)
+      await imporBackupKeSupabase(adaptor, baris, masalah)
       const masalahServer = await adaptor.verifikasiServerImpor(baris)
       const semuaMasalah = [...masalah, ...masalahServer]
       setMsg({ type: semuaMasalah.length ? 'err' : 'ok', text: `Impor Supabase selesai: ${baris.transaksi.length} transaksi, ${baris.budget.length} budget.${semuaMasalah.length ? ` Catatan: ${semuaMasalah.join('; ')}` : ' Verifikasi server cocok.'}` })
@@ -174,16 +174,20 @@ export default function BackupModal({ open, onClose, uid, userName }) {
       const sesi = bacaSesi()
       const urlSb = import.meta.env.VITE_SUPABASE_URL
       const kunciSb = import.meta.env.VITE_SUPABASE_ANON_KEY
+      try {
       if (sesi?.access_token && urlSb && kunciSb) {
         const sub = JSON.parse(atob(sesi.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub
         const dataBersih = normalisasiDataBackup(preview.json.data)
         const baris = await petakanBackup(dataBersih, sub)
         const masalah = verifikasiImpor(dataBersih, baris)
         const adaptor = buatAdaptorSupabase({ url: urlSb, anonKey: kunciSb, token: sesi.access_token })
-        await imporBackupKeSupabase(adaptor, baris)
+        await imporBackupKeSupabase(adaptor, baris, masalah)
         const masalahServer = await adaptor.verifikasiServerImpor(baris)
         const semuaMasalah = [...masalah, ...masalahServer]
         tambahan = ` Impor Supabase selesai${semuaMasalah.length ? `, catatan: ${semuaMasalah.join('; ')}` : ', verifikasi server cocok'}.`
+      }
+      } catch (eSb) {
+        tambahan = ` Impor Supabase tidak jalan: ${eSb?.message ?? 'gagal'}. Data Firestore tetap pulih.`
       }
       setMsg({ type: 'ok', text: `Pemulihan ${n} dokumen selesai.${tambahan}` })
       setPreview(null)

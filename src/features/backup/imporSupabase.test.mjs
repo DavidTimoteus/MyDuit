@@ -49,4 +49,17 @@ assert.equal(panggilan[3][2][0].pembayaran_utang_id, undefined)
 assert.equal(panggilan[6][2], baris.transaksi[0].id)
 assert.deepEqual(panggilan[6][3], { pembayaran_utang_id: baris.pembayaran_utang[0].id })
 
+// V-11: masalah verifikasi memblokir sebelum baris pertama dikirim.
+const dataBermasalah = structuredClone(data)
+dataBermasalah.transaksi[0].akunId = null
+const barisBermasalah = await petakanBackup(dataBermasalah, userId)
+const masalah = verifikasiImpor(dataBermasalah, barisBermasalah)
+assert.ok(masalah.some((m) => m.includes('tanpa akun')))
+let terkirim = 0
+await assert.rejects(
+  imporBackupKeSupabase({ async imporBaris() { terkirim += 1 } }, barisBermasalah, masalah),
+  /diblokir/,
+)
+assert.equal(terkirim, 0)
+
 console.log('imporSupabase.test: OK')
