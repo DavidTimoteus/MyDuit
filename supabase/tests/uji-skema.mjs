@@ -34,6 +34,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090012_larang_edit_multi
 await db.exec(readFileSync(new URL('../migrations/202612090013_status_utang_turunan.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090014_penanda_migrasi.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090015_tutup_update_langsung.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090016_rebuild_tanpa_bump_palsu.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -447,8 +448,8 @@ await db.exec(`reset role;`)
 // 0013 dari katalog; anon ditolak (least privilege).
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0015: penanda versi 15 guard+status+update tertutup terbukti',
-  r.rows[0].h.versi === 15 && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true)
+cek('0016: penanda versi 16 guard+status+update tertutup+rebuild terbukti',
+  r.rows[0].h.versi === 16 && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true)
 await db.exec(`reset role; set role anon;`)
 let penandaAnonDitolak = false
 try { await db.query(`select penanda_migrasi()`) } catch { penandaAnonDitolak = true }
@@ -494,6 +495,39 @@ let tautanAnonDitolak = false
 try { await db.query(`select tautkan_pembayaran_impor('${txT}','${bayarT}')`) } catch { tautanAnonDitolak = true }
 cek('0015: anon ditolak tautkan_pembayaran_impor', tautanAnonDitolak)
 await db.exec(`reset role;`)
+
+// Migrasi 0016 (F-06): rebuild yang hasilnya sama tidak boleh menaikkan
+// version — bump palsu membuat op perangkat lain konflik tanpa perubahan.
+await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
+const vAkunT0 = Number((await db.query(`select version from akun where id='${akunT}'`)).rows[0].version)
+const vUtangT0 = Number((await db.query(`select version from utang where id='${utangT}'`)).rows[0].version)
+r = await db.query(`select * from rebuild_saldo_cache()`)
+cek('0016: rebuild saldo tetap mengembalikan semua akun aktif',
+  r.rows.some((x) => x.akun_id === akunT && Number(x.saldo_cache) === 90000))
+await db.query(`select rebuild_sisa_utang()`)
+await db.query(`select * from rebuild_saldo_cache()`)
+await db.query(`select rebuild_sisa_utang()`)
+r = await db.query(`select (select version from akun where id='${akunT}') va,
+  (select version from utang where id='${utangT}') vu`)
+cek('0016: rebuild tanpa perubahan tidak menaikkan version akun/utang',
+  Number(r.rows[0].va) === vAkunT0 && Number(r.rows[0].vu) === vUtangT0)
+// Drift nyata tetap diperbaiki dan version naik tepat sekali.
+await db.exec(`reset role; update akun set saldo_cache=1 where id='${akunT}';
+  update utang set sisa_cache=9999 where id='${utangT}';
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+const vAkunDrift = Number((await db.query(`select version from akun where id='${akunT}'`)).rows[0].version)
+const vUtangDrift = Number((await db.query(`select version from utang where id='${utangT}'`)).rows[0].version)
+await db.query(`select * from rebuild_saldo_cache()`)
+await db.query(`select rebuild_sisa_utang()`)
+r = await db.query(`select (select saldo_cache from akun where id='${akunT}') s,
+  (select version from akun where id='${akunT}') va,
+  (select sisa_cache from utang where id='${utangT}') sisa,
+  (select version from utang where id='${utangT}') vu`)
+cek('0016: drift saldo/sisa diperbaiki, version naik sekali',
+  Number(r.rows[0].s) === 90000 && Number(r.rows[0].va) === vAkunDrift + 1 &&
+  Number(r.rows[0].sisa) === 0 && Number(r.rows[0].vu) === vUtangDrift + 1)
+await db.exec(`reset role;`)
+
 
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)
