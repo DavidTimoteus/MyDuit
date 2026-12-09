@@ -60,3 +60,9 @@ export function evaluasiPenambahanTransaksi({
     targetPage,
   }
 }
+
+// Pindah saldo memang tanpa kategori (kategoriId null by design) — jangan
+// dihitung sebagai transaksi bermasalah "tanpa kategori".
+export function hitungTanpaKategori(transaksi = []) {
+  return transaksi.filter((t) => t.jenis !== 'pindah saldo' && !t.kategoriId).length
+}

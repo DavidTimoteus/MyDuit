@@ -5,7 +5,7 @@ import { buildTransQuery, docKeTransaksi } from '../../lib/db.js'
 import { konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
 import { barisKeTransaksi } from '../../lib/supabaseDb.js'
 import { daftarBarisLokal } from '../../lib/supabaseSync.js'
-import { RIWAYAT_AWAL, kurangRiwayat } from './mergeRiwayat.js'
+import { RIWAYAT_AWAL, bukaHalamanLokal, kurangRiwayat } from './mergeRiwayat.js'
 import {
   ambilCacheTransaksi,
   buatCacheTransaksiKey,
@@ -33,6 +33,7 @@ export function useTransaksi(uid, { jenis, range, pageSize = PAGE_SIZE } = {}) {
   const lastDocRef = useRef(null)
   const cursorStateRef = useRef({ kunci: '', loadedMore: false, exhausted: false })
   const riwayatRef = useRef(riwayat)
+  const lokalRef = useRef({ kunci: '', list: [], tampil: 0 })
   riwayatRef.current = riwayat
 
   // Tangani event global penambahan, pembaruan, dan penghapusan transaksi
@@ -131,10 +132,13 @@ export function useTransaksi(uid, { jenis, range, pageSize = PAGE_SIZE } = {}) {
         if (range?.start) list = list.filter((t) => t.tanggal >= range.start)
         if (range?.end) list = list.filter((t) => t.tanggal <= range.end)
         list.sort((a, b) => `${b.tanggal}${b.jam}`.localeCompare(`${a.tanggal}${a.jam}`))
-        const aksiSnap = { type: 'snapshot', kunci, list: pageSize ? list.slice(0, pageSize) : list }
+        // Pertahankan jumlah halaman yang sudah dibuka user saat data lokal berubah.
+        const tampil = lokalRef.current.kunci === kunci ? Math.max(pageSize || 0, lokalRef.current.tampil) : (pageSize || list.length)
+        lokalRef.current = { kunci, list, tampil: Math.min(tampil, list.length) }
+        const aksiSnap = { type: 'snapshot', kunci, list: list.slice(0, lokalRef.current.tampil) }
         riwayatRef.current = kurangRiwayat(riwayatRef.current, aksiSnap)
         dispatch(aksiSnap)
-        setHasMore(Boolean(pageSize && list.length > pageSize))
+        setHasMore(lokalRef.current.tampil < list.length)
         setLoading(false)
       }).catch((e) => { if (hidup) { setError(e?.message ?? String(e)); setLoading(false) } })
       muat()
@@ -211,7 +215,18 @@ export function useTransaksi(uid, { jenis, range, pageSize = PAGE_SIZE } = {}) {
   }, [uid])
 
   async function muatLagi() {
-    if (!uid || !lastDocRef.current || loadingMore) return
+    if (!uid || loadingMore) return
+    if (konfigurasiSupabase().aktif) {
+      const { kunci, list, tampil } = lokalRef.current
+      const berikut = bukaHalamanLokal(list, tampil, pageSize || PAGE_SIZE)
+      lokalRef.current = { kunci, list, tampil: berikut.tampil }
+      const aksiLanjut = { type: 'lanjut', kunci, list: list.slice(tampil, berikut.tampil) }
+      riwayatRef.current = kurangRiwayat(riwayatRef.current, aksiLanjut)
+      dispatch(aksiLanjut)
+      setHasMore(berikut.hasMore)
+      return
+    }
+    if (!lastDocRef.current) return
     setLoadingMore(true)
     try {
       const kunci = kunciQuery(uid, jenis, range)

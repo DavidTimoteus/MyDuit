@@ -2,7 +2,8 @@
 // harus MENAMPILKAN DATA YANG BERUBAH, bukan daftar lama yang tidak bergerak.
 //
 // Jalankan: node src/features/transaksi/mergeRiwayat.test.mjs
-import { RIWAYAT_AWAL, createdAtMillis, gabungSnapshot, kurangRiwayat, urutkanTransaksi } from './mergeRiwayat.js'
+import { RIWAYAT_AWAL, bukaHalamanLokal, createdAtMillis, gabungSnapshot, kurangRiwayat, urutkanTransaksi } from './mergeRiwayat.js'
+import { hitungTanpaKategori } from './transaksiFilter.js'
 
 let lulus = 0
 const galat = []
@@ -241,6 +242,19 @@ const idxSebelumSnapshot = hal4State.docs.findIndex((t) => t.id === 'copy_hal4')
 hal4State = kurangRiwayat(hal4State, { type: 'snapshot', kunci: K_PERIODE, list: top50Periode })
 const idxSesudahSnapshot = hal4State.docs.findIndex((t) => t.id === 'copy_hal4')
 cek('salinan Halaman 4 tetap di posisi Halaman 4 (>=65, tidak meloncat ke indeks #50) pasca snapshot Top-50', [idxSebelumSnapshot, idxSesudahSnapshot], [65, 65])
+
+// Bug Boss 10 Des: filter semua mentok 3/3 (50 baris lokal, muatLagi mati di Supabase)
+const semua458 = Array.from({ length: 458 }, (_, i) => trx(`s${i}`, '2026-01-01'))
+let tampilLokal = 50
+for (let i = 0; i < 20; i++) { const h = bukaHalamanLokal(semua458, tampilLokal, 50); tampilLokal = h.tampil; if (!h.hasMore) break }
+cek('halaman lokal terbuka sampai 458 (bukan mentok 50/3 halaman)', [tampilLokal, Math.ceil(tampilLokal / 20)], [458, 23])
+cek('halaman lokal awal 50 hasMore', bukaHalamanLokal(semua458, 50, 50).hasMore, true)
+// Bug Boss 10 Des: pindah saldo dinyatakan tanpa kategori
+cek('pindah saldo bukan tanpa kategori', hitungTanpaKategori([
+  { jenis: 'pindah saldo', kategoriId: null },
+  { jenis: 'pengeluaran', kategoriId: null },
+  { jenis: 'pemasukan', kategoriId: 'k1' },
+]), 1)
 
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${lulus}/${lulus + galat.length} cek lolos`)
 if (galat.length) {
