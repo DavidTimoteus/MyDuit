@@ -1,6 +1,8 @@
 import { GoogleAuthProvider, signInWithCredential, signInWithPopup } from 'firebase/auth'
 import { useState } from 'react'
 import { getFirebaseApp, googleProvider } from '../lib/firebaseApp.js'
+import { konfigurasiSupabase } from '../lib/supabaseAdapter.js'
+import { mulaiLoginGoogle } from '../lib/supabaseAuth.js'
 
 const PESAN_ERROR = {
   'auth/popup-closed-by-user': 'Jendela login ditutup sebelum selesai.',
@@ -38,6 +40,16 @@ export default function AuthScreen() {
     setError('')
     setLoading(true)
     try {
+      // Audit V-02: backend Supabase login lewat redirect OAuth PKCE;
+      // callback ?code= ditukar useAuth sebelum Shell mount.
+      const cfg = konfigurasiSupabase()
+      if (cfg.aktif) {
+        window.location.href = await mulaiLoginGoogle({
+          url: cfg.url,
+          redirectTo: window.location.origin + window.location.pathname,
+        })
+        return
+      }
       const { auth } = getFirebaseApp()
       const desktop = typeof window !== 'undefined' ? window.myduitDesktop : null
       if (desktop?.hasLoopbackClient && typeof desktop.loginGoogleLoopback === 'function') {
@@ -88,7 +100,7 @@ export default function AuthScreen() {
         )}
       </div>
       <p className="mt-6 text-xs font-semibold text-textSecondary">
-        Data hanya bisa diakses oleh akunmu — dijaga Firebase Security Rules.
+        Data hanya bisa diakses oleh akunmu — dijaga aturan keamanan per akun.
       </p>
     </div>
   )

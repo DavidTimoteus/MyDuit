@@ -53,4 +53,22 @@ const bebas = saringBarisTertunda('transaksi', baris, new Set())
 assert.deepEqual(bebas.simpan.map((r) => r.id), ['1', '2', '3'])
 assert.equal(bebas.kursorBaris.id, '3')
 
+
+// V-02: auth Supabase tersambung — sesi dipetakan ke bentuk user UI
+// (uid/email/displayName/photoURL) tanpa Firebase.
+assert.deepEqual(
+  auth.penggunaDariSesi({ access_token: 't', user: { id: 'uid-a', email: 'a@x.id', user_metadata: { full_name: 'A', avatar_url: 'https://x/a.png' } } }),
+  { uid: 'uid-a', email: 'a@x.id', displayName: 'A', photoURL: 'https://x/a.png' },
+)
+const jwtPenuh = `x.${Buffer.from(JSON.stringify({ sub: 'uid-b', email: 'b@x.id', user_metadata: { name: 'B', picture: 'https://x/b.png' } })).toString('base64url')}.y`
+assert.deepEqual(auth.penggunaDariSesi({ access_token: jwtPenuh }),
+  { uid: 'uid-b', email: 'b@x.id', displayName: 'B', photoURL: 'https://x/b.png' })
+assert.equal(auth.penggunaDariSesi(null), null)
+assert.equal(auth.penggunaDariSesi({ access_token: 'bukan-jwt' }), null)
+const useAuthSrc = readFileSync(new URL('../features/auth/useAuth.js', import.meta.url), 'utf8')
+assert.match(useAuthSrc, /konfigurasiSupabase/)
+assert.match(useAuthSrc, /tukarKodePkce/)
+const authScreenSrc = readFileSync(new URL('../components/AuthScreen.jsx', import.meta.url), 'utf8')
+assert.match(authScreenSrc, /mulaiLoginGoogle/)
+
 console.log('supabaseKeamanan.test: OK')

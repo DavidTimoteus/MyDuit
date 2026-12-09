@@ -5,7 +5,7 @@ import ModulSkeleton from "./ModulSkeleton.jsx";
 import UserMenuSheet from "./UserMenuSheet.jsx";
 import SyncConflictPopup from "./SyncConflictPopup.jsx";
 import { mintaStoragePersisten } from "../lib/outbox.js";
-import { bacaSesi, pastikanProfil, simpanSesi, tukarKodePkce, uidDariSesi } from "../lib/supabaseAuth.js";
+import { bacaSesi, logoutSupabase, pastikanProfil, simpanSesi, tukarKodePkce, uidDariSesi } from "../lib/supabaseAuth.js";
 import { buatAdaptorSupabase, konfigurasiSupabase } from "../lib/supabaseAdapter.js";
 // Theme locked to Neumorphism
 import { getFirebase, hapusCacheFirestoreLokal } from "../lib/firebase.js";
@@ -739,6 +739,28 @@ export default function Shell({ user }) {
   }, []);
 
   async function keluar() {
+    // Audit V-02: backend Supabase keluar lewat logout Supabase + hapus sesi;
+    // data lokal per-UID tetap terisolasi untuk login berikutnya (V-04).
+    let cfgSupabase = null;
+    try { cfgSupabase = konfigurasiSupabase(); } catch { cfgSupabase = null; }
+    if (cfgSupabase?.aktif) {
+      await logoutSupabase({
+        url: cfgSupabase.url, anonKey: cfgSupabase.anonKey,
+        token: bacaSesi()?.access_token || "",
+      }).catch(() => {});
+      resetBasisMataUang();
+      hapusAppLockPaksa();
+      try {
+        localStorage.removeItem("myduit_gemini_api_key");
+        localStorage.removeItem("myduit_ocr_engine");
+        localStorage.removeItem("myduit_ocr_puter_provider");
+        localStorage.removeItem("myduit_ocr_endpoint");
+        localStorage.removeItem("myduit_ocr_crop_mode");
+        localStorage.removeItem("myduit:tx_chip");
+      } catch { /* abaikan */ }
+      window.location.reload();
+      return;
+    }
     const { auth } = getFirebase();
     const uid = auth.currentUser?.uid;
     await signOut(auth);

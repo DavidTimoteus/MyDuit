@@ -59,14 +59,33 @@ export function hapusSesi() { localStorage.removeItem(KUNCI_SESI) }
 // UID pemilik sesi: user.id bila ikut tersimpan, selain itu klaim sub JWT.
 // Dipakai menamai IndexedDB per-UID (audit V-04). Implicit-flow hash sudah
 // dihapus (audit V-03): callback hanya menerima ?code= PKCE.
-export function uidDariSesi(sesi) {
-  if (sesi?.user?.id) return sesi.user.id
+function klaimJwt(sesi) {
   const bagian = String(sesi?.access_token || '').split('.')
   if (bagian.length !== 3) return null
   try {
-    const payload = JSON.parse(atob(bagian[1].replace(/-/g, '+').replace(/_/g, '/')))
-    return payload?.sub || null
+    const b64 = bagian[1].replace(/-/g, '+').replace(/_/g, '/')
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4)
+    return JSON.parse(atob(padded))
   } catch { return null }
+}
+export function uidDariSesi(sesi) {
+  if (sesi?.user?.id) return sesi.user.id
+  return klaimJwt(sesi)?.sub || null
+}
+// Petakan sesi Supabase ke bentuk user yang dipakai UI (sama seperti user
+// Firebase: uid/email/displayName/photoURL) supaya Shell tidak perlu tahu
+// backend mana yang aktif (audit V-02). Null bila sesi tidak punya UID.
+export function penggunaDariSesi(sesi) {
+  const uid = uidDariSesi(sesi)
+  if (!uid) return null
+  const klaim = klaimJwt(sesi) || {}
+  const meta = sesi?.user?.user_metadata || klaim.user_metadata || {}
+  return {
+    uid,
+    email: sesi?.user?.email || klaim.email || '',
+    displayName: meta.full_name || meta.name || '',
+    photoURL: meta.avatar_url || meta.picture || '',
+  }
 }
 export async function segarkanSesi({ url, anonKey, refreshToken, fetchFn = fetch }) {
   const res = await fetchFn(`${url.replace(/\/$/, '')}/auth/v1/token?grant_type=refresh_token`, {
