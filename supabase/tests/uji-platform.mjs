@@ -123,6 +123,24 @@ for (const [migrasi, tabel, kolom] of penandaKolom) {
     `migrasi 0007: tabel mutasi_log ${r.status === 404 ? 'BELUM ada di server' : 'ada, anon ditolak'} (HTTP ${r.status} ${r.kode})`)
 }
 
+// 2b) F-03: anon ditolak TULIS LANGSUNG (insert/update/delete) di tabel
+// data produksi — bukan hanya select/RPC. Update/delete difilter id NOL
+// dan insert body kosong, jadi kalaupun grant bocor tidak ada baris nyata
+// tersentuh; yang dituntut penolakan grant/RLS (401/403), bukan galat
+// constraint (400) yang ambigu.
+for (const tabel of ['akun', 'kategori', 'transaksi', 'utang', 'pembayaran_utang', 'budget', 'profil']) {
+  const kunci = tabel === 'profil' ? 'user_id' : 'id' // PK profil = user_id
+  for (const [aksi, method, path, body] of [
+    ['insert', 'POST', `/rest/v1/${tabel}`, {}],
+    ['update', 'PATCH', `/rest/v1/${tabel}?${kunci}=eq.${NOL}`, {}],
+    ['delete', 'DELETE', `/rest/v1/${tabel}?${kunci}=eq.${NOL}`, undefined],
+  ]) {
+    const r = await panggil(path, { method, body })
+    catat(r.status === 401 || r.status === 403,
+      `F-03 anon ${aksi} langsung ${tabel} ditolak grant/RLS (HTTP ${r.status}${r.kode ? ' ' + r.kode : ''})`)
+  }
+}
+
 // 3) JWT user nyata (opsional, baca saja).
 if (env.SUPABASE_TEST_JWT) {
   const r = await panggil('/rest/v1/rpc/tarik_perubahan', {
