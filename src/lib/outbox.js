@@ -120,6 +120,9 @@ const KODE_OP_DETERMINISTIK = new Set([
   '22001', // string_data_right_truncation
   '22023', // invalid_parameter_value
   '22004', // null_value_not_allowed
+  '22012', // division_by_zero
+  '22021', '22P05', // character_not_in_repertoire / untranslatable_character
+  '22025', '2201B', // invalid_escape_sequence / invalid_regular_expression
   '42804', // datatype_mismatch (tipe argumen RPC salah, mis. jumlah objek)
   '23502', '23514', // not_null / check violation
 ])
@@ -127,7 +130,7 @@ const KODE_OP_DETERMINISTIK = new Set([
 // unique_violation (23505) ke HTTP 409, bukan 400
 // (docs.postgrest.org references/errors). Tanpa ini op bertipe yang
 // menabrak FK komposit/unik lolos klasifikasi dan di-retry selamanya.
-const KODE_OP_KONFLIK_DETERMINISTIK = new Set(['23503', '23505'])
+const KODE_OP_KONFLIK_DETERMINISTIK = new Set(['23503', '23505', '23P01'])
 export function galatOpDeterministik(galat) {
   if (galat?.statusHttp === 400) return KODE_OP_DETERMINISTIK.has(galat?.kodeSupabase)
   if (galat?.statusHttp === 409) return KODE_OP_KONFLIK_DETERMINISTIK.has(galat?.kodeSupabase)
