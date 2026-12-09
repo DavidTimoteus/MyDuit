@@ -1,6 +1,8 @@
 import { GoogleAuthProvider, signInWithCredential, signInWithPopup } from 'firebase/auth'
 import { useState } from 'react'
 import { getFirebaseApp, googleProvider } from '../lib/firebaseApp.js'
+import { konfigurasiSupabase, teksKeamananBackend } from '../lib/supabaseAdapter.js'
+import { mulaiLoginGoogle } from '../lib/supabaseAuth.js'
 
 const PESAN_ERROR = {
   'auth/popup-closed-by-user': 'Jendela login ditutup sebelum selesai.',
@@ -26,18 +28,28 @@ function GoogleIcon() {
   )
 }
 
-export default function AuthScreen() {
+export default function AuthScreen({ errorAwal = '' }) {
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(errorAwal)
 
   async function masuk() {
     if (!navigator.onLine) {
-      setError('Login pertama butuh koneksi internet. Nanti setelah masuk, app jalan offline.')
+      setError('Masuk pertama kali butuh koneksi internet. Setelah itu, aplikasi bisa dipakai tanpa internet.')
       return
     }
     setError('')
     setLoading(true)
     try {
+      // Audit V-02: backend Supabase login lewat redirect OAuth PKCE;
+      // callback ?code= ditukar useAuth sebelum Shell mount.
+      const cfg = konfigurasiSupabase()
+      if (cfg.aktif) {
+        window.location.href = await mulaiLoginGoogle({
+          url: cfg.url,
+          redirectTo: window.location.origin + window.location.pathname,
+        })
+        return
+      }
       const { auth } = getFirebaseApp()
       const desktop = typeof window !== 'undefined' ? window.myduitDesktop : null
       if (desktop?.hasLoopbackClient && typeof desktop.loginGoogleLoopback === 'function') {
@@ -82,13 +94,13 @@ export default function AuthScreen() {
         </button>
 
         {error && (
-          <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">
+          <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">
             {error}
           </p>
         )}
       </div>
       <p className="mt-6 text-xs font-semibold text-textSecondary">
-        Data hanya bisa diakses oleh akunmu — dijaga Firebase Security Rules.
+        {teksKeamananBackend((() => { try { return konfigurasiSupabase().aktif } catch { return false } })())}
       </p>
     </div>
   )

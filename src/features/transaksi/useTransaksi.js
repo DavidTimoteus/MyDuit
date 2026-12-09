@@ -2,6 +2,9 @@ import { IS_DEMO_UID, MOCK_TRANSAKSI } from '../../lib/mockData.js';
 import { getDocs, onSnapshot } from 'firebase/firestore'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { buildTransQuery, docKeTransaksi } from '../../lib/db.js'
+import { konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
+import { barisKeTransaksi } from '../../lib/supabaseDb.js'
+import { daftarBarisLokal } from '../../lib/supabaseSync.js'
 import { RIWAYAT_AWAL, kurangRiwayat } from './mergeRiwayat.js'
 import {
   ambilCacheTransaksi,
@@ -118,6 +121,25 @@ export function useTransaksi(uid, { jenis, range, pageSize = PAGE_SIZE } = {}) {
       dispatch(aksiDemo);
       setLoading(false);
       return () => {};
+    }
+    if (konfigurasiSupabase().aktif) {
+      let hidup = true
+      const muat = () => daftarBarisLokal('transaksi', uid).then((baris) => {
+        if (!hidup) return
+        let list = baris.map(barisKeTransaksi)
+        if (jenis && jenis !== 'semua') list = list.filter((t) => t.jenis === jenis)
+        if (range?.start) list = list.filter((t) => t.tanggal >= range.start)
+        if (range?.end) list = list.filter((t) => t.tanggal <= range.end)
+        list.sort((a, b) => `${b.tanggal}${b.jam}`.localeCompare(`${a.tanggal}${a.jam}`))
+        const aksiSnap = { type: 'snapshot', kunci, list: pageSize ? list.slice(0, pageSize) : list }
+        riwayatRef.current = kurangRiwayat(riwayatRef.current, aksiSnap)
+        dispatch(aksiSnap)
+        setHasMore(Boolean(pageSize && list.length > pageSize))
+        setLoading(false)
+      }).catch((e) => { if (hidup) { setError(e?.message ?? String(e)); setLoading(false) } })
+      muat()
+      window.addEventListener('myduit:data-lokal-berubah', muat)
+      return () => { hidup = false; window.removeEventListener('myduit:data-lokal-berubah', muat) }
     }
     const q = buildTransQuery(uid, { jenis, range, pageSize })
     const unsub = onSnapshot(

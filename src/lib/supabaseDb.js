@@ -8,23 +8,48 @@ export function wajibUuid(id, nama = 'id') {
 }
 export const barisKeAkun = (r) => ({ id: r.id, nama: r.nama, tipe: r.tipe, saldo: r.saldo_cache, version: r.version })
 export const barisKeKategori = (r) => ({ id: r.id, nama: r.nama, jenis: r.jenis, version: r.version })
+// Nomor referensi struk anti-duplikat: trim + maks 40, kosong jadi null
+// (sama dengan batas field Firestore di db.js dan check kolom Postgres).
+export function normalisasiRefStruk(ref) {
+  const r = String(ref || '').trim().slice(0, 40)
+  return r || null
+}
 export const barisKeTransaksi = (r) => ({
   id: r.id, jenis: r.jenis, jumlah: r.jumlah, akunId: r.akun_id, dariId: r.dari_id,
   keId: r.ke_id, kategoriId: r.kategori_id, utangId: r.utang_id,
   pembayaranUtangId: r.pembayaran_utang_id, tanggal: r.tanggal, jam: r.jam,
-  catatan: r.catatan || '', version: r.version,
+  catatan: r.catatan || '', refStruk: r.ref_struk || null, version: r.version,
 })
 export const barisKeUtang = (r) => ({
-  id: r.id, namaPihak: r.nama_pihak, arah: r.arah, tipe: r.tipe, total: r.total,
-  sisa: r.sisa_cache, cicilanPerBulan: r.cicilan_per_bulan,
-  tglJatuhTempo: r.tgl_jatuh_tempo, status: r.status, version: r.version,
+  id: r.id, namaPihak: r.nama_pihak, deskripsi: r.deskripsi || '', arah: r.arah,
+  tipe: r.tipe, total: r.total, sisa: r.sisa_cache,
+  cicilanPerBulan: r.cicilan_per_bulan, tglJatuhTempo: r.tgl_jatuh_tempo,
+  status: r.status, version: r.version,
+})
+export const barisKePembayaran = (r) => ({
+  id: r.id, utangId: r.utang_id, transaksiId: r.transaksi_id, akunId: r.akun_id,
+  jumlah: r.jumlah, kredit: r.kredit, potongan: r.potongan || 0,
+  tanggal: r.tanggal, version: r.version,
+})
+// RPC terapkan_op hanya menerima insert/update/delete; UI memakai istilah
+// simpan/hapus. Normalisasi di sini agar op tidak ditolak tidak_valid.
+export function normalisasiAksi(aksi, baseVersion) {
+  if (['delete', 'hapus'].includes(aksi)) return 'delete'
+  if (['insert', 'tambah'].includes(aksi)) return 'insert'
+  if (['update', 'edit'].includes(aksi)) return 'update'
+  return baseVersion ? 'update' : 'insert'
+}
+export const barisKeMutasiLog = (r) => ({
+  id: r.id, akunId: r.akun_id, transaksiId: r.transaksi_id || null,
+  aksi: r.aksi, delta: r.delta, timestamp: r.created_at, createdAt: r.created_at,
+  version: r.version,
 })
 export const barisKeBudget = (r) => {
   const [tahun, bulan] = String(r.bulan).split('-').map(Number)
   return { id: r.id, kategoriId: r.kategori_id, limitNominal: r.batas, bulan: bulan - 1, tahun, version: r.version }
 }
 function opUmum(tabel, aksi, id, baseVersion, data = {}) {
-  return { tipe: 'umum', tabel, aksi, id: wajibUuid(id), baseVersion: baseVersion ?? null, data }
+  return { tipe: 'umum', tabel, aksi: normalisasiAksi(aksi, baseVersion), id: wajibUuid(id), baseVersion: baseVersion ?? null, data }
 }
 export const opAkun = (aksi, a) => opUmum('akun', aksi, a.id, a.version, { nama: a.nama, tipe: a.tipe })
 export const opKategori = (aksi, k) => opUmum('kategori', aksi, k.id, k.version, { nama: k.nama, jenis: k.jenis })
@@ -40,12 +65,13 @@ export const opBudget = (aksi, b) => opUmum('budget', aksi, b.id, b.version, {
 })
 export function opTransaksi(aksi, t) {
   return {
-    tipe: 'transaksi', aksi, id: wajibUuid(t.id), baseVersion: t.version ?? null,
+    tipe: 'transaksi', aksi: normalisasiAksi(aksi, t.version), id: wajibUuid(t.id), baseVersion: t.version ?? null,
     data: {
       jenis: t.jenis, jumlah: Math.round(t.jumlah), akun_id: t.akunId || null,
       dari_id: t.dariId || null, ke_id: t.keId || null, kategori_id: t.kategoriId || null,
       utang_id: t.utangId || null, tanggal: t.tanggal, jam: t.jam || '00:00',
-      catatan: t.catatan || '',
+      catatan: t.catatan || '', ref_struk: normalisasiRefStruk(t.refStruk),
+      deleted: normalisasiAksi(aksi, t.version) === 'delete',
     },
   }
 }

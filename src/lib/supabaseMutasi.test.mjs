@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict'
+import {
+  rencanaTransaksi, rencanaUmum, rencanaPindahSaldo, rencanaBayarUtang, jalankanRencana,
+} from './supabaseMutasi.js'
+
+const AKUN = '11111111-1111-4111-8111-111111111111'
+const AKUN2 = '22222222-2222-4222-8222-222222222222'
+const KAT = '33333333-3333-4333-8333-333333333333'
+const TX = '44444444-4444-4444-8444-444444444444'
+const UTANG = '55555555-5555-4555-8555-555555555555'
+const BAYAR = '66666666-6666-4666-8666-666666666666'
+
+// Tambah transaksi: op outbox + baris lokal + saldo akun lokal berkurang.
+let r = rencanaTransaksi(null, {
+  id: TX, jenis: 'pengeluaran', jumlah: 5000, akunId: AKUN, kategoriId: KAT,
+  tanggal: '2026-12-09', jam: '10:00', catatan: 'Galon',
+})
+assert.equal(r.op.tipe, 'transaksi')
+assert.equal(r.op.aksi, 'insert')
+assert.equal(r.op.baseVersion, null)
+assert.equal(r.baris[0].tabel, 'transaksi')
+assert.equal(r.baris[0].data.saldo_cache, undefined)
+assert.equal(r.baris[0].data.jumlah, 5000)
+assert.equal(r.baris[0].data.version, 1)
+assert.deepEqual(r.penyesuaianAkun, [{ akunId: AKUN, delta: -5000 }])
+
+// Edit nominal + pindah akun: delta lama dibalik, delta baru diterapkan.
+r = rencanaTransaksi(
+  { id: TX, jenis: 'pengeluaran', jumlah: 5000, akunId: AKUN, tanggal: '2026-12-09', version: 3 },
+  { id: TX, jenis: 'pemasukan', jumlah: 7000, akunId: AKUN2, tanggal: '2026-12-09', version: 3 },
+)
+assert.equal(r.op.aksi, 'update')
+assert.equal(r.op.baseVersion, 3)
+assert.equal(r.baris[0].data.version, 4)
+assert.deepEqual(r.penyesuaianAkun, [
+  { akunId: AKUN, delta: 5000 }, { akunId: AKUN2, delta: 7000 },
+])
+
+// Hapus: op delete, baris lokal soft-delete, saldo kembali.
+r = rencanaTransaksi(
+  { id: TX, jenis: 'pengeluaran', jumlah: 5000, akunId: AKUN, tanggal: '2026-12-09', version: 2 }, null,
+)
+assert.equal(r.op.aksi, 'delete')
+assert.equal(r.op.data.deleted, true)
+assert.ok(r.baris[0].data.deleted_at)
+assert.deepEqual(r.penyesuaianAkun, [{ akunId: AKUN, delta: 5000 }])
+
+// Akun baru: saldo awal ikut op insert; edit akun tidak menyentuh saldo_cache.
+r = rencanaUmum('akun', null, { id: AKUN, nama: 'Dompet', tipe: 'Tunai', saldo: 100000 })
+assert.equal(r.op.data.saldo_cache, 100000)
+assert.equal(r.baris[0].data.saldo_cache, 100000)
+r = rencanaUmum('akun',
+  { id: AKUN, nama: 'Dompet', tipe: 'Tunai', saldo: 90000, version: 5 },
+  { id: AKUN, nama: 'Dompet Baru', tipe: 'Tunai', saldo: 90000, version: 5 })
+assert.equal(r.op.data.saldo_cache, undefined)
+assert.equal(r.baris[0].data.saldo_cache, 90000)
+
+// Utang baru: sisa lokal = total. Budget: bulan UI 0-11 -> YYYY-MM.
+r = rencanaUmum('utang', null, {
+  id: UTANG, namaPihak: 'Budi', arah: 'utang', tipe: 'Utang', total: 50000,
+})
+assert.equal(r.baris[0].data.sisa_cache, 50000)
+// Status utang turunan sisa, bukan payload: utang lunas yang totalnya
+// dinaikkan kembali Belum Lunas di baris lokal (server migrasi 0013 sama).
+r = rencanaUmum('utang',
+  { id: UTANG, namaPihak: 'Budi', arah: 'utang', tipe: 'Utang', total: 50000, sisa: 0, status: 'Lunas', version: 3 },
+  { id: UTANG, namaPihak: 'Budi', arah: 'utang', tipe: 'Utang', total: 80000, status: 'Lunas', version: 3 })
+assert.equal(r.baris[0].data.sisa_cache, 30000)
+assert.equal(r.baris[0].data.status, 'Belum Lunas')
+r = rencanaUmum('budget', null, {
+  id: KAT, kategoriId: KAT, limitNominal: 300000, bulan: 11, tahun: 2026,
+})
+assert.equal(r.baris[0].data.bulan, '2026-12')
+assert.equal(r.op.data.bulan, '2026-12')
+
+// Pindah saldo: satu op RPC, dua penyesuaian akun, baris transaksi pindah.
+r = rencanaPindahSaldo({
+  id: TX, dariId: AKUN, keId: AKUN2, jumlah: 10000, tanggal: '2026-12-09',
+})
+assert.equal(r.op.tipe, 'pindah_saldo')
+assert.equal(r.baris[0].data.jenis, 'pindah')
+assert.deepEqual(r.penyesuaianAkun, [
+  { akunId: AKUN, delta: -10000 }, { akunId: AKUN2, delta: 10000 },
+])
+assert.throws(() => rencanaPindahSaldo({
+  id: TX, dariId: AKUN, keId: AKUN, jumlah: 1, tanggal: '2026-12-09',
+}), /berbeda/)
+
+// Bayar utang: op RPC atomik, sisa + saldo lokal ikut, potongan tercatat.
+r = rencanaBayarUtang({
+  pembayaranId: BAYAR, transaksiId: TX, tanggal: '2026-12-09', jumlah: 227189, kredit: 229689,
+  akun: { id: AKUN }, utang: { id: UTANG, namaPihak: 'Spinjam', arah: 'utang', sisa: 229689, version: 2 },
+})
+assert.equal(r.op.tipe, 'bayar_utang')
+assert.equal(r.op.data.baseVersion, 2)
+assert.equal(r.baris.find((b) => b.tabel === 'pembayaran_utang').data.potongan, 2500)
+assert.equal(r.baris.find((b) => b.tabel === 'utang').data.sisa_cache, 0)
+assert.equal(r.baris.find((b) => b.tabel === 'utang').data.status, 'Lunas')
+assert.deepEqual(r.penyesuaianAkun, [{ akunId: AKUN, delta: -227189 }])
+assert.throws(() => rencanaBayarUtang({
+  pembayaranId: BAYAR, transaksiId: TX, tanggal: '2026-12-09', jumlah: 10, kredit: 5,
+  akun: { id: AKUN }, utang: { id: UTANG, arah: 'utang', sisa: 100, version: 1 },
+}), /kredit/)
+
+// Eksekusi: op diantre DULU (crash sesudahnya tetap terkirim), baru lokal.
+const urutan = []
+const lokal = new Map([['akun:' + AKUN, { id: AKUN, nama: 'Dompet', saldo_cache: 100000, version: 1 }]])
+await jalankanRencana('uid-a', rencanaTransaksi(null, {
+  id: TX, jenis: 'pengeluaran', jumlah: 5000, akunId: AKUN, tanggal: '2026-12-09',
+}), {
+  antre: async (uid, op) => { urutan.push('antre:' + uid); return { opId: 'op-1', ...op } },
+  tulis: async (tabel, data) => { urutan.push('tulis:' + tabel); lokal.set(tabel + ':' + data.id, data) },
+  daftarAkun: async () => [...lokal.values()].filter((b) => b.saldo_cache !== undefined),
+})
+assert.equal(urutan[0], 'antre:uid-a')
+assert.equal(lokal.get('akun:' + AKUN).saldo_cache, 95000)
+assert.equal(lokal.get('transaksi:' + TX).jumlah, 5000)
+
+// refStruk anti-duplikat ikut op + baris lokal, dinormalisasi (trim, maks 40).
+r = rencanaTransaksi(null, {
+  id: TX, jenis: 'pengeluaran', jumlah: 5000, akunId: AKUN, tanggal: '2026-12-09',
+  refStruk: '  INV-123  ',
+})
+assert.equal(r.op.data.ref_struk, 'INV-123')
+assert.equal(r.baris[0].data.ref_struk, 'INV-123')
+r = rencanaTransaksi(null, {
+  id: TX, jenis: 'pengeluaran', jumlah: 5000, akunId: AKUN, tanggal: '2026-12-09',
+})
+assert.equal(r.op.data.ref_struk, null)
+assert.equal(r.baris[0].data.ref_struk, null)
+
+// Koreksi saldo: baris log lokal optimistis memakai id = op_id (sama dengan
+// baris server migrasi 0007) supaya pull tidak mendobelkan riwayat.
+{
+  const ditulis = []
+  await jalankanRencana('uid-a', {
+    op: { tipe: 'koreksi_saldo', data: { akunId: AKUN, saldoBaru: 45000 } },
+    baris: [],
+    penyesuaianAkun: [],
+    logKoreksi: { akun_id: AKUN, aksi: 'koreksi saldo', delta: -5000 },
+  }, {
+    antre: async (uid, op) => ({ opId: 'op-koreksi', ...op }),
+    tulis: async (tabel, data) => ditulis.push([tabel, data]),
+    daftarAkun: async () => [],
+  })
+  assert.equal(ditulis.length, 1)
+  assert.equal(ditulis[0][0], 'mutasi_log')
+  assert.equal(ditulis[0][1].id, 'op-koreksi')
+  assert.equal(ditulis[0][1].delta, -5000)
+}
+
+console.log('supabaseMutasi.test: OK')

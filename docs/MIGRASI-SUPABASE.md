@@ -1,7 +1,66 @@
 # Rancangan Migrasi MyDuit ke Supabase
 
-Status: rancangan, belum dieksekusi. Tujuan akhir MyDuit adalah dipakai banyak
-orang; versi Firestore dipertahankan sebagai rilis unduhan pribadi/testing.
+Status per 9 Des 2026 malam: kode cutover di branch `feat/cutover-supabase`
+di belakang flag `VITE_BACKEND=supabase`; migrasi 0004–0034 sudah terpasang di
+proyek Supabase produksi dan `npm run test:platform` membuktikan anon ditolak
+di semua tabel/RPC, termasuk insert/update/delete langsung (F-03), dan
+provider Google OAuth Supabase Auth sudah aktif (`npm run test:platform`
+lulus penuh 9 Des 2026 20:56 WIB; cek JWT user nyata dilewati karena
+`SUPABASE_TEST_JWT` tidak diisi). Konfigurasi URL Auth terverifikasi di
+dashboard 9 Des 2026 21:27 WIB: Site URL `https://myduit001.web.app`,
+Redirect URLs produksi `https://myduit001.web.app/**` plus preview
+`https://myduit001--cutover-supabase-st25qqq7.web.app/**` (kedaluwarsa
+2026-12-16) — callback PKCE tidak jatuh ke Site URL bawaan. Login Google
+nyata di preview terverifikasi 9 Des 2026 malam: callback kembali ke
+preview, sesi bertahan, aplikasi lolos gerbang login dan data
+akun/kategori/transaksi tampil. Script `deploy:cutover` menyetel
+`VITE_BACKEND=supabase` + `npm run check` sebelum deploy hosting, dan
+build mode Supabase tidak lagi membundel SDK Firebase (alias stub
+gagal-keras). Produksi LIVE Supabase sejak 9 Des 2026 23:11 WIB
+(deploy `d5fed2c`, perbaikan panel `00b70e6` di-redeploy; login Google
+produksi + data + panel kanan terverifikasi cocok dengan data utama;
+perbaikan OCR/UI `7490a21` di-redeploy live 9 Des 2026 23:33 WIB,
+bundel live cocok dengan bundel lokal).
+Belum publik massal. Impor ulang backup bersih di preview berhasil 9 Des 2026
+23:07 WIB sesudah migrasi 0032/0033: "Impor Supabase selesai: 458
+transaksi, 4 budget. Verifikasi server cocok." (akun 7, kategori 87,
+utang 12, pembayaranUtang 11, mutasiLog 71; dua pembayaran bermasalah
+diarahkan ke Seabank sesuai pilihan Boss).
+Temuan audit F-02 (saldo impor dibangun ulang server), F-03 (insert/
+update/delete langsung tertutup), F-04 (uji platform PostgREST nyata,
+anon + JWT palsu ditolak), F-06 (rekonsiliasi drift konflik), F-07
+(operasi multi-baris atomik), F-09 (sesi/logout global), F-10 (staging
+impor memblokir), F-11 (CI firestore rules + PGlite), F-12 (peringatan
+belum sync di laporan/PDF/statistik), dan F-14 (copy/privacy Supabase)
+sudah tertutup di kode + tes; F-13 (Supabase Pro) hanya saat go-public
+dengan persetujuan biaya Boss.
+Uji konflik dua sesi aman tanpa data Boss lulus di PGlite
+(`supabase/tests/uji-skema.mjs` 236/236: edit-vs-edit, hapus-vs-edit,
+bayar cicilan sama = satu ok, satu konflik, cache berubah tepat
+sekali) + kontrak UI konflik manual di Periksa Data.
+Belum terbukti/selesai: uji konflik dua perangkat/sesi nyata bersamaan
+(termasuk pop-up konflik end-to-end dan RLS dua JWT user nyata),
+publikasi consent screen Google, dan keputusan biaya Supabase Pro
+saat go-public (F-13, butuh persetujuan Boss).
+Consent screen Google masih mode testing, jadi hanya test user terdaftar
+yang bisa masuk.
+Verifikasi ulang 10 Des 2026 01:01 WIB di HEAD `b6e9d7a` (sesudah
+pengerasan keamanan dan remediasi dependensi rentan):
+`VITE_BACKEND=supabase npm run check` lulus (termasuk lint + build,
+bundel utama `index-QuMQr6FJ.js` 110,26 kB) dan `npm run test:platform`
+lulus — anon ditolak di semua tabel/RPC dan insert/update/delete
+langsung (F-03), JWT palsu ditolak, Google OAuth aktif; cek JWT user
+nyata dilewati (`SUPABASE_TEST_JWT` tidak diisi), jadi RLS dua JWT
+nyata dan konflik dua perangkat nyata tetap belum terbukti.
+`npm audit --omit=dev` tidak bisa jalan (403 dari registry), jadi
+kebersihan dependensi belum terbukti lewat jalur itu.
+Migrasi 0034 (audit keamanan, purge soft-delete, batas op) terpasang di
+produksi 10 Des 2026 dini hari WIB ("Success. No rows returned" di SQL
+Editor; fungsi purge tidak dijalankan). Uji platform kini juga memeriksa
+penanda 0034: RPC `purge_soft_delete` dan tabel `audit_keamanan` ada di
+server dan anon ditolak di keduanya; uji platform lulus ulang sesudahnya.
+Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
+sebagai rilis unduhan pribadi/testing.
 
 ## Prinsip
 

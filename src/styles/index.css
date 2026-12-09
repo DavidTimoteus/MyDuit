@@ -1,5 +1,28 @@
 @import "tailwindcss";
 
+/* Manrope subset latin lokal (variabel wght 400–800, lisensi OFL di
+   public/fonts/Manrope-OFL.txt). Self-hosted agar tampilan teks tidak
+   berubah jadi font sistem saat CDN Google Fonts lambat/gagal. */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/manrope-latin-v1.woff2') format('woff2');
+}
+
+/* Material Symbols subset lokal (82 ikon, daftar: material-symbols-icons.txt).
+   Self-hosted agar ikon tidak jadi teks ligatur saat CDN Google Fonts
+   lambat/gagal atau cache PWA basi. font-display block menahan teks
+   ligatur selama font lokal dimuat. */
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: block;
+  src: url('/fonts/material-symbols-subset-v1.woff2') format('woff2');
+}
+
 @theme {
   /* Standarisasi 4-Warna Pure Neumorphism (EB5353, F9D923, 36AE7C, 187498) */
   --color-primary: #36AE7C;
@@ -283,9 +306,17 @@ body { scrollbar-width: thin; scrollbar-color: rgba(var(--clay-h-primary), 0.3) 
    opsz TIDAK dipaksa 24: font-optical-sizing:auto membuat sumbu optik mengikuti
    font-size → ikon kecil (14–20px) terlihat proporsional, tidak "gemuk". */
 .material-symbols-outlined {
+  /* Guard fallback: bila font ikon gagal dimuat (offline pertama kali),
+     ligatur teks ("trending_down") tidak melebarkan layout. */
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+  flex-shrink: 0;
   font-family: 'Material Symbols Outlined';
   font-weight: normal;
   font-style: normal;
+  text-transform: none;
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0;
   font-optical-sizing: auto;
   line-height: 1;
@@ -955,6 +986,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 }
 .clay-segment-item {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -973,6 +1005,9 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring),
     background var(--motion-dur-fast) var(--motion-ease-spring),
     color var(--motion-dur-fast) var(--motion-ease-spring);
+}
+@media (max-width: 380px) {
+  .clay-segment-item { font-size: 12px; gap: 4px; padding: 0 2px; }
 }
 .clay-segment-item:hover:not(.is-active) {
   color: var(--color-textPrimary);
@@ -1459,7 +1494,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   align-items: center;
   padding: 1px 7px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #ea580c, #f97316);
+  background: linear-gradient(135deg, #9a3412, #c2410c);
   color: #fff;
   font-size: 9px;
   line-height: 1.5;
@@ -1657,6 +1692,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   height: 48px;
   transform: translate(-50%, 0) scale(0.2);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   z-index: 30;
   touch-action: manipulation;
@@ -1672,6 +1708,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 .fab-speed-dial.open .fab-dial-btn {
   transform: translate(calc(-50% + var(--tx)), var(--ty)) scale(1);
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -2423,7 +2460,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 .nav-item > span { flex-shrink: 0; }
 @media (max-width: 380px) {
   .nav-item { padding-left: 0; padding-right: 0; }
-  .nav-item > span.truncate { font-size: 10px; letter-spacing: -0.02em; }
+  .nav-item > span:nth-child(2) { font-size: 10px; letter-spacing: -0.02em; }
 }
 
 /* ============================================================

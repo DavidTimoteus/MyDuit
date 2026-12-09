@@ -7,7 +7,7 @@ import InfoLensaKurs from '../../components/InfoLensaKurs.jsx'
 import { portalBody } from '../../lib/portal.js'
 import { pesanErrorSimpan } from '../../lib/pesanError.js'
 
-// Modal Tambah / Edit Budget — markup persis GAS #modalBudget
+// Modal Tambah / Edit Anggaran — markup persis GAS #modalBudget
 // (clay-sheet clay-key-blue max-w-md, ikon savings biru, header dengan title + close,
 // form kategori combobox + bulan/tahun + limit nominal, tombol Simpan biru).
 export default function FormBudgetModal({ open, onClose, uid, kategoriList, existing, edit, bulan, tahun }) {
@@ -44,7 +44,7 @@ export default function FormBudgetModal({ open, onClose, uid, kategoriList, exis
     const kat = opsi.find((k) => k.id === kategoriId)
     const n = konversiKeBasis(parseInputTampil(limit))
     if (!kat) return setError('Pilih kategori dulu.')
-    if (n <= 0) return setError('Limit harus lebih dari nol.')
+    if (n <= 0) return setError('Batas anggaran harus lebih dari nol.')
     submittedRef.current = true
 
     const idSnap = edit?.id
@@ -75,11 +75,11 @@ export default function FormBudgetModal({ open, onClose, uid, kategoriList, exis
 
   return portalBody(
     <div className="modal-backdrop-wrap fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <form ref={refDialog} role="dialog" aria-modal="true" aria-label={edit ? 'Edit Budget' : 'Tambah Budget'} tabIndex={-1} onClick={(e) => e.stopPropagation()} onSubmit={submit} className="clay-sheet clay-key-blue w-full max-w-sm rounded-[24px] p-5">
+      <form ref={refDialog} role="dialog" aria-modal="true" aria-label={edit ? 'Edit Anggaran' : 'Tambah Anggaran'} tabIndex={-1} onClick={(e) => e.stopPropagation()} onSubmit={submit} className="clay-sheet clay-key-blue max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-[24px] p-5">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-800">
             <span className="material-symbols-outlined text-blue-700">savings</span>
-            {edit ? 'Edit Budget' : 'Tambah Budget'}
+            {edit ? 'Edit Anggaran' : 'Tambah Anggaran'}
           </h3>
           <button type="button" onClick={onClose} aria-label="Tutup" className="clay-chip clay-key-neutral flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100">
             <span className="material-symbols-outlined icon-md">close</span>
@@ -96,7 +96,7 @@ export default function FormBudgetModal({ open, onClose, uid, kategoriList, exis
           className="mb-3"
           options={[{ value: '', label: 'Pilih…', disabled: true }, ...opsi.map((k) => ({ value: k.id, label: k.nama + (dipakaiKategori.has(k.id) ? ' (sudah ada)' : ''), disabled: dipakaiKategori.has(k.id) }))]}
         />
-        <label className="mb-0.5 block text-[11px] font-semibold text-textSecondary">Limit per bulan</label>
+        <label className="mb-0.5 block text-[11px] font-semibold text-textSecondary">Batas per bulan</label>
         <div className="relative mb-4 flex items-center">
           <span className="pointer-events-none absolute left-3.5 text-sm font-bold text-slate-500">
             {simbolUang()}

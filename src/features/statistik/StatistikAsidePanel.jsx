@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { formatCurrency, formatRupiah, tanggalTampil, uangAktif } from '../../lib/format.js'
 import { useKursVersi } from '../../lib/useKurs.js'
 import { useBahasa } from '../../lib/i18n.js'
+import { ambilRingkasanPanel } from '../../lib/ringkasanPanel.js'
 
 // Panel kanan khusus tab Statistik (desktop only). Render di Shell dengan
 // `tab === 'statistik'`. Subscribe ringkasan via event `myduit:statistik-update`
@@ -13,10 +14,10 @@ import { useBahasa } from '../../lib/i18n.js'
 //   - 2 Kartu konsolidasi (Ringkasan Pengeluaran & Rasio Tabungan + Pola & Kategori Boros)
 //   - 1 Baris metrik cepat 3-kolom (menggantikan tumpukan kartu yang sebelumnya berjejal)
 //   - Bebas dari penumpukan konten, bebas tabrakan bayangan, dan ramah pembacaan
-export default function StatistikAsidePanel() {
+export default function StatistikAsidePanel({ uid }) {
   const { t: tr } = useBahasa()
   useKursVersi()
-  const [data, setData] = useState(null)
+  const [data, setData] = useState(() => ambilRingkasanPanel('myduit:statistik-update', uid))
 
   useEffect(() => {
     function onUpdate(e) {

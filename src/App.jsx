@@ -18,6 +18,9 @@ import { IDLE_LOCK_MS, LS_APP_LOCK, isAppLockAktif } from './lib/appLock.js'
 import { getFirebaseApp, isFirebaseConfigured } from './lib/firebaseApp.js'
 import { IS_DEMO_UID } from './lib/mockData.js'
 import { initTema } from './lib/theme.js'
+import { konfigurasiSupabase } from './lib/supabaseAdapter.js'
+import { bacaSesi, logoutSupabase } from './lib/supabaseAuth.js'
+import { bersihkanLokalSaatLogout } from './lib/supabaseSync.js'
 
 const KUNCI_PREF_SESI = ['myduit_gemini_api_key', 'myduit_ocr_engine', 'myduit_ocr_puter_provider', 'myduit_ocr_endpoint', 'myduit_ocr_crop_mode', 'myduit:tx_chip', 'myduit:negara', 'myduit:kurs_basis', LS_APP_LOCK]
 
@@ -37,7 +40,8 @@ export default function App() {
     initTema()
   }, [])
   // Selesai = Firebase siap dimuat (selain status 'loading' Auth)
-  const fbReady = isFirebaseConfigured()
+  const supabaseAktif = (() => { try { return konfigurasiSupabase().aktif } catch { return false } })()
+  const fbReady = supabaseAktif || isFirebaseConfigured()
   const { status, user, error } = useAuth()
   const [splashReady, setSplashReady] = useState(false)
   const [uidBersih, setUidBersih] = useState('')
@@ -88,7 +92,10 @@ export default function App() {
     try {
       const lastUid = localStorage.getItem('myduit:last_uid')
       const cleaned = sessionStorage.getItem('myduit-uid-clean') === uid
-      if (lastUid && lastUid !== uid && !cleaned) {
+      if (supabaseAktif) {
+        // IndexedDB Supabase sudah per-UID (V-04); cukup catat pemilik terakhir.
+        KUNCI_PREF_SESI.forEach((k) => { if (lastUid && lastUid !== uid) localStorage.removeItem(k) })
+      } else if (lastUid && lastUid !== uid && !cleaned) {
         sessionStorage.setItem('myduit-uid-clean', uid)
         KUNCI_PREF_SESI.forEach((k) => localStorage.removeItem(k))
         localStorage.setItem('myduit:last_uid', uid)
@@ -116,22 +123,23 @@ export default function App() {
     return () => {
       batal = true
     }
-  }, [user?.uid])
+  }, [user?.uid, supabaseAktif])
 
   // Inisialisasi basis mata uang akun & tarik kurs global live saat online
   // R-01 Fase 5: db.js dimuat dinamis — efek ini jalan pasca-login.
   useEffect(() => {
+    // Mode Supabase ikut: basis dibaca dari profil Supabase, bukan Firestore.
     if (!user?.uid || uidBersih !== user.uid) return
     import('./lib/db.js')
       .then(({ inisialisasiMataUangDasar }) => inisialisasiMataUangDasar(user.uid))
       .catch((e) => console.warn('[basis] ditunda:', e?.message ?? e))
-  }, [user?.uid, uidBersih])
+  }, [user?.uid, uidBersih, supabaseAktif])
 
   // Migrasi anti-redundansi sekali per user (hanya saat splash sudah lewat
   // supaya tidak memblokir loading utama).
   // R-01 Fase 5: db.js dimuat dinamis — efek ini jalan pasca-login.
   useEffect(() => {
-    if (!user?.uid || IS_DEMO_UID(user.uid) || uidBersih !== user.uid) return
+    if (supabaseAktif || !user?.uid || IS_DEMO_UID(user.uid) || uidBersih !== user.uid) return
     const flag = `myduit-migrasi-norm-${user.uid}`
     const flagJam = `myduit-migrasi-jam-${user.uid}`
     try {
@@ -152,12 +160,12 @@ export default function App() {
     } catch {
       /* abaikan */
     }
-  }, [user?.uid, uidBersih])
+  }, [user?.uid, uidBersih, supabaseAktif])
 
   // Bersihkan baris transaksi rusak (jumlah 0 tanpa kategori/akun) sekali per user.
   // R-01 Fase 5: db.js dimuat dinamis — efek ini jalan pasca-login.
   useEffect(() => {
-    if (!user?.uid || IS_DEMO_UID(user.uid) || uidBersih !== user.uid) return
+    if (supabaseAktif || !user?.uid || IS_DEMO_UID(user.uid) || uidBersih !== user.uid) return
     const flag = `myduit-bersih-tx-rusak-${user.uid}`
     try {
       if (localStorage.getItem(flag)) return
@@ -171,7 +179,7 @@ export default function App() {
     } catch {
       /* abaikan */
     }
-  }, [user?.uid, uidBersih])
+  }, [user?.uid, uidBersih, supabaseAktif])
 
   return (
     <>
@@ -186,7 +194,7 @@ export default function App() {
         ) : status === 'error' ? (
           <LayarSetup error={error} />
         ) : !user ? (
-          <AuthScreen />
+          <AuthScreen errorAwal={error || ''} />
         ) : uidBersih === user.uid ? (
           terkunciPin && isAppLockAktif() ? (
             <AppLockScreen
@@ -197,6 +205,16 @@ export default function App() {
                 // perangkat sesudah sign-out, lalu halaman di-reload.
                 // R-01 Fase 5: firebase.js dimuat dinamis (auth dari firebaseApp.js).
                 setTerkunciPin(false)
+                if (supabaseAktif) {
+                  const cfg = konfigurasiSupabase()
+                  logoutSupabase({ url: cfg.url, anonKey: cfg.anonKey, token: bacaSesi()?.access_token || '' })
+                    .catch(() => {})
+                    // F-09: hapus IndexedDB per-UID bila sync bersih;
+                    // op belum sync dipertahankan agar tidak hilang.
+                    .then(() => bersihkanLokalSaatLogout(user.uid).catch(() => {}))
+                    .finally(() => window.location.reload())
+                  return
+                }
                 signOut(getFirebaseApp().auth)
                   .catch(() => {})
                   .finally(async () => {

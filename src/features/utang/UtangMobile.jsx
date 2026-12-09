@@ -101,6 +101,7 @@ function teksJatuhTempo(t, st, tr = tTerjemah) {
 const KartuUtangMobile = memo(function KartuUtangMobile({ t, currencyTag: _currencyTag, onBayar, onLunasin, onEdit, onHapus }) {
   const { t: tr } = useBahasa()
   const st = statusKartu(t, tr)
+  const piutang = t.arah === 'piutang'
   const terbayar = Math.max(0, (t.total || 0) - (t.sisa || 0))
   const persen = t.total > 0 ? Math.round((terbayar / t.total) * 100) : 0
 
@@ -116,7 +117,7 @@ const KartuUtangMobile = memo(function KartuUtangMobile({ t, currencyTag: _curre
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-black text-slate-800 leading-snug">{t.namaPihak}</p>
           <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500">
-            {t.tipe}
+            {piutang ? tr('piutang') : t.tipe}
             {t.tipe === 'Cicilan' && t.cicilanPerBulan > 0 ? ` · ${formatRupiah(t.cicilanPerBulan)}${tr('per_bulan_singkat')}` : ''}
           </p>
         </div>
@@ -144,7 +145,7 @@ const KartuUtangMobile = memo(function KartuUtangMobile({ t, currencyTag: _curre
 
       {/* Sisa Utang */}
       <div className="mt-3 pl-1.5">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{tr('sisa_utang')}</p>
+        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{tr(piutang ? 'sisa_piutang' : 'sisa_utang')}</p>
         <div className="flex items-baseline justify-between gap-2 mt-0.5">
           <p className={`font-mono text-2xl font-black leading-tight tracking-tight tabular-nums ${st.lunas ? 'text-primary' : 'text-slate-800'}`}>
             {formatRupiah(Math.max(0, Number(t.sisa) || 0))}
@@ -164,7 +165,7 @@ const KartuUtangMobile = memo(function KartuUtangMobile({ t, currencyTag: _curre
           />
         </div>
         <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
-          <span className="font-semibold text-slate-500">{tr('terbayar')} {persen}%</span>
+          <span className="font-semibold text-slate-500">{piutang ? 'Diterima' : tr('terbayar')} {persen}%</span>
           <span className={`inline-flex items-center gap-0.5 font-bold ${st.terlambat ? 'text-danger' : st.lunas ? 'text-primary' : 'text-slate-700'}`}>
             {st.terlambat && <span className="material-symbols-outlined icon-xs">error</span>}
             {st.lunas && <span className="material-symbols-outlined text-[13px]" style={{ fontVariationSettings: "'FILL' 1" }}>task_alt</span>}
@@ -176,7 +177,7 @@ const KartuUtangMobile = memo(function KartuUtangMobile({ t, currencyTag: _curre
       {/* Detail Kotak (Sudah dibayar & Cicilan/bln atau Keterangan) */}
       <div className="mt-2.5 grid grid-cols-2 gap-2 pl-1.5">
         <div className="rounded-xl neu-inset bg-[#E5E5E5] px-3 py-2">
-          <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">{tr('sudah_dibayar')}</p>
+          <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">{piutang ? 'Sudah diterima' : tr('sudah_dibayar')}</p>
           <p className="mt-0.5 truncate font-mono text-xs font-black text-primary">{formatRupiah(terbayar)}</p>
         </div>
         <div className="rounded-xl neu-inset bg-[#E5E5E5] px-3 py-2">
@@ -196,13 +197,13 @@ const KartuUtangMobile = memo(function KartuUtangMobile({ t, currencyTag: _curre
             onClick={() => onLunasin?.(t)}
             className="neu-btn h-8.5 px-3.5 rounded-xl bg-[#E5E5E5] text-slate-700 font-bold text-xs transition-[color,transform,box-shadow] duration-150 active:scale-95"
           >
-            Lunasin
+            {tr(piutang ? 'terima_pelunasan' : t.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin')}
           </button>
           <button
             onClick={() => onBayar?.(t)}
             className="neu-btn-primary solid-primary h-8.5 px-4 rounded-xl text-white font-bold text-xs transition-[transform,box-shadow,filter] duration-150 active:scale-95"
           >
-            Bayar
+            {tr(piutang ? 'terima' : t.tipe === 'Cicilan' ? 'bayar_cicilan' : 'bayar')}
           </button>
         </div>
       )}
@@ -452,7 +453,7 @@ export default function UtangMobile({
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl neu-inset text-slate-400 mb-2">
               <span className="material-symbols-outlined text-3xl">payments</span>
             </div>
-            <p className="text-sm font-extrabold text-slate-800">Belum ada utang/cicilan</p>
+            <p className="text-sm font-extrabold text-slate-800">Belum ada utang, cicilan, atau piutang</p>
             <p className="mt-1 text-xs text-slate-500">Gunakan tombol + untuk mencatat utang, cicilan, atau piutang baru.</p>
           </div>
         </div>

@@ -3,6 +3,9 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore'
 import { seedKategoriJikaKosong } from './db.js'
 import { getFirebase } from './firebase.js'
+import { konfigurasiSupabase } from './supabaseAdapter.js'
+import { barisKeAkun, barisKeKategori } from './supabaseDb.js'
+import { daftarBarisLokal } from './supabaseSync.js'
 
 /**
  * Langganan akun + kategori.
@@ -55,6 +58,20 @@ export function langgananAkunKategori(db, uid, { onAkun, onKategori, onSiap }) {
     onSiap(true);
     return () => {};
   }
+  if (konfigurasiSupabase().aktif) {
+    let hidup = true
+    const muat = () => Promise.all([daftarBarisLokal('akun', uid), daftarBarisLokal('kategori', uid)])
+      .then(([akun, kategori]) => {
+        if (!hidup) return
+        onAkun(akun.map(barisKeAkun))
+        onKategori(kategori.map(barisKeKategori))
+        onSiap(true)
+      })
+      .catch(() => { if (hidup) onSiap(true) })
+    muat()
+    window.addEventListener('myduit:data-lokal-berubah', muat)
+    return () => { hidup = false; window.removeEventListener('myduit:data-lokal-berubah', muat) }
+  }
   const unsubs = []
 
   // Seed kategori default sekali (diabaikan bila offline & database kosong).
@@ -105,7 +122,8 @@ function useAkunKategoriMandiri(uid) {
 
   useEffect(() => {
     if (!uid) return
-    const { db } = getFirebase()
+    // Mode Supabase/demo tidak menyentuh Firebase sama sekali.
+    const db = (IS_DEMO_UID(uid) || konfigurasiSupabase().aktif) ? null : getFirebase().db
     return langgananAkunKategori(db, uid, {
       onAkun: setAkunList,
       onKategori: setKategoriList,

@@ -1,0 +1,4 @@
+project_id = "lgziykrwsvzsaplspuvw"
+
+[functions.hapus-akun]
+verify_jwt = true

@@ -5,6 +5,9 @@ import { useEffect, useState } from 'react'
 import { limit, onSnapshot, query, where } from 'firebase/firestore'
 import { userCol } from '../../lib/db.js'
 import { IS_DEMO_UID } from '../../lib/mockData.js'
+import { konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
+import { barisKeMutasiLog } from '../../lib/supabaseDb.js'
+import { daftarBarisLokal } from '../../lib/supabaseSync.js'
 
 const BATAS = 200
 
@@ -15,6 +18,17 @@ export function useMutasiLog(uid) {
     if (!uid || IS_DEMO_UID(uid)) {
       setLogs([])
       return undefined
+    }
+    if (konfigurasiSupabase().aktif) {
+      // Riwayat koreksi dari baris lokal per-UID (pull mutasi_log, migrasi
+      // 0007); jangan sentuh Firestore dengan UID Supabase.
+      let hidup = true
+      const muat = () => daftarBarisLokal('mutasi_log', uid)
+        .then((baris) => { if (hidup) setLogs(baris.slice(-BATAS).map(barisKeMutasiLog)) })
+        .catch(() => { if (hidup) setLogs([]) })
+      muat()
+      window.addEventListener('myduit:data-lokal-berubah', muat)
+      return () => { hidup = false; window.removeEventListener('myduit:data-lokal-berubah', muat) }
     }
     const q = query(userCol(uid, 'mutasiLog'), where('deleted', '==', false), limit(BATAS))
     return onSnapshot(

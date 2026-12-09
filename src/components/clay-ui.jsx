@@ -260,7 +260,7 @@ export function ClayCombobox({ id, value, onChange, options, placeholder, requir
           >
             {matches.length === 0 ? (
               <div className="clay-select-option is-empty">
-                {kw ? `Ketik enter utk pakai "${value}"` : 'Belum ada kategori'}
+                {kw ? `Tekan Enter untuk memakai "${value}"` : 'Belum ada kategori'}
               </div>
             ) : (
               matches.map((o, i) => (
@@ -371,7 +371,7 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
       mode: range ? 'range' : 'single',
       dateFormat: 'Y-m-d',
       altInput: true,
-      altInputClass: 'clay-date-picker-field bg-transparent !bg-transparent outline-none border-none shadow-none w-full flex-1 min-w-0 pr-1 text-slate-800 font-semibold text-sm tabular-nums cursor-text',
+      altInputClass: 'clay-date-picker-field bg-transparent !bg-transparent outline-none border-none shadow-none w-full flex-1 min-w-0 pr-1 text-slate-800 font-semibold text-[13px] tabular-nums cursor-text',
       altFormat: 'd/m/Y',
       allowInput: true,
       disableMobile: true,
@@ -655,7 +655,7 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
         type="button"
         tabIndex={-1}
         aria-label="Buka kalender"
-        className="flex shrink-0 items-center justify-center cursor-pointer text-primary hover:opacity-80 active:scale-95 transition-all"
+        className="flex h-6 w-6 shrink-0 items-center justify-center cursor-pointer text-primary hover:opacity-80 active:scale-95 transition-all"
       >
         <span className="material-symbols-outlined icon-md">calendar_month</span>
       </button>

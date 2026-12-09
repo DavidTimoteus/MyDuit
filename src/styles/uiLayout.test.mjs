@@ -1,0 +1,45 @@
+// Regresi kelas bug UI 10 Des 2026: kalkulator 2 kolom menjulang, teks tombol
+// meluber, modal tanpa batas tinggi terpotong di layar pendek.
+import { readFileSync } from 'node:fs'
+const baca = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
+let gagal = 0
+const cek = (nama, ok) => { console.log(`${ok ? 'ok' : 'GAGAL'} - ${nama}`); if (!ok) gagal++ }
+
+const form = baca('../features/transaksi/FormTransaksiModal.jsx')
+cek('kalkulator nominal grid 4 kolom', form.includes('grid grid-cols-4 gap-1.5'))
+cek('tombol Terapkan kalkulator span 2', /col-span-2 flex h-9[^"]*Terapkan|Terapkan/.test(form) && form.includes('col-span-2 flex h-9'))
+
+const utang = baca('../features/utang/UtangModals.jsx')
+cek('tombol pintasan pelunasan tanpa nominal duplikat', !utang.includes('({formatRupiah(utang.sisa'))
+cek('modal bayar/terima bisa gulir di layar pendek', utang.includes('max-h-[92dvh]') && utang.includes('overflow-y-auto'))
+
+for (const f of ['FormBudgetModal', 'FormKategoriModal', 'FormRekeningModal']) {
+  const isi = baca(`../features/budget/${f}.jsx`)
+  cek(`${f} bisa gulir di layar pendek`, isi.includes('max-h-[92dvh]') && isi.includes('overflow-y-auto'))
+}
+
+const css = baca('./index.css')
+cek('segmented kecil tidak meluber di 320px', /@media \(max-width: 380px\)[^}]*\.clay-segment-item/.test(css))
+
+const clay = baca('../components/clay-ui.jsx')
+cek('tombol kalender target sentuh >=24px', clay.includes('h-6 w-6 shrink-0'))
+
+const backup = baca('../features/backup/BackupModal.jsx')
+cek('judul zona bahaya terbaca (text-sm)', backup.includes('text-sm font-extrabold text-red-700'))
+
+cek('label nav bawah mengecil di 320px (EN Transactions)', css.includes('.nav-item > span:nth-child(2)'))
+cek('field tanggal muat di grid form', clay.includes('text-[13px] tabular-nums'))
+const jam = baca('../components/ClayTimeInput.jsx')
+cek('tombol jam target sentuh >=24px', jam.includes('flex h-6 w-6 shrink-0'))
+
+cek('ikon ligatur kebal text-transform induk', /\.material-symbols-outlined \{[^}]*text-transform: none/.test(css))
+cek('badge utang kontras AA teks kecil', css.includes('linear-gradient(135deg, #9a3412, #c2410c)'))
+const shell = baca('../components/Shell.jsx')
+cek('chip nama rekening panjang terpotong rapi', shell.includes('max-w-[46vw]') && shell.includes('truncate text-sm leading-none'))
+const row = baca('../features/transaksi/TransaksiRow.jsx')
+cek('nama kategori panjang tidak mendorong kartu', row.includes('min-w-0 truncate font-medium'))
+const pindah = baca('../features/transaksi/ModalPindahSaldo.jsx')
+cek('tanda wajib kontras AA', !pindah.includes('text-red-500') && pindah.includes('text-red-700'))
+
+if (gagal) { console.error(`${gagal} cek gagal`); process.exit(1) }
+console.log('uiLayout: semua lulus')

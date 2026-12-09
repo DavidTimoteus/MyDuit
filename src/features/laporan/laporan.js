@@ -4,6 +4,10 @@ import { IS_DEMO_UID, MOCK_AKUN, MOCK_BUDGET, MOCK_KATEGORI, MOCK_PEMBAYARAN_UTA
 import { formatNominal, isoHariIni, konversiUntukTampil, tanggalTampil, uangAktif } from '../../lib/format.js'
 import { ambilRasioKurs, bacaBasisMataUang, desimalMataUang, statusKurs } from '../../lib/kurs.js'
 import { opsiDariUtang, selisihHari } from '../utang/cicilan.js'
+import { konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
+import { daftarBarisLokal } from '../../lib/supabaseSync.js'
+import { barisKeAkun, barisKeBudget, barisKeKategori, barisKePembayaran, barisKeTransaksi, barisKeUtang } from '../../lib/supabaseDb.js'
+import { ringkasBelumSync, statusBelumSync } from '../../lib/outbox.js'
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 
@@ -53,11 +57,15 @@ export function tglSingkat(tglIso) {
   return `${String(d.getDate()).padStart(2, '0')} ${BULAN[d.getMonth()].slice(0, 3)}`
 }
 
-export async function ambilDataLaporan(uid, bulan, tahun) {
+export async function ambilDataLaporan(uid, bulan, tahun, deps = {}) {
   const start = iso(tahun, bulan, 1)
   const end = iso(tahun, bulan, new Date(tahun, bulan + 1, 0).getDate())
 
   let txRaw, akunRaw, katRaw, utangRaw, budgetRaw, bayarRaw = []
+  // F-12: mode Supabase wajib tahu op pending/konflik supaya PDF tidak
+  // terlihat final padahal ada perubahan lokal belum terkirim. deps hanya
+  // untuk tes; jalur nyata membaca outbox per-UID.
+  let belumSync = ringkasBelumSync(0, 0)
   if (IS_DEMO_UID(uid)) {
     txRaw = MOCK_TRANSAKSI.filter((t) => !t.deleted && t.tanggal >= start && t.tanggal <= end)
     akunRaw = MOCK_AKUN.filter((a) => !a.deleted)
@@ -65,6 +73,33 @@ export async function ambilDataLaporan(uid, bulan, tahun) {
     utangRaw = MOCK_UTANG.filter((u) => !u.deleted)
     bayarRaw = MOCK_PEMBAYARAN_UTANG.filter((b) => !b.deleted)
     budgetRaw = MOCK_BUDGET.filter((b) => !b.deleted && b.bulan === bulan && b.tahun === tahun)
+  } else if (deps.daftar || konfigurasiSupabase().aktif) {
+    // Backend Supabase: baca baris lokal per-UID (hasil pull + optimistis),
+    // bukan Firestore. deps.daftar hanya untuk tes.
+    const daftar = deps.daftar || ((tabel) => daftarBarisLokal(tabel, uid))
+    const [tx, akunB, kat, utangB, budgetB, bayarB] = await Promise.all([
+      daftar('transaksi'), daftar('akun'), daftar('kategori'),
+      daftar('utang'), daftar('budget'), daftar('pembayaran_utang'),
+    ])
+    txRaw = tx.map(barisKeTransaksi).filter((t) => t.tanggal >= start && t.tanggal <= end)
+    akunRaw = akunB.map(barisKeAkun)
+    katRaw = kat.map(barisKeKategori)
+    utangRaw = utangB.map(barisKeUtang)
+    budgetRaw = budgetB.map(barisKeBudget).filter((b) => b.bulan === bulan && b.tahun === tahun)
+    bayarRaw = bayarB.map(barisKePembayaran)
+    if (deps.statusSync) {
+      try {
+        const s = await deps.statusSync()
+        belumSync = ringkasBelumSync(s?.pending, s?.konflik)
+      } catch {
+        belumSync = {
+          pending: 0, konflik: 0, total: 0, gagalPeriksa: true,
+          teks: 'Status sinkronisasi tidak bisa diperiksa. Angka laporan belum tentu final.',
+        }
+      }
+    } else if (!deps.daftar) {
+      belumSync = await statusBelumSync(uid)
+    }
   } else {
     const { db } = getFirebase()
     const user = (nama) => collection(db, 'users', uid, nama)
@@ -139,7 +174,7 @@ export async function ambilDataLaporan(uid, bulan, tahun) {
   const topOutTampil = Object.entries(kategoriOutTampil).sort((a, b) => b[1] - a[1])
 
   const utangAktif = utangSemua
-    .filter((u) => String(u.status || '').trim().toLowerCase() !== 'lunas' && (Number(u.sisa) || 0) > 0)
+    .filter((u) => u.arah !== 'piutang' && String(u.status || '').trim().toLowerCase() !== 'lunas' && (Number(u.sisa) || 0) > 0)
     .map((u) => {
       const denganBayar = { ...u, _pembayaran: bayarRaw.filter((b) => b.utangId === u.id) }
       return { ...denganBayar, hari: selisihHari(u.tglJatuhTempo, u.tipe, u.terakhirBayar, new Date(), opsiDariUtang(denganBayar)) }
@@ -170,6 +205,7 @@ export async function ambilDataLaporan(uid, bulan, tahun) {
 
   return {
     bulan, tahun, label: `${BULAN[bulan]} ${tahun}`,
+    belumSync,
     transaksi, akun, kategori, budgets, anggaran,
     pemasukan, pengeluaran, saldo: pemasukan - pengeluaran,
     pemasukanTampil, pengeluaranTampil, saldoTampil: pemasukanTampil - pengeluaranTampil,
@@ -279,6 +315,19 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
     teks(doc, `Periode ${data.label}`, M, y, { size: 10.5, warna: C.redup })
   }
   y += 11
+
+  // F-12: peringatan belum sync dicetak di PDF itu sendiri, bukan hanya di
+  // modal — berkas yang diteruskan ke orang lain tetap jujur soal statusnya.
+  if (data.belumSync?.teks) {
+    const baris = doc.splitTextToSize(`Peringatan: ${data.belumSync.teks}`, lebar - 6)
+    const tinggi = baris.length * 4.2 + 5
+    bulatIsi(doc, M, y - 4, lebar, tinggi, 2, [255, 248, 225])
+    doc.setDrawColor(217, 164, 65)
+    doc.setLineWidth(0.3)
+    doc.roundedRect(M, y - 4, lebar, tinggi, 2, 2, 'S')
+    baris.forEach((b, i) => teks(doc, b, M + 3, y + 1 + i * 4.2, { size: 8.5, bold: true, warna: [122, 85, 0] }))
+    y += tinggi + 4
+  }
 
   // ================= RINGKASAN (3 metrik, tanpa kotak warna) =================
   const gap = 6

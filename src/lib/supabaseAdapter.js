@@ -1,7 +1,30 @@
 // Adaptor Supabase di belakang flag (Fase 2). Tanpa SDK: REST PostgREST + RPC.
 // Aktif hanya bila VITE_BACKEND=supabase dan URL + anon key terisi.
 // service_role TIDAK pernah di klien (audit F-03).
-export function konfigurasiSupabase(env = import.meta.env) {
+
+// OWASP ASVS transport: token sesi/refresh hanya lewat https (localhost
+// dev dikecualikan), tanpa kredensial tertanam, dan URL harus origin saja
+// (path/query akan menggeser endpoint REST/auth). Fail-closed di semua
+// jalur: konfigurasi env, adaptor data, dan auth (supabaseAuth).
+export function validasiUrlSupabase(url) {
+  let u
+  try { u = new URL(url) } catch { throw new Error('URL Supabase tidak sah') }
+  const lokal = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname)
+  if ((u.protocol !== 'https:' && !(lokal && u.protocol === 'http:'))
+    || u.username || u.password || (u.pathname !== '/' && u.pathname !== '')
+    || u.search || u.hash) {
+    throw new Error('URL Supabase harus https origin tanpa kredensial/path/query')
+  }
+  return u.origin
+}
+
+// Env bawaan disebut satu-satu: memakai objek env utuh sebagai default
+// memaksa Vite menanam SELURUH env (termasuk config Firebase) ke bundel.
+export function konfigurasiSupabase(env = {
+  VITE_BACKEND: import.meta.env.VITE_BACKEND,
+  VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
+  VITE_SUPABASE_ANON_KEY: import.meta.env.VITE_SUPABASE_ANON_KEY,
+}) {
   if (env?.VITE_BACKEND && !['firestore', 'supabase'].includes(env.VITE_BACKEND)) {
     throw new Error('VITE_BACKEND harus firestore atau supabase')
   }
@@ -11,26 +34,90 @@ export function konfigurasiSupabase(env = import.meta.env) {
   if (aktif && (!url || !anonKey)) {
     throw new Error('VITE_BACKEND=supabase tetapi VITE_SUPABASE_URL/ANON_KEY kosong')
   }
-  return { aktif, url: url.replace(/\/$/, ''), anonKey }
+  let urlSah = url.replace(/\/$/, '')
+  if (aktif) {
+    try { urlSah = validasiUrlSupabase(url) } catch {
+      throw new Error('VITE_SUPABASE_URL harus https origin tanpa kredensial/path/query')
+    }
+  }
+  return { aktif, url: urlSah, anonKey }
 }
 
-export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
-  if (!url || !anonKey) throw new Error('konfigurasi Supabase kosong')
-  async function panggil(path, opsi = {}) {
+// Gerbang versi migrasi (F-01/F-04): klien hanya boleh sinkron bila server
+// membuktikan migrasi sampai versi ini terpasang (RPC penanda_migrasi,
+// migrasi 0014-0033 memeriksa katalog). Tanpa gerbang ini, deploy
+// VITE_BACKEND=supabase sebelum migrasi terpasang menulis lewat RPC lama
+// yang belum tertutup insert/update langsungnya.
+export const VERSI_MIGRASI_MINIMUM = 33
+const BUKTI_MIGRASI = [
+  'guard_multi_tabel', 'status_utang_turunan', 'update_langsung_tertutup',
+  'rebuild_tanpa_bump_palsu', 'kunci_basis_mata_uang', 'grant_berbahaya_tertutup',
+  'fungsi_internal_tertutup', 'delete_langsung_tertutup', 'guard_kategori_terpakai', 'guard_baris_aktif', 'guard_transaksi_aktif', 'guard_pembayaran_aktif', 'guard_utang_tertaut', 'guard_total_utang', 'guard_op_racun', 'guard_hapus_khusus', 'guard_tautkan_impor', 'guard_op_racun_umum', 'guard_op_tidak_diizinkan', 'impor_ulang_rekening', 'impor_ulang_pindah',
+]
+export function validasiPenandaMigrasi(penanda) {
+  const versi = Number(penanda?.versi)
+  const kurang = BUKTI_MIGRASI.filter((k) => penanda?.[k] !== true)
+  if (!Number.isFinite(versi) || versi < VERSI_MIGRASI_MINIMUM || kurang.length) {
+    throw new Error(
+      `MIGRASI_BELUM_LENGKAP: server versi ${Number.isFinite(versi) ? versi : 'tidak dikenal'}, ` +
+      `butuh >= ${VERSI_MIGRASI_MINIMUM}` +
+      (kurang.length ? `; bukti belum ada: ${kurang.join(', ')}` : '') +
+      '. Terapkan supabase/terapkan-0004-0033.sql dulu; sinkronisasi ditahan, data lokal utuh.',
+    )
+  }
+  return penanda
+}
+
+// F-14: copy keamanan login menyebut backend yang benar-benar aktif.
+export function teksKeamananBackend(supabaseAktif) {
+  return supabaseAktif
+    ? 'Data hanya bisa diakses oleh akunmu — dijaga Row Level Security Supabase (Postgres).'
+    : 'Data hanya bisa diakses oleh akunmu — dijaga Firebase Security Rules.'
+}
+
+export function buatAdaptorSupabase({ url: urlMentah, anonKey, token, fetchFn = fetch }) {
+  if (!urlMentah || !anonKey) throw new Error('konfigurasi Supabase kosong')
+  const url = validasiUrlSupabase(urlMentah)
+  async function panggilRes(path, opsi = {}) {
+    // Audit V-05: semua operasi adaptor butuh login. Tanpa token, tolak di
+    // klien; jangan pernah mengirim anonKey sebagai Bearer diam-diam.
+    if (!token) throw new Error('PERLU_LOGIN: token sesi Supabase kosong')
     const res = await fetchFn(`${url}${path}`, {
       ...opsi,
       headers: {
         apikey: anonKey,
-        Authorization: `Bearer ${token || anonKey}`,
+        Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
         ...(opsi.headers || {}),
       },
     })
-    if (!res.ok) throw new Error(`Supabase ${res.status}: ${await res.text()}`)
-    const teks = await res.text()
+    if (!res.ok) {
+      const teksGalat = await res.text()
+      // Kode SQLSTATE/PostgREST terstruktur agar pemanggil bisa membedakan
+      // payload ditolak deterministik dari galat auth/jaringan (F-06).
+      // Teks mentah server TIDAK masuk pesan: detail FK/unik PostgREST
+      // memuat nilai baris dan pesan galat mengalir ke UI/log (OWASP ASVS
+      // error handling; pola sama dengan supabaseAuth status-saja).
+      let kode = null
+      try { kode = JSON.parse(teksGalat)?.code || null } catch { kode = null }
+      const galat = new Error(`Supabase ${res.status}${kode ? ` (${kode})` : ''}`)
+      galat.statusHttp = res.status
+      galat.kodeSupabase = kode
+      throw galat
+    }
+    return res
+  }
+  async function panggil(path, opsi = {}) {
+    const teks = await (await panggilRes(path, opsi)).text()
     return teks ? JSON.parse(teks) : null
   }
   return {
+    async penandaMigrasi() {
+      return panggil('/rest/v1/rpc/penanda_migrasi', { method: 'POST', body: '{}' })
+    },
+    async pastikanMigrasiLengkap() {
+      return validasiPenandaMigrasi(await this.penandaMigrasi())
+    },
     async daftarTransaksi({ dari, sampai, batas = 50 } = {}) {
       const q = new URLSearchParams({ select: '*', order: 'tanggal.desc,jam.desc', limit: String(batas) })
       if (dari) q.append('tanggal', `gte.${dari}`)
@@ -62,7 +149,7 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
       return panggil('/rest/v1/rpc/terapkan_op', {
         method: 'POST',
         body: JSON.stringify({
-          p_op_id: op.opId, p_tabel: op.tabel, p_operasi: op.operasi,
+          p_op_id: op.opId, p_tabel: op.tabel, p_operasi: op.aksi ?? op.operasi,
           p_id: op.id, p_base_version: op.baseVersion || 0,
           p_payload: op.data || {}, p_device_id: op.deviceId || null,
         }),
@@ -86,9 +173,66 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
         }),
       })
     },
+    async koreksiSaldo(p) {
+      return panggil('/rest/v1/rpc/koreksi_saldo', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_op_id: p.opId, p_akun_id: p.akunId, p_saldo_baru: p.saldoBaru,
+          p_nama: p.nama || null, p_tipe: p.tipe || null,
+          p_base_version: p.baseVersion ?? null, p_device_id: p.deviceId || null,
+        }),
+      })
+    },
+    async hapusPindahSaldo(p) {
+      return panggil('/rest/v1/rpc/hapus_pindah_saldo', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_op_id: p.opId, p_transaksi_id: p.transaksiId,
+          p_base_version: p.baseVersion ?? null, p_device_id: p.deviceId || null,
+        }),
+      })
+    },
+    async hapusPembayaranUtang(p) {
+      return panggil('/rest/v1/rpc/hapus_pembayaran_utang', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_op_id: p.opId, p_transaksi_id: p.transaksiId,
+          p_base_version: p.baseVersion ?? null, p_device_id: p.deviceId || null,
+        }),
+      })
+    },
+    async hapusSemuaData(konfirmasi) {
+      return panggil('/rest/v1/rpc/hapus_semua_data', {
+        method: 'POST',
+        body: JSON.stringify({ p_konfirmasi: konfirmasi }),
+      })
+    },
     async hitungBaris(tabel) {
-      const rows = await panggil(`/rest/v1/${tabel}?select=id&deleted_at=is.null`)
-      return rows.length
+      // Whitelist + count=exact: PostgREST memotong array di 1000 baris
+      // bawaan, jadi rows.length mengecilkan hitungan impor besar dan
+      // verifikasi salah lapor kurang. Total sah ada di Content-Range.
+      const TABEL_HITUNG = ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget']
+      if (!TABEL_HITUNG.includes(tabel)) throw new Error(`tabel hitung tidak dikenal: ${tabel}`)
+      const res = await panggilRes(`/rest/v1/${tabel}?select=id&deleted_at=is.null`, {
+        headers: { Prefer: 'count=exact', Range: '0-0' },
+      })
+      const rentang = res.headers?.get?.('content-range') || ''
+      const total = Number(rentang.split('/')[1])
+      if (!Number.isInteger(total) || total < 0) {
+        throw new Error(`Content-Range hitung ${tabel} tidak sah: ${rentang || '(kosong)'}`)
+      }
+      return total
+    },
+    async rebuildSaldoCache() {
+      return panggil('/rest/v1/rpc/rebuild_saldo_cache', { method: 'POST', body: '{}' })
+    },
+    // F-02: sisa utang impor juga dibangun ulang server dari total -
+    // kredit pembayaran aktif, bukan dipercaya dari payload sisa_cache.
+    async rebuildSisaUtang() {
+      return panggil('/rest/v1/rpc/rebuild_sisa_utang', { method: 'POST', body: '{}' })
+    },
+    async rekonsiliasiSaldo() {
+      return panggil('/rest/v1/rpc/rekonsiliasi_saldo', { method: 'POST', body: '{}' })
     },
     async rekonsiliasiUtang() {
       return panggil('/rest/v1/rpc/rekonsiliasi_utang', { method: 'POST', body: '{}' })
@@ -100,26 +244,38 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
         const tersimpan = await this.hitungBaris(tabel)
         if (tersimpan < diharapkan) masalah.push(`${tabel}: server ${tersimpan}, diharapkan minimal ${diharapkan}`)
       }
+      // F-02: drift cache vs saldo_awal+delta di server = masalah impor.
+      for (const r of (await this.rekonsiliasiSaldo()) || []) {
+        if (Number(r.selisih) !== 0) masalah.push(`saldo ${r.nama}: selisih server ${r.selisih}`)
+      }
       const rekonsiliasi = await this.rekonsiliasiUtang()
       for (const r of rekonsiliasi || []) {
         if (Number(r.selisih) !== 0) masalah.push(`sisa ${r.nama_pihak}: selisih server ${r.selisih}`)
       }
       return masalah
     },
+    // F-03: impor lewat RPC impor_baris (migrasi 0010); insert langsung
+    // ke tabel ditutup server. Chunk agar payload per panggilan terbatas.
     async imporBaris(tabel, baris) {
-      if (!baris.length) return []
-      return panggil(`/rest/v1/${tabel}`, {
-        method: 'POST',
-        headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
-        body: JSON.stringify(baris),
-      })
+      let dimasukkan = 0
+      for (let i = 0; i < baris.length; i += 1000) {
+        const hasil = await panggil('/rest/v1/rpc/impor_baris', {
+          method: 'POST',
+          body: JSON.stringify({ p_tabel: tabel, p_baris: baris.slice(i, i + 1000) }),
+        })
+        dimasukkan += Number(hasil?.dimasukkan || 0)
+      }
+      return { status: 'ok', dimasukkan }
     },
-    async perbaruiBaris(tabel, id, patch) {
-      const q = new URLSearchParams({ id: `eq.${id}` })
-      return panggil(`/rest/v1/${tabel}?${q}`, {
-        method: 'PATCH',
-        headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify(patch),
+    // F-03/0015: UPDATE langsung tabel data ditutup server; tautan
+    // transaksi->pembayaran saat impor lewat RPC tervalidasi pasangan.
+    async tautkanPembayaranImpor(transaksiId, pembayaranId) {
+      return panggil('/rest/v1/rpc/tautkan_pembayaran_impor', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_transaksi_id: transaksiId,
+          p_pembayaran_id: pembayaranId,
+        }),
       })
     },
   }

@@ -147,7 +147,7 @@ export const TransaksiRow = memo(function TransaksiRow({
             {trans.catatan || trans.kategoriNama || tr('tanpa_keterangan')}
           </h3>
           <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500">
-            <span className="font-medium whitespace-nowrap shrink-0">
+            <span className="min-w-0 truncate font-medium">
               {tanggalRelatifLabel(trans.tanggal)}{trans.jam ? ` · ${trans.jam}` : ''}
             </span>
             {isBayarUtang ? (

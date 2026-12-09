@@ -28,6 +28,10 @@ import { EVENT_BASIS_MATA_UANG, EVENT_KURS } from "../../lib/kurs.js";
 
 import { aturanAnalitik, hitungPersenPerubahan } from "./_aturan.js";
 import { filterKataKunci } from "./kataKunci.js";
+import { ambilTransaksiStatistik } from "./dataStatistik.js";
+import { konfigurasiSupabase } from "../../lib/supabaseAdapter.js";
+import { statusBelumSync } from "../../lib/outbox.js";
+import { kirimRingkasanPanel } from "../../lib/ringkasanPanel.js";
 import { ClaySelect } from "../../components/clay-ui.jsx";
 const NAMA_BULAN_SINGKAT = [
   "Jan",
@@ -135,7 +139,20 @@ export default function StatistikView({ user }) {
   const [mode, setMode] = useState("bulanan"); // 'bulanan' | 'tahunan'
   const [bulan, setBulan] = useState(new Date().getMonth());
   const [tahun, setTahun] = useState(new Date().getFullYear());
-  const [detail, setDetail] = useState(null); // {kategori, items, total, jenis, label}
+  const [detail, setDetail] = useState(null);
+  // F-12: peringatan data belum tersinkron (mode Supabase saja), pola sama
+  // dengan modal PDF. Gagal periksa outbox = peringatan, bukan dianggap sync.
+  const [belumSync, setBelumSync] = useState(null);
+  useEffect(() => {
+    let hidup = true;
+    const periksa = () => {
+      if (!uid || IS_DEMO_UID(uid) || !konfigurasiSupabase().aktif) { setBelumSync(null); return; }
+      statusBelumSync(uid).then((st) => { if (hidup) setBelumSync(st); });
+    };
+    periksa();
+    window.addEventListener("myduit:data-lokal-berubah", periksa);
+    return () => { hidup = false; window.removeEventListener("myduit:data-lokal-berubah", periksa); };
+  }, [uid]); // {kategori, items, total, jenis, label}
 
   // Cek pengeluaran kata kunci (29 Nov 2026, opsi A): total dari dokumen
   // rentang aktif yang SUDAH dimuat (sebulan penuh), kata utuh di catatan,
@@ -189,22 +206,35 @@ export default function StatistikView({ user }) {
       setLoading(false);
       return () => {};
     }
-    const { db } = getFirebase();
-    const q = query(
-      collection(db, "users", uid, "transaksi"),
-      where("deleted", "==", false),
-      where("tanggal", ">=", range.start),
-      where("tanggal", "<=", range.end),
-      orderBy("tanggal", "desc"),
-      // R-03 Fase 5: tanpa limit, mode tahunan menarik setahun penuh dokumen
-      // dalam satu snapshot. 1000 dokumen terbaru sudah jauh di atas
-      // pemakaian wajar; selebihnya terpotong (grafik memakai yang terbaru).
-      fbLimit(BATAS_DOKUMEN_QUERY),
-    );
     let hidup = true;
-    const muat = () => ambilDocsCacheDulu(q)
-      .then((snap) => { if (hidup) { setDocs(snap.docs.map((d) => ({ id: d.id, ...d.data() }))); setLoading(false); } })
-      .catch((e) => { if (hidup) { setError(e?.message ?? String(e)); setDocs([]); setLoading(false); } });
+    const muat = async () => {
+      try {
+        // Backend Supabase: baris lokal per-UID; null = jalur Firestore lama.
+        const lokal = await ambilTransaksiStatistik(uid, {
+          start: range.start, end: range.end, batas: BATAS_DOKUMEN_QUERY,
+        });
+        if (lokal) {
+          if (hidup) { setDocs(lokal); setLoading(false); }
+          return;
+        }
+        const { db } = getFirebase();
+        const q = query(
+          collection(db, "users", uid, "transaksi"),
+          where("deleted", "==", false),
+          where("tanggal", ">=", range.start),
+          where("tanggal", "<=", range.end),
+          orderBy("tanggal", "desc"),
+          // R-03 Fase 5: tanpa limit, mode tahunan menarik setahun penuh dokumen
+          // dalam satu snapshot. 1000 dokumen terbaru sudah jauh di atas
+          // pemakaian wajar; selebihnya terpotong (grafik memakai yang terbaru).
+          fbLimit(BATAS_DOKUMEN_QUERY),
+        );
+        const snap = await ambilDocsCacheDulu(q);
+        if (hidup) { setDocs(snap.docs.map((d) => ({ id: d.id, ...d.data() }))); setLoading(false); }
+      } catch (e) {
+        if (hidup) { setError(e?.message ?? String(e)); setDocs([]); setLoading(false); }
+      }
+    };
     muat();
     const acara = ['myduit:transaksi-added', 'myduit:transaksi-updated', 'myduit:transaksi-deleted'];
     acara.forEach((a) => window.addEventListener(a, muat));
@@ -401,6 +431,13 @@ export default function StatistikView({ user }) {
     let batal = false;
     (async () => {
       try {
+        const lokal = await ambilTransaksiStatistik(uid, {
+          start: prevRange.start, end: prevRange.end, batas: BATAS_DOKUMEN_QUERY,
+        });
+        if (lokal) {
+          if (!batal) setPrevDocs(lokal);
+          return;
+        }
         const { db } = getFirebase();
         const snap = await getDocs(
           query(
@@ -763,46 +800,44 @@ export default function StatistikView({ user }) {
   useEffect(() => {
     // Pengeluaran terbesar bulan ini — ambil item pertama (sudah disort desc by total)
     const topExpense = ringkas.pengeluaran[0] || null;
-    const event = new CustomEvent("myduit:statistik-update", {
-      detail: {
-        sudahTampil: true,
-        mode,
-        bulan,
-        tahun,
-        in: ringkas.in_,
-        out: ringkas.out,
-        saldo: ringkas.saldo,
-        rataHarian,
-        akunList: akunList.length,
-        kategoriAktif: new Set([
-          ...ringkas.pemasukan.map((i) => i.id),
-          ...ringkas.pengeluaran.map((i) => i.id),
-        ]).size,
-        jmlTransaksi: docs.length,
-        // Metrik turunan yang TIDAK pernah dikirim ke panel sebelumnya.
-        // Penyebab panel "Statistik Cepat" punya ~294px ruang kosong: blok
-        // `flex-1` dipaksa setinggi sisa ruang sementara isinya hanya dua
-        // kartu fixed-size. Data-data ini SUDAH dihitung di atas, cuma tak
-        // pernah dirender — fitur hilang. Sekarang dikirim & ditampilkan.
-        periodeLabel: tr(mode === "bulanan" ? "periode_label_harian" : "periode_label_bulanan_aktif"),
-        hariAktif:
-          mode === "bulanan"
-            ? Object.keys(ringkas.harian).length
-            : Object.keys(ringkas.bulanan).length,
-        jumlahHariBulan:
-          mode === "bulanan" ? new Date(tahun, bulan + 1, 0).getDate() : 12,
-        rataPengeluaranHariAktif: hitungRataPerHariAktif(ringkas.harian, "out"),
-        hariPalingBoros: cariPuncakHari(ringkas.harian, "out"),
-        terbesarPemasukan: ringkas.pemasukan[0] || null,
-        topKategoriBoros: ringkas.pengeluaran.slice(0, 3),
-        akunById,
-        pengeluaranTerbesar: topExpense
-          ? { nama: topExpense.nama, total: topExpense.total }
-          : null,
-      },
+    kirimRingkasanPanel('myduit:statistik-update', uid, {
+      sudahTampil: true,
+      mode,
+      bulan,
+      tahun,
+      in: ringkas.in_,
+      out: ringkas.out,
+      saldo: ringkas.saldo,
+      rataHarian,
+      akunList: akunList.length,
+      kategoriAktif: new Set([
+        ...ringkas.pemasukan.map((i) => i.id),
+        ...ringkas.pengeluaran.map((i) => i.id),
+      ]).size,
+      jmlTransaksi: docs.length,
+      // Metrik turunan yang TIDAK pernah dikirim ke panel sebelumnya.
+      // Penyebab panel "Statistik Cepat" punya ~294px ruang kosong: blok
+      // `flex-1` dipaksa setinggi sisa ruang sementara isinya hanya dua
+      // kartu fixed-size. Data-data ini SUDAH dihitung di atas, cuma tak
+      // pernah dirender — fitur hilang. Sekarang dikirim & ditampilkan.
+      periodeLabel: tr(mode === "bulanan" ? "periode_label_harian" : "periode_label_bulanan_aktif"),
+      hariAktif:
+        mode === "bulanan"
+          ? Object.keys(ringkas.harian).length
+          : Object.keys(ringkas.bulanan).length,
+      jumlahHariBulan:
+        mode === "bulanan" ? new Date(tahun, bulan + 1, 0).getDate() : 12,
+      rataPengeluaranHariAktif: hitungRataPerHariAktif(ringkas.harian, "out"),
+      hariPalingBoros: cariPuncakHari(ringkas.harian, "out"),
+      terbesarPemasukan: ringkas.pemasukan[0] || null,
+      topKategoriBoros: ringkas.pengeluaran.slice(0, 3),
+      akunById,
+      pengeluaranTerbesar: topExpense
+        ? { nama: topExpense.nama, total: topExpense.total }
+        : null,
     });
-    window.dispatchEvent(event);
   }, [
+    uid,
     mode,
     bulan,
     tahun,
@@ -837,17 +872,23 @@ export default function StatistikView({ user }) {
     let batal = false;
     (async () => {
       try {
-        const { db } = getFirebase();
-        const snap = await getDocs(
-          query(
-            collection(db, "users", uid, "transaksi"),
-            where("deleted", "==", false),
-            orderBy("tanggal", "desc"),
-            fbLimit(365),
-          ),
-        );
+        const lokal = await ambilTransaksiStatistik(uid, { batas: 365 });
+        let tanggalList;
+        if (lokal) {
+          tanggalList = lokal.map((t) => t.tanggal);
+        } else {
+          const { db } = getFirebase();
+          const snap = await getDocs(
+            query(
+              collection(db, "users", uid, "transaksi"),
+              where("deleted", "==", false),
+              orderBy("tanggal", "desc"),
+              fbLimit(365),
+            ),
+          );
+          tanggalList = snap.docs.map((d) => d.data().tanggal);
+        }
         if (batal) return;
-        const tanggalList = snap.docs.map((d) => d.data().tanggal);
         const { streak, last } = hitungStreak_(tanggalList);
         window.dispatchEvent(
           new CustomEvent("myduit:sidebar-statistik-update", {
@@ -955,6 +996,13 @@ export default function StatistikView({ user }) {
 
       {/* Spacer untuk mengimbangi after:h-4 fade strip di bawah sticky header */}
       <div className="h-5 md:h-3" aria-hidden="true" />
+      {belumSync?.teks && (
+        <p role="alert" className="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+          {belumSync.gagalPeriksa
+            ? tr('statistik_sync_gagal_periksa')
+            : tr('statistik_belum_sync', { total: belumSync.total, pending: belumSync.pending, konflik: belumSync.konflik })}
+        </p>
+      )}
 
       <div ref={contentRef} className="space-y-5 pb-20 md:pb-4 md:pr-3">
         {/* SUMMARY CARDS (gradient) */}

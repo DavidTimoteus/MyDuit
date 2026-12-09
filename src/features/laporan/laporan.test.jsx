@@ -11,6 +11,7 @@ import {
   tglSingkat,
   labelJatuhTempo,
 } from './laporan.js'
+import { ringkasBelumSync } from '../../lib/outbox.js'
 
 let lulus = 0
 async function cek(nama, fn) {
@@ -129,6 +130,68 @@ await cek('utang demo: hanya yang aktif, lunas tersaring', () => {
   assert.equal(data.utang.aktif[0].namaPihak, 'Kredit Motor Honda')
   assert.equal(data.utang.totalAktif, 6000000)
   assert.equal(data.utang.cicilanPerBulan, 1500000)
+})
+
+
+// ---- Jalur Supabase: baris lokal Postgres dipetakan ke bentuk UI ----
+const barisSb = {
+  transaksi: [
+    { id: 't1', jenis: 'pemasukan', jumlah: 1000000, akun_id: 'a1', kategori_id: 'k1', tanggal: '2026-11-02', jam: '09:00' },
+    { id: 't2', jenis: 'pengeluaran', jumlah: 400000, akun_id: 'a1', kategori_id: 'k2', tanggal: '2026-11-03', jam: '10:00' },
+    { id: 't3', jenis: 'pengeluaran', jumlah: 999000, akun_id: 'a1', kategori_id: 'k2', tanggal: '2026-12-01', jam: '10:00' },
+  ],
+  akun: [{ id: 'a1', nama: 'BCA', tipe: 'Bank', saldo_cache: 5000000 }],
+  kategori: [{ id: 'k1', nama: 'Gaji', jenis: 'pemasukan' }, { id: 'k2', nama: 'Makan', jenis: 'pengeluaran' }],
+  utang: [{ id: 'u1', nama_pihak: 'Bank X', arah: 'utang', tipe: 'Cicilan', total: 2000000, sisa_cache: 1500000, cicilan_per_bulan: 500000, tgl_jatuh_tempo: '2026-11-20', status: 'Belum Lunas' }, { id: 'p1', nama_pihak: 'Teman', arah: 'piutang', tipe: 'Utang', total: 900000, sisa_cache: 900000, cicilan_per_bulan: 0, tgl_jatuh_tempo: '2026-11-21', status: 'Belum Lunas' }],
+  budget: [{ id: 'b1', kategori_id: 'k2', bulan: '2026-11', batas: 1000000 }, { id: 'b2', kategori_id: 'k2', bulan: '2026-12', batas: 7000000 }],
+  pembayaran_utang: [{ id: 'p1', utang_id: 'u1', jumlah: 500000, kredit: 500000, tanggal: '2026-11-05' }],
+}
+const dataSb = await ambilDataLaporan('uid-supabase', 10, 2026, { daftar: async (tabel) => barisSb[tabel] || [] })
+await cek('laporan Supabase: agregasi, saring bulan, budget, utang', () => {
+  assert.equal(dataSb.pemasukan, 1000000)
+  assert.equal(dataSb.pengeluaran, 400000)
+  assert.equal(dataSb.transaksi.length, 2)
+  assert.equal(dataSb.transaksi[1].kategoriNama, 'Makan')
+  assert.equal(dataSb.transaksi[1].akunNama, 'BCA')
+  assert.equal(dataSb.totalSaldo, 5000000)
+  assert.equal(dataSb.totalBudget, 1000000)
+  assert.equal(dataSb.anggaran[0].terpakai, 400000)
+  assert.equal(dataSb.anggaran[0].persen, 40)
+  assert.equal(dataSb.utang.totalAktif, 1500000)
+  assert.equal(dataSb.utang.aktif.length, 1)
+})
+
+// ---- F-12: peringatan data belum tersinkron ----
+await cek('ringkasBelumSync nol = tanpa peringatan', () => {
+  assert.deepEqual(ringkasBelumSync(0, 0), { pending: 0, konflik: 0, total: 0, teks: null })
+  assert.equal(ringkasBelumSync(-2, Number.NaN).total, 0)
+})
+await cek('ringkasBelumSync menyebut pending + konflik', () => {
+  const r = ringkasBelumSync(3, 1)
+  assert.equal(r.total, 4)
+  assert.match(r.teks, /4 perubahan lokal belum tersinkron/)
+  assert.match(r.teks, /3 menunggu/)
+  assert.match(r.teks, /1 konflik/)
+  assert.match(r.teks, /belum final/)
+})
+const dataBelumSync = await ambilDataLaporan('uid-supabase', 10, 2026, {
+  daftar: async (tabel) => barisSb[tabel] || [],
+  statusSync: async () => ({ pending: 2, konflik: 1 }),
+})
+await cek('laporan Supabase membawa status belum sync', () => {
+  assert.equal(dataBelumSync.belumSync.total, 3)
+  assert.match(dataBelumSync.belumSync.teks, /belum tersinkron/)
+  assert.equal(dataSb.belumSync.total, 0)
+  assert.equal(dataSb.belumSync.teks, null)
+  assert.equal(data.belumSync.total, 0)
+})
+const dataGagalPeriksa = await ambilDataLaporan('uid-supabase', 10, 2026, {
+  daftar: async (tabel) => barisSb[tabel] || [],
+  statusSync: async () => { throw new Error('indexeddb rusak') },
+})
+await cek('gagal periksa outbox tidak mengklaim laporan final', () => {
+  assert.equal(dataGagalPeriksa.belumSync.gagalPeriksa, true)
+  assert.match(dataGagalPeriksa.belumSync.teks, /tidak bisa diperiksa/)
 })
 
 console.log(`laporan: OK (${lulus} cek lulus)`)

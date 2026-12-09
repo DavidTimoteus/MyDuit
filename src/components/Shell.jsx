@@ -4,8 +4,9 @@ import InstallButton from "./InstallButton.jsx";
 import ModulSkeleton from "./ModulSkeleton.jsx";
 import UserMenuSheet from "./UserMenuSheet.jsx";
 import SyncConflictPopup from "./SyncConflictPopup.jsx";
-import { mintaStoragePersisten } from "../lib/outbox.js";
-import { bacaSesi, pastikanProfil, sesiDariHash, simpanSesi, tukarKodePkce } from "../lib/supabaseAuth.js";
+import { mintaStoragePersisten, statusBelumSync } from "../lib/outbox.js";
+import { bersihkanLokalSaatLogout } from "../lib/supabaseSync.js";
+import { bacaSesi, logoutSupabase, pastikanProfil, pastikanSesiSegar, simpanSesi, tukarKodePkce, uidDariSesi } from "../lib/supabaseAuth.js";
 import { buatAdaptorSupabase, konfigurasiSupabase } from "../lib/supabaseAdapter.js";
 // Theme locked to Neumorphism
 import { getFirebase, hapusCacheFirestoreLokal } from "../lib/firebase.js";
@@ -613,30 +614,61 @@ export default function Shell({ user }) {
   
   const [fabDial, setFabDial] = useState(false);
   useEffect(() => { setFabDial(false); }, [tab]);
+  // Sync Supabase: saat mount DAN saat kembali online (catat offline
+  // seharian tidak boleh menunggu reload). Sesi di-refresh dulu bila
+  // token kedaluwarsa/mendekati kedaluwarsa (F-09); penjaga ref mencegah
+  // dua sync bersamaan mendorong outbox yang sama.
+  const sinkronBerjalanRef = useRef(false);
+  async function sinkronSupabaseAktif(sesiAwal = null) {
+    if (sinkronBerjalanRef.current) return;
+    sinkronBerjalanRef.current = true;
+    try {
+      const cfg = konfigurasiSupabase();
+      if (!cfg.aktif) return;
+      const sesi = await pastikanSesiSegar({
+        url: cfg.url, anonKey: cfg.anonKey, sesi: sesiAwal || bacaSesi(),
+      });
+      if (!sesi?.access_token) return;
+      if (sesi.user) await pastikanProfil({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token, user: sesi.user }).catch(() => {});
+      const { sinkronSupabase } = await import("../lib/supabaseSync.js");
+      const hasil = await sinkronSupabase(
+        buatAdaptorSupabase({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token }),
+        uidDariSesi(sesi),
+      );
+      if (hasil.konflikTersimpan?.length) {
+        window.dispatchEvent(new CustomEvent("myduit:toast", { detail: { type: "error", msg: `${hasil.konflikTersimpan.length} konflik sinkronisasi perlu ditinjau.` } }));
+      }
+    } catch (e) {
+      // Gerbang versi migrasi: user harus tahu sinkronisasi ditahan
+      // karena server belum lengkap, bukan gagal diam-diam.
+      if (String(e?.message || "").startsWith("MIGRASI_BELUM_LENGKAP")) {
+        window.dispatchEvent(new CustomEvent("myduit:toast", { detail: { type: "error", msg: "Sinkronisasi Supabase ditahan: migrasi server belum lengkap. Data lokal aman." } }));
+      }
+      /* backend Supabase opsional; Firestore tetap jalan */
+    } finally {
+      sinkronBerjalanRef.current = false;
+    }
+  }
   useEffect(() => {
     mintaStoragePersisten();
     (async () => {
       try {
         const cfg = konfigurasiSupabase();
         const code = new URLSearchParams(window.location.search).get("code");
-        let sesi = sesiDariHash(window.location.hash);
+        // PKCE satu-satunya jalur callback (audit V-03). Token yang terlanjur
+        // datang lewat hash tidak dipakai; hash dibersihkan dari URL.
+        let sesi = null;
         if (code && cfg.url && cfg.anonKey) {
           sesi = await tukarKodePkce({ url: cfg.url, anonKey: cfg.anonKey, code });
         }
-        if (sesi) {
-          simpanSesi(sesi);
+        if (sesi || window.location.hash.includes("access_token")) {
+          if (sesi) simpanSesi(sesi);
           history.replaceState(null, "", window.location.pathname);
         }
-        sesi = sesi || bacaSesi();
-        if (cfg.aktif && sesi?.access_token) {
-          if (sesi.user) await pastikanProfil({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token, user: sesi.user }).catch(() => {});
-          const { sinkronSupabase } = await import("../lib/supabaseSync.js");
-          const hasil = await sinkronSupabase(buatAdaptorSupabase({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token }));
-          if (hasil.konflikTersimpan?.length) {
-            window.dispatchEvent(new CustomEvent("myduit:toast", { detail: { type: "error", msg: `${hasil.konflikTersimpan.length} konflik sinkronisasi perlu ditinjau.` } }));
-          }
-        }
-      } catch { /* backend Supabase opsional; Firestore tetap jalan */ }
+        await sinkronSupabaseAktif(sesi || bacaSesi());
+      } catch {
+        /* backend Supabase opsional; Firestore tetap jalan */
+      }
     })();
   }, []);
 
@@ -723,6 +755,7 @@ export default function Shell({ user }) {
     const on = () => {
       setOnline(true);
       segarkanKursGlobal({ paksa: true }).catch(() => {});
+      sinkronSupabaseAktif();
     };
     const off = () => setOnline(false);
     window.addEventListener("online", on);
@@ -734,6 +767,37 @@ export default function Shell({ user }) {
   }, []);
 
   async function keluar() {
+    // Audit V-02/F-09: logout global Supabase + hapus sesi + hapus IndexedDB
+    // per-UID bila sync bersih; belum sync = dipertahankan terisolasi (V-04).
+    let cfgSupabase = null;
+    try { cfgSupabase = konfigurasiSupabase(); } catch { cfgSupabase = null; }
+    if (cfgSupabase?.aktif) {
+      // F-09: data lokal dihapus sesudah logout hanya bila sudah sync;
+      // bila belum, user memutuskan sadar (data tetap terisolasi per-UID).
+      const belum = await statusBelumSync(user.uid).catch(() => null);
+      if ((belum?.total || 0) > 0 && !window.confirm(
+        `Ada ${belum.total} perubahan belum tersinkron (${belum.pending} menunggu, ${belum.konflik} konflik). ` +
+        "Keluar sekarang? Data lokal tetap tersimpan di perangkat ini sampai kamu masuk lagi dan sinkronisasi selesai.")) {
+        return;
+      }
+      await logoutSupabase({
+        url: cfgSupabase.url, anonKey: cfgSupabase.anonKey,
+        token: bacaSesi()?.access_token || "",
+      }).catch(() => {});
+      await bersihkanLokalSaatLogout(user.uid).catch(() => {});
+      resetBasisMataUang();
+      hapusAppLockPaksa();
+      try {
+        localStorage.removeItem("myduit_gemini_api_key");
+        localStorage.removeItem("myduit_ocr_engine");
+        localStorage.removeItem("myduit_ocr_puter_provider");
+        localStorage.removeItem("myduit_ocr_endpoint");
+        localStorage.removeItem("myduit_ocr_crop_mode");
+        localStorage.removeItem("myduit:tx_chip");
+      } catch { /* abaikan */ }
+      window.location.reload();
+      return;
+    }
     const { auth } = getFirebase();
     const uid = auth.currentUser?.uid;
     await signOut(auth);
@@ -861,7 +925,7 @@ export default function Shell({ user }) {
                 <button
                   type="button"
                   onClick={() => setLokasiOpen(true)}
-                  className="mt-0.5 block max-w-full truncate rounded-md text-left text-[9px] font-semibold text-slate-500 hover:text-slate-700"
+                  className="mt-0.5 block min-h-6 max-w-full truncate rounded-md py-1 text-left text-[10px] font-semibold text-slate-500 hover:text-slate-700"
                 >
                   {countryFlag} {countryNama} · {currencySymbol}
                 </button>
@@ -929,10 +993,10 @@ export default function Shell({ user }) {
                   onClick={() => setLokasiOpen(true)}
                   title="Ubah lokasi & mata uang"
                   aria-label="Ubah lokasi & mata uang"
-                  className="clay-chip flex h-9 shrink-0 items-center gap-1.5 rounded-full border-none px-3 text-xs font-bold text-slate-700"
+                  className="clay-chip flex h-9 max-w-[46vw] shrink items-center gap-1.5 rounded-full border-none px-3 text-xs font-bold text-slate-700"
                   style={{ border: "none", outline: "none" }}
                 >
-                  <span className="text-sm leading-none">{countryFlag}</span>
+                  <span className="truncate text-sm leading-none">{countryFlag}</span>
                   <span className="font-extrabold text-slate-800">
                     {currencySymbol}
                   </span>
@@ -958,7 +1022,7 @@ export default function Shell({ user }) {
                     <span className="material-symbols-outlined icon-md text-incomeText">
                       tune
                     </span>
-                    <span className="truncate max-w-[85px] sm:max-w-none">
+                    <span className="truncate max-w-[52px] sm:max-w-none">
                       {filterLabel}
                     </span>
                   </button>
@@ -1017,8 +1081,7 @@ export default function Shell({ user }) {
                       Modul {aktif.label} menyusul di {aktif.fase}.
                     </p>
                     <p className="mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
-                      Fondasi offline-first (Auth + Firestore persistence) sudah
-                      siap — konten modul dibangun bertahap sesuai roadmap.
+                      Fondasi luring dan sinkronisasi sudah siap — fitur dibangun bertahap sesuai rencana.
                     </p>
                   </div>
                 </section>
@@ -1190,8 +1253,8 @@ export default function Shell({ user }) {
                     setFabDial(false);
                     window.dispatchEvent(new CustomEvent("myduit:budget-add-budget"));
                   }}
-                  aria-label="Tambah Budget"
-                  title="Tambah Budget"
+                  aria-label="Tambah Anggaran"
+                  title="Tambah Anggaran"
                   className="clay-fab clay-key-blue solid-blue fab-dial-btn flex items-center justify-center rounded-full text-white touch-manipulation"
                   style={{
                     "--tx": "42px",
@@ -1268,7 +1331,7 @@ export default function Shell({ user }) {
               onClick={() => setFabDial((v) => !v)}
               aria-label={
                 tab === "budget"
-                  ? "Tambah Rekening / Budget"
+                  ? "Tambah Rekening / Anggaran"
                   : tab === "utang"
                     ? "Tambah Utang / Cicilan / Piutang"
                     : tab === "statistik"
@@ -1311,9 +1374,9 @@ export default function Shell({ user }) {
 
       <Suspense fallback={null}>
         {tab === "transaksi" && <RightPanel uid={user.uid} />}
-        {tab === "statistik" && <StatistikAsidePanel />}
-        {tab === "budget" && <BudgetAsidePanel />}
-        {tab === "utang" && <UtangAsidePanel />}
+        {tab === "statistik" && <StatistikAsidePanel uid={user.uid} />}
+        {tab === "budget" && <BudgetAsidePanel uid={user.uid} />}
+        {tab === "utang" && <UtangAsidePanel uid={user.uid} />}
       </Suspense>
 
       {/* R-05 Fase 5 re-audit: kedua modal dulu dirender tanpa syarat — React.lazy

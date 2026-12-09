@@ -8,6 +8,7 @@ import {
   panggilGeminiVision,
   ujiKoneksiGemini,
   DEFAULT_GEMINI_MODEL,
+  normalisasiHasilGemini,
 } from './geminiOcr.js'
 
 let lulus = 0
@@ -161,6 +162,13 @@ try {
 } finally {
   globalThis.fetch = fetchAsli
 }
+
+// 9. Normalisasi: jam + nomor referensi ikut, confidence jujur bila total kosong
+const norm = normalisasiHasilGemini({ merchant: 'Toko Uji', tanggal: '2026-12-01', jam: '14:35', nomorReferensi: 'INV-UJI-1', total: 32000, keterangan: 'Barang uji' })
+cek('gemini jam terbaca', norm.jam, '14:35')
+cek('gemini nomor referensi terbaca', norm.nomorReferensi, 'INV-UJI-1')
+cek('gemini jam tidak valid jadi null', normalisasiHasilGemini({ jam: '99:99', total: 1 }).jam, null)
+cek('gemini confidence rendah bila total kosong', normalisasiHasilGemini({ merchant: 'Toko' }).confidence < 55, true)
 
 console.log(`\n=== UJI GEMINI OCR: ${lulus} lulus, ${gagal} gagal ===`)
 if (gagal) {

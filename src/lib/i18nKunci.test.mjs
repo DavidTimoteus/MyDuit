@@ -64,7 +64,7 @@ console.log('  ok - semua kunci tr()/t() ada di kamus ID dan EN')
 
 // R-01: kunci hampir_limit_persen harus menerjemahkan + menginterpolasi {persen}.
 simpanBahasa('id')
-assert.equal(t('hampir_limit_persen', { persen: 85 }), 'hampir mencapai limit (85%)')
+assert.equal(t('hampir_limit_persen', { persen: 85 }), 'hampir mencapai batas anggaran (85%)')
 simpanBahasa('en')
 assert.equal(t('hampir_limit_persen', { persen: 85 }), 'is nearing its limit (85%)')
 console.log('  ok - hampir_limit_persen menerjemahkan + menginterpolasi {persen}')

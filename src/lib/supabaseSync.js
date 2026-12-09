@@ -1,13 +1,35 @@
 // Mesin sync Supabase di belakang flag: push outbox lalu pull delta ke
 // IndexedDB lokal. Konflik tidak ditimpa; disimpan persisten oleh outbox.
-import { daftarKonflik, sinkronOutbox } from './outbox.js'
+// Database lokal per-UID (audit V-04) dan pull melewati baris yang masih
+// punya op tertunda (audit V-10).
+import { daftarKonflik, daftarOp, hapusDbOutbox, hapusKonflik, kunciOpTertunda, sinkronOutbox } from './outbox.js'
+import { bacaSesi, uidDariSesi } from './supabaseAuth.js'
 
-const DB_NAMA = 'myduit-lokal'
-const TABEL = ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget']
+const TABEL = ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget', 'mutasi_log']
 
-function bukaDb() {
+// Pembaca baris lokal (akun/kategori/budget/utang/transaksi/mutasi_log)
+// memuat ulang saat event ini terdengar: mutasi optimistis dan pull sync
+// mengubah IndexedDB tanpa langganan realtime seperti Firestore.
+export const EVENT_DATA_LOKAL = 'myduit:data-lokal-berubah'
+export function umumkanDataLokalBerubah() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('myduit:data-lokal-berubah'))
+}
+
+export function namaDbLokal(uid) {
+  if (!uid || !String(uid).trim()) throw new Error('uid wajib untuk data lokal Supabase')
+  return `myduit-lokal-${String(uid).trim()}`
+}
+// UID eksplisit menang; bila tidak diberikan, ambil dari sesi Supabase
+// tersimpan. Tanpa sesi tidak ada tebakan: pemanggil menerima error.
+function wajibUid(uid) {
+  const hasil = uid || uidDariSesi(bacaSesi())
+  if (!hasil) throw new Error('PERLU_LOGIN: sesi Supabase tidak ada untuk data lokal')
+  return hasil
+}
+
+function bukaDb(uid) {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAMA, 1)
+    const req = indexedDB.open(namaDbLokal(uid), 1)
     req.onupgradeneeded = () => {
       const db = req.result
       if (!db.objectStoreNames.contains('baris')) db.createObjectStore('baris', { keyPath: 'kunci' })
@@ -17,8 +39,8 @@ function bukaDb() {
     req.onerror = () => reject(req.error)
   })
 }
-async function transaksi(stores, mode, fn) {
-  const db = await bukaDb()
+async function transaksi(uid, stores, mode, fn) {
+  const db = await bukaDb(uid)
   return new Promise((resolve, reject) => {
     const tx = db.transaction(stores, mode)
     const hasil = fn(tx)
@@ -27,17 +49,55 @@ async function transaksi(stores, mode, fn) {
     tx.onabort = () => reject(tx.error)
   })
 }
-export async function simpanBarisLokal(tabel, baris) {
-  if (!baris?.length) return
-  await transaksi(['baris', 'kursor'], 'readwrite', (tx) => {
-    const store = tx.objectStore('baris')
-    for (const r of baris) store.put({ kunci: `${tabel}:${r.id}`, tabel, ...r })
-    const terakhir = baris[baris.length - 1]
-    tx.objectStore('kursor').put({ tabel, sejak: terakhir.updated_at, idTerakhir: terakhir.id })
-  })
+// Pisahkan baris pull yang aman disimpan dari yang masih punya op lokal
+// tertunda. Kursor hanya maju sampai baris aman terakhir sebelum baris
+// tertunda pertama, supaya baris server yang dilewati ditarik ulang sesudah
+// op lokal selesai, bukan hilang tertimpa.
+export function saringBarisTertunda(tabel, baris, kunciTertunda) {
+  const simpan = []
+  let kursorBaris = null
+  let tertundaDitemukan = false
+  for (const r of baris || []) {
+    if (kunciTertunda?.has(`${tabel}:${r.id}`)) {
+      tertundaDitemukan = true
+      continue
+    }
+    simpan.push(r)
+    if (!tertundaDitemukan) kursorBaris = r
+  }
+  return { simpan, kursorBaris, dilewati: (baris?.length || 0) - simpan.length }
 }
-export async function daftarBarisLokal(tabel) {
-  const db = await bukaDb()
+export async function simpanBarisLokal(tabel, baris, uid) {
+  if (!baris?.length) return { disimpan: 0, dilewati: 0 }
+  const pemilik = wajibUid(uid)
+  // Baris konflik menunggu keputusan user: pull tidak boleh menimpanya
+  // sebelum diputuskan (konflik sudah keluar dari antrean op).
+  const [ops, konflik] = await Promise.all([daftarOp(pemilik), daftarKonflik(pemilik)])
+  const kunci = kunciOpTertunda([...ops, ...konflik])
+  const { simpan, kursorBaris, dilewati } = saringBarisTertunda(tabel, baris, kunci)
+  await transaksi(pemilik, ['baris', 'kursor'], 'readwrite', (tx) => {
+    const store = tx.objectStore('baris')
+    for (const r of simpan) store.put({ kunci: `${tabel}:${r.id}`, tabel, ...r })
+    if (kursorBaris) {
+      tx.objectStore('kursor').put({ tabel, sejak: kursorBaris.updated_at, idTerakhir: kursorBaris.id })
+    }
+  })
+  if (simpan.length) umumkanDataLokalBerubah()
+  return { disimpan: simpan.length, dilewati, kursorBaris }
+}
+// Tulisan optimistis milik sendiri (mutasi UI): langsung put tanpa cek op
+// tertunda dan tanpa menggeser kursor pull; baris soft-delete tetap disimpan
+// agar daftarBarisLokal menyembunyikannya.
+export async function tulisBarisLokal(tabel, data, uid) {
+  const pemilik = wajibUid(uid)
+  await transaksi(pemilik, ['baris'], 'readwrite', (tx) => {
+    tx.objectStore('baris').put({ kunci: `${tabel}:${data.id}`, tabel, ...data })
+  })
+  umumkanDataLokalBerubah()
+}
+
+export async function daftarBarisLokal(tabel, uid) {
+  const db = await bukaDb(wajibUid(uid))
   const semua = await new Promise((resolve, reject) => {
     const req = db.transaction('baris').objectStore('baris').getAll()
     req.onsuccess = () => resolve(req.result)
@@ -45,12 +105,21 @@ export async function daftarBarisLokal(tabel) {
   })
   return semua.filter((r) => r.tabel === tabel && !r.deleted_at)
 }
-async function bacaKursor(tabel) {
-  const db = await bukaDb()
+async function bacaKursor(tabel, uid) {
+  const db = await bukaDb(uid)
   return new Promise((resolve, reject) => {
     const req = db.transaction('kursor').objectStore('kursor').get(tabel)
     req.onsuccess = () => resolve(req.result || null)
     req.onerror = () => reject(req.error)
+  })
+}
+// Untuk alur "keluar & hapus lokal": hanya database milik uid itu yang hilang.
+export function hapusDbLokal(uid) {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.deleteDatabase(namaDbLokal(uid))
+    req.onsuccess = () => resolve(true)
+    req.onerror = () => reject(req.error)
+    req.onblocked = () => resolve(false)
   })
 }
 export function buatPengirim(adaptor) {
@@ -59,24 +128,114 @@ export function buatPengirim(adaptor) {
     if (op.tipe === 'umum') return adaptor.terapkanOpUmum(op)
     if (op.tipe === 'bayar_utang') return adaptor.bayarUtang(op.data)
     if (op.tipe === 'pindah_saldo') return adaptor.pindahSaldo({ opId: op.opId, deviceId: op.deviceId, ...op.data })
+    if (op.tipe === 'koreksi_saldo') return adaptor.koreksiSaldo({ opId: op.opId, deviceId: op.deviceId, ...op.data })
+    if (op.tipe === 'hapus_pindah_saldo') return adaptor.hapusPindahSaldo({ opId: op.opId, deviceId: op.deviceId, ...op.data })
+    if (op.tipe === 'hapus_pembayaran_utang') return adaptor.hapusPembayaranUtang({ opId: op.opId, deviceId: op.deviceId, ...op.data })
     return { status: 'tidak_valid' }
   }
 }
-export async function tarikSemua(adaptor) {
+// Habiskan semua halaman pull satu tabel dalam satu sync. Berhenti bila
+// halaman tidak penuh, atau kursor tidak maju (baris tertunda menahan
+// halaman yang sama — mengulanginya hanya loop tanpa henti; halaman itu
+// ditarik ulang sync berikutnya sesudah op lokal selesai).
+export async function tarikTabelPenuh({ tarikHalaman, simpan, batas = 1000, kursorAwal = null }) {
+  let total = 0
+  let kursor = kursorAwal
+  for (;;) {
+    const baris = (await tarikHalaman(kursor)) || []
+    const hasil = await simpan(baris)
+    total += baris.length
+    if (baris.length < batas) return total
+    const kursorBaru = hasil?.kursorBaris
+      ? { sejak: hasil.kursorBaris.updated_at, idTerakhir: hasil.kursorBaris.id }
+      : null
+    if (!kursorBaru || (kursorBaru.sejak === kursor?.sejak && kursorBaru.idTerakhir === kursor?.idTerakhir)) {
+      return total
+    }
+    kursor = kursorBaru
+  }
+}
+export async function tarikSemua(adaptor, uid) {
+  const pemilik = wajibUid(uid)
   let total = 0
   for (const tabel of TABEL) {
-    const kursor = await bacaKursor(tabel)
-    const hasil = await adaptor.tarikPerubahan({
-      tabel, sejak: kursor?.sejak || null, idTerakhir: kursor?.idTerakhir || null, batas: 1000,
+    const kursor = await bacaKursor(tabel, pemilik)
+    total += await tarikTabelPenuh({
+      batas: 1000,
+      kursorAwal: kursor ? { sejak: kursor.sejak, idTerakhir: kursor.idTerakhir } : null,
+      tarikHalaman: async (k) => (await adaptor.tarikPerubahan({
+        tabel, sejak: k?.sejak || null, idTerakhir: k?.idTerakhir || null, batas: 1000,
+      }))?.baris || [],
+      simpan: (baris) => simpanBarisLokal(tabel, baris, pemilik),
     })
-    const baris = hasil?.baris || []
-    await simpanBarisLokal(tabel, baris)
-    total += baris.length
   }
   return total
 }
-export async function sinkronSupabase(adaptor) {
-  const push = await sinkronOutbox(buatPengirim(adaptor))
-  const ditarik = push.gagal ? 0 : await tarikSemua(adaptor)
-  return { ...push, ditarik, konflikTersimpan: await daftarKonflik() }
+// F-06: resolusi konflik manual "buang & pulihkan dari server". Selama
+// konflik tersimpan, pull melewati baris terkait (termasuk akun penyesuaian
+// saldo) sehingga saldo_cache lokal optimistis bisa drift permanen. Sesudah
+// konflik dibuang, kursor akun/utang direset karena baris server-nya mungkin
+// tidak berubah sejak kursor terakhir (delta pull tidak akan membawanya),
+// lalu pull penuh menimpa cache lokal dengan nilai server. Baris yang masih
+// punya op tertunda tetap dilindungi saringBarisTertunda. Bila pull gagal,
+// konflik sudah terbuang tetapi kursor ter-reset membuat pull berikutnya
+// tetap memulihkan cache; error diteruskan ke pemanggil (tidak ditelan).
+export async function resetKursorCache(uid, tabelList = ['akun', 'utang']) {
+  const pemilik = wajibUid(uid)
+  await transaksi(pemilik, ['kursor'], 'readwrite', (tx) => {
+    const store = tx.objectStore('kursor')
+    for (const tabel of tabelList) store.delete(tabel)
+  })
+}
+export async function buangKonflikPulihkanServer(adaptor, uid, opId, deps = {}) {
+  const pemilik = wajibUid(uid)
+  if (!opId || !String(opId).trim()) throw new Error('opId konflik wajib untuk pemulihan dari server')
+  if (!adaptor?.tarikPerubahan) throw new Error('adaptor Supabase wajib untuk pemulihan dari server')
+  // Gerbang migrasi SEBELUM konflik dibuang: bila server belum lengkap,
+  // konflik manual Boss tetap utuh, bukan hilang lalu pull gagal.
+  if (typeof adaptor.pastikanMigrasiLengkap !== 'function') {
+    throw new Error('Pemulihan konflik diblokir: adaptor tanpa pastikanMigrasiLengkap (gerbang migrasi)')
+  }
+  await adaptor.pastikanMigrasiLengkap()
+  await (deps.hapusKonflik || hapusKonflik)(pemilik, opId)
+  await (deps.resetKursorCache || resetKursorCache)(pemilik)
+  const ditarik = await (deps.tarikSemua || tarikSemua)(adaptor, pemilik)
+  return { opId, ditarik, konflikTersimpan: await (deps.daftarKonflik || daftarKonflik)(pemilik) }
+}
+export async function sinkronSupabase(adaptor, uid) {
+  const pemilik = wajibUid(uid)
+  // Gerbang versi migrasi SEBELUM push/pull: server yang belum lengkap
+  // migrasinya tidak boleh menerima tulisan; outbox lokal tetap utuh.
+  if (typeof adaptor?.pastikanMigrasiLengkap !== 'function') {
+    throw new Error('Sinkron Supabase diblokir: adaptor tanpa pastikanMigrasiLengkap (gerbang migrasi)')
+  }
+  await adaptor.pastikanMigrasiLengkap()
+  const push = await sinkronOutbox(pemilik, buatPengirim(adaptor))
+  const ditarik = push.gagal ? 0 : await tarikSemua(adaptor, pemilik)
+  return { ...push, ditarik, konflikTersimpan: await daftarKonflik(pemilik) }
+}
+
+// F-09: bersihkan IndexedDB per-UID saat logout supaya data keuangan
+// tidak terbaca dari perangkat sesudah keluar (setara H-01 Firestore).
+// Pengecualian anti-hilang-data: bila masih ada op pending/konflik (atau
+// statusnya tidak bisa diperiksa), database DIPERTAHANKAN terisolasi
+// per-UID dan pemanggil wajib memperingatkan user; op itu satu-satunya
+// salinan perubahan offline yang belum sampai server.
+export async function bersihkanLokalSaatLogout(uid, deps = {}) {
+  const pemilik = wajibUid(uid)
+  let ops, konflik
+  try {
+    ;[ops, konflik] = await Promise.all([
+      (deps.daftarOp || daftarOp)(pemilik),
+      (deps.daftarKonflik || daftarKonflik)(pemilik),
+    ])
+  } catch {
+    return { dihapus: false, pending: 0, konflik: 0, alasan: 'gagal-periksa' }
+  }
+  if (ops.length || konflik.length) {
+    return { dihapus: false, pending: ops.length, konflik: konflik.length, alasan: 'belum-sync' }
+  }
+  const lokal = await (deps.hapusDbLokal || hapusDbLokal)(pemilik)
+  const outbox = await (deps.hapusDbOutbox || hapusDbOutbox)(pemilik)
+  return { dihapus: lokal === true && outbox === true, pending: 0, konflik: 0 }
 }

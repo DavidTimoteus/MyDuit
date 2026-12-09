@@ -308,6 +308,8 @@ Analisis foto struk ini secara cermat dan ekstrak informasinya ke format JSON ya
 Aturan Ekstraksi:
 1. merchant: Nama toko/penjual (maksimal 40 karakter).
 2. tanggal: Format YYYY-MM-DD. Jika tahun hanya 2 digit, jadikan 20XX. Jika tidak ada, gunakan null.
+2b. jam: Jam transaksi format HH:MM (24 jam) bila tercantum, selain itu null.
+2c. nomorReferensi: Nomor pesanan/invoice/referensi bila tercantum, selain itu null.
 3. total: Nominal angka bulat (integer) TOTAL AKHIR / GRAND TOTAL belanja yang dibayar. Jangan keliru dengan Subtotal, Pajak, Diskon, atau Kembalian.
 4. jenis: "pengeluaran" (default untuk struk belanja/nota bayar) atau "pemasukan" HANYA jika ada bukti dana benar-benar masuk/diterima (refund diterima, transfer masuk, gaji diterima). Teks UI seperti "pengembalian barang gratis" atau "minta pengembalian dana" BUKAN pemasukan.
 5. keterangan: Ringkasan 1-4 nama barang utama yang dibeli (pisahkan koma).
@@ -427,10 +429,13 @@ Aturan Ekstraksi:
 /**
  * Normalisasi data JSON dari Gemini ke format seragam MyDuit.
  */
-function normalisasiHasilGemini(data) {
+export function normalisasiHasilGemini(data) {
   const d = data && typeof data === 'object' ? data : {}
   const merchant = d.merchant || 'Toko / Merchant'
   const tanggal = parseTanggalIsoAman(d.tanggal) ? String(d.tanggal).trim().slice(0, 10) : null
+  const jamMentah = String(d.jam || '').trim()
+  const jam = /^([01]\d|2[0-3]):[0-5]\d$/.test(jamMentah) ? jamMentah : null
+  const nomorReferensi = String(d.nomorReferensi || '').trim().slice(0, 80) || null
   const totalParsed = parseAngkaEksternal(d.total)
   const total = totalParsed > 0 ? totalParsed : null
   const jenis = d.jenis === 'pemasukan' ? 'pemasukan' : 'pengeluaran'
@@ -469,6 +474,8 @@ function normalisasiHasilGemini(data) {
     total,
     totalSumber: total ? `Total Rp ${total.toLocaleString('id-ID')}` : null,
     tanggal,
+    jam,
+    nomorReferensi,
     jenis,
     merchant,
     barang,
@@ -478,7 +485,7 @@ function normalisasiHasilGemini(data) {
     keterangan,
     sumberBayar: d.sumberBayar || null,
     bayarTunai: Boolean(d.bayarTunai),
-    confidence: 99.5,
+    confidence: total ? 99.5 : 40,
     psm: 'vlm',
     fotoBuram: false,
   }
