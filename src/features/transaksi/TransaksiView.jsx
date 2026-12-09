@@ -88,7 +88,7 @@ export default function TransaksiView({ user }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [chip, rentang.start, rentang.end],
   )
-  const { docs, loading, loadingMore, hasMore, error, muatLagi, hapusLokal } = useTransaksi(uid, { jenis, range })
+  const { docs, loading, loadingMore, hasMore, total, error, muatLagi, hapusLokal } = useTransaksi(uid, { jenis, range })
   const { akunList, kategoriList } = useAkunKategori(uid)
 
   // Delayed loading spinner (140ms) agar hit cache/IndexedDB lokal <140ms tidak membongkar DOM daftar transaksi
@@ -222,7 +222,12 @@ export default function TransaksiView({ user }) {
     return () => window.removeEventListener('myduit:transaksi-added', onTransaksiAdded)
   }, [range, jenis, ubahChip, ubahJenis, tr])
 
-  const totalPages = Math.max(1, Math.ceil(tampil.length / PER_HALAMAN))
+  // Total halaman dari seluruh data lokal (458 -> 23), bukan 50 baris termuat (3/3).
+  useEffect(() => {
+    if (keyword.trim() && hasMore && !loadingMore) muatLagi()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keyword, hasMore, loadingMore, docs.length])
+  const totalPages = Math.max(1, Math.ceil((keyword.trim() ? tampil.length : Math.max(tampil.length, total || 0)) / PER_HALAMAN))
 
   useEffect(() => {
     if (!loading && page > totalPages) {
@@ -370,6 +375,8 @@ export default function TransaksiView({ user }) {
   async function nextPage() {
     if (page < totalPages) {
       setOpenDeleteId(null)
+      // Halaman berikutnya belum termuat lokal -> buka chunk dulu.
+      if (page * PER_HALAMAN >= tampil.length && hasMore && !loadingMore) await muatLagi()
       setPage(page + 1)
       playListSlide('next')
       return

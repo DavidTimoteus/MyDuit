@@ -75,6 +75,9 @@ assert.equal((await kirim({ tipe: 'aneh' })).status, 'tidak_valid')
 import { barisKeBudget, barisKeTransaksi, opBudget, opTransaksi } from './supabaseDb.js'
 const id = '11111111-1111-4111-8111-111111111111'
 assert.equal(barisKeTransaksi({ id, akun_id: id, catatan: null }).akunId, id)
+assert.equal(barisKeTransaksi({ id, jenis: 'pindah', kategori_id: id }).jenis, 'pindah saldo', 'jenis DB pindah dinormalisasi ke UI')
+assert.equal(barisKeTransaksi({ id, jenis: 'pindah', kategori_id: id }).kategoriId, null, 'pindah saldo tanpa kategori')
+assert.equal(opTransaksi('simpan', { id, jenis: 'pindah saldo', jumlah: 10, tanggal: '2026-12-09' }).data.jenis, 'pindah')
 assert.deepEqual(barisKeBudget({ id, kategori_id: id, bulan: '2026-12', batas: 5 }),
   { id, kategoriId: id, limitNominal: 5, bulan: 11, tahun: 2026, version: undefined })
 assert.equal(opBudget('simpan', { id, kategoriId: id, bulan: 0, tahun: 2026, limitNominal: 5 }).data.bulan, '2026-01')

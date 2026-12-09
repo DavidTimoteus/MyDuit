@@ -29,6 +29,7 @@ export function useTransaksi(uid, { jenis, range, pageSize = PAGE_SIZE } = {}) {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(false)
+  const [total, setTotal] = useState(0)
   const [error, setError] = useState('')
   const lastDocRef = useRef(null)
   const cursorStateRef = useRef({ kunci: '', loadedMore: false, exhausted: false })
@@ -139,6 +140,7 @@ export function useTransaksi(uid, { jenis, range, pageSize = PAGE_SIZE } = {}) {
         riwayatRef.current = kurangRiwayat(riwayatRef.current, aksiSnap)
         dispatch(aksiSnap)
         setHasMore(lokalRef.current.tampil < list.length)
+        setTotal(list.length)
         setLoading(false)
       }).catch((e) => { if (hidup) { setError(e?.message ?? String(e)); setLoading(false) } })
       muat()
@@ -256,5 +258,5 @@ export function useTransaksi(uid, { jenis, range, pageSize = PAGE_SIZE } = {}) {
     }
   }
 
-  return { docs: riwayat.docs, loading, loadingMore, hasMore, error, muatLagi, pageSize: PAGE_SIZE, hapusLokal, tambahLokal, updateLokal }
+  return { docs: riwayat.docs, loading, loadingMore, hasMore, total, error, muatLagi, pageSize: PAGE_SIZE, hapusLokal, tambahLokal, updateLokal }
 }

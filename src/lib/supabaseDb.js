@@ -15,8 +15,10 @@ export function normalisasiRefStruk(ref) {
   return r || null
 }
 export const barisKeTransaksi = (r) => ({
-  id: r.id, jenis: r.jenis, jumlah: r.jumlah, akunId: r.akun_id, dariId: r.dari_id,
-  keId: r.ke_id, kategoriId: r.kategori_id, utangId: r.utang_id,
+  // Postgres 'pindah', UI/backup 'pindah saldo' — normalisasi di satu pintu
+  // ini, kalau tidak semua tampilan menganggapnya pengeluaran tanpa kategori.
+  id: r.id, jenis: r.jenis === 'pindah' ? 'pindah saldo' : r.jenis, jumlah: r.jumlah, akunId: r.akun_id, dariId: r.dari_id,
+  keId: r.ke_id, kategoriId: r.jenis === 'pindah' ? null : r.kategori_id, utangId: r.utang_id,
   pembayaranUtangId: r.pembayaran_utang_id, tanggal: r.tanggal, jam: r.jam,
   catatan: r.catatan || '', refStruk: r.ref_struk || null, version: r.version,
 })
@@ -67,8 +69,8 @@ export function opTransaksi(aksi, t) {
   return {
     tipe: 'transaksi', aksi: normalisasiAksi(aksi, t.version), id: wajibUuid(t.id), baseVersion: t.version ?? null,
     data: {
-      jenis: t.jenis, jumlah: Math.round(t.jumlah), akun_id: t.akunId || null,
-      dari_id: t.dariId || null, ke_id: t.keId || null, kategori_id: t.kategoriId || null,
+      jenis: t.jenis === 'pindah saldo' ? 'pindah' : t.jenis, jumlah: Math.round(t.jumlah), akun_id: t.akunId || null,
+      dari_id: t.dariId || null, ke_id: t.keId || null, kategori_id: t.jenis === 'pindah saldo' ? null : t.kategoriId || null,
       utang_id: t.utangId || null, tanggal: t.tanggal, jam: t.jam || '00:00',
       catatan: t.catatan || '', ref_struk: normalisasiRefStruk(t.refStruk),
       deleted: normalisasiAksi(aksi, t.version) === 'delete',
