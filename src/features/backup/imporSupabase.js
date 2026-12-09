@@ -1,0 +1,87 @@
+// Pemetaan backup Firestore ternormalisasi -> baris Postgres Supabase.
+// ID deterministik UUIDv5: impor ulang tidak dobel. Verifikasi per utang
+// dan per akun; selisih apa pun menghentikan cutover (audit F-08/F-09).
+import { idImpor } from './uuidv5.js'
+
+export async function petakanBackup(data, userId) {
+  const peta = async (tipe, daftar) => {
+    const m = new Map()
+    for (const d of daftar || []) m.set(d.id, await idImpor(userId, tipe, d.id))
+    return m
+  }
+  const idAkun = await peta('akun', data.akun)
+  const idKategori = await peta('kategori', data.kategori)
+  const idUtang = await peta('utang', data.utang)
+  const idTx = await peta('transaksi', data.transaksi)
+  const idBayar = await peta('pembayaranUtang', data.pembayaranUtang)
+  const hapus = (d) => (d.deleted ? '1970-01-01T00:00:00.000Z' : null)
+  return {
+    akun: (data.akun || []).map((d) => ({
+      id: idAkun.get(d.id), user_id: userId, nama: d.nama || 'Rekening',
+      tipe: d.tipe || 'Lainnya', saldo_cache: Math.round(d.saldo || 0), deleted_at: hapus(d),
+    })),
+    kategori: (data.kategori || []).map((d) => ({
+      id: idKategori.get(d.id), user_id: userId, nama: d.nama || 'Lainnya',
+      jenis: d.jenis === 'pemasukan' ? 'pemasukan' : 'pengeluaran', deleted_at: hapus(d),
+    })),
+    utang: (data.utang || []).map((d) => ({
+      id: idUtang.get(d.id), user_id: userId, nama_pihak: d.namaPihak || 'Pihak',
+      arah: d.arah === 'piutang' ? 'piutang' : 'utang',
+      tipe: d.tipe === 'Cicilan' ? 'Cicilan' : 'Utang',
+      total: Math.max(1, Math.round(d.total || 0)),
+      sisa_cache: Math.min(Math.max(0, Math.round(d.sisa || 0)), Math.max(1, Math.round(d.total || 0))),
+      cicilan_per_bulan: d.cicilanPerBulan ? Math.round(d.cicilanPerBulan) : null,
+      tgl_jatuh_tempo: d.tglJatuhTempo || null, status: d.status || 'Belum Lunas',
+      deleted_at: hapus(d),
+    })),
+    transaksi: (data.transaksi || []).filter((d) => Math.round(d.jumlah || 0) > 0).map((d) => ({
+      id: idTx.get(d.id), user_id: userId,
+      jenis: d.jenis === 'pemasukan' ? 'pemasukan' : d.jenis === 'pindah' ? 'pindah' : 'pengeluaran',
+      jumlah: Math.round(d.jumlah),
+      akun_id: (d.akunId && idAkun.get(d.akunId)) || [...idAkun.values()][0] || null,
+      dari_id: d.dariId ? idAkun.get(d.dariId) || null : null,
+      ke_id: d.keId ? idAkun.get(d.keId) || null : null,
+      kategori_id: d.kategoriId ? idKategori.get(d.kategoriId) || null : null,
+      utang_id: d.utangId ? idUtang.get(d.utangId) || null : null,
+      pembayaran_utang_id: d.pembayaranUtangId ? idBayar.get(d.pembayaranUtangId) || null : null,
+      tanggal: d.tanggal, jam: d.jam || '00:00', catatan: d.catatan || '',
+      deleted_at: hapus(d),
+    })),
+    pembayaran_utang: (data.pembayaranUtang || []).map((d) => {
+      const jumlah = Math.round(d.jumlah || 0)
+      const kredit = Math.max(jumlah, Math.round(d.kredit ?? d.jumlah ?? 0))
+      return {
+        id: idBayar.get(d.id), user_id: userId,
+        utang_id: idUtang.get(d.utangId), transaksi_id: d.transaksiId ? idTx.get(d.transaksiId) || null : null,
+        akun_id: (d.akunId && idAkun.get(d.akunId)) || [...idAkun.values()][0] || null,
+        jumlah, kredit, potongan: kredit - jumlah, tanggal: d.tanggal, deleted_at: hapus(d),
+      }
+    }),
+    budget: (data.budget || []).map((d, i) => ({
+      id: null, _urutan: i, user_id: userId,
+      kategori_id: idKategori.get(d.kategoriId),
+      bulan: `${d.tahun}-${String(d.bulan).padStart(2, '0')}`,
+      batas: Math.round(d.limitNominal || d.batas || 0), deleted_at: hapus(d),
+    })),
+  }
+}
+
+export function verifikasiImpor(data, baris) {
+  const masalah = []
+  const aktif = (daftar) => (daftar || []).filter((d) => !d.deleted)
+  if (aktif(baris.akun).length !== aktif(data.akun).length) masalah.push('jumlah akun aktif beda')
+  for (const u of aktif(data.utang)) {
+    const kredit = aktif(data.pembayaranUtang).filter((b) => b.utangId === u.id)
+      .reduce((s, b) => s + Math.round(b.kredit ?? b.jumlah ?? 0), 0)
+    const sisaHitung = Math.max(0, Math.round(u.total || 0) - kredit)
+    if (sisaHitung !== Math.round(u.sisa || 0)) {
+      masalah.push(`sisa ${u.namaPihak}: tercatat ${u.sisa}, hitung ulang ${sisaHitung}`)
+    }
+  }
+  const totalTxData = aktif(data.transaksi).reduce((s, t) => s + Math.round(t.jumlah || 0), 0)
+  const totalTxBaris = baris.transaksi.filter((t) => !t.deleted_at).reduce((s, t) => s + t.jumlah, 0)
+  if (totalTxBaris !== totalTxData) masalah.push('total nominal transaksi aktif beda')
+  const tanpaAkun = aktif(data.transaksi).filter((t) => !t.akunId && t.jenis !== 'pindah').length
+  if (tanpaAkun) masalah.push(`${tanpaAkun} transaksi aktif tanpa akun, dialihkan ke akun pertama`)
+  return masalah
+}
