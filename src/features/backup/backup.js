@@ -8,6 +8,26 @@ import { bacaBasisMataUang, bacaStatusBasis, mataUangDidukung, resetBasisMataUan
 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
+// Janji Firestore bisa menunggu ack server sangat lama saat kuota habis atau
+// koneksi menggantung. Timeout di sini hanya menghentikan UI menunggu; ia
+// TIDAK membatalkan operasi yang mungkin tetap mendarat, jadi pesannya wajib
+// menyebut status belum terkonfirmasi dan melarang retry membabi buta.
+function denganBatasWaktu(janji, timeoutMs, tahap) {
+  const batas = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 60_000
+  let timer
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const e = new Error(
+        `Restore berhenti menunggu pada tahap ${tahap}. Status server belum terkonfirmasi; ` +
+        'data mungkin tetap tersinkron. Periksa data dulu sebelum mengulang restore.',
+      )
+      e.code = 'restore-timeout'
+      reject(e)
+    }, batas)
+  })
+  return Promise.race([Promise.resolve(janji), timeout]).finally(() => clearTimeout(timer))
+}
+
 const ALLOWLIST_FIELDS = {
   transaksi: new Set([
     'jumlah', 'jenis', 'kategoriId', 'akunId', 'dariId', 'keId',
@@ -319,6 +339,7 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
 
   const totalDok = ops.length
   if (totalDok === 0) return 0
+  onProgress?.({ done: 0, total: totalDok, koleksi: 'menyiapkan' })
 
   // P2: tulis basis DULU dalam batch sendiri, SEBELUM satu pun data ditulis.
   // Dulu meta ditulis terakhir — bila rules menolaknya (basis server berbeda
@@ -330,7 +351,7 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
   // hapusSemuaData hidup kembali bersama basisnya (merge tanpa field ini
   // akan mempertahankan deleted:true server).
   metaBatch.set(metaRef, { baseCurrency: basisPulih, deleted: false, updatedAt: serverTimestampFn() }, { merge: true })
-  await metaBatch.commit()
+  await denganBatasWaktu(metaBatch.commit(), deps.timeoutMs, 'menulis basis mata uang')
 
   // P2: dokumen yang di backup masih hidup tapi di server sudah di-soft-delete
   // tidak bisa dipulihkan lewat set-merge — rules menolak update pada dokumen
@@ -357,7 +378,7 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
   const saldoServerPerAkun = new Map()
   for (const [c, idSet] of idBackupPerKoleksi.entries()) {
     try {
-      const snap = await getDocsFn(collectionFn(db, 'users', uid, c))
+      const snap = await denganBatasWaktu(getDocsFn(collectionFn(db, 'users', uid, c)), deps.timeoutMs, `memeriksa koleksi ${c}`)
       for (const d of snap?.docs || []) {
         const dataServer = typeof d.data === 'function' ? d.data() : null
         if (c === 'akun' && Number.isFinite(Number(dataServer?.saldo))) {
@@ -367,7 +388,8 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
           pulihkanDulu.push(docFn(db, 'users', uid, c, d.id))
         }
       }
-    } catch {
+    } catch (e) {
+      if (e?.code === 'restore-timeout') throw e
       // Baca koleksi gagal (offline) — lewati rekonsiliasi koleksi ini.
     }
   }
@@ -376,7 +398,7 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
     for (const ref of pulihkanDulu.slice(i, i + BATCH_LIMIT)) {
       batch.update(ref, { deleted: false, deletedAt: deleteFieldFn(), updatedAt: serverTimestampFn() })
     }
-    await batch.commit()
+    await denganBatasWaktu(batch.commit(), deps.timeoutMs, 'memulihkan dokumen terhapus')
   }
 
   const total = ops.length
@@ -403,7 +425,7 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
       }
       batch.set(op.ref, op.data, { merge: true })
     }
-    await batch.commit()
+    await denganBatasWaktu(batch.commit(), deps.timeoutMs, `menulis ${slice.length} dokumen`)
     done += slice.length
     onProgress?.({ done: Math.min(done, totalDok), total: totalDok, koleksi: slice[slice.length - 1]?.koleksi })
   }
@@ -462,7 +484,7 @@ export async function hapusSemuaData(uid, onProgress, deps = {}) {
     for (const op of slice) {
       batch.update(op.ref, { deleted: true, deletedAt: serverTimestampFn(), updatedAt: serverTimestampFn() })
     }
-    await batch.commit()
+    await denganBatasWaktu(batch.commit(), deps.timeoutMs, `menulis ${slice.length} dokumen`)
     done += slice.length
     onProgress?.({ done, total, koleksi: slice[slice.length - 1]?.koleksi })
   }
