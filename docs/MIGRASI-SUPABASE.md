@@ -72,6 +72,11 @@ tangan baru (`p_jam`) dan kolom `pembayaran_utang.jam` ada di server,
 anon ditolak (HTTP 401) di keduanya. Sisa belum terbukti tetap sama:
 RLS dua JWT user nyata dan konflik dua perangkat nyata (butuh dua akun/
 perangkat Boss), serta F-13 Supabase Pro saat go-public.
+Migrasi 0036 (guard saldo tidak minus) terpasang di produksi 10 Des 2026;
+uji platform lulus ulang 10 Des 2026 03:21 WIB sesudahnya (anon dan JWT
+palsu ditolak, Google OAuth aktif). Penanda 0036 (`versi>=36` +
+`guard_saldo_tidak_minus`) hanya terbukti penuh dengan JWT user nyata,
+yang belum tersedia di run ini.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 
