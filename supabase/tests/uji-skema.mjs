@@ -46,6 +46,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090024_guard_pembayaran_
 await db.exec(readFileSync(new URL('../migrations/202612090025_guard_utang_tertaut.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090026_guard_total_utang.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090027_guard_op_racun.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090028_guard_hapus_khusus.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -457,8 +458,8 @@ await db.exec(`reset role;`)
 // 0013 dari katalog; anon ditolak (least privilege).
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0027: penanda versi 27 semua bukti katalog termasuk guard kategori+baris+transaksi+pembayaran+utang tertaut+total utang terbukti',
-  r.rows[0].h.versi === 27 && r.rows[0].h.guard_op_racun === true && r.rows[0].h.guard_total_utang === true && r.rows[0].h.guard_utang_tertaut === true && r.rows[0].h.guard_pembayaran_aktif === true && r.rows[0].h.guard_transaksi_aktif === true && r.rows[0].h.guard_baris_aktif === true && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true && r.rows[0].h.kunci_basis_mata_uang === true && r.rows[0].h.grant_berbahaya_tertutup === true && r.rows[0].h.fungsi_internal_tertutup === true && r.rows[0].h.delete_langsung_tertutup === true && r.rows[0].h.guard_kategori_terpakai === true)
+cek('0028: penanda versi 28 semua bukti katalog termasuk guard kategori+baris+transaksi+pembayaran+utang tertaut+total utang terbukti',
+  r.rows[0].h.versi === 28 && r.rows[0].h.guard_op_racun === true && r.rows[0].h.guard_total_utang === true && r.rows[0].h.guard_utang_tertaut === true && r.rows[0].h.guard_pembayaran_aktif === true && r.rows[0].h.guard_transaksi_aktif === true && r.rows[0].h.guard_baris_aktif === true && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true && r.rows[0].h.kunci_basis_mata_uang === true && r.rows[0].h.grant_berbahaya_tertutup === true && r.rows[0].h.fungsi_internal_tertutup === true && r.rows[0].h.delete_langsung_tertutup === true && r.rows[0].h.guard_kategori_terpakai === true)
 await db.exec(`reset role; set role anon;`)
 let penandaAnonDitolak = false
 try { await db.query(`select penanda_migrasi()`) } catch { penandaAnonDitolak = true }
@@ -715,7 +716,7 @@ for (const [nama, sql] of [
 r = await db.query(`select terapkan_op('22222222-2222-2222-2222-222222222234','kategori','update','22222222-2222-2222-2222-222222222224',1,'{"nama":"Uji0022Aktif2"}') h`)
 cek('0022: rename kategori aktif tetap ok', r.rows[0].h.status === 'ok')
 r = await db.query(`select penanda_migrasi() h`)
-cek('0027: penanda versi 27 + guard baris/transaksi/pembayaran aktif', r.rows[0].h.versi === 27 && r.rows[0].h.guard_baris_aktif === true && r.rows[0].h.guard_transaksi_aktif === true && r.rows[0].h.guard_pembayaran_aktif === true)
+cek('0028: penanda versi 28 + guard baris/transaksi/pembayaran aktif', r.rows[0].h.versi === 28 && r.rows[0].h.guard_baris_aktif === true && r.rows[0].h.guard_transaksi_aktif === true && r.rows[0].h.guard_pembayaran_aktif === true)
 await db.exec(`reset role;`)
 
 
@@ -755,7 +756,7 @@ r = await db.query(`select (select saldo_cache from akun where id='24242424-2424
 cek('0024: saldo/sisa tidak pulih dobel, transaksi utuh', Number(r.rows[0].saldo) === 70000 && Number(r.rows[0].sisa) === 70000 && r.rows[0].tx_aktif === true)
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0027: penanda versi 27 + guard pembayaran aktif', r.rows[0].h.versi === 27 && r.rows[0].h.guard_pembayaran_aktif === true)
+cek('0028: penanda versi 28 + guard pembayaran aktif', r.rows[0].h.versi === 28 && r.rows[0].h.guard_pembayaran_aktif === true)
 await db.exec(`reset role;`)
 
 // 0025: transaksi bertaut utang_id tetapi tanpa pembayaran_utang_id
@@ -776,7 +777,7 @@ r = await db.query(`select (select saldo_cache from akun where id='25252525-2525
 cek('0025: saldo/sisa/transaksi utuh', Number(r.rows[0].saldo) === 70000 && Number(r.rows[0].sisa) === 70000 && r.rows[0].tx_utuh === true)
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0027: penanda versi 27 + guard utang tertaut', r.rows[0].h.versi === 27 && r.rows[0].h.guard_utang_tertaut === true && r.rows[0].h.guard_pembayaran_aktif === true)
+cek('0028: penanda versi 28 + guard utang tertaut', r.rows[0].h.versi === 28 && r.rows[0].h.guard_utang_tertaut === true && r.rows[0].h.guard_pembayaran_aktif === true)
 await db.exec(`reset role;`)
 
 // 0026: edit total utang di bawah yang sudah terbayar tidak boleh
@@ -795,7 +796,7 @@ r = await db.query(`select total, sisa_cache, status from utang where id='262626
 cek('0026: total/sisa/status akhir 70000/0/Lunas', Number(r.rows[0].total) === 70000 && Number(r.rows[0].sisa_cache) === 0 && r.rows[0].status === 'Lunas')
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0027: penanda versi 27 + guard total utang', r.rows[0].h.versi === 27 && r.rows[0].h.guard_total_utang === true && r.rows[0].h.guard_utang_tertaut === true)
+cek('0028: penanda versi 28 + guard total utang', r.rows[0].h.versi === 28 && r.rows[0].h.guard_total_utang === true && r.rows[0].h.guard_utang_tertaut === true)
 await db.exec(`reset role;`)
 
 // 0027: bayar_utang/pindah_saldo deterministik gagal (kredit melebihi
@@ -823,7 +824,43 @@ r = await db.query(`select (select saldo_cache from akun where id='27272727-2727
 cek('0027: saldo/sisa utuh, tanpa pembayaran hantu', Number(r.rows[0].saldo) === 70000 && Number(r.rows[0].sisa) === 30000 && r.rows[0].bayar === 0)
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0027: penanda versi 27 + guard op racun', r.rows[0].h.versi === 27 && r.rows[0].h.guard_op_racun === true && r.rows[0].h.guard_total_utang === true)
+cek('0028: penanda versi 28 + guard op racun', r.rows[0].h.versi === 28 && r.rows[0].h.guard_op_racun === true && r.rows[0].h.guard_total_utang === true)
+await db.exec(`reset role;`)
+
+// 0028: hapus khusus dengan pasangan terhapus/tautan tidak cocok dan
+// koreksi saldo null harus konflik/tidak_valid, cache tidak disentuh.
+await db.exec(`insert into akun(id,user_id,nama,saldo_cache,deleted_at) values
+    ('28282828-2828-2828-2828-282828282820','${A}','Aktif0028',50000,null),
+    ('28282828-2828-2828-2828-282828282821','${A}','Hapus0028',20000,now());
+  insert into transaksi(id,user_id,jenis,jumlah,dari_id,ke_id,tanggal) values
+    ('28282828-2828-2828-2828-282828282822','${A}','pindah',10000,
+     '28282828-2828-2828-2828-282828282820','28282828-2828-2828-2828-282828282821','2026-12-09');
+  insert into utang(id,user_id,nama_pihak,total,sisa_cache,deleted_at) values
+    ('28282828-2828-2828-2828-282828282823','${A}','Hapus0028',100000,60000,now());
+  insert into transaksi(id,user_id,jenis,jumlah,akun_id,utang_id,tanggal) values
+    ('28282828-2828-2828-2828-282828282824','${A}','pengeluaran',40000,
+     '28282828-2828-2828-2828-282828282820','28282828-2828-2828-2828-282828282823','2026-12-09');
+  insert into pembayaran_utang(id,user_id,utang_id,transaksi_id,akun_id,jumlah,kredit,tanggal) values
+    ('28282828-2828-2828-2828-282828282825','${A}','28282828-2828-2828-2828-282828282823',
+     '28282828-2828-2828-2828-282828282824','28282828-2828-2828-2828-282828282820',40000,40000,'2026-12-09');
+  update transaksi set pembayaran_utang_id='28282828-2828-2828-2828-282828282825'
+    where id='28282828-2828-2828-2828-282828282824';
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+r = await db.query(`select hapus_pindah_saldo(gen_random_uuid(),'28282828-2828-2828-2828-282828282822') h`)
+cek('0028: hapus pindah ke akun terhapus konflik', r.rows[0].h.status === 'konflik' && r.rows[0].h.alasan === 'akun_tidak_aktif')
+r = await db.query(`select hapus_pembayaran_utang(gen_random_uuid(),'28282828-2828-2828-2828-282828282824') h`)
+cek('0028: hapus pembayaran utang terhapus konflik', r.rows[0].h.status === 'konflik' && r.rows[0].h.alasan === 'utang_sudah_terhapus')
+r = await db.query(`select koreksi_saldo(gen_random_uuid(),'28282828-2828-2828-2828-282828282820',null) h`)
+cek('0028: koreksi saldo null tidak_valid bukan exception', r.rows[0].h.status === 'tidak_valid' && r.rows[0].h.alasan === 'saldo_tidak_valid')
+await db.exec(`reset role;`)
+r = await db.query(`select (select saldo_cache from akun where id='28282828-2828-2828-2828-282828282820') saldo,
+  (select saldo_cache from akun where id='28282828-2828-2828-2828-282828282821') saldo_hapus,
+  (select sisa_cache from utang where id='28282828-2828-2828-2828-282828282823') sisa,
+  (select count(*)::int from transaksi where id in ('28282828-2828-2828-2828-282828282822','28282828-2828-2828-2828-282828282824') and deleted_at is null) tx_aktif`)
+cek('0028: saldo/sisa/transaksi utuh sesudah konflik', Number(r.rows[0].saldo) === 50000 && Number(r.rows[0].saldo_hapus) === 20000 && Number(r.rows[0].sisa) === 60000 && r.rows[0].tx_aktif === 2)
+await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
+r = await db.query(`select penanda_migrasi() h`)
+cek('0028: penanda versi 28 + guard hapus khusus', r.rows[0].h.versi === 28 && r.rows[0].h.guard_hapus_khusus === true && r.rows[0].h.guard_op_racun === true)
 await db.exec(`reset role;`)
 
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
