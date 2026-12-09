@@ -38,7 +38,7 @@ export async function petakanBackup(data, userId) {
     akun_id: ['pindah', 'pindah saldo'].includes(d.jenis) ? null : (d.akunId && idAkun.get(d.akunId)) || [...idAkun.values()][0] || null,
     dari_id: d.dariId ? idAkun.get(d.dariId) || null : null,
     ke_id: d.keId ? idAkun.get(d.keId) || null : null,
-    kategori_id: d.kategoriId ? idKategori.get(d.kategoriId) || null : null,
+    kategori_id: ['pindah', 'pindah saldo'].includes(d.jenis) ? null : d.kategoriId ? idKategori.get(d.kategoriId) || null : null,
     utang_id: d.utangId ? idUtang.get(d.utangId) || null : null,
     pembayaran_utang_id: d.pembayaranUtangId ? idBayar.get(d.pembayaranUtangId) || null : null,
     tanggal: d.tanggal, jam: d.jam || '00:00', catatan: d.catatan || '',

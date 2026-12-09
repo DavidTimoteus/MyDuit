@@ -12,14 +12,15 @@ const asalDiizinkan = new Set([
 
 function jawab(req: Request, status: number, body: unknown) {
   const asal = req.headers.get('origin') ?? ''
-  return new Response(JSON.stringify(body), {
+  // 204 wajib tanpa body; Response berbody untuk 204 melempar -> preflight 500.
+  return new Response(status === 204 ? null : JSON.stringify(body), {
     status,
     headers: {
       'content-type': 'application/json',
       ...(asalDiizinkan.has(asal) ? {
         'access-control-allow-origin': asal,
         'access-control-allow-methods': 'POST, OPTIONS',
-        'access-control-allow-headers': 'authorization, apikey, content-type',
+        'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
         vary: 'origin',
       } : {}),
     },
