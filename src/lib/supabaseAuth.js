@@ -106,18 +106,16 @@ export async function logoutSupabase({ url, anonKey, token, fetchFn = fetch }) {
     hapusSesi()
   }
 }
+// F-03: profil dibuat RPC pastikan_profil (migrasi 0010) yang memaksa
+// user_id dari JWT; insert langsung ke tabel profil ditutup server.
 export async function pastikanProfil({ url, anonKey, token, user, fetchFn = fetch }) {
   if (!token) throw new Error('PERLU_LOGIN: token sesi Supabase kosong')
   if (!user?.id) throw new Error('user sesi tidak ada')
-  const res = await fetchFn(`${url.replace(/\/$/, '')}/rest/v1/profil?on_conflict=user_id`, {
+  const res = await fetchFn(`${url.replace(/\/$/, '')}/rest/v1/rpc/pastikan_profil`, {
     method: 'POST',
-    headers: {
-      apikey: anonKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json',
-      Prefer: 'resolution=ignore-duplicates,return=minimal',
-    },
+    headers: { apikey: anonKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      user_id: user.id,
-      nama: user.user_metadata?.full_name || user.user_metadata?.name || '',
+      p_nama: user.user_metadata?.full_name || user.user_metadata?.name || '',
     }),
   })
   if (!res.ok) throw new Error(`buat profil gagal ${res.status}`)

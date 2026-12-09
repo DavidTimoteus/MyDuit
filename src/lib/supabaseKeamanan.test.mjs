@@ -149,4 +149,18 @@ assert.deepEqual(
   await auth.bacaProfilMataUang({ url: 'https://x.supabase.co', anonKey: 'anon', token: 'tok', fetchFn: fetchLama }),
   { mataUang: 'SGD', ditetapkan: false })
 
+// F-03: impor + buat profil lewat RPC, bukan insert langsung ke tabel.
+const panggilanRpc = []
+const fetchRpc = async (url, opsi) => {
+  panggilanRpc.push([url, opsi])
+  return { ok: true, status: 200, text: async () => '{"status":"ok"}', json: async () => ({ status: 'ok' }) }
+}
+const adaptorRpc = buatAdaptorSupabase({ url: 'https://x.supabase.co', anonKey: 'anon', token: 'tok', fetchFn: fetchRpc })
+await adaptorRpc.imporBaris('akun', [{ id: 'a1', nama: 'Dompet' }])
+assert.match(panggilanRpc[0][0], /\/rest\/v1\/rpc\/impor_baris$/)
+assert.deepEqual(JSON.parse(panggilanRpc[0][1].body), { p_tabel: 'akun', p_baris: [{ id: 'a1', nama: 'Dompet' }] })
+await auth.pastikanProfil({ url: 'https://x.supabase.co', anonKey: 'anon', token: 'tok', user: { id: 'uid-a', user_metadata: { full_name: 'A' } }, fetchFn: fetchRpc })
+assert.match(panggilanRpc[1][0], /\/rest\/v1\/rpc\/pastikan_profil$/)
+assert.deepEqual(JSON.parse(panggilanRpc[1][1].body), { p_nama: 'A' })
+
 console.log('supabaseKeamanan.test: OK')

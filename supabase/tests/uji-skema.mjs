@@ -28,6 +28,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090006_ref_struk.sql', i
 await db.exec(readFileSync(new URL('../migrations/202612090007_mutasi_log.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090008_hapus_semua_data.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090009_mata_uang_profil.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090010_tutup_insert_langsung.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -183,7 +184,7 @@ await db.exec(`reset role; update auth._sesi set uid='${B}'; set role authentica
 r = await db.query(`select count(*)::int c from mutasi_log`)
 cek('RLS: B tidak melihat mutasi_log A', r.rows[0].c === 0)
 // Migrasi 0008: hapus total hanya baris pemanggil, konfirmasi persis.
-await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('99999999-9999-9999-9999-999999999999','${B}','Dompet B',5000) on conflict (id) do nothing;`)
+await db.exec(`reset role; insert into akun(id,user_id,nama,saldo_cache) values('99999999-9999-9999-9999-999999999999','${B}','Dompet B',5000) on conflict (id) do nothing; set role authenticated;`)
 await db.exec(`reset role; update auth._sesi set uid='${A}'; set role authenticated;`)
 let konfirmSalah = false
 try { await db.query(`select hapus_semua_data('hapus')`) } catch { konfirmSalah = true }
@@ -208,6 +209,48 @@ cek('RLS: tidak bisa mengubah profil pengguna lain', r.rows.length === 0)
 let kolomDitolak = false
 try { await db.query(`update profil set user_id='${B}' where user_id='${A}'`) } catch { kolomDitolak = true }
 cek('profil: kolom user_id tidak bisa diubah klien', kolomDitolak)
+await db.exec(`reset role;`)
+// Migrasi 0010 (F-03): insert langsung semua tabel data ditolak klien;
+// impor + profil hanya lewat RPC security definer yang memaksa user_id.
+await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
+for (const [tabel, sql] of [
+  ['profil', `insert into profil(user_id,nama) values('${A}','X')`],
+  ['akun', `insert into akun(id,user_id,nama) values(gen_random_uuid(),'${A}','X')`],
+  ['kategori', `insert into kategori(id,user_id,nama,jenis) values(gen_random_uuid(),'${A}','X','pengeluaran')`],
+  ['utang', `insert into utang(id,user_id,nama_pihak,total,sisa_cache) values(gen_random_uuid(),'${A}','X',1000,1000)`],
+  ['transaksi', `insert into transaksi(id,user_id,jenis,jumlah,akun_id,tanggal) values(gen_random_uuid(),'${A}','pengeluaran',1000,'99999999-9999-9999-9999-999999999999','2026-12-09')`],
+  ['pembayaran_utang', `insert into pembayaran_utang(id,user_id,utang_id,jumlah,kredit,tanggal) values(gen_random_uuid(),'${A}',gen_random_uuid(),1000,1000,'2026-12-09')`],
+  ['budget', `insert into budget(id,user_id,kategori_id,bulan,batas) values(gen_random_uuid(),'${A}',gen_random_uuid(),'2026-12',1000)`],
+]) {
+  let ditolakInsert = false
+  try { await db.query(sql) } catch { ditolakInsert = true }
+  cek(`F-03: insert langsung ${tabel} ditolak`, ditolakInsert)
+}
+const akunImpor = 'abababab-abab-abab-abab-abababababab'
+const barisImpor = JSON.stringify([{ id: akunImpor, user_id: B, nama: 'Impor', tipe: 'Bank', saldo_cache: 12345, version: 99 }])
+r = await db.query(`select impor_baris('akun','${barisImpor}') h`)
+cek('impor_baris akun ok', r.rows[0].h.status === 'ok' && Number(r.rows[0].h.dimasukkan) === 1)
+r = await db.query(`select user_id, version, saldo_cache from akun where id='${akunImpor}'`)
+cek('impor_baris paksa user pemanggil, version 1', r.rows[0].user_id === A && Number(r.rows[0].version) === 1)
+r = await db.query(`select impor_baris('akun','${barisImpor}') h`)
+cek('impor_baris ulang ignore-duplicates', Number(r.rows[0].h.dimasukkan) === 0)
+let tabelSalah = false
+try { await db.query(`select impor_baris('sync_ops','[]')`) } catch { tabelSalah = true }
+cek('impor_baris tabel di luar whitelist ditolak', tabelSalah)
+let bukanArray = false
+try { await db.query(`select impor_baris('akun','{}')`) } catch { bukanArray = true }
+cek('impor_baris bukan array ditolak', bukanArray)
+r = await db.query(`select pastikan_profil('Nama Baru') h`)
+cek('pastikan_profil idempoten profil lama utuh', r.rows[0].h.status === 'ok')
+r = await db.query(`select nama from profil where user_id='${A}'`)
+cek('pastikan_profil tidak menimpa nama lama', r.rows[0].nama === 'A')
+await db.exec(`reset role; set role anon;`)
+let anonImpor = false
+try { await db.query(`select impor_baris('akun','[]')`) } catch { anonImpor = true }
+cek('impor_baris: anon ditolak', anonImpor)
+let anonProfil = false
+try { await db.query(`select pastikan_profil('X')`) } catch { anonProfil = true }
+cek('pastikan_profil: anon ditolak', anonProfil)
 await db.exec(`reset role;`)
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)

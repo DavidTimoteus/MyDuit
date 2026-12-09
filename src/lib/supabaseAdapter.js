@@ -143,13 +143,18 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
       }
       return masalah
     },
+    // F-03: impor lewat RPC impor_baris (migrasi 0010); insert langsung
+    // ke tabel ditutup server. Chunk agar payload per panggilan terbatas.
     async imporBaris(tabel, baris) {
-      if (!baris.length) return []
-      return panggil(`/rest/v1/${tabel}`, {
-        method: 'POST',
-        headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
-        body: JSON.stringify(baris),
-      })
+      let dimasukkan = 0
+      for (let i = 0; i < baris.length; i += 1000) {
+        const hasil = await panggil('/rest/v1/rpc/impor_baris', {
+          method: 'POST',
+          body: JSON.stringify({ p_tabel: tabel, p_baris: baris.slice(i, i + 1000) }),
+        })
+        dimasukkan += Number(hasil?.dimasukkan || 0)
+      }
+      return { status: 'ok', dimasukkan }
     },
     async perbaruiBaris(tabel, id, patch) {
       const q = new URLSearchParams({ id: `eq.${id}` })
