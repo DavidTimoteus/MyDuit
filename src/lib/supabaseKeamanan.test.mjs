@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { kunciOpTertunda, namaDbOutbox } from './outbox.js'
-import { bersihkanLokalSaatLogout, namaDbLokal, saringBarisTertunda, sinkronSupabase } from './supabaseSync.js'
+import { bersihkanLokalSaatLogout, namaDbLokal, saringBarisTertunda, sinkronSupabase, tarikTabelPenuh } from './supabaseSync.js'
 import { buatAdaptorSupabase, teksKeamananBackend, validasiPenandaMigrasi, VERSI_MIGRASI_MINIMUM } from './supabaseAdapter.js'
 import * as auth from './supabaseAuth.js'
 
@@ -267,5 +267,60 @@ await assert.rejects(
   /MIGRASI_BELUM_LENGKAP/,
 )
 assert.match(shell, /MIGRASI_BELUM_LENGKAP/)
+
+// Paginasi: PostgREST memotong respons di 1000 baris bawaan. hitungBaris
+// wajib memakai count=exact (Content-Range), bukan panjang array, supaya
+// verifikasi impor >1000 transaksi tidak salah lapor kurang.
+let opsiHitung = null
+const adaptorHitung = buatAdaptorSupabase({
+  url: 'https://x.supabase.co', anonKey: 'anon', token: 'tok',
+  fetchFn: async (_u, opsi) => {
+    opsiHitung = opsi
+    return {
+      ok: true, text: async () => '[{"id":"a"}]',
+      headers: { get: (n) => (n.toLowerCase() === 'content-range' ? '0-0/2500' : null) },
+    }
+  },
+})
+assert.equal(await adaptorHitung.hitungBaris('transaksi'), 2500)
+assert.equal(opsiHitung.headers.Prefer, 'count=exact')
+assert.equal(opsiHitung.headers.Range, '0-0')
+// Tabel di luar whitelist ditolak sebelum fetch (anti injeksi path).
+await assert.rejects(() => adaptorHitung.hitungBaris('transaksi?select=*'), /tidak dikenal/)
+// Tanpa Content-Range yang sah: gagal keras, bukan hitungan kurang diam-diam.
+const adaptorHitungRusak = buatAdaptorSupabase({
+  url: 'https://x.supabase.co', anonKey: 'anon', token: 'tok',
+  fetchFn: async () => ({ ok: true, text: async () => '[]', headers: { get: () => null } }),
+})
+await assert.rejects(() => adaptorHitungRusak.hitungBaris('akun'), /Content-Range/)
+
+// Pull delta wajib menghabiskan semua halaman dalam satu sync, bukan
+// berhenti di 1000 baris pertama lalu tampil seolah sudah sinkron.
+{
+  const halaman = [1000, 1000, 5]
+  let panggil = 0
+  const total = await tarikTabelPenuh({
+    batas: 1000,
+    tarikHalaman: async () => {
+      const n = halaman[panggil++]
+      return Array.from({ length: n }, (_, i) => ({ id: `id-${panggil}-${i}`, updated_at: `t${panggil}` }))
+    },
+    simpan: async (baris) => ({ kursorBaris: baris[baris.length - 1] || null }),
+  })
+  assert.equal(total, 2005)
+  assert.equal(panggil, 3)
+}
+// Baris tertunda menahan kursor: loop berhenti, tidak mengulang halaman
+// yang sama tanpa henti.
+{
+  let panggil = 0
+  const total = await tarikTabelPenuh({
+    batas: 2,
+    tarikHalaman: async () => { panggil++; return [{ id: 'a', updated_at: 't1' }, { id: 'b', updated_at: 't1' }] },
+    simpan: async () => ({ kursorBaris: null }),
+  })
+  assert.equal(total, 2)
+  assert.equal(panggil, 1)
+}
 
 console.log('supabaseKeamanan.test: OK')

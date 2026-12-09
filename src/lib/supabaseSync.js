@@ -83,7 +83,7 @@ export async function simpanBarisLokal(tabel, baris, uid) {
     }
   })
   if (simpan.length) umumkanDataLokalBerubah()
-  return { disimpan: simpan.length, dilewati }
+  return { disimpan: simpan.length, dilewati, kursorBaris }
 }
 // Tulisan optimistis milik sendiri (mutasi UI): langsung put tanpa cek op
 // tertunda dan tanpa menggeser kursor pull; baris soft-delete tetap disimpan
@@ -134,17 +134,40 @@ export function buatPengirim(adaptor) {
     return { status: 'tidak_valid' }
   }
 }
+// Habiskan semua halaman pull satu tabel dalam satu sync. Berhenti bila
+// halaman tidak penuh, atau kursor tidak maju (baris tertunda menahan
+// halaman yang sama — mengulanginya hanya loop tanpa henti; halaman itu
+// ditarik ulang sync berikutnya sesudah op lokal selesai).
+export async function tarikTabelPenuh({ tarikHalaman, simpan, batas = 1000, kursorAwal = null }) {
+  let total = 0
+  let kursor = kursorAwal
+  for (;;) {
+    const baris = (await tarikHalaman(kursor)) || []
+    const hasil = await simpan(baris)
+    total += baris.length
+    if (baris.length < batas) return total
+    const kursorBaru = hasil?.kursorBaris
+      ? { sejak: hasil.kursorBaris.updated_at, idTerakhir: hasil.kursorBaris.id }
+      : null
+    if (!kursorBaru || (kursorBaru.sejak === kursor?.sejak && kursorBaru.idTerakhir === kursor?.idTerakhir)) {
+      return total
+    }
+    kursor = kursorBaru
+  }
+}
 export async function tarikSemua(adaptor, uid) {
   const pemilik = wajibUid(uid)
   let total = 0
   for (const tabel of TABEL) {
     const kursor = await bacaKursor(tabel, pemilik)
-    const hasil = await adaptor.tarikPerubahan({
-      tabel, sejak: kursor?.sejak || null, idTerakhir: kursor?.idTerakhir || null, batas: 1000,
+    total += await tarikTabelPenuh({
+      batas: 1000,
+      kursorAwal: kursor ? { sejak: kursor.sejak, idTerakhir: kursor.idTerakhir } : null,
+      tarikHalaman: async (k) => (await adaptor.tarikPerubahan({
+        tabel, sejak: k?.sejak || null, idTerakhir: k?.idTerakhir || null, batas: 1000,
+      }))?.baris || [],
+      simpan: (baris) => simpanBarisLokal(tabel, baris, pemilik),
     })
-    const baris = hasil?.baris || []
-    await simpanBarisLokal(tabel, baris, pemilik)
-    total += baris.length
   }
   return total
 }

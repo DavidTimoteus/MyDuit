@@ -189,6 +189,10 @@ sebelum push/pull, `sinkronSupabase` memanggil RPC `penanda_migrasi` dan
 menahan sinkronisasi (outbox lokal utuh, user diperingatkan) bila server
 belum membuktikan migrasi versi 18 lengkap — deploy mode Supabase sebelum
 `supabase/terapkan-0004-0018.sql` terpasang tidak menulis lewat RPC lama.
+Paginasi pull/hitung tidak berhenti di batas 1000 baris PostgREST: pull
+delta menghabiskan semua halaman per tabel dalam satu sync (berhenti aman
+bila baris tertunda menahan kursor), dan verifikasi impor menghitung baris
+server lewat `count=exact`/`Content-Range`, bukan panjang array respons.
 Rancangan dan status: `docs/MIGRASI-SUPABASE.md`.
 
 ## Contributing

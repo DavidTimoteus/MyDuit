@@ -47,7 +47,7 @@ export function teksKeamananBackend(supabaseAktif) {
 
 export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
   if (!url || !anonKey) throw new Error('konfigurasi Supabase kosong')
-  async function panggil(path, opsi = {}) {
+  async function panggilRes(path, opsi = {}) {
     // Audit V-05: semua operasi adaptor butuh login. Tanpa token, tolak di
     // klien; jangan pernah mengirim anonKey sebagai Bearer diam-diam.
     if (!token) throw new Error('PERLU_LOGIN: token sesi Supabase kosong')
@@ -61,7 +61,10 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
       },
     })
     if (!res.ok) throw new Error(`Supabase ${res.status}: ${await res.text()}`)
-    const teks = await res.text()
+    return res
+  }
+  async function panggil(path, opsi = {}) {
+    const teks = await (await panggilRes(path, opsi)).text()
     return teks ? JSON.parse(teks) : null
   }
   return {
@@ -161,8 +164,20 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
       })
     },
     async hitungBaris(tabel) {
-      const rows = await panggil(`/rest/v1/${tabel}?select=id&deleted_at=is.null`)
-      return rows.length
+      // Whitelist + count=exact: PostgREST memotong array di 1000 baris
+      // bawaan, jadi rows.length mengecilkan hitungan impor besar dan
+      // verifikasi salah lapor kurang. Total sah ada di Content-Range.
+      const TABEL_HITUNG = ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget']
+      if (!TABEL_HITUNG.includes(tabel)) throw new Error(`tabel hitung tidak dikenal: ${tabel}`)
+      const res = await panggilRes(`/rest/v1/${tabel}?select=id&deleted_at=is.null`, {
+        headers: { Prefer: 'count=exact', Range: '0-0' },
+      })
+      const rentang = res.headers?.get?.('content-range') || ''
+      const total = Number(rentang.split('/')[1])
+      if (!Number.isInteger(total) || total < 0) {
+        throw new Error(`Content-Range hitung ${tabel} tidak sah: ${rentang || '(kosong)'}`)
+      }
+      return total
     },
     async rebuildSaldoCache() {
       return panggil('/rest/v1/rpc/rebuild_saldo_cache', { method: 'POST', body: '{}' })
