@@ -2,7 +2,7 @@
 // IndexedDB lokal. Konflik tidak ditimpa; disimpan persisten oleh outbox.
 // Database lokal per-UID (audit V-04) dan pull melewati baris yang masih
 // punya op tertunda (audit V-10).
-import { daftarKonflik, daftarOp, kunciOpTertunda, sinkronOutbox } from './outbox.js'
+import { daftarKonflik, daftarOp, hapusKonflik, kunciOpTertunda, sinkronOutbox } from './outbox.js'
 import { bacaSesi, uidDariSesi } from './supabaseAuth.js'
 
 const TABEL = ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget', 'mutasi_log']
@@ -147,6 +147,31 @@ export async function tarikSemua(adaptor, uid) {
     total += baris.length
   }
   return total
+}
+// F-06: resolusi konflik manual "buang & pulihkan dari server". Selama
+// konflik tersimpan, pull melewati baris terkait (termasuk akun penyesuaian
+// saldo) sehingga saldo_cache lokal optimistis bisa drift permanen. Sesudah
+// konflik dibuang, kursor akun/utang direset karena baris server-nya mungkin
+// tidak berubah sejak kursor terakhir (delta pull tidak akan membawanya),
+// lalu pull penuh menimpa cache lokal dengan nilai server. Baris yang masih
+// punya op tertunda tetap dilindungi saringBarisTertunda. Bila pull gagal,
+// konflik sudah terbuang tetapi kursor ter-reset membuat pull berikutnya
+// tetap memulihkan cache; error diteruskan ke pemanggil (tidak ditelan).
+export async function resetKursorCache(uid, tabelList = ['akun', 'utang']) {
+  const pemilik = wajibUid(uid)
+  await transaksi(pemilik, ['kursor'], 'readwrite', (tx) => {
+    const store = tx.objectStore('kursor')
+    for (const tabel of tabelList) store.delete(tabel)
+  })
+}
+export async function buangKonflikPulihkanServer(adaptor, uid, opId, deps = {}) {
+  const pemilik = wajibUid(uid)
+  if (!opId || !String(opId).trim()) throw new Error('opId konflik wajib untuk pemulihan dari server')
+  if (!adaptor?.tarikPerubahan) throw new Error('adaptor Supabase wajib untuk pemulihan dari server')
+  await (deps.hapusKonflik || hapusKonflik)(pemilik, opId)
+  await (deps.resetKursorCache || resetKursorCache)(pemilik)
+  const ditarik = await (deps.tarikSemua || tarikSemua)(adaptor, pemilik)
+  return { opId, ditarik, konflikTersimpan: await (deps.daftarKonflik || daftarKonflik)(pemilik) }
 }
 export async function sinkronSupabase(adaptor, uid) {
   const pemilik = wajibUid(uid)

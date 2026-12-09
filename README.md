@@ -136,7 +136,10 @@ hapus pindah saldo, dan hapus pembayaran utang lewat RPC khusus migrasi
 dengan blocker baris bermasalah, ekspor backup + Periksa Data dari data
 lokal Supabase (format berkas sama; pulihkan di mode Supabase hanya lewat
 impor Supabase, tanpa menyentuh Firestore), perlindungan pull agar baris
-ber-op tertunda/konflik tidak tertimpa server, anti-duplikat struk
+ber-op tertunda/konflik tidak tertimpa server, resolusi konflik manual
+di Periksa Data ("Buang Konflik, Pulihkan dari Server": konflik dibuang,
+kursor akun/utang direset, pull menimpa saldo/sisa lokal dengan nilai
+server), anti-duplikat struk
 (`ref_struk`, migrasi `202612090006`: kolom + indeks parsial per pengguna,
 RPC transaksi menulisnya, pencarian duplikat dari data lokal per-UID,
 impor/ekspor backup mempertahankannya), riwayat koreksi saldo

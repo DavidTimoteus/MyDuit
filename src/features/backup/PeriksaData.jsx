@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { exportData } from './backup.js'
 import { eksporBackupSupabase } from './backupSupabase.js'
-import { konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
+import { buatAdaptorSupabase, konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
+import { bacaSesi } from '../../lib/supabaseAuth.js'
+import { daftarKonflik } from '../../lib/outbox.js'
+import { buangKonflikPulihkanServer } from '../../lib/supabaseSync.js'
 import { hapusTransaksi } from '../../lib/db.js'
 import { formatRupiah } from '../../lib/format.js'
 
@@ -18,6 +21,7 @@ export default function PeriksaData({ uid, disabled }) {
   const [grup, setGrup] = useState(null)
   const [tanpaKategori, setTanpaKategori] = useState(0)
   const [rekonsiliasi, setRekonsiliasi] = useState([])
+  const [konflik, setKonflik] = useState([])
   const [abaikan, setAbaikan] = useState(() => {
     try { return new Set(JSON.parse(localStorage.getItem(KUNCI_ABAIKAN) || '[]')) } catch { return new Set() }
   })
@@ -31,6 +35,9 @@ export default function PeriksaData({ uid, disabled }) {
     setGalat('')
     try {
       const supabaseAktif = (() => { try { return konfigurasiSupabase().aktif } catch { return false } })()
+      // F-06: konflik sync Supabase diputuskan manual di sini; selama belum
+      // dibuang, pull melewati baris terkait dan saldo lokal belum final.
+      if (supabaseAktif) setKonflik(await daftarKonflik(uid).catch(() => []))
       const json = supabaseAktif ? await eksporBackupSupabase(uid) : await exportData(uid)
       const tx = (json.data.transaksi || []).filter((t) => !t.deleted)
       const perTanda = new Map()
@@ -79,6 +86,22 @@ export default function PeriksaData({ uid, disabled }) {
     } finally { setSibuk(false) }
   }
 
+  async function buangKonflik(opId) {
+    setSibuk(true)
+    setGalat('')
+    try {
+      const cfg = konfigurasiSupabase()
+      const sesi = bacaSesi()
+      if (!cfg.aktif || !sesi?.access_token) throw new Error('Sesi Supabase tidak aktif.')
+      const adaptor = buatAdaptorSupabase({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token })
+      const hasil = await buangKonflikPulihkanServer(adaptor, uid, opId)
+      setKonflik(hasil.konflikTersimpan || [])
+    } catch (e) {
+      setGalat(e?.message || 'Gagal memulihkan dari server.')
+      setKonflik(await daftarKonflik(uid).catch(() => []))
+    } finally { setSibuk(false) }
+  }
+
   function abaikanGrup(tanda) {
     const baru = new Set(abaikan)
     baru.add(tanda)
@@ -117,7 +140,19 @@ export default function PeriksaData({ uid, disabled }) {
           {grup && rekonsiliasi.map((m) => (
             <p key={m} className="mt-1 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">{m}</p>
           ))}
-          {grup && tampil.length === 0 && rekonsiliasi.length === 0 && !galat && (
+          {konflik.map((op) => (
+            <div key={op.opId} className="mt-3 rounded-xl bg-amber-50 px-3 py-2.5">
+              <p className="text-xs font-semibold leading-relaxed text-amber-800">
+                Konflik sinkronisasi ({op.tipe || op.tabel || 'op'}): versi server menang bila konflik
+                dibuang; saldo lokal dipulihkan dari server. Selama konflik ada, saldo belum final.
+              </p>
+              <button type="button" disabled={sibuk || disabled} onClick={() => buangKonflik(op.opId)}
+                className="clay-btn clay-key-blue solid-blue btn-md mt-2 w-full text-xs font-extrabold text-white disabled:opacity-50">
+                Buang Konflik, Pulihkan dari Server
+              </button>
+            </div>
+          ))}
+          {grup && tampil.length === 0 && rekonsiliasi.length === 0 && konflik.length === 0 && !galat && (
             <p className="mt-1 text-xs font-semibold text-emerald-700">Tidak ada duplikat yang perlu diperiksa.</p>
           )}
           {tampil.map(([tanda, daftar]) => (
