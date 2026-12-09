@@ -28,6 +28,12 @@ import { MAX_NOMINAL, jamSekarang, jamValid, kanonikTanggal, negaraUntukMataUang
 import { bacaBasisMataUang, bacaStatusBasis, buatSnapshotKurs, desimalMataUang, mataUangDidukung, segarkanKursGlobal, simpanBasisMataUang } from './kurs.js'
 import { sudahDiproses, tandaiDiproses } from './idempotensi.js'
 import { pesanErrorSimpan } from './pesanError.js'
+import { konfigurasiSupabase } from './supabaseAdapter.js'
+import { facadeSupabase } from './supabaseFacade.js'
+
+// Backend Supabase di belakang flag: mutasi UI dialihkan ke facade outbox.
+// Demo tetap mock; Firestore tetap default sampai cutover terverifikasi.
+const sbAktif = (uid) => !IS_DEMO_UID(uid) && konfigurasiSupabase().aktif
 
 function bulatkanKeBasis(nilai) {
   const n = Number(nilai)
@@ -268,6 +274,7 @@ export async function tambahAkun(uid, { nama, saldoAwal = 0, tipe = 'Rekening Ut
   if (!namaBersih) throw new Error('Nama rekening wajib diisi.')
   const tipeAman = potongTeks(tipe || 'Rekening Utama', 60) || 'Rekening Utama'
   const saldoInt = angkaAman(saldoAwal)
+  if (sbAktif(uid)) return facadeSupabase.tambahAkun(uid, { nama: namaBersih, saldoAwal: saldoInt, tipe: tipeAman })
   if (IS_DEMO_UID(uid)) {
     const id = 'demo_acc_' + Date.now()
     MOCK_AKUN.push({ id, nama: namaBersih, tipe: tipeAman, saldo: saldoInt, deleted: false })
@@ -311,6 +318,7 @@ export async function updateAkun(uid, id, { nama, tipe, saldo, saldoLama }) {
   const namaBersih = potongTeks(nama, 120)
   if (!namaBersih) throw new Error('Nama rekening wajib diisi.')
   const tipeAman = potongTeks(tipe || 'Rekening Utama', 60) || 'Rekening Utama'
+  if (sbAktif(uid)) return facadeSupabase.updateAkun(uid, id, { nama: namaBersih, tipe: tipeAman, saldo })
   if (IS_DEMO_UID(uid)) {
     const idx = MOCK_AKUN.findIndex((a) => a.id === id)
     if (idx !== -1) {
@@ -411,6 +419,7 @@ export async function updateAkun(uid, id, { nama, tipe, saldo, saldoLama }) {
 }
 
 export async function hapusAkun(uid, id) {
+  if (sbAktif(uid)) return facadeSupabase.hapusAkun(uid, id)
   if (IS_DEMO_UID(uid)) {
     const idx = MOCK_AKUN.findIndex((a) => a.id === id)
     if (idx !== -1) MOCK_AKUN.splice(idx, 1)
@@ -437,6 +446,7 @@ export function buatTransaksiId(uid) {
   if (IS_DEMO_UID(uid)) {
     return 'demo_tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)
   }
+  if (sbAktif(uid)) return globalThis.crypto.randomUUID()
   return doc(userCol(uid, 'transaksi')).id
 }
 
@@ -450,6 +460,7 @@ export function buatTransaksiId(uid) {
 export async function cariTransaksiByRefStruk(uid, ref, excludeId = null) {
   const r = String(ref || '').trim()
   if (!r) return null
+  if (sbAktif(uid)) return null
   if (IS_DEMO_UID(uid)) {
     const ketemu = MOCK_TRANSAKSI.find((t) => t.refStruk === r && !t.deleted && t.id !== excludeId)
     return ketemu
@@ -474,6 +485,7 @@ export async function simpanTransaksi(uid, data) {
   }
   if (!data?.akunId) throw new Error('Rekening wajib dipilih.')
   const tglKanonik = kanonikTanggal(data.tanggal)
+  if (sbAktif(uid)) return facadeSupabase.simpanTransaksi(uid, { ...data, jumlah: jumlahInt, tanggal: tglKanonik, jam: jamValid(data.jam) || jamSekarang(), catatan: potongTeks(data.catatan, 500) })
   const transId = data.id || buatTransaksiId(uid)
   const trans = {
     jumlah: jumlahInt,
@@ -596,6 +608,7 @@ export async function updateTransaksi(uid, lama, data) {
     catatan: potongTeks(data.catatan, 500),
     ...(data.refStruk ? { refStruk: String(data.refStruk).slice(0, 40) } : {}),
   }
+  if (sbAktif(uid)) return facadeSupabase.updateTransaksi(uid, lama, baru)
   if (IS_DEMO_UID(uid)) {
     const idx = MOCK_TRANSAKSI.findIndex((t) => t.id === lama.id)
     if (idx !== -1) {
@@ -691,10 +704,11 @@ export async function updateTransaksi(uid, lama, data) {
 
 export async function hapusTransaksi(uid, trans) {
   if (!trans?.id) return
-  if (trans.jenis === 'pindah saldo') {
+  if (trans.jenis === 'pindah saldo' || trans.jenis === 'pindah') {
     return hapusPindahSaldo(uid, trans)
   }
   if (trans.deleted) return // sudah dihapus: jangan ulangi reversal
+  if (sbAktif(uid)) return facadeSupabase.hapusTransaksi(uid, trans)
   if (IS_DEMO_UID(uid)) {
     const idx = MOCK_TRANSAKSI.findIndex((t) => t.id === trans.id)
     if (idx !== -1) MOCK_TRANSAKSI.splice(idx, 1)
@@ -782,6 +796,7 @@ export async function hapusTransaksiMassal(uid, targets) {
   // terhitung dua kali (dan batch.update ganda pada dokumen yang sama).
   // Dedupikasi berdasarkan id — kemunculan pertama yang dipakai.
   targets = [...new Map(targets.filter((t) => t?.id).map((t) => [t.id, t])).values()]
+  if (sbAktif(uid)) return facadeSupabase.hapusTransaksiMassal(uid, targets)
   if (IS_DEMO_UID(uid)) {
     const idSet = new Set(targets.map((t) => t.id))
     for (let i = MOCK_TRANSAKSI.length - 1; i >= 0; i--) {
@@ -852,6 +867,7 @@ export async function pindahSaldo(uid, { id, dariId, dariNama, keId, keNama, jum
   if (dariId === keId) throw new Error('Rekening sumber & tujuan tidak boleh sama.')
   const jumlahInt = wajibAngkaPositif(jumlah, 'Nominal pindah saldo')
   const tglKanonik = kanonikTanggal(tanggal)
+  if (sbAktif(uid)) return facadeSupabase.pindahSaldo(uid, { id, dariId, keId, jumlah: jumlahInt, tanggal: tglKanonik, jam: jamValid(jam) || jamSekarang(), catatan: potongTeks(catatan, 500) })
   const transId = id || buatTransaksiId(uid)
   const trans = {
     jumlah: jumlahInt,
@@ -933,6 +949,7 @@ export async function pindahSaldo(uid, { id, dariId, dariNama, keId, keNama, jum
 export async function hapusPindahSaldo(uid, trans) {
   if (!trans?.id) return
   if (trans.deleted) return // sudah dihapus: jangan ulangi reversal
+  if (sbAktif(uid)) return facadeSupabase.hapusPindahSaldo(uid, trans)
   if (IS_DEMO_UID(uid)) {
     const idx = MOCK_TRANSAKSI.findIndex((t) => t.id === trans.id)
     if (idx !== -1) MOCK_TRANSAKSI.splice(idx, 1)
@@ -1281,6 +1298,7 @@ export async function simpanBudget(uid, { id, kategoriId, limitNominal, bulan, t
   if (!kategoriId) throw new Error('Pilih kategori dulu.')
   if (!Number.isInteger(bulanInt) || bulanInt < 0 || bulanInt > 11) throw new Error('Bulan budget tidak valid.')
   if (!Number.isInteger(tahunInt) || tahunInt < 2000 || tahunInt > 2100) throw new Error('Tahun budget tidak valid.')
+  if (sbAktif(uid)) return facadeSupabase.simpanBudget(uid, { id, kategoriId, limitNominal: limitInt, bulan: bulanInt, tahun: tahunInt })
   const data = {
     kategoriId,
     limitNominal: limitInt,
@@ -1311,6 +1329,7 @@ export async function simpanBudget(uid, { id, kategoriId, limitNominal, bulan, t
 }
 
 export async function hapusBudget(uid, id) {
+  if (sbAktif(uid)) return facadeSupabase.hapusBudget(uid, id)
   if (IS_DEMO_UID(uid)) {
     const idx = MOCK_BUDGET.findIndex((b) => b.id === id)
     if (idx !== -1) MOCK_BUDGET.splice(idx, 1)
@@ -1331,6 +1350,7 @@ export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, 
   const totalInt = wajibAngkaPositif(total, 'Total utang')
   const tipeAman = tipe === 'Cicilan' ? 'Cicilan' : 'Utang'
   const cicilanInt = tipeAman === 'Cicilan' ? Math.max(0, angkaAman(cicilanPerBulan)) : 0
+  if (sbAktif(uid)) return facadeSupabase.simpanUtang(uid, { id, namaPihak: namaBersih, deskripsi: potongTeks(deskripsi, 500), total: totalInt, tipe: tipeAman, arah: arah === 'piutang' ? 'piutang' : 'utang', cicilanPerBulan: cicilanInt || null, tglJatuhTempo: tglJatuhTempo || null })
   const data = {
     namaPihak: namaBersih,
     deskripsi: potongTeks(deskripsi, 500),
@@ -1423,6 +1443,7 @@ export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, 
 }
 
 export async function hapusUtang(uid, id) {
+  if (sbAktif(uid)) return facadeSupabase.hapusUtang(uid, id)
   if (IS_DEMO_UID(uid)) {
     const idx = MOCK_UTANG.findIndex((u) => u.id === id)
     if (idx !== -1) MOCK_UTANG.splice(idx, 1)
@@ -1438,6 +1459,7 @@ export async function ambilAtauBuatKategori(uid, nama, jenis = 'pengeluaran', { 
   const namaBersih = potongTeks(nama, 100)
   if (!namaBersih) throw new Error('Nama kategori wajib diisi.')
   const jn = (jenis || 'pengeluaran').toLowerCase() === 'pemasukan' ? 'pemasukan' : 'pengeluaran'
+  if (sbAktif(uid)) return facadeSupabase.ambilAtauBuatKategori(uid, namaBersih, jn)
   if (IS_DEMO_UID(uid)) {
     const cocokMock = MOCK_KATEGORI.find(
       (k) => !k.deleted && k.nama.trim().toLowerCase() === namaBersih.toLowerCase() && (k.jenis ?? '').toLowerCase() === jn,
@@ -1509,6 +1531,7 @@ export async function cekPemakaianKategori(uid, kategoriId) {
     budget: { dipakai: false, jumlah: 0 },
   }
   if (!kategoriId) return kosong
+  if (sbAktif(uid)) return facadeSupabase.cekPemakaianKategori(uid, kategoriId)
   if (IS_DEMO_UID(uid)) {
     const jumlahTransaksi = MOCK_TRANSAKSI.filter((t) => t.kategoriId === kategoriId && !t.deleted).length
     const jumlahBudget = MOCK_BUDGET.filter((b) => b.kategoriId === kategoriId && !b.deleted).length
@@ -1550,6 +1573,7 @@ export async function cekPemakaianKategori(uid, kategoriId) {
 export async function updateKategori(uid, id, { nama }) {
   const namaBersih = normalisasiNamaKategori(nama)
   if (!namaBersih) throw new Error('Nama kategori wajib diisi.')
+  if (sbAktif(uid)) return facadeSupabase.updateKategori(uid, id, { nama: namaBersih })
   if (IS_DEMO_UID(uid)) {
     const idx = MOCK_KATEGORI.findIndex((k) => k.id === id)
     if (idx === -1) throw new Error('Kategori tidak ditemukan.')
@@ -1580,6 +1604,10 @@ export async function updateKategori(uid, id, { nama }) {
 // hilang hanya penampakannya di semua query.
 export async function hapusKategori(uid, id) {
   const pakai = await cekPemakaianKategori(uid, id)
+  if (sbAktif(uid)) {
+    if (pakai.transaksi.dipakai || pakai.budget.dipakai) throw new Error('Kategori masih dipakai.')
+    return facadeSupabase.hapusKategori(uid, id)
+  }
   if (pakai.transaksi.dipakai || pakai.budget.dipakai) {
     throw new Error('Kategori masih dipakai.')
   }
@@ -1604,6 +1632,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, akun
   const isPiutang = utang.arah === 'piutang'
   const ket = potongTeks(isPiutang ? `Terima piutang ${utang.namaPihak}` : `Bayar ${utang.tipe === 'Cicilan' ? 'cicilan' : 'utang'} ${utang.namaPihak}`, 500)
   const sisaSebelum = Math.max(0, angkaAman(utang.sisa))
+  if (sbAktif(uid)) return facadeSupabase.bayarUtang(uid, { id, utang, jumlah: jumlahInt, kredit, tanggal: kanonikTanggal(tanggal), akun })
   // F02 (audit 25 Nov 2026): overpay harus ditolak — sebelumnya bayar di atas
   // sisa membuat status "Lunas" sementara rekening tetap terdebit penuh dan
   // kelebihannya menguap tanpa jejak.

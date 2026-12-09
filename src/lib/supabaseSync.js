@@ -115,6 +115,9 @@ export function buatPengirim(adaptor) {
     if (op.tipe === 'umum') return adaptor.terapkanOpUmum(op)
     if (op.tipe === 'bayar_utang') return adaptor.bayarUtang(op.data)
     if (op.tipe === 'pindah_saldo') return adaptor.pindahSaldo({ opId: op.opId, deviceId: op.deviceId, ...op.data })
+    if (op.tipe === 'koreksi_saldo') return adaptor.koreksiSaldo({ opId: op.opId, deviceId: op.deviceId, ...op.data })
+    if (op.tipe === 'hapus_pindah_saldo') return adaptor.hapusPindahSaldo({ opId: op.opId, deviceId: op.deviceId, ...op.data })
+    if (op.tipe === 'hapus_pembayaran_utang') return adaptor.hapusPembayaranUtang({ opId: op.opId, deviceId: op.deviceId, ...op.data })
     return { status: 'tidak_valid' }
   }
 }

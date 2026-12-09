@@ -128,7 +128,11 @@ terverifikasi). Sudah ada: auth Google PKCE, baca akun/kategori/transaksi/
 budget/utang dari data lokal per-UID, lapisan mutasi outbox
 (`src/lib/supabaseMutasi.js`: transaksi, akun, kategori, utang, budget,
 pindah saldo, bayar utang — op idempoten diantre dulu, baris lokal
-optimistis, saldo/sisa lokal disesuaikan), impor backup ternormalisasi
+optimistis, saldo/sisa lokal disesuaikan), facade mutasi
+(`src/lib/supabaseFacade.js`) yang menyambungkan semua tulisan UI di
+`db.js` ke lapisan outbox itu saat flag aktif — termasuk koreksi saldo,
+hapus pindah saldo, dan hapus pembayaran utang lewat RPC khusus migrasi
+`202612090005` — impor backup ternormalisasi
 dengan blocker baris bermasalah, dan migrasi SQL + RLS/RPC di `supabase/`.
 Rancangan dan status: `docs/MIGRASI-SUPABASE.md`.
 

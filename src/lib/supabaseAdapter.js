@@ -89,6 +89,34 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
         }),
       })
     },
+    async koreksiSaldo(p) {
+      return panggil('/rest/v1/rpc/koreksi_saldo', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_op_id: p.opId, p_akun_id: p.akunId, p_saldo_baru: p.saldoBaru,
+          p_nama: p.nama || null, p_tipe: p.tipe || null,
+          p_base_version: p.baseVersion ?? null, p_device_id: p.deviceId || null,
+        }),
+      })
+    },
+    async hapusPindahSaldo(p) {
+      return panggil('/rest/v1/rpc/hapus_pindah_saldo', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_op_id: p.opId, p_transaksi_id: p.transaksiId,
+          p_base_version: p.baseVersion ?? null, p_device_id: p.deviceId || null,
+        }),
+      })
+    },
+    async hapusPembayaranUtang(p) {
+      return panggil('/rest/v1/rpc/hapus_pembayaran_utang', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_op_id: p.opId, p_transaksi_id: p.transaksiId,
+          p_base_version: p.baseVersion ?? null, p_device_id: p.deviceId || null,
+        }),
+      })
+    },
     async hitungBaris(tabel) {
       const rows = await panggil(`/rest/v1/${tabel}?select=id&deleted_at=is.null`)
       return rows.length

@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict'
+import { buatFacadeSupabase } from './supabaseFacade.js'
+
+const AKUN = '11111111-1111-4111-8111-111111111111'
+const AKUN2 = '22222222-2222-4222-8222-222222222222'
+const KAT = '33333333-3333-4333-8333-333333333333'
+const TX = '44444444-4444-4444-8444-444444444444'
+const UTANG = '55555555-5555-4555-8555-555555555555'
+const BAYAR = '66666666-6666-4666-8666-666666666666'
+let urut = 0
+const idBaru = () => `77777777-7777-4777-8777-${String(++urut).padStart(12, '0')}`
+
+function buatFacade(baris = {}) {
+  const rencana = []
+  const facade = buatFacadeSupabase({
+    daftar: async (tabel) => baris[tabel] || [],
+    jalankan: async (uid, r) => { rencana.push(r); return r.op },
+    buatId: idBaru,
+  })
+  return { facade, rencana }
+}
+
+// Tambah akun: saldo awal ikut op insert.
+{
+  const { facade, rencana } = buatFacade()
+  const id = await facade.tambahAkun('u1', { nama: 'BCA', saldoAwal: 50000, tipe: 'Bank' })
+  assert.equal(rencana[0].op.tabel, 'akun')
+  assert.equal(rencana[0].op.data.saldo_cache, 50000)
+  assert.equal(rencana[0].baris[0].data.id, id)
+}
+
+// Koreksi saldo: op khusus, bukan op umum yang menolak saldo_cache.
+{
+  const { facade, rencana } = buatFacade({
+    akun: [{ id: AKUN, nama: 'BCA', tipe: 'Bank', saldo_cache: 50000, version: 3 }],
+  })
+  await facade.updateAkun('u1', AKUN, { nama: 'BCA', tipe: 'Bank', saldo: 45000 })
+  assert.equal(rencana[0].op.tipe, 'koreksi_saldo')
+  assert.equal(rencana[0].op.data.saldoBaru, 45000)
+  assert.equal(rencana[0].op.data.baseVersion, 3)
+  assert.equal(rencana[0].baris[0].data.saldo_cache, 45000)
+  // Saldo sama: cukup op umum nama/tipe.
+  await facade.updateAkun('u1', AKUN, { nama: 'BCA Baru', tipe: 'Bank', saldo: 50000 })
+  assert.equal(rencana[1].op.tipe, 'umum')
+  assert.equal(rencana[1].op.data.saldo_cache, undefined)
+}
+
+// Simpan transaksi retry id sama: tidak ada op kedua (delta tidak dobel).
+{
+  const { facade, rencana } = buatFacade({
+    transaksi: [{
+      id: TX, jenis: 'pengeluaran', jumlah: 5000, akun_id: AKUN, kategori_id: KAT,
+      tanggal: '2026-12-09', jam: '10:00', catatan: '', version: 1,
+    }],
+  })
+  const id = await facade.simpanTransaksi('u1', {
+    id: TX, jenis: 'pengeluaran', jumlah: 5000, akunId: AKUN, kategoriId: KAT, tanggal: '2026-12-09',
+  })
+  assert.equal(id, TX)
+  assert.equal(rencana.length, 0)
+}
+
+// Hapus pindah saldo: op khusus + penyesuaian dua akun berlawanan.
+{
+  const { facade, rencana } = buatFacade({
+    transaksi: [{
+      id: TX, jenis: 'pindah', jumlah: 20000, akun_id: null, dari_id: AKUN, ke_id: AKUN2,
+      kategori_id: null, tanggal: '2026-12-09', jam: '10:00', catatan: '', version: 2,
+    }],
+  })
+  await facade.hapusTransaksi('u1', { id: TX, jenis: 'pindah' })
+  assert.equal(rencana[0].op.tipe, 'hapus_pindah_saldo')
+  assert.deepEqual(rencana[0].penyesuaianAkun, [
+    { akunId: AKUN, delta: 20000 }, { akunId: AKUN2, delta: -20000 },
+  ])
+  assert.ok(rencana[0].baris[0].data.deleted_at)
+}
+
+// Hapus pembayaran utang: sisa pulih sebesar kredit (termasuk potongan).
+{
+  const { facade, rencana } = buatFacade({
+    transaksi: [{
+      id: TX, jenis: 'pengeluaran', jumlah: 97500, akun_id: AKUN, kategori_id: KAT,
+      utang_id: UTANG, pembayaran_utang_id: BAYAR,
+      tanggal: '2026-12-09', jam: '10:00', catatan: '', version: 1,
+    }],
+    pembayaran_utang: [{
+      id: BAYAR, utang_id: UTANG, transaksi_id: TX, akun_id: AKUN,
+      jumlah: 97500, kredit: 100000, potongan: 2500, tanggal: '2026-12-09', version: 1,
+    }],
+    utang: [{
+      id: UTANG, nama_pihak: 'Spinjam', arah: 'utang', tipe: 'Cicilan', total: 100000,
+      sisa_cache: 0, status: 'Lunas', version: 4,
+    }],
+  })
+  await facade.hapusTransaksi('u1', { id: TX })
+  assert.equal(rencana[0].op.tipe, 'hapus_pembayaran_utang')
+  const barisUtang = rencana[0].baris.find((b) => b.tabel === 'utang')
+  assert.equal(barisUtang.data.sisa_cache, 100000)
+  assert.equal(barisUtang.data.status, 'Belum Lunas')
+  assert.deepEqual(rencana[0].penyesuaianAkun, [{ akunId: AKUN, delta: 97500 }])
+}
+
+// Kategori: yang sudah ada dipakai ulang, tidak dibuat dobel.
+{
+  const { facade, rencana } = buatFacade({
+    kategori: [{ id: KAT, nama: 'Makan', jenis: 'pengeluaran', version: 1 }],
+  })
+  assert.equal(await facade.ambilAtauBuatKategori('u1', ' makan ', 'pengeluaran'), KAT)
+  assert.equal(rencana.length, 0)
+  const id = await facade.ambilAtauBuatKategori('u1', 'Transport', 'pengeluaran')
+  assert.ok(id)
+  assert.equal(rencana[0].op.tabel, 'kategori')
+}
+
+// Cek pemakaian kategori dari baris lokal.
+{
+  const { facade } = buatFacade({
+    transaksi: [{ id: TX, kategori_id: KAT }],
+    budget: [],
+  })
+  const pakai = await facade.cekPemakaianKategori('u1', KAT)
+  assert.deepEqual(pakai.transaksi, { dipakai: true, jumlah: 1 })
+  assert.deepEqual(pakai.budget, { dipakai: false, jumlah: 0 })
+}
+
+console.log('supabaseFacade: semua tes lulus')
