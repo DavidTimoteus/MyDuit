@@ -10,6 +10,7 @@
 import { createElement as h } from 'react'
 import { renderToString } from 'react-dom/server'
 import StatistikView from './StatistikView.jsx'
+import { readFileSync } from 'node:fs'
 
 const galat = []
 let total = 0
@@ -61,6 +62,20 @@ cek(
   html,
   (s) => s.includes('<table class="sr-only"') && s.includes('Pemasukan') && s.includes('<th scope="row">'),
 )
+
+// F-12: banner belum-sync di statistik (mode Supabase). Effect tidak jalan
+// di renderToString, jadi kontrak sumber + kunci i18n yang dijaga di sini;
+// logika angkanya sudah diuji di laporan.test (ringkasBelumSync).
+const sumberStatistik = readFileSync('src/features/statistik/StatistikView.jsx', 'utf8')
+const sumberI18n = readFileSync('src/lib/i18n.js', 'utf8')
+cek('statistik cek statusBelumSync per uid mode supabase', sumberStatistik,
+  (s) => s.includes('statusBelumSync(uid)') && s.includes('konfigurasiSupabase().aktif'))
+cek('banner belum-sync statistik role=alert', sumberStatistik,
+  (s) => s.includes('role="alert"') && s.includes("tr('statistik_belum_sync'"))
+cek('kunci i18n statistik_belum_sync ID+EN', sumberI18n,
+  (s) => (s.match(/statistik_belum_sync:/g) ?? []).length === 2)
+cek('kunci i18n statistik_sync_gagal_periksa ID+EN', sumberI18n,
+  (s) => (s.match(/statistik_sync_gagal_periksa:/g) ?? []).length === 2)
 
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${total - galat.length}/${total} cek lolos`)
 if (galat.length) throw new Error(`Render StatistikView gagal: ${galat.join(' | ')}`)

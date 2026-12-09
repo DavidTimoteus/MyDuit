@@ -78,6 +78,8 @@ export const KAMUS = {
     cetak_pdf: 'Unduh Laporan PDF',
     pdf_belum_sync: 'Ada {total} perubahan lokal belum tersinkron ({pending} menunggu, {konflik} konflik). Laporan belum final — peringatan ini juga dicetak di PDF.',
     pdf_sync_gagal_periksa: 'Status sinkronisasi tidak bisa diperiksa. Laporan belum tentu final.',
+    statistik_belum_sync: 'Ada {total} perubahan lokal belum tersinkron ({pending} menunggu, {konflik} konflik). Angka statistik belum final.',
+    statistik_sync_gagal_periksa: 'Status sinkronisasi tidak bisa diperiksa. Angka statistik belum tentu final.',
 
     // App Lock (PIN Keamanan)
     pin_label: 'Keamanan · Kunci PIN',
@@ -646,6 +648,8 @@ export const KAMUS = {
     cetak_pdf: 'Download PDF Report',
     pdf_belum_sync: '{total} local changes are not synced yet ({pending} waiting, {konflik} conflicts). This report is not final — the warning is also printed in the PDF.',
     pdf_sync_gagal_periksa: 'Sync status could not be checked. This report may not be final.',
+    statistik_belum_sync: '{total} local changes are not synced yet ({pending} waiting, {konflik} conflicts). These statistics are not final yet.',
+    statistik_sync_gagal_periksa: 'Sync status could not be checked. These statistics may not be final.',
 
     // App Lock (Security PIN)
     pin_label: 'Security · App PIN',

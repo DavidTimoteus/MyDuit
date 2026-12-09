@@ -29,6 +29,8 @@ import { EVENT_BASIS_MATA_UANG, EVENT_KURS } from "../../lib/kurs.js";
 import { aturanAnalitik, hitungPersenPerubahan } from "./_aturan.js";
 import { filterKataKunci } from "./kataKunci.js";
 import { ambilTransaksiStatistik } from "./dataStatistik.js";
+import { konfigurasiSupabase } from "../../lib/supabaseAdapter.js";
+import { statusBelumSync } from "../../lib/outbox.js";
 import { ClaySelect } from "../../components/clay-ui.jsx";
 const NAMA_BULAN_SINGKAT = [
   "Jan",
@@ -136,7 +138,20 @@ export default function StatistikView({ user }) {
   const [mode, setMode] = useState("bulanan"); // 'bulanan' | 'tahunan'
   const [bulan, setBulan] = useState(new Date().getMonth());
   const [tahun, setTahun] = useState(new Date().getFullYear());
-  const [detail, setDetail] = useState(null); // {kategori, items, total, jenis, label}
+  const [detail, setDetail] = useState(null);
+  // F-12: peringatan data belum tersinkron (mode Supabase saja), pola sama
+  // dengan modal PDF. Gagal periksa outbox = peringatan, bukan dianggap sync.
+  const [belumSync, setBelumSync] = useState(null);
+  useEffect(() => {
+    let hidup = true;
+    const periksa = () => {
+      if (!uid || IS_DEMO_UID(uid) || !konfigurasiSupabase().aktif) { setBelumSync(null); return; }
+      statusBelumSync(uid).then((st) => { if (hidup) setBelumSync(st); });
+    };
+    periksa();
+    window.addEventListener("myduit:data-lokal-berubah", periksa);
+    return () => { hidup = false; window.removeEventListener("myduit:data-lokal-berubah", periksa); };
+  }, [uid]); // {kategori, items, total, jenis, label}
 
   // Cek pengeluaran kata kunci (29 Nov 2026, opsi A): total dari dokumen
   // rentang aktif yang SUDAH dimuat (sebulan penuh), kata utuh di catatan,
@@ -982,6 +997,13 @@ export default function StatistikView({ user }) {
 
       {/* Spacer untuk mengimbangi after:h-4 fade strip di bawah sticky header */}
       <div className="h-5 md:h-3" aria-hidden="true" />
+      {belumSync?.teks && (
+        <p role="alert" className="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+          {belumSync.gagalPeriksa
+            ? tr('statistik_sync_gagal_periksa')
+            : tr('statistik_belum_sync', { total: belumSync.total, pending: belumSync.pending, konflik: belumSync.konflik })}
+        </p>
+      )}
 
       <div ref={contentRef} className="space-y-5 pb-20 md:pb-4 md:pr-3">
         {/* SUMMARY CARDS (gradient) */}
