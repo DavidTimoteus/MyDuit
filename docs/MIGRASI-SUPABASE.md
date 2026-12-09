@@ -6,7 +6,10 @@ proyek Supabase produksi dan `npm run test:platform` membuktikan anon ditolak
 di semua tabel/RPC, termasuk insert/update/delete langsung (F-03), dan
 provider Google OAuth Supabase Auth sudah aktif (`npm run test:platform`
 lulus penuh 9 Des 2026 20:56 WIB; cek JWT user nyata dilewati karena
-`SUPABASE_TEST_JWT` tidak diisi). Produksi UI masih Firestore.
+`SUPABASE_TEST_JWT` tidak diisi). Konfigurasi URL Auth terverifikasi di
+dashboard 9 Des 2026 21:27 WIB: Site URL `https://myduit001.web.app`,
+Redirect URLs hanya `https://myduit001.web.app/**` — callback PKCE
+produksi tidak akan jatuh ke Site URL bawaan. Produksi UI masih Firestore.
 Temuan audit F-02 (saldo impor dibangun ulang server), F-03 (insert/
 update/delete langsung tertutup), F-04 (uji platform PostgREST nyata,
 anon + JWT palsu ditolak), F-06 (rekonsiliasi drift konflik), F-07
