@@ -590,3 +590,12 @@ assert.match(useAuthSrc, /bacaCallbackAuth/)
 assert.match(useAuthSrc, /hapusVerifierPkce/)
 assert.match(authScreenSrc, /errorAwal/)
 assert.match(authScreenSrc, /role="alert"/)
+
+// Deploy cutover harus eksplisit Supabase: deploy biasa (deploy:hosting)
+// membangun Firestore, jadi cutover tidak boleh mengandalkannya — script
+// khusus wajib menyetel flag, menjalankan check (build di dalamnya ikut
+// mode Supabase), baru deploy hosting proyek produksi.
+const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'))
+assert.match(pkg.scripts['deploy:cutover'] || '', /VITE_BACKEND=supabase npm run check/)
+assert.match(pkg.scripts['deploy:cutover'] || '', /firebase deploy --only hosting --project myduit001/)
+assert.doesNotMatch(pkg.scripts['deploy:hosting'], /VITE_BACKEND/)

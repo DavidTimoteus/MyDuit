@@ -208,6 +208,11 @@ Paginasi pull/hitung tidak berhenti di batas 1000 baris PostgREST: pull
 delta menghabiskan semua halaman per tabel dalam satu sync (berhenti aman
 bila baris tertunda menahan kursor), dan verifikasi impor menghitung baris
 server lewat `count=exact`/`Content-Range`, bukan panjang array respons.
+Deploy cutover produksi hanya lewat `npm run deploy:cutover` (menyetel
+`VITE_BACKEND=supabase`, menjalankan `npm run check` yang build-nya ikut
+mode Supabase, lalu deploy hosting `myduit001`); `deploy:hosting` biasa
+tetap membangun Firestore dan bukan jalur cutover. Jalankan hanya sesudah
+impor ulang + uji konflik dua perangkat terverifikasi.
 Rancangan dan status: `docs/MIGRASI-SUPABASE.md`.
 
 ## Contributing
