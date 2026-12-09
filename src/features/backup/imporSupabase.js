@@ -77,6 +77,14 @@ export async function petakanBackup(data, userId) {
   }
 }
 
+export function laporanImpor(data) {
+  const aktif = (daftar) => (daftar || []).filter((d) => !d.deleted)
+  return {
+    transaksiNominalNol: aktif(data.transaksi).filter((t) => Math.round(t.jumlah || 0) <= 0).length,
+    transaksiTanpaAkun: aktif(data.transaksi).filter((t) => !t.akunId && t.jenis !== 'pindah').length,
+  }
+}
+
 export function verifikasiImpor(data, baris) {
   const masalah = []
   const aktif = (daftar) => (daftar || []).filter((d) => !d.deleted)
@@ -92,8 +100,13 @@ export function verifikasiImpor(data, baris) {
   const totalTxData = aktif(data.transaksi).reduce((s, t) => s + Math.round(t.jumlah || 0), 0)
   const totalTxBaris = baris.transaksi.filter((t) => !t.deleted_at).reduce((s, t) => s + t.jumlah, 0)
   if (totalTxBaris !== totalTxData) masalah.push('total nominal transaksi aktif beda')
-  const tanpaAkun = aktif(data.transaksi).filter((t) => !t.akunId && t.jenis !== 'pindah').length
-  if (tanpaAkun) masalah.push(`${tanpaAkun} transaksi aktif tanpa akun, dialihkan ke akun pertama`)
+  const laporan = laporanImpor(data)
+  if (laporan.transaksiTanpaAkun) {
+    masalah.push(`${laporan.transaksiTanpaAkun} transaksi aktif tanpa akun; pilih akun tujuan eksplisit sebelum impor`)
+  }
+  if (laporan.transaksiNominalNol) {
+    masalah.push(`${laporan.transaksiNominalNol} transaksi nominal nol tidak diimpor`)
+  }
   if (aktif(baris.budget).length !== aktif(data.budget).length) {
     masalah.push('sebagian budget aktif tidak valid dan tidak diimpor')
   }

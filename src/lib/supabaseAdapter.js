@@ -2,6 +2,9 @@
 // Aktif hanya bila VITE_BACKEND=supabase dan URL + anon key terisi.
 // service_role TIDAK pernah di klien (audit F-03).
 export function konfigurasiSupabase(env = import.meta.env) {
+  if (env?.VITE_BACKEND && !['firestore', 'supabase'].includes(env.VITE_BACKEND)) {
+    throw new Error('VITE_BACKEND harus firestore atau supabase')
+  }
   const aktif = env?.VITE_BACKEND === 'supabase'
   const url = env?.VITE_SUPABASE_URL || ''
   const anonKey = env?.VITE_SUPABASE_ANON_KEY || ''
@@ -82,6 +85,26 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
           p_jumlah: p.jumlah, p_tanggal: p.tanggal, p_device_id: p.deviceId || null,
         }),
       })
+    },
+    async hitungBaris(tabel) {
+      const rows = await panggil(`/rest/v1/${tabel}?select=id&deleted_at=is.null`)
+      return rows.length
+    },
+    async rekonsiliasiUtang() {
+      return panggil('/rest/v1/rpc/rekonsiliasi_utang', { method: 'POST', body: '{}' })
+    },
+    async verifikasiServerImpor(baris) {
+      const masalah = []
+      for (const tabel of ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget']) {
+        const diharapkan = (baris[tabel] || []).filter((r) => !r.deleted_at).length
+        const tersimpan = await this.hitungBaris(tabel)
+        if (tersimpan < diharapkan) masalah.push(`${tabel}: server ${tersimpan}, diharapkan minimal ${diharapkan}`)
+      }
+      const rekonsiliasi = await this.rekonsiliasiUtang()
+      for (const r of rekonsiliasi || []) {
+        if (Number(r.selisih) !== 0) masalah.push(`sisa ${r.nama_pihak}: selisih server ${r.selisih}`)
+      }
+      return masalah
     },
     async imporBaris(tabel, baris) {
       if (!baris.length) return []

@@ -226,3 +226,22 @@ diterapkan serta perbaikan lain yang bisa dilakukan dilanjutkan lokal.
 - Tes PGlite naik menjadi 37 kasus, semua lulus.
 
 Migrasi 0003+0004 tetap lokal: belum apply ke Supabase Boss, belum push/deploy.
+
+
+## Spesifikasi Fase 2-3 masuk — 9 Des 2026
+
+File yang diterima hanya sampai judul bagian 1, tetapi tabel temuan N-01
+sampai N-14 lengkap. N-03/N-04/N-05/N-06/N-11/N-12/N-13 sudah tertutup di
+branch ini. Lanjutan yang dikerjakan:
+
+- N-01/N-02: konflik outbox persisten di IndexedDB; status `proses` dan gagal
+  jaringan mempertahankan op untuk dicoba lagi.
+- N-07: adapter bisa verifikasi ulang server per tabel + rekonsiliasi utang.
+- N-08/N-09: transaksi tanpa akun dan nominal nol dilaporkan sebagai masalah
+  impor, bukan dialihkan/dibuang diam-diam.
+- N-10: helper PKCE, `expires_at`, logout, dan pembuatan profil ditambahkan.
+- N-14: `.env.example` memuat backend Supabase; nilai flag divalidasi.
+
+Belum terbukti: PKCE/Auth cloud nyata, UI staging impor, tabel baris lokal dan
+sambungan penuh `db.js` ke backend Supabase, serta isi spesifikasi sesudah
+bagian 1 karena file terpotong.
