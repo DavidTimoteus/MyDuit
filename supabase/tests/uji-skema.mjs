@@ -40,6 +40,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090018_cabut_grant_berba
 await db.exec(readFileSync(new URL('../migrations/202612090019_tutup_fungsi_internal.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090020_tutup_delete_langsung.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090021_guard_kategori_terpakai.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090022_guard_baris_aktif.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -455,8 +456,8 @@ await db.exec(`reset role;`)
 // 0013 dari katalog; anon ditolak (least privilege).
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0021: penanda versi 21 semua bukti katalog termasuk guard kategori terbukti',
-  r.rows[0].h.versi === 21 && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true && r.rows[0].h.kunci_basis_mata_uang === true && r.rows[0].h.grant_berbahaya_tertutup === true && r.rows[0].h.fungsi_internal_tertutup === true && r.rows[0].h.delete_langsung_tertutup === true && r.rows[0].h.guard_kategori_terpakai === true)
+cek('0022: penanda versi 22 semua bukti katalog termasuk guard kategori+baris aktif terbukti',
+  r.rows[0].h.versi === 22 && r.rows[0].h.guard_baris_aktif === true && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true && r.rows[0].h.kunci_basis_mata_uang === true && r.rows[0].h.grant_berbahaya_tertutup === true && r.rows[0].h.fungsi_internal_tertutup === true && r.rows[0].h.delete_langsung_tertutup === true && r.rows[0].h.guard_kategori_terpakai === true)
 await db.exec(`reset role; set role anon;`)
 let penandaAnonDitolak = false
 try { await db.query(`select penanda_migrasi()`) } catch { penandaAnonDitolak = true }
@@ -691,6 +692,31 @@ cek('0021: budget kategori aktif tetap ok', r.rows[0].h.status === 'ok')
 await db.exec(`reset role;`)
 r = await db.query(`select deleted_at from kategori where id='21212121-2121-2121-2121-212121212121'`)
 cek('0021: kategori terpakai tidak ikut terhapus', r.rows[0].deleted_at === null)
+
+// 0022: op update/delete tidak boleh mengubah baris yang sudah
+// soft-delete (rename/hapus ulang/ubah total utang terhapus), walau
+// base_version cocok. Baris aktif tetap bisa diubah.
+await db.exec(`insert into akun(id,user_id,nama,saldo_cache,deleted_at) values('22222222-2222-2222-2222-222222222220','${A}','Uji0022Akun',0,now());
+  insert into kategori(id,user_id,nama,jenis,deleted_at) values('22222222-2222-2222-2222-222222222221','${A}','Uji0022Kat','pengeluaran',now());
+  insert into utang(id,user_id,nama_pihak,arah,tipe,total,sisa_cache,deleted_at) values('22222222-2222-2222-2222-222222222222','${A}','Uji0022','utang','Utang',100000,100000,now());
+  insert into budget(id,user_id,kategori_id,bulan,batas,deleted_at) values('22222222-2222-2222-2222-222222222223','${A}','21212121-2121-2121-2121-212121212121','2027-01',100000,now());
+  insert into kategori(id,user_id,nama,jenis) values('22222222-2222-2222-2222-222222222224','${A}','Uji0022Aktif','pengeluaran');
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+for (const [nama, sql] of [
+  ['rename akun terhapus', `select terapkan_op('22222222-2222-2222-2222-222222222230','akun','update','22222222-2222-2222-2222-222222222220',1,'{"nama":"Baru"}') h`],
+  ['hapus ulang kategori terhapus', `select terapkan_op('22222222-2222-2222-2222-222222222231','kategori','delete','22222222-2222-2222-2222-222222222221',1,'{}') h`],
+  ['ubah total utang terhapus', `select terapkan_op('22222222-2222-2222-2222-222222222232','utang','update','22222222-2222-2222-2222-222222222222',1,'{"total":50000}') h`],
+  ['ubah budget terhapus', `select terapkan_op('22222222-2222-2222-2222-222222222233','budget','update','22222222-2222-2222-2222-222222222223',1,'{"batas":50000}') h`],
+]) {
+  r = await db.query(sql)
+  cek(`0022: ${nama} konflik`, r.rows[0].h.status === 'konflik')
+}
+r = await db.query(`select terapkan_op('22222222-2222-2222-2222-222222222234','kategori','update','22222222-2222-2222-2222-222222222224',1,'{"nama":"Uji0022Aktif2"}') h`)
+cek('0022: rename kategori aktif tetap ok', r.rows[0].h.status === 'ok')
+r = await db.query(`select penanda_migrasi() h`)
+cek('0022: penanda versi 22 + guard baris aktif', r.rows[0].h.versi === 22 && r.rows[0].h.guard_baris_aktif === true)
+await db.exec(`reset role;`)
+
 
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)
