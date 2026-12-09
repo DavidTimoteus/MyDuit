@@ -38,11 +38,30 @@ export async function tukarKodePkce({ url, anonKey, code, fetchFn = fetch }) {
 }
 export function normalisasiSesi(sesi, sekarang = Date.now()) {
   if (!sesi?.access_token) return null
+  // Allowlist (OWASP minimisasi data sensitif): respons auth bisa membawa
+  // provider_token/provider_refresh_token Google dan identitas mentah;
+  // field itu tidak dipakai UI dan tidak boleh ikut tersimpan di
+  // localStorage. Hanya token sesi + profil tampilan yang dipertahankan.
+  const metaMentah = sesi.user?.user_metadata || {}
+  const userMetadata = {}
+  for (const kunci of ['full_name', 'name', 'avatar_url', 'picture']) {
+    if (typeof metaMentah[kunci] === 'string' && metaMentah[kunci]) userMetadata[kunci] = metaMentah[kunci]
+  }
+  const user = sesi.user?.id || sesi.user?.email || Object.keys(userMetadata).length
+    ? {
+        ...(sesi.user?.id ? { id: sesi.user.id } : {}),
+        ...(sesi.user?.email ? { email: sesi.user.email } : {}),
+        ...(Object.keys(userMetadata).length ? { user_metadata: userMetadata } : {}),
+      }
+    : null
   return {
-    ...sesi,
+    access_token: sesi.access_token,
+    ...(sesi.refresh_token ? { refresh_token: sesi.refresh_token } : {}),
+    ...(sesi.token_type ? { token_type: sesi.token_type } : {}),
     expires_at: sesi.expires_at
       ? (sesi.expires_at > 1e12 ? sesi.expires_at : sesi.expires_at * 1000)
       : sekarang + Number(sesi.expires_in || 3600) * 1000,
+    ...(user ? { user } : {}),
   }
 }
 export function simpanSesi(sesi) {

@@ -12,6 +12,26 @@ assert.equal(keputusanHasilOp({ status: 'tidak_valid' }), 'konflik')
 
 const sesi = normalisasiSesi({ access_token: 'a', refresh_token: 'r', expires_in: 60 }, 1000)
 assert.equal(sesi.expires_at, 61000)
+// OWASP minimisasi data sensitif: sesi yang disimpan lokal hanya field yang
+// dipakai UI. Token provider Google/identitas mentah dari respons auth tidak
+// boleh ikut tersimpan di localStorage.
+const sesiPenuh = normalisasiSesi({
+  access_token: 'a', refresh_token: 'r', token_type: 'bearer', expires_in: 60,
+  provider_token: 'google-access', provider_refresh_token: 'google-refresh',
+  user: {
+    id: 'uid-1', email: 'boss@example.com', phone: '+62000',
+    app_metadata: { provider: 'google' },
+    user_metadata: { full_name: 'Boss', avatar_url: 'https://x/foto', rahasia: 'x' },
+    identities: [{ identity_data: { sub: 'google-sub' } }],
+  },
+}, 1000)
+assert.deepEqual(sesiPenuh, {
+  access_token: 'a', refresh_token: 'r', token_type: 'bearer', expires_at: 61000,
+  user: {
+    id: 'uid-1', email: 'boss@example.com',
+    user_metadata: { full_name: 'Boss', avatar_url: 'https://x/foto' },
+  },
+})
 assert.match(urlLoginGoogle('https://x.supabase.co', 'https://app', 'challenge'), /code_challenge=challenge/)
 assert.match(urlLoginGoogle('https://x.supabase.co', 'https://app', 'challenge'), /code_challenge_method=S256/)
 assert.throws(() => konfigurasiSupabase({ VITE_BACKEND: 'Supabase' }), /VITE_BACKEND/)
