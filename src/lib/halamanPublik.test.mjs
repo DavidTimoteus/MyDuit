@@ -50,4 +50,24 @@ assert.match(readme, /terms\.html/)
 assert.match(readmeEn, /privacy\.html/)
 assert.match(readmeEn, /terms\.html/)
 
+// Ketetapan hukum: sitasi resmi, tanpa overclaim kepatuhan/sertifikasi.
+for (const [nama, html] of [['privasi', privasi], ['ketentuan', ketentuan]]) {
+  assert.match(html, /Undang-Undang Nomor 27 Tahun 2022/, `${nama}: UU PDP`)
+  assert.match(html, /Undang-Undang Nomor 11 Tahun 2008.*Undang-Undang Nomor 1 Tahun 2024/s, `${nama}: UU ITE`)
+  assert.match(html, /Peraturan Pemerintah Nomor 71 Tahun 2019/, `${nama}: PP 71/2019`)
+  assert.match(html, /Undang-Undang Nomor 8 Tahun 1999/, `${nama}: UU Perlindungan Konsumen`)
+  assert.match(html, /Regulation \(EU\) 2016\/679/, `${nama}: GDPR`)
+  assert.match(html, /UK GDPR/, `${nama}: UK GDPR`)
+  assert.match(html, /CCPA.*CPRA/s, `${nama}: CCPA/CPRA`)
+  assert.match(html, /tidak.*menyatakan.*patuh|bukan.*pernyataan kepatuhan/is, `${nama}: tanpa overclaim ID`)
+  assert.match(html, /does not.*claim.*complian|not a statement of compliance/is, `${nama}: tanpa overclaim EN`)
+  assert.doesNotMatch(html, /GDPR compliant|patuh GDPR|CCPA compliant|patuh CCPA/i, `${nama}: klaim patuh asing`)
+}
+assert.match(privasi, /hak.*subjek data/is)
+assert.match(privasi, /data subject rights/i)
+assert.match(ketentuan, /hukum Republik Indonesia/)
+assert.match(ketentuan, /laws of the Republic of Indonesia/)
+assert.match(ketentuan, /tidak mengurangi hak.*tidak dapat dikesampingkan/is)
+assert.match(ketentuan, /does not limit.*rights.*cannot be waived/is)
+
 console.log('Halaman publik privasi dan ketentuan lulus.')
