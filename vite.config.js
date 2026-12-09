@@ -161,17 +161,8 @@ export default defineConfig({
               expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 30 },
             },
           },
-          // Font teks Manrope dari Google Fonts. Font ikon Material Symbols
-          // sudah lokal + precache di atas, tidak lagi bergantung CDN ini.
-          {
-            urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'myduit-fonts',
-              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
+          // Font teks Manrope + ikon Material Symbols lokal, ikut precache
+          // fonts/*.woff2 di atas — tidak ada Google Fonts lagi.
           // Aset OCR (Tesseract): worker, WASM core, dan model bahasa (ind/eng)
           // diunduh dari CDN jsdelivr. Di-cache agar pemakaian KEDUA dan
           // seterusnya berjalan offline — konsisten dengan janji offline-first

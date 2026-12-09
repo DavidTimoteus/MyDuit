@@ -1,6 +1,7 @@
-// Regresi bug ikon ligatur: font Material Symbols wajib lokal (subset),
-// bukan Google Fonts. Bila CDN lambat/gagal/cache PWA basi, ikon tampil
-// sebagai potongan teks ("ho", "ap", "tre") di layar Boss.
+// Regresi bug ikon ligatur + font teks beda: Material Symbols dan Manrope
+// wajib lokal (subset), bukan Google Fonts. Bila CDN lambat/gagal/cache PWA
+// basi, ikon tampil sebagai potongan teks ("ho", "ap", "tre") dan teks
+// jatuh ke font sistem yang tampilannya beda di layar Boss.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -43,6 +44,18 @@ cek('guard anti-ligatur 1em tetap ada',
   /\.material-symbols-outlined \{[^}]*width: 1em;[^}]*overflow: hidden;/s.test(css))
 cek('daftar ikon subset terurut dan tanpa duplikat',
   daftar.length === terdaftar.size && daftar.join('\n') === [...daftar].sort().join('\n'))
+
+const berkasManrope = 'public/fonts/manrope-latin-v1.woff2'
+cek('tidak ada Google Fonts sama sekali di index/vite/firebase',
+  !/fonts\.(googleapis|gstatic)\.com/.test(html + vite + firebase))
+cek('font Manrope lokal ada dan bukan berkas kosong',
+  existsSync(join(root, berkasManrope)) && statSync(join(root, berkasManrope)).size > 1000)
+cek('@font-face Manrope lokal variabel 400-800 font-display swap',
+  /@font-face\s*\{[^}]*font-family:\s*'Manrope';[^}]*font-weight:\s*400 800;[^}]*font-display:\s*swap;[^}]*src:\s*url\('\/fonts\/manrope-latin-v1\.woff2'\)\s*format\('woff2'\);/s.test(css))
+cek('index mem-preload font Manrope lokal',
+  html.includes('rel="preload" href="/fonts/manrope-latin-v1.woff2" as="font" type="font/woff2" crossorigin'))
+cek('lisensi Manrope (OFL) ikut disimpan',
+  existsSync(join(root, 'public/fonts/Manrope-OFL.txt')))
 
 // Audit nama ikon dari kode: teks langsung di span ikon, ekspresi ternary,
 // field/prop icon|ikon, dan variabel bernama *icon*/*ikon*.

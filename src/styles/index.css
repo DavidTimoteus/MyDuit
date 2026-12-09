@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* Manrope subset latin lokal (variabel wght 400–800, lisensi OFL di
+   public/fonts/Manrope-OFL.txt). Self-hosted agar tampilan teks tidak
+   berubah jadi font sistem saat CDN Google Fonts lambat/gagal. */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/manrope-latin-v1.woff2') format('woff2');
+}
+
 /* Material Symbols subset lokal (82 ikon, daftar: material-symbols-icons.txt).
    Self-hosted agar ikon tidak jadi teks ligatur saat CDN Google Fonts
    lambat/gagal atau cache PWA basi. font-display block menahan teks
