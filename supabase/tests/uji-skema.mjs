@@ -569,6 +569,41 @@ cek('0017: basis non-IDR otomatis terkunci (setara logika klien)',
   r.rows[0].mata_uang_ditetapkan === true)
 await db.exec(`reset role;`)
 
+// F-03/OWASP API1: composite FK (id,user_id) sejak 0003 harus menolak
+// impor/op yang menunjuk akun/kategori/utang pengguna lain
+// (referensi lintas tenant) di semua jalur tulis.
+const akunB = 'b1b1b1b1-b1b1-b1b1-b1b1-b1b1b1b1b1b1'
+const katB = 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'
+const utangB = 'b3b3b3b3-b3b3-b3b3-b3b3-b3b3b3b3b3b3'
+await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akunB}','${B}','Dompet B',5000)
+  on conflict (id) do nothing;
+  insert into kategori(id,user_id,nama,jenis) values('${katB}','${B}','Kat B','pengeluaran')
+  on conflict (id) do nothing;
+  insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utangB}','${B}','Pihak B',7000,7000)
+  on conflict (id) do nothing;
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+const akunSendiri = 'e7e7e7e7-e7e7-e7e7-e7e7-e7e7e7e7e7e7'
+await db.query(`select impor_baris('akun','[{"id":"${akunSendiri}","nama":"Sendiri","saldo_awal":50000}]')`)
+for (const [nama, sql] of [
+  ['impor transaksi ke akun user lain',
+    `select impor_baris('transaksi','[{"id":"e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1","jenis":"pengeluaran","jumlah":1000,"akun_id":"${akunB}","tanggal":"2026-12-09"}]')`],
+  ['impor transaksi ke kategori user lain',
+    `select impor_baris('transaksi','[{"id":"e2e2e2e2-e2e2-e2e2-e2e2-e2e2e2e2e2e2","jenis":"pengeluaran","jumlah":1000,"akun_id":"${akunSendiri}","kategori_id":"${katB}","tanggal":"2026-12-09"}]')`],
+  ['impor pembayaran ke utang user lain',
+    `select impor_baris('pembayaran_utang','[{"id":"e3e3e3e3-e3e3-e3e3-e3e3-e3e3e3e3e3e3","utang_id":"${utangB}","jumlah":1000,"kredit":1000,"tanggal":"2026-12-09"}]')`],
+  ['impor budget ke kategori user lain',
+    `select impor_baris('budget','[{"id":"e4e4e4e4-e4e4-e4e4-e4e4-e4e4e4e4e4e4","kategori_id":"${katB}","bulan":"2026-12","batas":1000}]')`],
+  ['op budget ke kategori user lain',
+    `select terapkan_op(gen_random_uuid(),'budget','insert','e5e5e5e5-e5e5-e5e5-e5e5-e5e5e5e5e5e5',0,'{"kategori_id":"${katB}","bulan":"2026-12","batas":1000}')`],
+]) {
+  let ditolak = false
+  try { await db.query(sql) } catch { ditolak = true }
+  cek(`referensi lintas tenant: ${nama} ditolak`, ditolak)
+}
+// Referensi milik sendiri tetap jalan.
+r = await db.query(`select impor_baris('transaksi','[{"id":"e6e6e6e6-e6e6-e6e6-e6e6-e6e6e6e6e6e6","jenis":"pengeluaran","jumlah":1000,"akun_id":"${akunSendiri}","tanggal":"2026-12-09"}]') h`)
+cek('referensi milik sendiri: impor transaksi akun sendiri ok', r.rows[0].h.dimasukkan === 1)
+await db.exec(`reset role;`)
 
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)
