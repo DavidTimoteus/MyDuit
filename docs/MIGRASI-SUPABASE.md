@@ -7,10 +7,18 @@ di semua tabel/RPC, termasuk insert/update/delete langsung (F-03), dan
 provider Google OAuth Supabase Auth sudah aktif (`npm run test:platform`
 lulus penuh 9 Des 2026 20:56 WIB; cek JWT user nyata dilewati karena
 `SUPABASE_TEST_JWT` tidak diisi). Produksi UI masih Firestore.
+Temuan audit F-02 (saldo impor dibangun ulang server), F-03 (insert/
+update/delete langsung tertutup), F-04 (uji platform PostgREST nyata,
+anon + JWT palsu ditolak), F-06 (rekonsiliasi drift konflik), F-07
+(operasi multi-baris atomik), F-09 (sesi/logout global), F-10 (staging
+impor memblokir), F-11 (CI firestore rules + PGlite), F-12 (peringatan
+belum sync di laporan/PDF/statistik), dan F-14 (copy/privacy Supabase)
+sudah tertutup di kode + tes; F-13 (Supabase Pro) hanya saat go-public
+dengan persetujuan biaya Boss.
 Belum terbukti/selesai: uji JWT user nyata (login Google sungguhan;
 consent screen Google masih mode testing, jadi hanya test user terdaftar
-yang bisa masuk), impor ulang terverifikasi, uji konflik dua perangkat,
-dan deploy cutover.
+yang bisa masuk), impor ulang terverifikasi, uji konflik dua perangkat
+nyata, dan deploy cutover.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 
