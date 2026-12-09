@@ -81,6 +81,9 @@ const penandaRpc = [
   ['0010', 'impor_baris', { p_tabel: 'akun', p_baris: [] }],
   ['0010', 'pastikan_profil', { p_nama: '' }],
   ['0011', 'rebuild_saldo_cache', {}],
+  // 0012/0013 tidak menambah RPC/kolom; 0014 penanda_migrasi memeriksa
+  // katalog guard 0012 + trigger/constraint 0013 (dibuktikan via JWT).
+  ['0014', 'penanda_migrasi', {}],
 ]
 for (const [migrasi, fn, body] of penandaRpc) {
   const r = await panggil(`/rest/v1/rpc/${fn}`, { method: 'POST', body })
@@ -122,6 +125,9 @@ if (env.SUPABASE_TEST_JWT) {
     body: { p_tabel: 'akun', p_sejak: null, p_id_terakhir: null, p_batas: 1 },
   })
   catat(r.status === 200, `JWT user nyata: tarik_perubahan HTTP ${r.status} (auth.uid() platform)`)
+  const p = await panggil('/rest/v1/rpc/penanda_migrasi', { method: 'POST', token: env.SUPABASE_TEST_JWT, body: {} })
+  catat(p.status === 200 && p.json?.versi >= 14 && p.json?.guard_multi_tabel === true && p.json?.status_utang_turunan === true,
+    `JWT user nyata: penanda_migrasi 0012/0013 terbukti (HTTP ${p.status})`)
 } else {
   console.log('LEWAT JWT user nyata: SUPABASE_TEST_JWT tidak diisi — belum terbukti.')
 }

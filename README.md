@@ -180,7 +180,9 @@ sisa/saldo cache tidak rusak diam-diam; status utang diturunkan server dari
 dan uji platform nyata
 `npm run test:platform`
 (F-04: anon ditolak membaca tabel/RPC di PostgREST produksi dan penanda
-migrasi 0004–0011 diverifikasi ada di server; aman dijalankan ke produksi,
+migrasi 0004–0014 diverifikasi ada di server (0012/0013 lewat RPC
+`penanda_migrasi` migrasi `202612090014` yang memeriksa katalog guard,
+trigger, dan constraint; anon ditolak, JWT membuktikan isinya); aman dijalankan ke produksi,
 tidak menulis data; bagian JWT user nyata hanya jalan bila
 `SUPABASE_TEST_JWT` diisi).
 Rancangan dan status: `docs/MIGRASI-SUPABASE.md`.

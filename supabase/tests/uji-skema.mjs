@@ -32,6 +32,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090010_tutup_insert_lang
 await db.exec(readFileSync(new URL('../migrations/202612090011_saldo_awal_rebuild.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090012_larang_edit_multi_tabel.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090013_status_utang_turunan.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090014_penanda_migrasi.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -437,6 +438,18 @@ try {
   await db.query(`select terapkan_op(gen_random_uuid(),'budget','insert',gen_random_uuid(),0,'{"kategori_id":"${kat}","bulan":"2026-13","batas":1000}') h`)
 } catch { bulanNgawurDitolak = true }
 cek('regresi 0003: budget bulan 13 ditolak', bulanNgawurDitolak)
+await db.exec(`reset role;`)
+
+// Migrasi 0014: penanda_migrasi membuktikan guard 0012 + trigger/constraint
+// 0013 dari katalog; anon ditolak (least privilege).
+await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
+r = await db.query(`select penanda_migrasi() h`)
+cek('0014: penanda versi 14 guard+status terbukti',
+  r.rows[0].h.versi === 14 && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true)
+await db.exec(`reset role; set role anon;`)
+let penandaAnonDitolak = false
+try { await db.query(`select penanda_migrasi()`) } catch { penandaAnonDitolak = true }
+cek('0014: anon ditolak penanda_migrasi', penandaAnonDitolak)
 await db.exec(`reset role;`)
 
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
