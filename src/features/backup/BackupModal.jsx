@@ -154,7 +154,9 @@ export default function BackupModal({ open, onClose, uid, userName }) {
       const masalah = verifikasiImpor(dataBersih, baris)
       const adaptor = buatAdaptorSupabase({ url: import.meta.env.VITE_SUPABASE_URL, anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY, token: sesi.access_token })
       await imporBackupKeSupabase(adaptor, baris)
-      setMsg({ type: 'ok', text: `Impor Supabase selesai: ${baris.transaksi.length} transaksi, ${baris.budget.length} budget.${masalah.length ? ` Catatan: ${masalah.join('; ')}` : ''}` })
+      const masalahServer = await adaptor.verifikasiServerImpor(baris)
+      const semuaMasalah = [...masalah, ...masalahServer]
+      setMsg({ type: semuaMasalah.length ? 'err' : 'ok', text: `Impor Supabase selesai: ${baris.transaksi.length} transaksi, ${baris.budget.length} budget.${semuaMasalah.length ? ` Catatan: ${semuaMasalah.join('; ')}` : ' Verifikasi server cocok.'}` })
     } catch (e) {
       setMsg({ type: 'err', text: e?.message ?? 'Impor Supabase gagal.' })
     } finally { setLoading(false) }
@@ -179,7 +181,9 @@ export default function BackupModal({ open, onClose, uid, userName }) {
         const masalah = verifikasiImpor(dataBersih, baris)
         const adaptor = buatAdaptorSupabase({ url: urlSb, anonKey: kunciSb, token: sesi.access_token })
         await imporBackupKeSupabase(adaptor, baris)
-        tambahan = ` Impor Supabase selesai${masalah.length ? `, catatan: ${masalah.join('; ')}` : ''}.`
+        const masalahServer = await adaptor.verifikasiServerImpor(baris)
+        const semuaMasalah = [...masalah, ...masalahServer]
+        tambahan = ` Impor Supabase selesai${semuaMasalah.length ? `, catatan: ${semuaMasalah.join('; ')}` : ', verifikasi server cocok'}.`
       }
       setMsg({ type: 'ok', text: `Pemulihan ${n} dokumen selesai.${tambahan}` })
       setPreview(null)

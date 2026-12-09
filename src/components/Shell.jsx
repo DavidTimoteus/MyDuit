@@ -5,7 +5,8 @@ import ModulSkeleton from "./ModulSkeleton.jsx";
 import UserMenuSheet from "./UserMenuSheet.jsx";
 import SyncConflictPopup from "./SyncConflictPopup.jsx";
 import { mintaStoragePersisten } from "../lib/outbox.js";
-import { sesiDariHash, simpanSesi } from "../lib/supabaseAuth.js";
+import { bacaSesi, pastikanProfil, sesiDariHash, simpanSesi, tukarKodePkce } from "../lib/supabaseAuth.js";
+import { buatAdaptorSupabase, konfigurasiSupabase } from "../lib/supabaseAdapter.js";
 // Theme locked to Neumorphism
 import { getFirebase, hapusCacheFirestoreLokal } from "../lib/firebase.js";
 import { portalBody } from "../lib/portal.js";
@@ -612,7 +613,32 @@ export default function Shell({ user }) {
   
   const [fabDial, setFabDial] = useState(false);
   useEffect(() => { setFabDial(false); }, [tab]);
-  useEffect(() => { mintaStoragePersisten(); const sesi = sesiDariHash(window.location.hash); if (sesi) { simpanSesi(sesi); history.replaceState(null, "", window.location.pathname); } }, []);
+  useEffect(() => {
+    mintaStoragePersisten();
+    (async () => {
+      try {
+        const cfg = konfigurasiSupabase();
+        const code = new URLSearchParams(window.location.search).get("code");
+        let sesi = sesiDariHash(window.location.hash);
+        if (code && cfg.url && cfg.anonKey) {
+          sesi = await tukarKodePkce({ url: cfg.url, anonKey: cfg.anonKey, code });
+        }
+        if (sesi) {
+          simpanSesi(sesi);
+          history.replaceState(null, "", window.location.pathname);
+        }
+        sesi = sesi || bacaSesi();
+        if (cfg.aktif && sesi?.access_token) {
+          if (sesi.user) await pastikanProfil({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token, user: sesi.user }).catch(() => {});
+          const { sinkronSupabase } = await import("../lib/supabaseSync.js");
+          const hasil = await sinkronSupabase(buatAdaptorSupabase({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token }));
+          if (hasil.konflikTersimpan?.length) {
+            window.dispatchEvent(new CustomEvent("myduit:toast", { detail: { type: "error", msg: `${hasil.konflikTersimpan.length} konflik sinkronisasi perlu ditinjau.` } }));
+          }
+        }
+      } catch { /* backend Supabase opsional; Firestore tetap jalan */ }
+    })();
+  }, []);
 
   // Pintasan keyboard tambah transaksi (Ctrl+Alt+I pemasukan,
   // Ctrl+Alt+E pengeluaran) — memakai jalur aksi cepat yang sama dengan

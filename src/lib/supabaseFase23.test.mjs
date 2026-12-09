@@ -20,3 +20,15 @@ assert.deepEqual(
   { transaksiNominalNol: 1, transaksiTanpaAkun: 1 },
 )
 console.log('supabaseFase23.test: OK')
+import { buatPengirim } from './supabaseSync.js'
+const kirim = buatPengirim({
+  terapkanOp: async () => ({ status: 'ok' }),
+  terapkanOpUmum: async () => ({ status: 'konflik' }),
+  bayarUtang: async () => ({ status: 'ok' }),
+  pindahSaldo: async () => ({ status: 'duplikat' }),
+})
+assert.equal((await kirim({ tipe: 'transaksi' })).status, 'ok')
+assert.equal((await kirim({ tipe: 'umum' })).status, 'konflik')
+assert.equal((await kirim({ tipe: 'bayar_utang', data: {} })).status, 'ok')
+assert.equal((await kirim({ tipe: 'pindah_saldo', opId: 'x', data: {} })).status, 'duplikat')
+assert.equal((await kirim({ tipe: 'aneh' })).status, 'tidak_valid')
