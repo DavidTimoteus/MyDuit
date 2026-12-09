@@ -101,7 +101,10 @@ export function buatFacadeSupabase(deps = {}) {
     await jalankan(uid, {
       op: {
         tipe: 'hapus_pindah_saldo',
-        data: { transaksiId: lama.id, baseVersion: lama.version ?? null },
+        data: {
+          transaksiId: lama.id, dariId: lama.dariId, keId: lama.keId,
+          baseVersion: lama.version ?? null,
+        },
       },
       baris: [{
         tabel: 'transaksi',
@@ -167,7 +170,11 @@ export function buatFacadeSupabase(deps = {}) {
       await jalankan(uid, {
         op: {
           tipe: 'hapus_pembayaran_utang',
-          data: { transaksiId: lama.id, baseVersion: lama.version ?? null },
+          data: {
+          transaksiId: lama.id, pembayaranId: lama.pembayaranUtangId,
+          utangId: lama.utangId, akunId: lama.akunId,
+          baseVersion: lama.version ?? null,
+        },
         },
         baris,
         penyesuaianAkun: [{

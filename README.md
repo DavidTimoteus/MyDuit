@@ -135,7 +135,8 @@ hapus pindah saldo, dan hapus pembayaran utang lewat RPC khusus migrasi
 `202612090005` — impor backup ternormalisasi
 dengan blocker baris bermasalah, ekspor backup + Periksa Data dari data
 lokal Supabase (format berkas sama; pulihkan di mode Supabase hanya lewat
-impor Supabase, tanpa menyentuh Firestore), dan migrasi SQL + RLS/RPC di
+impor Supabase, tanpa menyentuh Firestore), perlindungan pull agar baris
+ber-op tertunda/konflik tidak tertimpa server, dan migrasi SQL + RLS/RPC di
 `supabase/`.
 Rancangan dan status: `docs/MIGRASI-SUPABASE.md`.
 

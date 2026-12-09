@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { namaDbOutbox } from './outbox.js'
+import { kunciOpTertunda, namaDbOutbox } from './outbox.js'
 import { namaDbLokal, saringBarisTertunda } from './supabaseSync.js'
 import { buatAdaptorSupabase } from './supabaseAdapter.js'
 import * as auth from './supabaseAuth.js'
@@ -70,5 +70,25 @@ assert.match(useAuthSrc, /konfigurasiSupabase/)
 assert.match(useAuthSrc, /tukarKodePkce/)
 const authScreenSrc = readFileSync(new URL('../components/AuthScreen.jsx', import.meta.url), 'utf8')
 assert.match(authScreenSrc, /mulaiLoginGoogle/)
+
+// V-10 lanjutan: SEMUA tipe op melindungi baris terkaitnya dari pull,
+// termasuk akun yang saldonya disesuaikan optimistis dan baris konflik
+// yang menunggu keputusan user (bukan hanya op antrean).
+const kunci = kunciOpTertunda([
+  { tipe: 'koreksi_saldo', data: { akunId: 'a1' } },
+  { tipe: 'hapus_pindah_saldo', data: { transaksiId: 't1', dariId: 'a2', keId: 'a3' } },
+  { tipe: 'hapus_pembayaran_utang', data: { transaksiId: 't2', pembayaranId: 'p1', utangId: 'u1', akunId: 'a4' } },
+  { tipe: 'pindah_saldo', data: { transaksiId: 't3', dariId: 'a5', keId: 'a6' } },
+  { tipe: 'bayar_utang', data: { transaksiId: 't4', pembayaranId: 'p2', utangId: 'u2', akunId: 'a7' } },
+  { tipe: 'transaksi', id: 't5', data: { akun_id: 'a8', akun_lama_id: 'a9' } },
+])
+for (const k of ['akun:a1', 'transaksi:t1', 'akun:a2', 'akun:a3', 'transaksi:t2',
+  'pembayaran_utang:p1', 'utang:u1', 'akun:a4', 'transaksi:t3', 'akun:a5', 'akun:a6',
+  'transaksi:t4', 'pembayaran_utang:p2', 'utang:u2', 'akun:a7', 'transaksi:t5', 'akun:a8', 'akun:a9']) {
+  assert.ok(kunci.has(k), `kunci pull harus memuat ${k}`)
+}
+const syncSrc = readFileSync(new URL('./supabaseSync.js', import.meta.url), 'utf8')
+assert.match(syncSrc, /daftarKonflik\(pemilik\)/,
+  'simpanBarisLokal harus ikut melindungi baris konflik dari pull')
 
 console.log('supabaseKeamanan.test: OK')

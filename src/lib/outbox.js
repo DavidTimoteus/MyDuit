@@ -80,17 +80,21 @@ export function keputusanHasilOp(hasil) {
 // Kunci baris yang masih punya op tertunda, untuk menjaga pull (audit V-10).
 export function kunciOpTertunda(ops) {
   const kunci = new Set()
+  const tambah = (tabel, id) => { if (id) kunci.add(`${tabel}:${id}`) }
   for (const op of ops || []) {
     const tabel = op.tabel || (op.tipe === 'transaksi' ? 'transaksi' : null)
-    if (tabel && op.id) kunci.add(`${tabel}:${op.id}`)
-    if (op.tipe === 'bayar_utang') {
-      if (op.data?.utangId) kunci.add(`utang:${op.data.utangId}`)
-      if (op.data?.transaksiId) kunci.add(`transaksi:${op.data.transaksiId}`)
-      if (op.data?.pembayaranId) kunci.add(`pembayaran_utang:${op.data.pembayaranId}`)
-    }
-    if (op.tipe === 'pindah_saldo' && op.data?.transaksiId) {
-      kunci.add(`transaksi:${op.data.transaksiId}`)
-    }
+    if (tabel && op.id) tambah(tabel, op.id)
+    const d = op.data || {}
+    // Semua baris yang diubah optimistis oleh op ini dilindungi dari pull,
+    // termasuk akun penyesuaian saldo dan baris terkait op khusus.
+    tambah('transaksi', d.transaksiId)
+    tambah('pembayaran_utang', d.pembayaranId)
+    tambah('utang', d.utangId)
+    tambah('akun', d.akunId)
+    tambah('akun', d.akun_id)
+    tambah('akun', d.akun_lama_id)
+    tambah('akun', d.dariId)
+    tambah('akun', d.keId)
   }
   return kunci
 }

@@ -62,7 +62,10 @@ export function saringBarisTertunda(tabel, baris, kunciTertunda) {
 export async function simpanBarisLokal(tabel, baris, uid) {
   if (!baris?.length) return { disimpan: 0, dilewati: 0 }
   const pemilik = wajibUid(uid)
-  const kunci = kunciOpTertunda(await daftarOp(pemilik))
+  // Baris konflik menunggu keputusan user: pull tidak boleh menimpanya
+  // sebelum diputuskan (konflik sudah keluar dari antrean op).
+  const [ops, konflik] = await Promise.all([daftarOp(pemilik), daftarKonflik(pemilik)])
+  const kunci = kunciOpTertunda([...ops, ...konflik])
   const { simpan, kursorBaris, dilewati } = saringBarisTertunda(tabel, baris, kunci)
   await transaksi(pemilik, ['baris', 'kursor'], 'readwrite', (tx) => {
     const store = tx.objectStore('baris')

@@ -28,7 +28,13 @@ export function rencanaTransaksi(lama, baru) {
   if (lama) penyesuaian.push({ akunId: lama.akunId, delta: -delta(lama) })
   if (baru) penyesuaian.push({ akunId: baru.akunId, delta: delta(baru) })
   return {
-    op: opTransaksi(aksi, { ...t, version: lama?.version ?? null }),
+    // akun_lama_id hanya untuk perlindungan pull lokal (server mengabaikan
+    // field ekstra p_data); saldo akun lama ikut disesuaikan optimistis.
+    op: (() => {
+      const op = opTransaksi(aksi, { ...t, version: lama?.version ?? null })
+      if (lama?.akunId && lama.akunId !== t.akunId) op.data.akun_lama_id = lama.akunId
+      return op
+    })(),
     baris: [{
       tabel: 'transaksi',
       data: {
