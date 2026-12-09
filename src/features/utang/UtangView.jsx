@@ -11,6 +11,7 @@ import { portalBody } from '../../lib/portal.js'
 import { konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
 import { barisKePembayaran, barisKeUtang } from '../../lib/supabaseDb.js'
 import { daftarBarisLokal } from '../../lib/supabaseSync.js'
+import { kirimRingkasanPanel } from '../../lib/ringkasanPanel.js'
 import { t as tTerjemah, useBahasa } from '../../lib/i18n.js'
 import { BayarUtangModal, FormUtangModal } from './UtangModals.jsx'
 import UtangMobile from './UtangMobile.jsx'
@@ -363,7 +364,7 @@ export default function UtangView({ user }) {
 
   // Emit ke sidebar kanan + sidebar kiri
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent('myduit:utang-update', { detail: ringkasan }))
+    kirimRingkasanPanel('myduit:utang-update', uid, ringkasan)
 
     // Perkiraan Bebas Utang (formula GAS): totalSisa / totalCicilanPerBulan
     let bulanEstimasi
@@ -386,7 +387,7 @@ export default function UtangView({ user }) {
         terbesar: terbesar ? { nama: terbesar.namaPihak, sisa: terbesar.sisa || 0, jatuh: terbesar.tglJatuhTempo } : null,
       },
     }))
-  }, [ringkasan, trStabil])
+  }, [ringkasan, trStabil, uid])
 
   async function konfirmHapus() {
     if (!hapusTarget) return

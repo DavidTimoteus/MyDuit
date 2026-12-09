@@ -9,6 +9,7 @@ import { useKursVersi } from '../../lib/useKurs.js'
 import { useBahasa } from '../../lib/i18n.js'
 import { useScrollReveal } from '../../lib/useScrollEffects.js'
 import { useBudgetBulan } from './useBudgetBulan.js'
+import { kirimRingkasanPanel } from '../../lib/ringkasanPanel.js'
 import { ambilTransaksiBudgetBulan } from './dataBudget.js'
 import BudgetPanel from './BudgetPanel.jsx'
 import FormBudgetModal from './FormBudgetModal.jsx'
@@ -220,21 +221,18 @@ export default function BudgetView({ user }) {
   // Rekening (Shell merendernya per TAB), jadi tanpa emit di sini panel
   // menampilkan angka placeholder Rp0 sampai user berpindah sub-tab.
   useEffect(() => {
-    const event = new CustomEvent('myduit:budget-update', {
-      detail: {
-        totalLimit: ringkasan.totalLimit,
-        terpakai: ringkasan.totalTerpakai,
-        sisa: ringkasan.sisa,
-        persen: ringkasan.persen,
-        lewat: ringkasan.lewat,
-        hariTersisa: ringkasan.hariTersisa,
-        burnPerHari: ringkasan.burnPerHari,
-        hampirHabis: ringkasan.hampirHabis,
-        akunList: akunList.length,
-      },
+    kirimRingkasanPanel('myduit:budget-update', uid, {
+      totalLimit: ringkasan.totalLimit,
+      terpakai: ringkasan.totalTerpakai,
+      sisa: ringkasan.sisa,
+      persen: ringkasan.persen,
+      lewat: ringkasan.lewat,
+      hariTersisa: ringkasan.hariTersisa,
+      burnPerHari: ringkasan.burnPerHari,
+      hampirHabis: ringkasan.hampirHabis,
+      akunList: akunList.length,
     })
-    window.dispatchEvent(event)
-  }, [sub, ringkasan, akunList])
+  }, [sub, ringkasan, akunList, uid])
 
   // Emit ringkasan ke sidebar kiri (Insight Budget) — juga tanpa guard sub-tab
   // karena sidebar kiri dirender per TAB, bukan per sub-tab.

@@ -1375,9 +1375,9 @@ export default function Shell({ user }) {
 
       <Suspense fallback={null}>
         {tab === "transaksi" && <RightPanel uid={user.uid} />}
-        {tab === "statistik" && <StatistikAsidePanel />}
-        {tab === "budget" && <BudgetAsidePanel />}
-        {tab === "utang" && <UtangAsidePanel />}
+        {tab === "statistik" && <StatistikAsidePanel uid={user.uid} />}
+        {tab === "budget" && <BudgetAsidePanel uid={user.uid} />}
+        {tab === "utang" && <UtangAsidePanel uid={user.uid} />}
       </Suspense>
 
       {/* R-05 Fase 5 re-audit: kedua modal dulu dirender tanpa syarat — React.lazy

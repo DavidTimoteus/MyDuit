@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { formatRupiah } from '../../lib/format.js'
 import { useKursVersi } from '../../lib/useKurs.js'
 import { useBahasa } from '../../lib/i18n.js'
+import { ambilRingkasanPanel } from '../../lib/ringkasanPanel.js'
 
 // Panel kanan khusus tab Utang (desktop only). Render di Shell dengan `tab === 'utang'`.
 // Subscribe ringkasan via event `myduit:utang-update` dari UtangView.
@@ -12,10 +13,10 @@ import { useBahasa } from '../../lib/i18n.js'
 //   - Jatuh Tempo Terdekat (max 3, dot urgensi + countdown chip)
 //   - Statistik Cepat (total cicilan aktif, rata-rata per bulan, utang aktif)
 //   - Aksi Cepat (Utang / Cicilan)
-export default function UtangAsidePanel() {
+export default function UtangAsidePanel({ uid }) {
   const { t: tr } = useBahasa()
   useKursVersi()
-  const [data, setData] = useState(null)
+  const [data, setData] = useState(() => ambilRingkasanPanel('myduit:utang-update', uid))
 
   useEffect(() => {
     function onUpdate(e) {

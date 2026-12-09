@@ -38,7 +38,7 @@
     "test:jam": "node src/lib/jamKetik.test.mjs",
     "test:kategori": "node src/lib/kategori.test.mjs",
     "test:laporan": "node src/features/laporan/laporan.test.mjs",
-    "test:events": "node src/lib/eventContract.test.mjs",
+    "test:events": "node src/lib/eventContract.test.mjs && node src/lib/ringkasanPanel.test.mjs",
     "test:classes": "node src/styles/classContract.test.mjs",
     "test:utang": "node src/features/utang/cicilan.test.mjs && node src/features/utang/prefill.test.mjs && node src/features/utang/chipRowMobile.test.mjs",
     "test:struk": "node src/lib/strukMeta.test.mjs",

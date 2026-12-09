@@ -31,6 +31,7 @@ import { filterKataKunci } from "./kataKunci.js";
 import { ambilTransaksiStatistik } from "./dataStatistik.js";
 import { konfigurasiSupabase } from "../../lib/supabaseAdapter.js";
 import { statusBelumSync } from "../../lib/outbox.js";
+import { kirimRingkasanPanel } from "../../lib/ringkasanPanel.js";
 import { ClaySelect } from "../../components/clay-ui.jsx";
 const NAMA_BULAN_SINGKAT = [
   "Jan",
@@ -799,46 +800,44 @@ export default function StatistikView({ user }) {
   useEffect(() => {
     // Pengeluaran terbesar bulan ini — ambil item pertama (sudah disort desc by total)
     const topExpense = ringkas.pengeluaran[0] || null;
-    const event = new CustomEvent("myduit:statistik-update", {
-      detail: {
-        sudahTampil: true,
-        mode,
-        bulan,
-        tahun,
-        in: ringkas.in_,
-        out: ringkas.out,
-        saldo: ringkas.saldo,
-        rataHarian,
-        akunList: akunList.length,
-        kategoriAktif: new Set([
-          ...ringkas.pemasukan.map((i) => i.id),
-          ...ringkas.pengeluaran.map((i) => i.id),
-        ]).size,
-        jmlTransaksi: docs.length,
-        // Metrik turunan yang TIDAK pernah dikirim ke panel sebelumnya.
-        // Penyebab panel "Statistik Cepat" punya ~294px ruang kosong: blok
-        // `flex-1` dipaksa setinggi sisa ruang sementara isinya hanya dua
-        // kartu fixed-size. Data-data ini SUDAH dihitung di atas, cuma tak
-        // pernah dirender — fitur hilang. Sekarang dikirim & ditampilkan.
-        periodeLabel: tr(mode === "bulanan" ? "periode_label_harian" : "periode_label_bulanan_aktif"),
-        hariAktif:
-          mode === "bulanan"
-            ? Object.keys(ringkas.harian).length
-            : Object.keys(ringkas.bulanan).length,
-        jumlahHariBulan:
-          mode === "bulanan" ? new Date(tahun, bulan + 1, 0).getDate() : 12,
-        rataPengeluaranHariAktif: hitungRataPerHariAktif(ringkas.harian, "out"),
-        hariPalingBoros: cariPuncakHari(ringkas.harian, "out"),
-        terbesarPemasukan: ringkas.pemasukan[0] || null,
-        topKategoriBoros: ringkas.pengeluaran.slice(0, 3),
-        akunById,
-        pengeluaranTerbesar: topExpense
-          ? { nama: topExpense.nama, total: topExpense.total }
-          : null,
-      },
+    kirimRingkasanPanel('myduit:statistik-update', uid, {
+      sudahTampil: true,
+      mode,
+      bulan,
+      tahun,
+      in: ringkas.in_,
+      out: ringkas.out,
+      saldo: ringkas.saldo,
+      rataHarian,
+      akunList: akunList.length,
+      kategoriAktif: new Set([
+        ...ringkas.pemasukan.map((i) => i.id),
+        ...ringkas.pengeluaran.map((i) => i.id),
+      ]).size,
+      jmlTransaksi: docs.length,
+      // Metrik turunan yang TIDAK pernah dikirim ke panel sebelumnya.
+      // Penyebab panel "Statistik Cepat" punya ~294px ruang kosong: blok
+      // `flex-1` dipaksa setinggi sisa ruang sementara isinya hanya dua
+      // kartu fixed-size. Data-data ini SUDAH dihitung di atas, cuma tak
+      // pernah dirender — fitur hilang. Sekarang dikirim & ditampilkan.
+      periodeLabel: tr(mode === "bulanan" ? "periode_label_harian" : "periode_label_bulanan_aktif"),
+      hariAktif:
+        mode === "bulanan"
+          ? Object.keys(ringkas.harian).length
+          : Object.keys(ringkas.bulanan).length,
+      jumlahHariBulan:
+        mode === "bulanan" ? new Date(tahun, bulan + 1, 0).getDate() : 12,
+      rataPengeluaranHariAktif: hitungRataPerHariAktif(ringkas.harian, "out"),
+      hariPalingBoros: cariPuncakHari(ringkas.harian, "out"),
+      terbesarPemasukan: ringkas.pemasukan[0] || null,
+      topKategoriBoros: ringkas.pengeluaran.slice(0, 3),
+      akunById,
+      pengeluaranTerbesar: topExpense
+        ? { nama: topExpense.nama, total: topExpense.total }
+        : null,
     });
-    window.dispatchEvent(event);
   }, [
+    uid,
     mode,
     bulan,
     tahun,
