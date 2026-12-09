@@ -1,7 +1,7 @@
 # Rancangan Migrasi MyDuit ke Supabase
 
 Status per 9 Des 2026 malam: kode cutover di branch `feat/cutover-supabase`
-di belakang flag `VITE_BACKEND=supabase`; migrasi 0004–0034 sudah terpasang di
+di belakang flag `VITE_BACKEND=supabase`; migrasi 0004–0036 sudah terpasang di
 proyek Supabase produksi dan `npm run test:platform` membuktikan anon ditolak
 di semua tabel/RPC, termasuk insert/update/delete langsung (F-03), dan
 provider Google OAuth Supabase Auth sudah aktif (`npm run test:platform`
@@ -78,6 +78,12 @@ server dan anon ditolak; cek penanda JWT kini menuntut
 `SUPABASE_TEST_JWT` (+ `_2` untuk RLS dua user) diisi token nyata.
 Konflik dua perangkat nyata dan F-13 (Pro saat go-public, persetujuan
 biaya Boss) juga tetap belum selesai.
+Verifikasi ulang 10 Des 2026 06:41 WIB di main `5b8a1cf` (PR #23):
+`VITE_BACKEND=supabase npm run check` lulus (lint + build, bundel utama
+`index--sVNPnGs.js` 110,96 kB) dan `npm run test:platform` lulus —
+anon ditolak semua tabel/RPC termasuk insert/update/delete langsung
+(F-03), JWT palsu ditolak, Google OAuth aktif; JWT user nyata dan RLS
+dua JWT tetap dilewati karena token uji tidak diisi.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 
