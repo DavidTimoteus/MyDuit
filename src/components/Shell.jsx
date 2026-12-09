@@ -4,7 +4,8 @@ import InstallButton from "./InstallButton.jsx";
 import ModulSkeleton from "./ModulSkeleton.jsx";
 import UserMenuSheet from "./UserMenuSheet.jsx";
 import SyncConflictPopup from "./SyncConflictPopup.jsx";
-import { mintaStoragePersisten } from "../lib/outbox.js";
+import { mintaStoragePersisten, statusBelumSync } from "../lib/outbox.js";
+import { bersihkanLokalSaatLogout } from "../lib/supabaseSync.js";
 import { bacaSesi, logoutSupabase, pastikanProfil, simpanSesi, tukarKodePkce, uidDariSesi } from "../lib/supabaseAuth.js";
 import { buatAdaptorSupabase, konfigurasiSupabase } from "../lib/supabaseAdapter.js";
 // Theme locked to Neumorphism
@@ -739,15 +740,24 @@ export default function Shell({ user }) {
   }, []);
 
   async function keluar() {
-    // Audit V-02: backend Supabase keluar lewat logout Supabase + hapus sesi;
-    // data lokal per-UID tetap terisolasi untuk login berikutnya (V-04).
+    // Audit V-02/F-09: logout global Supabase + hapus sesi + hapus IndexedDB
+    // per-UID bila sync bersih; belum sync = dipertahankan terisolasi (V-04).
     let cfgSupabase = null;
     try { cfgSupabase = konfigurasiSupabase(); } catch { cfgSupabase = null; }
     if (cfgSupabase?.aktif) {
+      // F-09: data lokal dihapus sesudah logout hanya bila sudah sync;
+      // bila belum, user memutuskan sadar (data tetap terisolasi per-UID).
+      const belum = await statusBelumSync(user.uid).catch(() => null);
+      if ((belum?.total || 0) > 0 && !window.confirm(
+        `Ada ${belum.total} perubahan belum tersinkron (${belum.pending} menunggu, ${belum.konflik} konflik). ` +
+        "Keluar sekarang? Data lokal tetap tersimpan di perangkat ini sampai kamu masuk lagi dan sinkronisasi selesai.")) {
+        return;
+      }
       await logoutSupabase({
         url: cfgSupabase.url, anonKey: cfgSupabase.anonKey,
         token: bacaSesi()?.access_token || "",
       }).catch(() => {});
+      await bersihkanLokalSaatLogout(user.uid).catch(() => {});
       resetBasisMataUang();
       hapusAppLockPaksa();
       try {

@@ -289,5 +289,76 @@ let anonRebuild = false
 try { await db.query(`select * from rebuild_saldo_cache()`) } catch { anonRebuild = true }
 cek('F-02: rebuild anon ditolak', anonRebuild)
 await db.exec(`reset role;`)
+
+// F-07: operasi multi-baris hapus pembayaran utang + hapus pindah saldo
+// di server (sebelumnya hanya rencana klien yang diuji): atomik, idempoten,
+// konflik versi tidak mengubah cache, user lain/anon tidak bisa menyentuh.
+const akunF07='10101010-1010-1010-1010-101010101010', akunF07b='20202020-2020-2020-2020-202020202020'
+const utangF07='30303030-3030-3030-3030-303030303030'
+await db.exec(`insert into akun(id,user_id,nama,saldo_awal,saldo_cache) values
+  ('${akunF07}','${A}','F07',500000,500000),('${akunF07b}','${A}','F07B',0,0);
+  insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utangF07}','${A}','F07',100000,100000);
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+const bayarF07='40404040-4040-4040-4040-404040404040', txBayarF07='50505050-5050-5050-5050-505050505050'
+r = await db.query(`select bayar_utang('${bayarF07}','${txBayarF07}','${utangF07}','${akunF07}',null,90000,100000,'2026-12-09') h`)
+cek('F-07: bayar utang potongan sisa 0', r.rows[0].h.sisa === 0)
+// Konflik versi: tidak mengubah apa pun.
+r = await db.query(`select hapus_pembayaran_utang(gen_random_uuid(),'${txBayarF07}',99) h`)
+cek('F-07: hapus pembayaran versi salah konflik', r.rows[0].h.status === 'konflik')
+r = await db.query(`select sisa_cache from utang where id='${utangF07}'`)
+cek('F-07: konflik hapus pembayaran sisa tetap 0', Number(r.rows[0].sisa_cache) === 0)
+// User lain tidak bisa menghapus pembayaran A.
+await db.exec(`reset role; update auth._sesi set uid='${B}'; set role authenticated;`)
+r = await db.query(`select hapus_pembayaran_utang(gen_random_uuid(),'${txBayarF07}') h`)
+cek('F-07: B hapus pembayaran A tidak ditemukan', r.rows[0].h.status === 'tidak_ditemukan')
+await db.exec(`reset role; update auth._sesi set uid='${A}'; set role authenticated;`)
+const opHapusBayar='60606060-6060-6060-6060-606060606060'
+r = await db.query(`select hapus_pembayaran_utang('${opHapusBayar}','${txBayarF07}') h`)
+cek('F-07: hapus pembayaran ok sisa pulih kredit 100000', r.rows[0].h.status === 'ok' && Number(r.rows[0].h.sisa) === 100000)
+r = await db.query(`select (select saldo_cache from akun where id='${akunF07}') saldo,
+  (select status from utang where id='${utangF07}') status,
+  (select deleted_at is not null from transaksi where id='${txBayarF07}') tx_terhapus,
+  (select deleted_at is not null from pembayaran_utang where id='${bayarF07}') bayar_terhapus`)
+cek('F-07: saldo pulih kas 90000, status Belum Lunas, baris soft-delete',
+  Number(r.rows[0].saldo) === 500000 && r.rows[0].status === 'Belum Lunas' &&
+  r.rows[0].tx_terhapus === true && r.rows[0].bayar_terhapus === true)
+r = await db.query(`select hapus_pembayaran_utang('${opHapusBayar}','${txBayarF07}') h`)
+cek('F-07: hapus pembayaran retry op sama idempoten', r.rows[0].h.status === 'ok')
+r = await db.query(`select hapus_pembayaran_utang(gen_random_uuid(),'${txBayarF07}') h`)
+cek('F-07: hapus pembayaran ulang op baru duplikat', r.rows[0].h.status === 'duplikat')
+r = await db.query(`select saldo_cache from akun where id='${akunF07}'`)
+cek('F-07: hapus pembayaran tidak dobel saldo', Number(r.rows[0].saldo_cache) === 500000)
+// Hapus pindah saldo.
+const txPindahF07='70707070-7070-7070-7070-707070707070'
+r = await db.query(`select pindah_saldo(gen_random_uuid(),'${txPindahF07}','${akunF07}','${akunF07b}',50000,'2026-12-09') h`)
+cek('F-07: pindah saldo ok', r.rows[0].h.status === 'ok')
+r = await db.query(`select hapus_pindah_saldo(gen_random_uuid(),'${txPindahF07}',99) h`)
+cek('F-07: hapus pindah versi salah konflik', r.rows[0].h.status === 'konflik')
+await db.exec(`reset role; update auth._sesi set uid='${B}'; set role authenticated;`)
+r = await db.query(`select hapus_pindah_saldo(gen_random_uuid(),'${txPindahF07}') h`)
+cek('F-07: B hapus pindah A tidak ditemukan', r.rows[0].h.status === 'tidak_ditemukan')
+await db.exec(`reset role; update auth._sesi set uid='${A}'; set role authenticated;`)
+const opHapusPindah='80808080-8080-8080-8080-808080808080'
+r = await db.query(`select hapus_pindah_saldo('${opHapusPindah}','${txPindahF07}') h`)
+cek('F-07: hapus pindah ok', r.rows[0].h.status === 'ok')
+r = await db.query(`select hapus_pindah_saldo('${opHapusPindah}','${txPindahF07}') h`)
+cek('F-07: hapus pindah retry idempoten', r.rows[0].h.status === 'ok')
+r = await db.query(`select hapus_pindah_saldo(gen_random_uuid(),'${txPindahF07}') h`)
+cek('F-07: hapus pindah ulang duplikat', r.rows[0].h.status === 'duplikat')
+r = await db.query(`select (select saldo_cache from akun where id='${akunF07}') asal,
+  (select saldo_cache from akun where id='${akunF07b}') tujuan`)
+cek('F-07: saldo pindah pulih 500000/0 tanpa dobel',
+  Number(r.rows[0].asal) === 500000 && Number(r.rows[0].tujuan) === 0)
+r = await db.query(`select * from rekonsiliasi_saldo()`)
+cek('F-07: rekonsiliasi saldo selisih nol sesudah hapus multi-baris',
+  r.rows.every((x) => Number(x.selisih) === 0))
+await db.exec(`reset role; set role anon;`)
+let anonHapusBayar = false, anonHapusPindah = false
+try { await db.query(`select hapus_pembayaran_utang(gen_random_uuid(),'${txBayarF07}')`) } catch { anonHapusBayar = true }
+try { await db.query(`select hapus_pindah_saldo(gen_random_uuid(),'${txPindahF07}')`) } catch { anonHapusPindah = true }
+cek('F-07: anon hapus pembayaran ditolak', anonHapusBayar)
+cek('F-07: anon hapus pindah ditolak', anonHapusPindah)
+await db.exec(`reset role;`)
+
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)

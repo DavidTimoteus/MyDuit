@@ -2,7 +2,7 @@
 // IndexedDB lokal. Konflik tidak ditimpa; disimpan persisten oleh outbox.
 // Database lokal per-UID (audit V-04) dan pull melewati baris yang masih
 // punya op tertunda (audit V-10).
-import { daftarKonflik, daftarOp, hapusKonflik, kunciOpTertunda, sinkronOutbox } from './outbox.js'
+import { daftarKonflik, daftarOp, hapusDbOutbox, hapusKonflik, kunciOpTertunda, sinkronOutbox } from './outbox.js'
 import { bacaSesi, uidDariSesi } from './supabaseAuth.js'
 
 const TABEL = ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget', 'mutasi_log']
@@ -178,4 +178,29 @@ export async function sinkronSupabase(adaptor, uid) {
   const push = await sinkronOutbox(pemilik, buatPengirim(adaptor))
   const ditarik = push.gagal ? 0 : await tarikSemua(adaptor, pemilik)
   return { ...push, ditarik, konflikTersimpan: await daftarKonflik(pemilik) }
+}
+
+// F-09: bersihkan IndexedDB per-UID saat logout supaya data keuangan
+// tidak terbaca dari perangkat sesudah keluar (setara H-01 Firestore).
+// Pengecualian anti-hilang-data: bila masih ada op pending/konflik (atau
+// statusnya tidak bisa diperiksa), database DIPERTAHANKAN terisolasi
+// per-UID dan pemanggil wajib memperingatkan user; op itu satu-satunya
+// salinan perubahan offline yang belum sampai server.
+export async function bersihkanLokalSaatLogout(uid, deps = {}) {
+  const pemilik = wajibUid(uid)
+  let ops, konflik
+  try {
+    ;[ops, konflik] = await Promise.all([
+      (deps.daftarOp || daftarOp)(pemilik),
+      (deps.daftarKonflik || daftarKonflik)(pemilik),
+    ])
+  } catch {
+    return { dihapus: false, pending: 0, konflik: 0, alasan: 'gagal-periksa' }
+  }
+  if (ops.length || konflik.length) {
+    return { dihapus: false, pending: ops.length, konflik: konflik.length, alasan: 'belum-sync' }
+  }
+  const lokal = await (deps.hapusDbLokal || hapusDbLokal)(pemilik)
+  const outbox = await (deps.hapusDbOutbox || hapusDbOutbox)(pemilik)
+  return { dihapus: lokal === true && outbox === true, pending: 0, konflik: 0 }
 }

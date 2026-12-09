@@ -55,7 +55,10 @@ export function bacaSesi() {
 export function sesiKedaluwarsa(sesi, sekarang = Date.now()) {
   return !sesi?.expires_at || sesi.expires_at <= sekarang
 }
-export function hapusSesi() { localStorage.removeItem(KUNCI_SESI) }
+export function hapusSesi() {
+  localStorage.removeItem(KUNCI_SESI)
+  try { sessionStorage.removeItem(KUNCI_VERIFIER) } catch { /* abaikan */ }
+}
 // UID pemilik sesi: user.id bila ikut tersimpan, selain itu klaim sub JWT.
 // Dipakai menamai IndexedDB per-UID (audit V-04). Implicit-flow hash sudah
 // dihapus (audit V-03): callback hanya menerima ?code= PKCE.
@@ -96,12 +99,17 @@ export async function segarkanSesi({ url, anonKey, refreshToken, fetchFn = fetch
   if (!res.ok) throw new Error(`refresh sesi gagal ${res.status}`)
   return normalisasiSesi(await res.json())
 }
+// F-09: logout scope global (semua sesi/refresh token dicabut server),
+// sesi + verifier PKCE selalu dibersihkan lokal. Tanpa token tidak ada
+// request yang dikirim (jangan kirim Authorization kosong).
 export async function logoutSupabase({ url, anonKey, token, fetchFn = fetch }) {
   try {
-    await fetchFn(`${url.replace(/\/$/, '')}/auth/v1/logout`, {
-      method: 'POST',
-      headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
-    })
+    if (token) {
+      await fetchFn(`${url.replace(/\/$/, '')}/auth/v1/logout?scope=global`, {
+        method: 'POST',
+        headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
+      })
+    }
   } finally {
     hapusSesi()
   }

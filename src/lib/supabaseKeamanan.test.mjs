@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { kunciOpTertunda, namaDbOutbox } from './outbox.js'
-import { namaDbLokal, saringBarisTertunda } from './supabaseSync.js'
+import { bersihkanLokalSaatLogout, namaDbLokal, saringBarisTertunda } from './supabaseSync.js'
 import { buatAdaptorSupabase, teksKeamananBackend } from './supabaseAdapter.js'
 import * as auth from './supabaseAuth.js'
 
@@ -173,5 +173,69 @@ assert.match(privacy, /Row Level Security/)
 const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8')
 assert.match(readme, /Supabase/)
 assert.match(readme, /VITE_BACKEND=supabase/)
+
+
+// F-09: logout global, sesi+verifier dibersihkan, tanpa token tidak ada
+// request Authorization kosong yang terkirim.
+const simpanLokal = new Map([['myduit:supabase-sesi', '{"access_token":"tok"}']])
+const simpanSesiTab = new Map([['myduit:supabase-pkce-verifier', 'verifier']])
+globalThis.localStorage = {
+  getItem: (k) => simpanLokal.get(k) ?? null,
+  setItem: (k, v) => simpanLokal.set(k, v),
+  removeItem: (k) => simpanLokal.delete(k),
+}
+globalThis.sessionStorage = {
+  getItem: (k) => simpanSesiTab.get(k) ?? null,
+  setItem: (k, v) => simpanSesiTab.set(k, v),
+  removeItem: (k) => simpanSesiTab.delete(k),
+}
+const panggilanLogout = []
+await auth.logoutSupabase({
+  url: 'https://x.supabase.co/', anonKey: 'anon', token: 'tok',
+  fetchFn: async (url, opsi) => { panggilanLogout.push([url, opsi]); return { ok: true } },
+})
+assert.match(panggilanLogout[0][0], /\/auth\/v1\/logout\?scope=global$/)
+assert.equal(panggilanLogout[0][1].headers.Authorization, 'Bearer tok')
+assert.equal(simpanLokal.has('myduit:supabase-sesi'), false)
+assert.equal(simpanSesiTab.has('myduit:supabase-pkce-verifier'), false)
+await auth.logoutSupabase({
+  url: 'https://x.supabase.co', anonKey: 'anon', token: '',
+  fetchFn: async () => { throw new Error('tidak boleh fetch tanpa token') },
+})
+// Server gagal pun sesi lokal tetap dibersihkan (finally).
+simpanLokal.set('myduit:supabase-sesi', '{"access_token":"tok"}')
+await assert.rejects(() => auth.logoutSupabase({
+  url: 'https://x.supabase.co', anonKey: 'anon', token: 'tok',
+  fetchFn: async () => { throw new Error('jaringan putus') },
+}), /jaringan putus/)
+assert.equal(simpanLokal.has('myduit:supabase-sesi'), false)
+
+// F-09: IndexedDB per-UID dihapus saat logout HANYA bila tidak ada op
+// pending/konflik; data belum sync tidak boleh hilang diam-diam.
+let dihapus = []
+const depsBersih = {
+  daftarOp: async () => [], daftarKonflik: async () => [],
+  hapusDbLokal: async (uid) => { dihapus.push(`lokal:${uid}`); return true },
+  hapusDbOutbox: async (uid) => { dihapus.push(`outbox:${uid}`); return true },
+}
+assert.deepEqual(await bersihkanLokalSaatLogout('uid-a', depsBersih),
+  { dihapus: true, pending: 0, konflik: 0 })
+assert.deepEqual(dihapus, ['lokal:uid-a', 'outbox:uid-a'])
+dihapus = []
+assert.deepEqual(await bersihkanLokalSaatLogout('uid-a', {
+  ...depsBersih, daftarOp: async () => [{ opId: '1' }],
+}), { dihapus: false, pending: 1, konflik: 0, alasan: 'belum-sync' })
+assert.deepEqual(dihapus, [])
+assert.deepEqual(await bersihkanLokalSaatLogout('uid-a', {
+  ...depsBersih, daftarKonflik: async () => [{ opId: '2' }],
+}), { dihapus: false, pending: 0, konflik: 1, alasan: 'belum-sync' })
+assert.deepEqual(await bersihkanLokalSaatLogout('uid-a', {
+  ...depsBersih, daftarOp: async () => { throw new Error('idb rusak') },
+}), { dihapus: false, pending: 0, konflik: 0, alasan: 'gagal-periksa' })
+await assert.rejects(() => bersihkanLokalSaatLogout('', depsBersih), /PERLU_LOGIN/)
+// Wiring: Shell + App (lupa PIN) memakai pembersih yang sama.
+assert.match(shell, /bersihkanLokalSaatLogout/)
+const appSrc = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8')
+assert.match(appSrc, /bersihkanLokalSaatLogout/)
 
 console.log('supabaseKeamanan.test: OK')

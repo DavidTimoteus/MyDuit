@@ -20,6 +20,7 @@ import { IS_DEMO_UID } from './lib/mockData.js'
 import { initTema } from './lib/theme.js'
 import { konfigurasiSupabase } from './lib/supabaseAdapter.js'
 import { bacaSesi, logoutSupabase } from './lib/supabaseAuth.js'
+import { bersihkanLokalSaatLogout } from './lib/supabaseSync.js'
 
 const KUNCI_PREF_SESI = ['myduit_gemini_api_key', 'myduit_ocr_engine', 'myduit_ocr_puter_provider', 'myduit_ocr_endpoint', 'myduit_ocr_crop_mode', 'myduit:tx_chip', 'myduit:negara', 'myduit:kurs_basis', LS_APP_LOCK]
 
@@ -208,6 +209,9 @@ export default function App() {
                   const cfg = konfigurasiSupabase()
                   logoutSupabase({ url: cfg.url, anonKey: cfg.anonKey, token: bacaSesi()?.access_token || '' })
                     .catch(() => {})
+                    // F-09: hapus IndexedDB per-UID bila sync bersih;
+                    // op belum sync dipertahankan agar tidak hilang.
+                    .then(() => bersihkanLokalSaatLogout(user.uid).catch(() => {}))
                     .finally(() => window.location.reload())
                   return
                 }

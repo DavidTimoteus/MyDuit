@@ -162,8 +162,13 @@ impor selesai), peringatan data belum tersinkron di laporan (modal ekspor
 PDF menampilkan jumlah op pending/konflik dari outbox per-UID sebelum
 mencetak, dan peringatan yang sama dicetak di dalam PDF; gagal membaca
 outbox ditampilkan sebagai status tidak bisa diperiksa, bukan dianggap
-sudah sync), dan migrasi
-SQL + RLS/RPC di `supabase/`.
+sudah sync), logout global Supabase (F-09: `scope=global` mencabut semua
+sesi server, sesi + verifier PKCE dibersihkan, IndexedDB per-UID dihapus
+sesudah keluar hanya bila tidak ada op pending/konflik — perubahan belum
+sync dipertahankan terisolasi dan user diperingatkan sebelum keluar), dan
+migrasi SQL + RLS/RPC di `supabase/` (uji PGlite termasuk hapus pembayaran
+utang dan hapus pindah saldo multi-baris: atomik, idempoten, konflik versi,
+penolakan user lain/anon).
 Rancangan dan status: `docs/MIGRASI-SUPABASE.md`.
 
 ## Contributing
