@@ -365,8 +365,15 @@ await assert.rejects(() => adaptorHitungRusak.hitungBaris('akun'), /Content-Rang
   assert.equal(galat.statusHttp, 400)
   assert.equal(galat.kodeSupabase, '22P02')
   assert.equal(galatOpDeterministik(galat), true)
-  for (const kode of ['23514', '23503', '23502', '22007', '22008', '22003']) {
+  for (const kode of ['23514', '23502', '22007', '22008', '22003', '22001', '22023']) {
     assert.equal(galatOpDeterministik({ statusHttp: 400, kodeSupabase: kode }), true, kode)
+  }
+  // PostgREST memetakan foreign_key/unique violation ke HTTP 409, bukan
+  // 400 (docs.postgrest.org references/errors): op bertipe yang menabrak
+  // FK komposit lintas tenant / kunci unik harus jadi konflik manual,
+  // bukan retry selamanya yang memacetkan antrean.
+  for (const kode of ['23503', '23505']) {
+    assert.equal(galatOpDeterministik({ statusHttp: 409, kodeSupabase: kode }), true, kode)
   }
   for (const e of [
     { statusHttp: 401, kodeSupabase: 'PGRST301' },
@@ -375,6 +382,8 @@ await assert.rejects(() => adaptorHitungRusak.hitungBaris('akun'), /Content-Rang
     { statusHttp: 429, kodeSupabase: null },
     { statusHttp: 500, kodeSupabase: 'XX000' },
     { statusHttp: 400, kodeSupabase: 'PGRST204' },
+    { statusHttp: 409, kodeSupabase: 'PGRST204' },
+    { statusHttp: 409, kodeSupabase: null },
     new Error('jaringan putus'),
   ]) assert.equal(galatOpDeterministik(e), false, String(e.kodeSupabase || e.message))
 }

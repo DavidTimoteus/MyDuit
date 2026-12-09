@@ -117,10 +117,19 @@ const KODE_OP_DETERMINISTIK = new Set([
   '22P02', // invalid_text_representation (uuid/angka/boolean)
   '22007', '22008', // invalid_datetime_format / overflow
   '22003', // numeric_value_out_of_range
-  '23502', '23503', '23514', // not_null / foreign_key / check violation
+  '22001', // string_data_right_truncation
+  '22023', // invalid_parameter_value
+  '23502', '23514', // not_null / check violation
 ])
+// PostgREST memetakan foreign_key_violation (23503) dan
+// unique_violation (23505) ke HTTP 409, bukan 400
+// (docs.postgrest.org references/errors). Tanpa ini op bertipe yang
+// menabrak FK komposit/unik lolos klasifikasi dan di-retry selamanya.
+const KODE_OP_KONFLIK_DETERMINISTIK = new Set(['23503', '23505'])
 export function galatOpDeterministik(galat) {
-  return galat?.statusHttp === 400 && KODE_OP_DETERMINISTIK.has(galat?.kodeSupabase)
+  if (galat?.statusHttp === 400) return KODE_OP_DETERMINISTIK.has(galat?.kodeSupabase)
+  if (galat?.statusHttp === 409) return KODE_OP_KONFLIK_DETERMINISTIK.has(galat?.kodeSupabase)
+  return false
 }
 export function keputusanHasilOp(hasil) {
   if (hasil?.status === 'ok' || hasil?.status === 'duplikat') return 'hapus'
