@@ -61,7 +61,15 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
         ...(opsi.headers || {}),
       },
     })
-    if (!res.ok) throw new Error(`Supabase ${res.status}: ${await res.text()}`)
+    if (!res.ok) {
+      const teksGalat = await res.text()
+      const galat = new Error(`Supabase ${res.status}: ${teksGalat}`)
+      // Kode SQLSTATE/PostgREST terstruktur agar pemanggil bisa membedakan
+      // payload ditolak deterministik dari galat auth/jaringan (F-06).
+      galat.statusHttp = res.status
+      try { galat.kodeSupabase = JSON.parse(teksGalat)?.code || null } catch { galat.kodeSupabase = null }
+      throw galat
+    }
     return res
   }
   async function panggil(path, opsi = {}) {

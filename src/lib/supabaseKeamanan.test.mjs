@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { kunciOpTertunda, namaDbOutbox } from './outbox.js'
+import { galatOpDeterministik, kunciOpTertunda, namaDbOutbox } from './outbox.js'
 import { bersihkanLokalSaatLogout, namaDbLokal, saringBarisTertunda, sinkronSupabase, tarikTabelPenuh } from './supabaseSync.js'
 import { buatAdaptorSupabase, teksKeamananBackend, validasiPenandaMigrasi, VERSI_MIGRASI_MINIMUM } from './supabaseAdapter.js'
 import * as auth from './supabaseAuth.js'
@@ -346,6 +346,37 @@ await assert.rejects(() => adaptorHitungRusak.hitungBaris('akun'), /Content-Rang
   })
   assert.equal(total, 2)
   assert.equal(panggil, 1)
+}
+
+// Op racun sisi klien (F-06): galat PostgREST deterministik (payload
+// ditolak server, mis. uuid/jumlah/tanggal tidak sah pada RPC bertipe)
+// tidak boleh melempar keluar sinkronOutbox dan memacetkan antrean
+// selamanya; op dipindah ke konflik manual. Galat auth/jaringan/5xx
+// tetap retry (bukan keputusan user).
+{
+  const adaptor400 = buatAdaptorSupabase({
+    url: 'https://x.supabase.co', anonKey: 'anon', token: 'tok',
+    fetchFn: async () => ({
+      ok: false, status: 400,
+      text: async () => JSON.stringify({ code: '22P02', message: 'invalid input syntax for type uuid' }),
+    }),
+  })
+  const galat = await adaptor400.bayarUtang({ pembayaranId: 'bukan-uuid' }).catch((e) => e)
+  assert.equal(galat.statusHttp, 400)
+  assert.equal(galat.kodeSupabase, '22P02')
+  assert.equal(galatOpDeterministik(galat), true)
+  for (const kode of ['23514', '23503', '23502', '22007', '22008', '22003']) {
+    assert.equal(galatOpDeterministik({ statusHttp: 400, kodeSupabase: kode }), true, kode)
+  }
+  for (const e of [
+    { statusHttp: 401, kodeSupabase: 'PGRST301' },
+    { statusHttp: 403, kodeSupabase: '42501' },
+    { statusHttp: 404, kodeSupabase: 'PGRST202' },
+    { statusHttp: 429, kodeSupabase: null },
+    { statusHttp: 500, kodeSupabase: 'XX000' },
+    { statusHttp: 400, kodeSupabase: 'PGRST204' },
+    new Error('jaringan putus'),
+  ]) assert.equal(galatOpDeterministik(e), false, String(e.kodeSupabase || e.message))
 }
 
 console.log('supabaseKeamanan.test: OK')

@@ -105,6 +105,23 @@ export async function mintaStoragePersisten() {
   } catch { /* abaikan */ }
   return false
 }
+// F-06 op racun sisi klien: RPC bertipe (bayar/pindah/koreksi/hapus
+// khusus) menolak payload tidak sah di PostgREST sebelum fungsi jalan,
+// jadi handler tidak_valid server (0027-0030) tidak pernah tercapai dan
+// exception-nya memacetkan antrean selamanya. SQLSTATE kelas data/
+// integritas ini deterministik untuk payload yang sama: op dipindah ke
+// konflik manual (pop-up user), antrean lanjut. Auth (401/403), fungsi
+// belum terpasang (404/PGRST202), rate-limit, 5xx, dan jaringan tetap
+// retry — itu bukan keputusan user dan bisa pulih sendiri.
+const KODE_OP_DETERMINISTIK = new Set([
+  '22P02', // invalid_text_representation (uuid/angka/boolean)
+  '22007', '22008', // invalid_datetime_format / overflow
+  '22003', // numeric_value_out_of_range
+  '23502', '23503', '23514', // not_null / foreign_key / check violation
+])
+export function galatOpDeterministik(galat) {
+  return galat?.statusHttp === 400 && KODE_OP_DETERMINISTIK.has(galat?.kodeSupabase)
+}
 export function keputusanHasilOp(hasil) {
   if (hasil?.status === 'ok' || hasil?.status === 'duplikat') return 'hapus'
   if (hasil?.status === 'proses') return 'coba-lagi'
@@ -142,7 +159,10 @@ export async function sinkronOutbox(uid, pengirim) {
     try {
       hasil = await pengirim(op)
     } catch (e) {
-      return { terkirim, konflik, gagal: e, sisa: ops.length - terkirim }
+      if (!galatOpDeterministik(e)) {
+        return { terkirim, konflik, gagal: e, sisa: ops.length - terkirim }
+      }
+      hasil = { status: 'tidak_valid', alasan: 'payload_ditolak_server', kode: e.kodeSupabase }
     }
     const keputusan = keputusanHasilOp(hasil)
     if (keputusan === 'coba-lagi') {
