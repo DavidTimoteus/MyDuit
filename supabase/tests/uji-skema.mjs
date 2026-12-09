@@ -43,6 +43,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090021_guard_kategori_te
 await db.exec(readFileSync(new URL('../migrations/202612090022_guard_baris_aktif.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090023_guard_transaksi_aktif.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090024_guard_pembayaran_aktif.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090025_guard_utang_tertaut.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -458,8 +459,8 @@ await db.exec(`reset role;`)
 // 0013 dari katalog; anon ditolak (least privilege).
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0024: penanda versi 24 semua bukti katalog termasuk guard kategori+baris+transaksi+pembayaran aktif terbukti',
-  r.rows[0].h.versi === 24 && r.rows[0].h.guard_pembayaran_aktif === true && r.rows[0].h.guard_transaksi_aktif === true && r.rows[0].h.guard_baris_aktif === true && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true && r.rows[0].h.kunci_basis_mata_uang === true && r.rows[0].h.grant_berbahaya_tertutup === true && r.rows[0].h.fungsi_internal_tertutup === true && r.rows[0].h.delete_langsung_tertutup === true && r.rows[0].h.guard_kategori_terpakai === true)
+cek('0025: penanda versi 25 semua bukti katalog termasuk guard kategori+baris+transaksi+pembayaran+utang tertaut terbukti',
+  r.rows[0].h.versi === 25 && r.rows[0].h.guard_utang_tertaut === true && r.rows[0].h.guard_pembayaran_aktif === true && r.rows[0].h.guard_transaksi_aktif === true && r.rows[0].h.guard_baris_aktif === true && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true && r.rows[0].h.kunci_basis_mata_uang === true && r.rows[0].h.grant_berbahaya_tertutup === true && r.rows[0].h.fungsi_internal_tertutup === true && r.rows[0].h.delete_langsung_tertutup === true && r.rows[0].h.guard_kategori_terpakai === true)
 await db.exec(`reset role; set role anon;`)
 let penandaAnonDitolak = false
 try { await db.query(`select penanda_migrasi()`) } catch { penandaAnonDitolak = true }
@@ -716,7 +717,7 @@ for (const [nama, sql] of [
 r = await db.query(`select terapkan_op('22222222-2222-2222-2222-222222222234','kategori','update','22222222-2222-2222-2222-222222222224',1,'{"nama":"Uji0022Aktif2"}') h`)
 cek('0022: rename kategori aktif tetap ok', r.rows[0].h.status === 'ok')
 r = await db.query(`select penanda_migrasi() h`)
-cek('0024: penanda versi 24 + guard baris/transaksi/pembayaran aktif', r.rows[0].h.versi === 24 && r.rows[0].h.guard_baris_aktif === true && r.rows[0].h.guard_transaksi_aktif === true && r.rows[0].h.guard_pembayaran_aktif === true)
+cek('0025: penanda versi 25 + guard baris/transaksi/pembayaran aktif', r.rows[0].h.versi === 25 && r.rows[0].h.guard_baris_aktif === true && r.rows[0].h.guard_transaksi_aktif === true && r.rows[0].h.guard_pembayaran_aktif === true)
 await db.exec(`reset role;`)
 
 
@@ -756,7 +757,28 @@ r = await db.query(`select (select saldo_cache from akun where id='24242424-2424
 cek('0024: saldo/sisa tidak pulih dobel, transaksi utuh', Number(r.rows[0].saldo) === 70000 && Number(r.rows[0].sisa) === 70000 && r.rows[0].tx_aktif === true)
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0024: penanda versi 24 + guard pembayaran aktif', r.rows[0].h.versi === 24 && r.rows[0].h.guard_pembayaran_aktif === true)
+cek('0025: penanda versi 25 + guard pembayaran aktif', r.rows[0].h.versi === 25 && r.rows[0].h.guard_pembayaran_aktif === true)
+await db.exec(`reset role;`)
+
+// 0025: transaksi bertaut utang_id tetapi tanpa pembayaran_utang_id
+// (tautan impor belum/tidak terbentuk) tidak boleh diedit/dihapus lewat
+// op umum — sisa utang tidak akan disesuaikan dan drift diam-diam.
+await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('25252525-2525-2525-2525-252525252520','${A}','Uji0025',70000);
+  insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('25252525-2525-2525-2525-252525252521','${A}','Uji0025',100000,70000);
+  insert into transaksi(id,user_id,jenis,jumlah,akun_id,utang_id,tanggal) values('25252525-2525-2525-2525-252525252522','${A}','pengeluaran',30000,'25252525-2525-2525-2525-252525252520','25252525-2525-2525-2525-252525252521','2026-12-09');
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+r = await db.query(`select terapkan_op_transaksi('25252525-2525-2525-2525-252525252530','25252525-2525-2525-2525-252525252522',1,'{"jenis":"pengeluaran","jumlah":10000,"akun_id":"25252525-2525-2525-2525-252525252520","tanggal":"2026-12-09"}') h`)
+cek('0025: edit transaksi tertaut utang tanpa pembayaran konflik', r.rows[0].h.status === 'konflik' && r.rows[0].h.alasan === 'transaksi_tertaut_utang')
+r = await db.query(`select terapkan_op_transaksi('25252525-2525-2525-2525-252525252531','25252525-2525-2525-2525-252525252522',1,'{"jenis":"pengeluaran","jumlah":30000,"akun_id":"25252525-2525-2525-2525-252525252520","tanggal":"2026-12-09","deleted":true}') h`)
+cek('0025: hapus transaksi tertaut utang tanpa pembayaran konflik', r.rows[0].h.status === 'konflik' && r.rows[0].h.alasan === 'transaksi_tertaut_utang')
+await db.exec(`reset role;`)
+r = await db.query(`select (select saldo_cache from akun where id='25252525-2525-2525-2525-252525252520') saldo,
+  (select sisa_cache from utang where id='25252525-2525-2525-2525-252525252521') sisa,
+  (select deleted_at is null and jumlah = 30000 and version = 1 from transaksi where id='25252525-2525-2525-2525-252525252522') tx_utuh`)
+cek('0025: saldo/sisa/transaksi utuh', Number(r.rows[0].saldo) === 70000 && Number(r.rows[0].sisa) === 70000 && r.rows[0].tx_utuh === true)
+await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
+r = await db.query(`select penanda_migrasi() h`)
+cek('0025: penanda versi 25 + guard utang tertaut', r.rows[0].h.versi === 25 && r.rows[0].h.guard_utang_tertaut === true && r.rows[0].h.guard_pembayaran_aktif === true)
 await db.exec(`reset role;`)
 
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
