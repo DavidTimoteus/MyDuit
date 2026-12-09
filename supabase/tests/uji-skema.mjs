@@ -50,5 +50,11 @@ cek('op sama idempoten', r.rows[0].h.status === 'ok')
 const op2='12121212-1212-1212-1212-121212121212'
 r = await db.query(`select terapkan_op_transaksi('${op2}','${tx2}',5,'${data}') h`)
 cek('op version salah konflik', r.rows[0].h.status === 'konflik')
+await db.exec(`reset role; set role anon;`)
+try {
+  r = await db.query(`select count(*)::int c from akun`)
+  cek('RLS: anon tidak melihat akun', r.rows[0].c === 0)
+} catch { cek('RLS: anon tidak melihat akun', true) }
+await db.exec(`reset role;`)
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)
