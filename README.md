@@ -185,7 +185,8 @@ dan uji platform nyata
 (F-04: anon ditolak membaca tabel/RPC di PostgREST produksi dan penanda
 migrasi 0004–0014 diverifikasi ada di server (0012/0013 lewat RPC
 `penanda_migrasi` migrasi `202612090014` yang memeriksa katalog guard,
-trigger, dan constraint; anon ditolak, JWT membuktikan isinya); aman dijalankan ke produksi,
+trigger, dan constraint; anon ditolak, JWT membuktikan isinya; JWT palsu
+bertanda tangan sampah juga ditolak 401 di RPC dan select); aman dijalankan ke produksi,
 tidak menulis data; bagian JWT user nyata hanya jalan bila
 `SUPABASE_TEST_JWT` diisi). Klien juga menjaga gerbang versi migrasi:
 sebelum push/pull sinkron, impor backup, hapus total, dan buang konflik,

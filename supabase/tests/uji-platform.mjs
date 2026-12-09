@@ -141,6 +141,24 @@ for (const tabel of ['akun', 'kategori', 'transaksi', 'utang', 'pembayaran_utang
   }
 }
 
+// 2c) JWT PALSU ditolak (OWASP auth: tanda tangan wajib diverifikasi
+// platform, bukan hanya bentuk token). Token dibentuk lokal dengan
+// signature sampah dan sub UUID nol; tidak ada data tersentuh karena
+// penolakan harus terjadi sebelum RPC/select jalan.
+{
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
+  const jwtPalsu = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: NOL, role: 'authenticated', aud: 'authenticated', exp: 4102444800 })}.signature-palsu`
+  const r = await panggil('/rest/v1/rpc/tarik_perubahan', {
+    method: 'POST', token: jwtPalsu,
+    body: { p_tabel: 'akun', p_sejak: null, p_id_terakhir: null, p_batas: 1 },
+  })
+  catat(r.status === 401 || r.status === 403,
+    `JWT palsu: tarik_perubahan ditolak (HTTP ${r.status}${r.kode ? ' ' + r.kode : ''})`)
+  const s = await panggil('/rest/v1/akun?select=id&limit=1', { token: jwtPalsu })
+  catat(s.status === 401 || s.status === 403,
+    `JWT palsu: select akun ditolak (HTTP ${s.status}${s.kode ? ' ' + s.kode : ''})`)
+}
+
 // 3) JWT user nyata (opsional, baca saja).
 if (env.SUPABASE_TEST_JWT) {
   const r = await panggil('/rest/v1/rpc/tarik_perubahan', {
