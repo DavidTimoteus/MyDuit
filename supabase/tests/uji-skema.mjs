@@ -26,6 +26,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090004_op_umum_tarik.sql
 await db.exec(readFileSync(new URL('../migrations/202612090005_koreksi_hapus_khusus.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090006_ref_struk.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090007_mutasi_log.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090008_hapus_semua_data.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -180,6 +181,21 @@ cek('mutasi_log: klien tidak bisa insert langsung', logInsertDitolak)
 await db.exec(`reset role; update auth._sesi set uid='${B}'; set role authenticated;`)
 r = await db.query(`select count(*)::int c from mutasi_log`)
 cek('RLS: B tidak melihat mutasi_log A', r.rows[0].c === 0)
+// Migrasi 0008: hapus total hanya baris pemanggil, konfirmasi persis.
+await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('99999999-9999-9999-9999-999999999999','${B}','Dompet B',5000) on conflict (id) do nothing;`)
+await db.exec(`reset role; update auth._sesi set uid='${A}'; set role authenticated;`)
+let konfirmSalah = false
+try { await db.query(`select hapus_semua_data('hapus')`) } catch { konfirmSalah = true }
+cek('hapus total: konfirmasi salah ditolak', konfirmSalah)
+r = await db.query(`select hapus_semua_data('HAPUS SEMUA') h`)
+cek('hapus total A ok', r.rows[0].h.status === 'ok' && r.rows[0].h.total > 0)
+await db.exec(`reset role;`)
+r = await db.query(`select (select count(*)::int from akun where user_id='${A}') a, (select count(*)::int from akun where user_id='${B}') b, (select count(*)::int from transaksi where user_id='${A}') t, (select count(*)::int from mutasi_log where user_id='${A}') m, (select count(*)::int from sync_ops where user_id='${A}') o`)
+cek('hapus total: data A habis, data B utuh', r.rows[0].a === 0 && r.rows[0].t === 0 && r.rows[0].m === 0 && r.rows[0].o === 0 && r.rows[0].b === 1)
+await db.exec(`set role anon;`)
+let anonDitolak = false
+try { await db.query(`select hapus_semua_data('HAPUS SEMUA')`) } catch { anonDitolak = true }
+cek('hapus total: anon ditolak', anonDitolak)
 await db.exec(`reset role;`)
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)

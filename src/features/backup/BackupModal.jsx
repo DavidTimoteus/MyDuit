@@ -4,6 +4,7 @@ import { exportData, hapusAkunPermanen, hapusSemuaData, restoreData } from './ba
 import { bacaSesi, segarkanSesi, simpanSesi } from '../../lib/supabaseAuth.js'
 import { buatAdaptorSupabase, konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
 import { eksporBackupSupabase } from './backupSupabase.js'
+import { hapusSemuaDataSupabase } from './hapusSupabase.js'
 import { imporBackupKeSupabase, petakanBackup, verifikasiImpor } from './imporSupabase.js'
 import { normalisasiDataBackup } from './normalisasiBackup.js'
 import { portalBody } from '../../lib/portal.js'
@@ -214,9 +215,11 @@ export default function BackupModal({ open, onClose, uid, userName }) {
     setMsg(null)
     setProgress({ done: 0, total: 0 })
     try {
-      const res = hapusAkunIkut
-        ? await hapusAkunPermanen(uid, (p) => setProgress(p))
-        : await hapusSemuaData(uid, (p) => setProgress(p))
+      const res = supabaseAktif
+        ? await hapusSemuaDataSupabase(uid, konfirmTeks)
+        : hapusAkunIkut
+          ? await hapusAkunPermanen(uid, (p) => setProgress(p))
+          : await hapusSemuaData(uid, (p) => setProgress(p))
       setDangerOpen(false)
       setKonfirmTeks('')
       setHapusAkunIkut(false)
@@ -336,11 +339,6 @@ export default function BackupModal({ open, onClose, uid, userName }) {
         <PeriksaData uid={uid} disabled={loading} />
 
         {/* Zona Bahaya: Hapus Total Data Permanen */}
-        {supabaseAktif ? (
-          <p className="mt-4 border-t border-slate-200/80 pt-3.5 text-[11px] leading-relaxed text-slate-500">
-            Hapus total data Supabase belum tersedia di mode ini. Ekspor backup dulu bila perlu; penghapusan akun/data tidak dijalankan lewat jalur Firestore.
-          </p>
-        ) : (
         <div className="mt-4 border-t border-slate-200/80 pt-3.5">
           {!dangerOpen ? (
             <button
@@ -374,6 +372,11 @@ export default function BackupModal({ open, onClose, uid, userName }) {
                 </div>
               </div>
 
+              {supabaseAktif ? (
+                <p className="mt-3 rounded-xl bg-white px-3 py-2.5 text-xs font-semibold leading-snug text-red-800">
+                  Mode Supabase: semua data server + data lokal perangkat ini dihapus permanen. Akun login tetap ada.
+                </p>
+              ) : (
               <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl bg-white px-3 py-2.5 text-xs font-semibold leading-snug text-red-800">
                 <input
                   type="checkbox"
@@ -384,6 +387,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
                 />
                 <span>{t('hapus_akun_label')}</span>
               </label>
+              )}
 
               <button
                 type="button"
@@ -446,7 +450,6 @@ export default function BackupModal({ open, onClose, uid, userName }) {
             </div>
           )}
         </div>
-        )}
       </div>
     </div>,
   )

@@ -117,6 +117,12 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
         }),
       })
     },
+    async hapusSemuaData(konfirmasi) {
+      return panggil('/rest/v1/rpc/hapus_semua_data', {
+        method: 'POST',
+        body: JSON.stringify({ p_konfirmasi: konfirmasi }),
+      })
+    },
     async hitungBaris(tabel) {
       const rows = await panggil(`/rest/v1/${tabel}?select=id&deleted_at=is.null`)
       return rows.length

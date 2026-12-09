@@ -142,7 +142,10 @@ RPC transaksi menulisnya, pencarian duplikat dari data lokal per-UID,
 impor/ekspor backup mempertahankannya), riwayat koreksi saldo
 (`mutasi_log`, migrasi `202612090007`: append-only ditulis server di RPC
 koreksi, klien hanya membaca baris miliknya, ikut pull + ekspor backup +
-menu Budget), dan migrasi SQL + RLS/RPC di `supabase/`.
+menu Budget), hapus total data Supabase (RPC `hapus_semua_data`, migrasi
+`202612090008`: konfirmasi persis, hanya baris pemilik, akun login tetap
+ada, data lokal per-UID dibersihkan sesudah server sukses), dan migrasi
+SQL + RLS/RPC di `supabase/`.
 Rancangan dan status: `docs/MIGRASI-SUPABASE.md`.
 
 ## Contributing
