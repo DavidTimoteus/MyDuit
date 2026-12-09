@@ -35,6 +35,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090013_status_utang_turu
 await db.exec(readFileSync(new URL('../migrations/202612090014_penanda_migrasi.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090015_tutup_update_langsung.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090016_rebuild_tanpa_bump_palsu.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090017_kunci_basis_mata_uang.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -448,8 +449,8 @@ await db.exec(`reset role;`)
 // 0013 dari katalog; anon ditolak (least privilege).
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0016: penanda versi 16 guard+status+update tertutup+rebuild terbukti',
-  r.rows[0].h.versi === 16 && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true)
+cek('0017: penanda versi 17 guard+status+update tertutup+rebuild+kunci basis terbukti',
+  r.rows[0].h.versi === 17 && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true && r.rows[0].h.kunci_basis_mata_uang === true)
 await db.exec(`reset role; set role anon;`)
 let penandaAnonDitolak = false
 try { await db.query(`select penanda_migrasi()`) } catch { penandaAnonDitolak = true }
@@ -526,6 +527,46 @@ r = await db.query(`select (select saldo_cache from akun where id='${akunT}') s,
 cek('0016: drift saldo/sisa diperbaiki, version naik sekali',
   Number(r.rows[0].s) === 90000 && Number(r.rows[0].va) === vAkunDrift + 1 &&
   Number(r.rows[0].sisa) === 0 && Number(r.rows[0].vu) === vUtangDrift + 1)
+await db.exec(`reset role;`)
+
+// Migrasi 0017 (F-03 lanjutan): basis mata uang yang sudah ditetapkan
+// terkunci di server. PATCH profil masih terbuka per kolom sejak 0015,
+// jadi tanpa guard ini klien bisa mengganti basis sesudah data ada dan
+// semua nominal berubah arti; format kode juga belum divalidasi server.
+await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
+for (const [nama, sql] of [
+  ['ganti basis terkunci USD->EUR', `update profil set mata_uang='EUR' where user_id='${A}'`],
+  ['lepas penanda ditetapkan', `update profil set mata_uang_ditetapkan=false where user_id='${A}'`],
+  ['format kode kecil', `update profil set mata_uang='usd' where user_id='${A}'`],
+]) {
+  let ditolak = false
+  try { await db.query(sql) } catch { ditolak = true }
+  cek(`0017: ${nama} ditolak`, ditolak)
+}
+await db.query(`update profil set mata_uang='USD', mata_uang_ditetapkan=true where user_id='${A}'`)
+r = await db.query(`select mata_uang, mata_uang_ditetapkan from profil where user_id='${A}'`)
+cek('0017: tulis ulang basis sama idempoten ok',
+  r.rows[0].mata_uang === 'USD' && r.rows[0].mata_uang_ditetapkan === true)
+const C = '33333333-3333-3333-3333-333333333333'
+await db.exec(`reset role; insert into profil(user_id,nama) values('${C}','Baru')
+  on conflict (user_id) do nothing;
+  update auth._sesi set uid='${C}'; set role authenticated;`)
+for (const kode of ['sgd', 'SGDD', 'S1D', '']) {
+  let ditolak = false
+  try { await db.query(`update profil set mata_uang='${kode}', mata_uang_ditetapkan=true where user_id='${C}'`) } catch { ditolak = true }
+  cek(`0017: kode mata uang '${kode}' ditolak`, ditolak)
+}
+await db.query(`update profil set mata_uang='SGD', mata_uang_ditetapkan=true where user_id='${C}'`)
+r = await db.query(`select mata_uang from profil where user_id='${C}'`)
+cek('0017: penetapan pertama basis sah ok', r.rows[0].mata_uang === 'SGD')
+const D = '44444444-4444-4444-4444-444444444444'
+await db.exec(`reset role; insert into profil(user_id,nama) values('${D}','Lama')
+  on conflict (user_id) do nothing;
+  update auth._sesi set uid='${D}'; set role authenticated;`)
+await db.query(`update profil set mata_uang='EUR', mata_uang_ditetapkan=false where user_id='${D}'`)
+r = await db.query(`select mata_uang_ditetapkan from profil where user_id='${D}'`)
+cek('0017: basis non-IDR otomatis terkunci (setara logika klien)',
+  r.rows[0].mata_uang_ditetapkan === true)
 await db.exec(`reset role;`)
 
 
