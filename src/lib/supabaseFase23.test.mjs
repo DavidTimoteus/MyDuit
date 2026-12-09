@@ -16,8 +16,17 @@ assert.match(urlLoginGoogle('https://x.supabase.co', 'https://app', 'challenge')
 assert.match(urlLoginGoogle('https://x.supabase.co', 'https://app', 'challenge'), /code_challenge_method=S256/)
 assert.throws(() => konfigurasiSupabase({ VITE_BACKEND: 'Supabase' }), /VITE_BACKEND/)
 assert.deepEqual(
-  laporanImpor({ transaksi: [{ jumlah: 0, akunId: 'a' }, { jumlah: 5, akunId: null }] }),
-  { transaksiNominalNol: 1, transaksiTanpaAkun: 1, pindahTidakLengkap: 0 },
+  laporanImpor({
+    akun: [{ id: 'a' }],
+    transaksi: [{ jumlah: 0, akunId: 'a' }, { jumlah: 5, akunId: null }, { jumlah: 5, akunId: 'hilang' }],
+    pembayaranUtang: [{ utangId: 'hilang', transaksiId: null, akunId: null, jumlah: 0 }],
+  }),
+  {
+    transaksiNominalNol: 1, transaksiTanpaAkun: 1, pindahTidakLengkap: 0,
+    transaksiAkunMenggantung: 1, pembayaranTanpaUtang: 1,
+    pembayaranTanpaTransaksi: 1, pembayaranAkunMenggantung: 1,
+    pembayaranNominalTidakValid: 1,
+  },
 )
 console.log('supabaseFase23.test: OK')
 import { buatPengirim } from './supabaseSync.js'

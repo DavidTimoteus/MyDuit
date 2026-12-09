@@ -71,6 +71,28 @@ await assert.rejects(
 )
 assert.equal(terkirim, 0)
 
+// F-10 staging: referensi menggantung memblokir sebelum RPC impor apa pun,
+// bukan mendarat diam-diam di akun pertama / gagal di tengah impor parsial.
+for (const [nama, ubah, pola] of [
+  ['akun transaksi hilang', (d) => { d.transaksi[0].akunId = 'akun-hilang' }, /menunjuk akun/],
+  ['utang pembayaran hilang', (d) => { d.pembayaranUtang[0].utangId = 'utang-hilang' }, /menunjuk utang/],
+  ['transaksi pasangan hilang', (d) => { d.pembayaranUtang[0].transaksiId = 'tx-hilang' }, /tanpa transaksi pasangan/],
+  ['akun pembayaran hilang', (d) => { d.pembayaranUtang[0].akunId = null }, /pembayaran aktif tanpa akun/],
+  ['kredit di bawah jumlah', (d) => { d.pembayaranUtang[0].kredit = 5000 }, /nominalnya tidak valid/],
+]) {
+  const rusak = structuredClone(data)
+  ubah(rusak)
+  const barisRusak = await petakanBackup(rusak, userId)
+  const masalahRusak = verifikasiImpor(rusak, barisRusak)
+  assert.ok(masalahRusak.some((m) => pola.test(m)), `${nama}: ${masalahRusak.join('; ')}`)
+  let terkirimRusak = 0
+  await assert.rejects(
+    imporBackupKeSupabase({ async imporBaris() { terkirimRusak += 1 } }, barisRusak, masalahRusak),
+    /diblokir/,
+  )
+  assert.equal(terkirimRusak, 0, nama)
+}
+
 console.log('imporSupabase.test: OK')
 
 // F-02: hasil rebuild server yang beda dari saldo backup memblokir selesai.

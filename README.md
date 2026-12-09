@@ -165,7 +165,11 @@ outbox ditampilkan sebagai status tidak bisa diperiksa, bukan dianggap
 sudah sync), logout global Supabase (F-09: `scope=global` mencabut semua
 sesi server, sesi + verifier PKCE dibersihkan, IndexedDB per-UID dihapus
 sesudah keluar hanya bila tidak ada op pending/konflik — perubahan belum
-sync dipertahankan terisolasi dan user diperingatkan sebelum keluar), dan
+sync dipertahankan terisolasi dan user diperingatkan sebelum keluar), staging
+impor yang memblokir referensi menggantung (F-10: transaksi/pembayaran yang
+menunjuk akun, utang, atau transaksi pasangan yang tidak ada di backup, serta
+pembayaran nominal tidak valid, menghentikan impor sebelum baris pertama
+dikirim — tidak ada lagi penempatan diam-diam ke akun pertama), dan
 migrasi SQL + RLS/RPC di `supabase/` (uji PGlite termasuk hapus pembayaran
 utang dan hapus pindah saldo multi-baris: atomik, idempoten, konflik versi,
 penolakan user lain/anon).

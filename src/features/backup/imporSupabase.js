@@ -107,10 +107,30 @@ export async function petakanBackup(data, userId) {
 
 export function laporanImpor(data) {
   const aktif = (daftar) => (daftar || []).filter((d) => !d.deleted)
+  const idAda = (daftar) => new Set((daftar || []).map((d) => d.id))
+  const akunAda = idAda(data.akun)
+  const utangAda = idAda(data.utang)
+  const transaksiAda = idAda(data.transaksi)
+  const pindah = (t) => ['pindah', 'pindah saldo'].includes(t.jenis)
   return {
     transaksiNominalNol: aktif(data.transaksi).filter((t) => Math.round(t.jumlah || 0) <= 0).length,
-    transaksiTanpaAkun: aktif(data.transaksi).filter((t) => !t.akunId && !['pindah', 'pindah saldo'].includes(t.jenis)).length,
-    pindahTidakLengkap: aktif(data.transaksi).filter((t) => ['pindah', 'pindah saldo'].includes(t.jenis) && (!t.dariId || !t.keId || t.dariId === t.keId)).length,
+    transaksiTanpaAkun: aktif(data.transaksi).filter((t) => !t.akunId && !pindah(t)).length,
+    pindahTidakLengkap: aktif(data.transaksi).filter((t) => pindah(t) && (!t.dariId || !t.keId || t.dariId === t.keId)).length,
+    // F-10 staging: referensi menggantung tidak boleh lolos diam-diam.
+    // petakanBackup menaruh transaksi/pembayaran berakun tak dikenal ke
+    // akun pertama dan pembayaran berutang tak dikenal jadi utang_id
+    // kosong (kolom not null) yang gagal di tengah impor parsial.
+    transaksiAkunMenggantung: aktif(data.transaksi).filter((t) =>
+      pindah(t)
+        ? (t.dariId && !akunAda.has(t.dariId)) || (t.keId && !akunAda.has(t.keId))
+        : t.akunId && !akunAda.has(t.akunId)).length,
+    // Semua pembayaran (termasuk terhapus) ikut diimpor, jadi utang yang
+    // hilang memblokir berapa pun statusnya.
+    pembayaranTanpaUtang: (data.pembayaranUtang || []).filter((b) => !b.utangId || !utangAda.has(b.utangId)).length,
+    pembayaranTanpaTransaksi: aktif(data.pembayaranUtang).filter((b) => !b.transaksiId || !transaksiAda.has(b.transaksiId)).length,
+    pembayaranAkunMenggantung: aktif(data.pembayaranUtang).filter((b) => !b.akunId || !akunAda.has(b.akunId)).length,
+    pembayaranNominalTidakValid: aktif(data.pembayaranUtang).filter((b) =>
+      Math.round(b.jumlah || 0) <= 0 || Math.round(b.kredit ?? b.jumlah ?? 0) < Math.round(b.jumlah || 0)).length,
   }
 }
 
@@ -138,6 +158,21 @@ export function verifikasiImpor(data, baris) {
   }
   if (laporan.transaksiNominalNol) {
     masalah.push(`${laporan.transaksiNominalNol} transaksi nominal nol tidak diimpor`)
+  }
+  if (laporan.transaksiAkunMenggantung) {
+    masalah.push(`${laporan.transaksiAkunMenggantung} transaksi menunjuk akun yang tidak ada di backup`)
+  }
+  if (laporan.pembayaranTanpaUtang) {
+    masalah.push(`${laporan.pembayaranTanpaUtang} pembayaran menunjuk utang yang tidak ada di backup`)
+  }
+  if (laporan.pembayaranTanpaTransaksi) {
+    masalah.push(`${laporan.pembayaranTanpaTransaksi} pembayaran aktif tanpa transaksi pasangan di backup`)
+  }
+  if (laporan.pembayaranAkunMenggantung) {
+    masalah.push(`${laporan.pembayaranAkunMenggantung} pembayaran aktif tanpa akun yang ada di backup`)
+  }
+  if (laporan.pembayaranNominalTidakValid) {
+    masalah.push(`${laporan.pembayaranNominalTidakValid} pembayaran aktif nominalnya tidak valid (jumlah <= 0 atau kredit < jumlah)`)
   }
   if (aktif(baris.budget).length !== aktif(data.budget).length) {
     masalah.push('sebagian budget aktif tidak valid dan tidak diimpor')
