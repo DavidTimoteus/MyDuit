@@ -18,6 +18,7 @@ await db.exec(`
   grant execute on function auth.uid() to authenticated;
 `)
 await db.exec(readFileSync(new URL('../migrations/202612090001_skema_awal.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090002_agregat_rekonsiliasi.sql', import.meta.url), 'utf8'))
 await db.exec(`grant select,insert,update,delete on all tables in schema public to authenticated;
   grant execute on all functions in schema public to authenticated;`)
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
@@ -55,6 +56,11 @@ try {
   r = await db.query(`select count(*)::int c from akun`)
   cek('RLS: anon tidak melihat akun', r.rows[0].c === 0)
 } catch { cek('RLS: anon tidak melihat akun', true) }
+await db.exec(`reset role; update auth._sesi set uid='${A}'; set role authenticated;`)
+r = await db.query(`select * from rekonsiliasi_utang()`)
+cek('rekonsiliasi selisih 0 sesudah bayar potongan', r.rows.length===1 && Number(r.rows[0].selisih)===0)
+r = await db.query(`select pengeluaran from ringkasan_bulanan`)
+cek('agregat bulanan pengeluaran kas', r.rows.length===1 && Number(r.rows[0].pengeluaran)===232189)
 await db.exec(`reset role;`)
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)
