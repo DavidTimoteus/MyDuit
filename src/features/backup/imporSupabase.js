@@ -105,6 +105,35 @@ export async function petakanBackup(data, userId) {
   }
 }
 
+// Pilihan eksplisit user sebelum impor (preview BackupModal), diterapkan
+// ke salinan data — backup asli tidak diubah dan tidak ada tebakan akun:
+// - akunTujuanId: mengisi akunId kosong transaksi aktif non-pindah dan
+//   pembayaran aktif, hanya bila akun itu ada dan aktif di backup.
+// - akunPasangan 'transaksi'|'pembayaran': pasangan pembayaran-transaksi
+//   yang akunnya beda disamakan mengikuti sisi pilihan user.
+// Tanpa pilihan, verifikasiImpor tetap memblokir seperti sebelumnya.
+export function terapkanPilihanImpor(data, { akunTujuanId, akunPasangan } = {}) {
+  const hasil = structuredClone(data)
+  const akunAktif = new Set((hasil.akun || []).filter((a) => !a.deleted).map((a) => a.id))
+  if (akunTujuanId && akunAktif.has(akunTujuanId)) {
+    for (const t of hasil.transaksi || []) {
+      if (!t.deleted && !t.akunId && !['pindah', 'pindah saldo'].includes(t.jenis)) t.akunId = akunTujuanId
+    }
+    for (const b of hasil.pembayaranUtang || []) {
+      if (!b.deleted && !b.akunId) b.akunId = akunTujuanId
+    }
+  }
+  if (akunPasangan === 'transaksi' || akunPasangan === 'pembayaran') {
+    for (const b of hasil.pembayaranUtang || []) {
+      const tx = (hasil.transaksi || []).find((t) => t.id === b.transaksiId)
+      if (!tx || !tx.akunId || !b.akunId || tx.akunId === b.akunId) continue
+      if (akunPasangan === 'transaksi') b.akunId = tx.akunId
+      else tx.akunId = b.akunId
+    }
+  }
+  return hasil
+}
+
 export function laporanImpor(data) {
   const aktif = (daftar) => (daftar || []).filter((d) => !d.deleted)
   const idAda = (daftar) => new Set((daftar || []).map((d) => d.id))

@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ClaySelect } from '../../components/clay-ui.jsx'
 import { useDialogAkses } from '../../lib/aksesDialog.js'
 import { exportData, hapusAkunPermanen, hapusSemuaData, restoreData } from './backup.js'
 import { bacaSesi, segarkanSesi, simpanSesi } from '../../lib/supabaseAuth.js'
 import { buatAdaptorSupabase, konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
 import { eksporBackupSupabase } from './backupSupabase.js'
 import { hapusSemuaDataSupabase } from './hapusSupabase.js'
-import { imporBackupKeSupabase, petakanBackup, verifikasiImpor } from './imporSupabase.js'
+import { imporBackupKeSupabase, petakanBackup, terapkanPilihanImpor, verifikasiImpor } from './imporSupabase.js'
 import { normalisasiDataBackup } from './normalisasiBackup.js'
 import { portalBody } from '../../lib/portal.js'
 import { useBahasa } from '../../lib/i18n.js'
@@ -22,6 +23,8 @@ export default function BackupModal({ open, onClose, uid, userName }) {
   const [dangerOpen, setDangerOpen] = useState(false)
   const [konfirmTeks, setKonfirmTeks] = useState('')
   const [hapusAkunIkut, setHapusAkunIkut] = useState(false)
+  const [akunTujuanId, setAkunTujuanId] = useState('')
+  const [akunPasangan, setAkunPasangan] = useState('')
   const fileRef = useRef(null)
   // Fase 6: Escape menutup, Tab terjebak di dalam dialog (lib/aksesDialog.js).
   const refDialog = useRef(null)
@@ -36,6 +39,31 @@ export default function BackupModal({ open, onClose, uid, userName }) {
       setProgress(null)
     }
   }, [open])
+
+  useEffect(() => { setAkunTujuanId(''); setAkunPasangan('') }, [preview?.json])
+
+  // Baris tanpa akun / pasangan pembayaran akunnya beda butuh pilihan
+  // eksplisit user sebelum impor Supabase; sistem tidak menebak akun.
+  const kebutuhanImpor = useMemo(() => {
+    if (!preview) return null
+    const data = normalisasiDataBackup(preview.json.data)
+    const pindah = (t) => ['pindah', 'pindah saldo'].includes(t.jenis)
+    const perluAkunTujuan =
+      (data.transaksi || []).some((t) => !t.deleted && !t.akunId && !pindah(t)) ||
+      (data.pembayaranUtang || []).some((b) => !b.deleted && !b.akunId)
+    const perluAkunPasangan = (data.pembayaranUtang || []).some((b) => {
+      const tx = (data.transaksi || []).find((t) => t.id === b.transaksiId)
+      return tx && tx.akunId && b.akunId && tx.akunId !== b.akunId
+    })
+    return {
+      perluAkunTujuan,
+      perluAkunPasangan,
+      akunAktif: (data.akun || []).filter((a) => !a.deleted),
+    }
+  }, [preview])
+  const pilihanImporLengkap = !kebutuhanImpor ||
+    ((!kebutuhanImpor.perluAkunTujuan || akunTujuanId) &&
+      (!kebutuhanImpor.perluAkunPasangan || akunPasangan))
 
   if (!open) return null
 
@@ -152,7 +180,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
         } catch { /* pakai sesi lama */ }
       }
       const sub = JSON.parse(atob(sesi.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub
-      const dataBersih = normalisasiDataBackup(preview.json.data)
+      const dataBersih = terapkanPilihanImpor(normalisasiDataBackup(preview.json.data), { akunTujuanId, akunPasangan })
       const baris = await petakanBackup(dataBersih, sub)
       const masalah = verifikasiImpor(dataBersih, baris)
       const adaptor = buatAdaptorSupabase({ url: import.meta.env.VITE_SUPABASE_URL, anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY, token: sesi.access_token })
@@ -182,7 +210,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
       try {
       if (sesi?.access_token && urlSb && kunciSb) {
         const sub = JSON.parse(atob(sesi.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub
-        const dataBersih = normalisasiDataBackup(preview.json.data)
+        const dataBersih = terapkanPilihanImpor(normalisasiDataBackup(preview.json.data), { akunTujuanId, akunPasangan })
         const baris = await petakanBackup(dataBersih, sub)
         const masalah = verifikasiImpor(dataBersih, baris)
         const adaptor = buatAdaptorSupabase({ url: urlSb, anonKey: kunciSb, token: sesi.access_token })
@@ -291,9 +319,40 @@ export default function BackupModal({ open, onClose, uid, userName }) {
                 ))}
               </ul>
             )}
+            {kebutuhanImpor?.perluAkunTujuan && (
+              <div className="mt-2">
+                <label htmlFor="akun-tujuan-impor" className="mb-1 block text-[11px] font-bold text-slate-600">
+                  Ada transaksi/pembayaran tanpa akun. Pilih akun tujuannya:
+                </label>
+                <ClaySelect
+                  id="akun-tujuan-impor"
+                  value={akunTujuanId}
+                  onChange={setAkunTujuanId}
+                  placeholder="Pilih akun tujuan"
+                  options={kebutuhanImpor.akunAktif.map((a) => ({ value: a.id, label: a.nama || 'Rekening' }))}
+                />
+              </div>
+            )}
+            {kebutuhanImpor?.perluAkunPasangan && (
+              <div className="mt-2">
+                <label htmlFor="akun-pasangan-impor" className="mb-1 block text-[11px] font-bold text-slate-600">
+                  Akun pembayaran dan transaksi pasangannya beda. Ikuti akun:
+                </label>
+                <ClaySelect
+                  id="akun-pasangan-impor"
+                  value={akunPasangan}
+                  onChange={setAkunPasangan}
+                  placeholder="Pilih akun pasangan"
+                  options={[
+                    { value: 'transaksi', label: 'Transaksi' },
+                    { value: 'pembayaran', label: 'Pembayaran' },
+                  ]}
+                />
+              </div>
+            )}
             <button
               onClick={pulihkan}
-              disabled={loading}
+              disabled={loading || (supabaseAktif && !pilihanImporLengkap)}
               className="clay-btn clay-key-danger solid-danger btn-md mt-2 w-full text-white hover:brightness-110 disabled:opacity-60"
             >
               {loading
@@ -305,7 +364,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
             {!supabaseAktif && (
             <button
               onClick={imporSupabaseSaja}
-              disabled={loading}
+              disabled={loading || !pilihanImporLengkap}
               className="clay-btn clay-btn-secondary btn-md mt-2 w-full text-slate-700 disabled:opacity-60"
             >
               Impor ke Supabase Saja

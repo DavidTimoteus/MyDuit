@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { imporBackupKeSupabase, petakanBackup, verifikasiImpor } from './imporSupabase.js'
+import { imporBackupKeSupabase, petakanBackup, terapkanPilihanImpor, verifikasiImpor } from './imporSupabase.js'
 
 const userId = '11111111-1111-4111-8111-111111111111'
 const data = {
@@ -106,6 +106,35 @@ for (const [nama, ubah, pola] of [
     /diblokir/,
   )
   assert.equal(terkirimRusak, 0, nama)
+}
+
+// Pilihan eksplisit user untuk baris tanpa akun / pasangan akun beda:
+// data backup asli tidak diubah, tanpa pilihan impor tetap terblokir.
+{
+  const tanpaAkun = structuredClone(data)
+  tanpaAkun.akun.push({ id: 'a2', nama: 'Bank', saldo: 0, deleted: false })
+  tanpaAkun.transaksi[0].akunId = null
+  tanpaAkun.pembayaranUtang[0].akunId = null
+  const dipilih = terapkanPilihanImpor(tanpaAkun, { akunTujuanId: 'a2' })
+  assert.equal(dipilih.transaksi[0].akunId, 'a2')
+  assert.equal(dipilih.pembayaranUtang[0].akunId, 'a2')
+  assert.equal(tanpaAkun.transaksi[0].akunId, null, 'data asli tidak diubah')
+  assert.deepEqual(verifikasiImpor(dipilih, await petakanBackup(dipilih, userId)), [])
+  // Akun tujuan yang tidak ada di backup tidak mengisi apa pun.
+  const tujuanHilang = terapkanPilihanImpor(tanpaAkun, { akunTujuanId: 'akun-hilang' })
+  assert.equal(tujuanHilang.transaksi[0].akunId, null)
+  assert.ok(verifikasiImpor(tujuanHilang, await petakanBackup(tujuanHilang, userId)).length > 0)
+
+  const bedaAkun = structuredClone(data)
+  bedaAkun.akun.push({ id: 'a2', nama: 'Bank', saldo: 0, deleted: false })
+  bedaAkun.pembayaranUtang[0].akunId = 'a2'
+  const ikutTransaksi = terapkanPilihanImpor(bedaAkun, { akunPasangan: 'transaksi' })
+  assert.equal(ikutTransaksi.pembayaranUtang[0].akunId, 'a1')
+  assert.deepEqual(verifikasiImpor(ikutTransaksi, await petakanBackup(ikutTransaksi, userId)), [])
+  const ikutPembayaran = terapkanPilihanImpor(bedaAkun, { akunPasangan: 'pembayaran' })
+  assert.equal(ikutPembayaran.transaksi[0].akunId, 'a2')
+  assert.deepEqual(verifikasiImpor(ikutPembayaran, await petakanBackup(ikutPembayaran, userId)), [])
+  assert.equal(bedaAkun.pembayaranUtang[0].akunId, 'a2', 'data asli tidak diubah')
 }
 
 console.log('imporSupabase.test: OK')

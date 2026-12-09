@@ -172,7 +172,10 @@ sync dipertahankan terisolasi dan user diperingatkan sebelum keluar), callback O
 impor yang memblokir referensi menggantung (F-10: transaksi/pembayaran yang
 menunjuk akun, utang, atau transaksi pasangan yang tidak ada di backup, serta
 pembayaran nominal tidak valid, menghentikan impor sebelum baris pertama
-dikirim — tidak ada lagi penempatan diam-diam ke akun pertama), dan
+dikirim — tidak ada lagi penempatan diam-diam ke akun pertama; baris tanpa
+akun dan pasangan pembayaran yang akunnya beda kini diselesaikan lewat
+pilihan eksplisit user di preview backup — akun tujuan / akun pasangan —
+diterapkan ke salinan data, file backup asli tidak diubah), dan
 migrasi SQL + RLS/RPC di `supabase/` (uji PGlite termasuk hapus pembayaran
 utang dan hapus pindah saldo multi-baris: atomik, idempoten, konflik versi,
 penolakan user lain/anon; edit/hapus transaksi pembayaran utang dan pindah
