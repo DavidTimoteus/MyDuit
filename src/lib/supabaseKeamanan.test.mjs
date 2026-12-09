@@ -270,7 +270,7 @@ const penandaLengkap = {
   versi: VERSI_MIGRASI_MINIMUM, guard_multi_tabel: true, status_utang_turunan: true,
   update_langsung_tertutup: true, rebuild_tanpa_bump_palsu: true,
   kunci_basis_mata_uang: true, grant_berbahaya_tertutup: true,
-  fungsi_internal_tertutup: true, delete_langsung_tertutup: true, guard_kategori_terpakai: true, guard_baris_aktif: true, guard_transaksi_aktif: true, guard_pembayaran_aktif: true, guard_utang_tertaut: true, guard_total_utang: true, guard_op_racun: true, guard_hapus_khusus: true, guard_tautkan_impor: true, guard_op_racun_umum: true, guard_op_tidak_diizinkan: true, impor_ulang_rekening: true,
+  fungsi_internal_tertutup: true, delete_langsung_tertutup: true, guard_kategori_terpakai: true, guard_baris_aktif: true, guard_transaksi_aktif: true, guard_pembayaran_aktif: true, guard_utang_tertaut: true, guard_total_utang: true, guard_op_racun: true, guard_hapus_khusus: true, guard_tautkan_impor: true, guard_op_racun_umum: true, guard_op_tidak_diizinkan: true, impor_ulang_rekening: true, impor_ulang_pindah: true,
 }
 assert.equal(validasiPenandaMigrasi(penandaLengkap), penandaLengkap)
 assert.throws(() => validasiPenandaMigrasi({ ...penandaLengkap, versi: 3 }), /MIGRASI_BELUM_LENGKAP/)
