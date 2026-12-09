@@ -199,6 +199,7 @@ export const KATEGORI_DEFAULT = {
 }
 
 export async function seedKategoriJikaKosong(uid) {
+  if (sbAktif(uid)) return facadeSupabase.seedKategori(uid, KATEGORI_DEFAULT)
   // ANTI-DUPLIKAT: hook ini terpasang di beberapa komponen yang mount bersamaan
   // (TransaksiView + RightPanel + Budget) — check-then-insert murni berisiko
   // TOCTOU (semua melihat "kosong" lalu men-seed berkali-kali). Karena Firestore
@@ -1027,6 +1028,8 @@ export async function hapusPindahSaldo(uid, trans) {
 // rusak baru tidak bisa muncul dari versi ini.
 export async function bersihkanTransaksiRusak(uid) {
   if (!uid || IS_DEMO_UID(uid)) return 0
+  // Pembersihan data lama Firestore; baris Supabase divalidasi RPC/RLS.
+  if (sbAktif(uid)) return 0
   const { db } = getFirebase()
   const markerRef = doc(userCol(uid, 'meta'), 'bersihTxRusak')
   try {
@@ -1148,6 +1151,8 @@ export function kunciKategori(nama, jenis) {
 // Idempoten — dokumen bersih dilewati. Dipanggil sekali per user setelah login.
 export async function migrasiNormalisasi(uid) {
   if (!uid || IS_DEMO_UID(uid)) return 0
+  // Pembersihan data lama Firestore; baris Supabase divalidasi RPC/RLS.
+  if (sbAktif(uid)) return 0
   const { db } = getFirebase()
   const markerRef = doc(userCol(uid, 'meta'), 'migrasiNormalisasi')
   const markerSnap = await getDoc(markerRef)
@@ -1264,6 +1269,8 @@ export async function migrasiNormalisasi(uid) {
 // importGas + restore selalu isi jam, index jam READY).
 export async function migrasiJam(uid) {
   if (!uid || IS_DEMO_UID(uid)) return 0
+  // Pembersihan data lama Firestore; baris Supabase divalidasi RPC/RLS.
+  if (sbAktif(uid)) return 0
   const { db } = getFirebase()
   const markerRef = doc(userCol(uid, 'meta'), 'migrasiJam2')
   const markerSnap = await getDoc(markerRef)
@@ -1795,6 +1802,18 @@ export async function tetapkanMataUangDasar(uid, currency, { paksa = false, sink
     }
     return kode
   }
+  if (sbAktif(uid)) {
+    // Basis mata uang belum punya kolom profil Supabase: kunci lokal saja,
+    // jangan tulis meta Firestore. Sinkron antar-perangkat = pekerjaan lanjutan.
+    const status = bacaStatusBasis()
+    if (!paksa && status.terkunci && status.basis) return status.basis
+    simpanBasisMataUang(kode, { terkunci: true })
+    if (sinkronLokasi) {
+      const kNeg = negaraUntukMataUang(kode)
+      if (kNeg) simpanNegaraManual(kNeg)
+    }
+    return kode
+  }
   const { db } = getFirebase()
   const metaRef = doc(db, 'users', uid, 'meta', 'mataUang')
   if (!paksa) {
@@ -1840,6 +1859,14 @@ export async function inisialisasiMataUangDasar(uid) {
 
   // Ambil kurs live di latar belakang secepatnya saat online
   segarkanKursGlobal().catch(() => {})
+
+  if (sbAktif(uid)) {
+    const status = bacaStatusBasis()
+    if (status.terkunci && status.basis) return status.basis
+    const provisional = uangAktif().currency || 'IDR'
+    simpanBasisMataUang(provisional, { terkunci: false })
+    return provisional
+  }
 
   try {
     const { db } = getFirebase()

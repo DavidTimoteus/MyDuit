@@ -232,6 +232,26 @@ export function buatFacadeSupabase(deps = {}) {
     return id
   }
 
+  // Seed kategori default: hanya nama+jenis yang belum ada di lokal dibuat
+  // (op outbox per kategori). Aman dipanggil ulang dari banyak komponen.
+  async function seedKategori(uid, defaults) {
+    const ada = new Set((await daftar('kategori', uid)).map(barisKeKategori)
+      .map((k) => `${(k.jenis ?? '').toLowerCase()}::${k.nama.trim().toLowerCase()}`))
+    let dibuat = false
+    for (const [jenis, daftarNama] of Object.entries(defaults || {})) {
+      for (const nama of daftarNama || []) {
+        const kunci = `${jenis.toLowerCase()}::${String(nama).trim().toLowerCase()}`
+        if (ada.has(kunci)) continue
+        ada.add(kunci)
+        await jalankan(uid, rencanaUmum('kategori', null, {
+          id: buatId(), nama: normalisasiNamaKategori(nama), jenis,
+        }))
+        dibuat = true
+      }
+    }
+    return dibuat
+  }
+
   async function cekPemakaianKategori(uid, kategoriId) {
     const kosong = {
       transaksi: { dipakai: false, jumlah: 0 },
@@ -284,7 +304,7 @@ export function buatFacadeSupabase(deps = {}) {
     tambahAkun, updateAkun, hapusAkun, simpanTransaksi, updateTransaksi,
     hapusTransaksi, hapusTransaksiMassal, pindahSaldo, hapusPindahSaldo,
     simpanBudget, hapusBudget, simpanUtang, hapusUtang, ambilAtauBuatKategori,
-    cekPemakaianKategori, updateKategori, hapusKategori, bayarUtang,
+    cekPemakaianKategori, updateKategori, hapusKategori, bayarUtang, seedKategori,
   }
 }
 

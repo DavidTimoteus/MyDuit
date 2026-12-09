@@ -124,4 +124,28 @@ function buatFacade(baris = {}) {
   assert.deepEqual(pakai.budget, { dipakai: false, jumlah: 0 })
 }
 
+// Seed kategori: hanya yang belum ada dibuat; panggil ulang tidak dobel.
+{
+  const { facade, rencana } = buatFacade({
+    kategori: [{ id: KAT, nama: 'Gaji', jenis: 'pemasukan', version: 1 }],
+  })
+  const dibuat = await facade.seedKategori('u1', {
+    pemasukan: ['Gaji', 'Bonus'], pengeluaran: ['Makanan'],
+  })
+  assert.equal(dibuat, true)
+  assert.equal(rencana.length, 2)
+  assert.ok(rencana.every((r) => r.op.tabel === 'kategori'))
+  const { facade: f2, rencana: r2 } = buatFacade({
+    kategori: [
+      { id: KAT, nama: 'gaji', jenis: 'pemasukan', version: 1 },
+      { id: AKUN, nama: 'Bonus', jenis: 'pemasukan', version: 1 },
+      { id: AKUN2, nama: 'Makanan', jenis: 'pengeluaran', version: 1 },
+    ],
+  })
+  assert.equal(await f2.seedKategori('u1', {
+    pemasukan: ['Gaji', 'Bonus'], pengeluaran: ['Makanan'],
+  }), false)
+  assert.equal(r2.length, 0)
+}
+
 console.log('supabaseFacade: semua tes lulus')
