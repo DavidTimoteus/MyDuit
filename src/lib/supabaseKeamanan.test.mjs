@@ -399,7 +399,11 @@ await assert.rejects(() => adaptorHitungRusak.hitungBaris('akun'), /Content-Rang
   assert.ok(!galat409.message.includes('RAHASIA-NILAI-BARIS'), galat409.message)
   assert.ok(!galat409.message.includes('duplicate key'), galat409.message)
   assert.equal(galatOpDeterministik(galat), true)
-  for (const kode of ['23514', '23502', '22007', '22008', '22003', '22001', '22023']) {
+  // 42804 datatype_mismatch + 22004 null_value_not_allowed: payload op
+  // bertipe salah (mis. jumlah objek/boolean dari outbox rusak) ditolak
+  // PostgREST sebelum RPC jalan; retry payload sama tidak akan pernah
+  // lolos, jadi harus konflik manual, bukan macetkan antrean.
+  for (const kode of ['23514', '23502', '22007', '22008', '22003', '22001', '22023', '42804', '22004']) {
     assert.equal(galatOpDeterministik({ statusHttp: 400, kodeSupabase: kode }), true, kode)
   }
   // PostgREST memetakan foreign_key/unique violation ke HTTP 409, bukan

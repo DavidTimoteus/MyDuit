@@ -119,6 +119,8 @@ const KODE_OP_DETERMINISTIK = new Set([
   '22003', // numeric_value_out_of_range
   '22001', // string_data_right_truncation
   '22023', // invalid_parameter_value
+  '22004', // null_value_not_allowed
+  '42804', // datatype_mismatch (tipe argumen RPC salah, mis. jumlah objek)
   '23502', '23514', // not_null / check violation
 ])
 // PostgREST memetakan foreign_key_violation (23503) dan
