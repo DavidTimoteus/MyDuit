@@ -3,12 +3,14 @@
 Status per 9 Des 2026 malam: kode cutover di branch `feat/cutover-supabase`
 di belakang flag `VITE_BACKEND=supabase`; migrasi 0004–0031 sudah terpasang di
 proyek Supabase produksi dan `npm run test:platform` membuktikan anon ditolak
-di semua tabel/RPC, termasuk insert/update/delete langsung (F-03, 46 cek OK
-9 Des 2026 malam; satu-satunya gagal = Google OAuth belum aktif). Produksi UI
-masih Firestore. Belum terbukti/selesai:
-provider Google OAuth Supabase Auth belum aktif (`external.google=false`,
-authorize HTTP 400 — perlu diaktifkan Boss di dashboard), uji JWT user nyata,
-impor ulang terverifikasi, uji konflik dua perangkat, dan deploy cutover.
+di semua tabel/RPC, termasuk insert/update/delete langsung (F-03), dan
+provider Google OAuth Supabase Auth sudah aktif (`npm run test:platform`
+lulus penuh 9 Des 2026 20:56 WIB; cek JWT user nyata dilewati karena
+`SUPABASE_TEST_JWT` tidak diisi). Produksi UI masih Firestore.
+Belum terbukti/selesai: uji JWT user nyata (login Google sungguhan;
+consent screen Google masih mode testing, jadi hanya test user terdaftar
+yang bisa masuk), impor ulang terverifikasi, uji konflik dua perangkat,
+dan deploy cutover.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 
