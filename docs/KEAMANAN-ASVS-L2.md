@@ -22,9 +22,9 @@ Dokumen ini bukan sertifikat dan bukan klaim lulus penuh. Status hanya
 |---|---|---|---|
 | Spoofing | JWT palsu, sesi curian | Google OAuth PKCE, token wajib, anon ditolak | Sebagian: JWT palsu ditolak uji platform; MFA org belum terbukti |
 | Tampering | IDOR, mass assignment, edit saldo langsung | RLS+FORCE RLS, FK komposit, RPC allowlist, direct CRUD ditutup | Lulus lokal PGlite 245/245; dua JWT nyata belum terbukti |
-| Repudiation | Hapus data tanpa jejak | `mutasi_log`, `audit_keamanan` migrasi 0034 | Belum live: 0034 belum di-apply produksi |
+| Repudiation | Hapus data tanpa jejak | `mutasi_log`, `audit_keamanan` migrasi 0034 | Live: migrasi 0034 ter-apply produksi |
 | Information disclosure | Baca data user lain, log sensitif, secret di bundle | RLS per `user_id`, galat server disanitasi, log render tanpa objek galat | Sebagian: dua JWT nyata dan pentest belum ada |
-| Denial of service | Loop op, payload raksasa | Batas impor 10.000 baris, berkas 15 MB, batas 300 op/menit/user di 0034 | Belum live untuk batas op; rate limit Supabase Auth/API belum terverifikasi |
+| Denial of service | Loop op, payload raksasa | Batas impor 10.000 baris, berkas 15 MB, batas 300 op/menit/user di 0034 | Batas op live (0034); rate limit Supabase Auth aktif, limit API belum terverifikasi ulang |
 | Elevation of privilege | Fork menimpa produksi, action pihak ketiga berubah | Branch protection, CODEOWNERS, workflow fork wajib persetujuan, action dipin SHA | Lulus konfigurasi repo; MFA GitHub belum terbukti |
 
 ## Matriks kontrol
@@ -39,13 +39,13 @@ Dokumen ini bukan sertifikat dan bukan klaim lulus penuh. Status hanya
 | Secret service-role di klien/repo | Lulus pemindaian | Tidak ditemukan; Edge Function hanya membaca env server |
 | XSS sink berbahaya | Lulus pemindaian kode | Tidak ada `dangerouslySetInnerHTML`/`innerHTML=`/`eval`/`document.write` di `src` non-tes |
 | CodeQL | Lulus run terakhir sebelum pengerasan ini | Run `48365797442` success; alert code-scanning terbaca 0 |
-| Dependabot | Remediasi di branch ini, alert belum tertutup | Awal 112 alert branch default (3 critical, 63 high, 36 moderate, 10 low): produksi websocket-driver/@grpc/grpc-js/dompurify, sisanya dev/desktop (electron, tar, cross-spawn, glob, minimatch, extract-zip, dll). Semua dinaikkan ke versi patched (electron 42.11.18, electron-builder 26.18.0, overrides transitive), `impeccable` tak terpakai dihapus, extract-zip hilang. Alert GitHub hanya tertutup sesudah merge ke branch default — sampai itu terbukti, status belum bersih di GitHub |
+| Dependabot | Lulus | Alert terbuka 0 per GitHub API 10 Des 2026 (awal 112); remediasi sudah merge ke branch default |
 | `npm audit` | **Gagal dijalankan** | Registry policy 403 `policy_denied`; bukan bukti bersih |
 | OSV dependensi | Lulus kecuali false positive xlsx | Ulang OSV root+desktop: 1.262 paket unik, sisa 2 advisory `xlsx` 0.20.3. Range rentan GHSA `<0.19.3`/`<0.20.2`, jadi vendor 0.20.3 sudah patched; OSV tetap menandai karena npm mentok 0.18.5 tanpa fixed version. Tes `dependensiKeamanan` menjaga versi patched minimum |
 | GitHub Actions pin SHA | Lulus | Semua `uses:` dipin commit 40 hex; tes `keamananHeader` menjaga |
-| Audit log sensitif | Sebagian | `mutasi_log` + `audit_keamanan` migrasi 0034 live; audit hapus akun menunggu Edge Function deploy |
+| Audit log sensitif | Sebagian | `mutasi_log` + `audit_keamanan` migrasi 0034 live; audit hapus akun di Edge Function live, uji akun sekali pakai belum |
 | Retensi/purge soft-delete | Sebagian | `purge_soft_delete` retensi minimum 90 hari migrasi 0034 live; purge berkala belum terjadwal |
-| Hapus akun login | **Belum live** | UI tersambung ke Edge Function `hapus-akun` (JWT pemilik + konfirmasi, tes klien lulus); function belum deploy dan secret server belum terbukti, jadi belum boleh diklaim bekerja live |
+| Hapus akun login | Sebagian live | Edge Function `hapus-akun` ter-deploy produksi, `verify_jwt=true`; POST tanpa JWT ditolak 401 (dicek 10 Des 2026). Hapus akun sekali pakai end-to-end belum diuji, jadi belum diklaim tuntas |
 | Rate limit/abuse | Sebagian | Trigger 300 op/menit/user migrasi 0034 live; limit Auth/API Supabase belum diverifikasi |
 | Backup-restore drill | Lulus lokal | `drillCadangan.test.mjs`: ekspor→petakan→verifikasi; restore server/PITR belum diuji |
 | Backup/PITR Supabase Free | **Belum terbukti** | Tidak diverifikasi dari dashboard; jangan dianggap ada |
@@ -57,10 +57,10 @@ Dokumen ini bukan sertifikat dan bukan klaim lulus penuh. Status hanya
 ## Urutan penutupan
 
 1. Jadwalkan purge berkala migrasi 0034.
-2. Deploy Edge Function hapus akun (`npm run deploy:hapus-akun`, token operator
-   di luar repo), verifikasi secret server, uji akun sekali pakai.
+2. Uji hapus akun sekali pakai end-to-end (Edge Function sudah live,
+   tanpa JWT ditolak 401).
 3. Uji dua JWT user nyata + konflik dua perangkat nyata.
-4. Merge remediasi dependensi ke branch default, lalu verifikasi alert
-   Dependabot benar-benar tertutup per severity.
+4. ~~Merge remediasi dependensi~~ selesai: alert Dependabot terbuka 0
+   (GitHub API, 10 Des 2026).
 5. Verifikasi MFA GitHub/Supabase, rate limit Auth/API, backup/PITR.
 6. Pentest independen terhadap ASVS 5.0.0 L2, remediasi, retest.
