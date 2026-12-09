@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDialogAkses } from '../../lib/aksesDialog.js'
 import { exportData, hapusAkunPermanen, hapusSemuaData, restoreData } from './backup.js'
+import { bacaSesi } from '../../lib/supabaseAuth.js'
+import { buatAdaptorSupabase } from '../../lib/supabaseAdapter.js'
+import { petakanBackup, verifikasiImpor } from './imporSupabase.js'
+import { normalisasiDataBackup } from './normalisasiBackup.js'
 import { portalBody } from '../../lib/portal.js'
 import { useBahasa } from '../../lib/i18n.js'
 import PeriksaData from './PeriksaData.jsx'
@@ -140,7 +144,22 @@ export default function BackupModal({ open, onClose, uid, userName }) {
     setProgress({ done: 0, total: 0 })
     try {
       const n = await restoreData(uid, preview.json, (p) => setProgress(p))
-      setMsg({ type: 'ok', text: `Pemulihan ${n} dokumen selesai.` })
+      let tambahan = ''
+      const sesi = bacaSesi()
+      const urlSb = import.meta.env.VITE_SUPABASE_URL
+      const kunciSb = import.meta.env.VITE_SUPABASE_ANON_KEY
+      if (sesi?.access_token && urlSb && kunciSb) {
+        const sub = JSON.parse(atob(sesi.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub
+        const dataBersih = normalisasiDataBackup(preview.json.data)
+        const baris = await petakanBackup(dataBersih, sub)
+        const masalah = verifikasiImpor(dataBersih, baris)
+        const adaptor = buatAdaptorSupabase({ url: urlSb, anonKey: kunciSb, token: sesi.access_token })
+        for (const tabel of ['akun', 'kategori', 'utang']) await adaptor.imporBaris(tabel, baris[tabel])
+        await adaptor.imporBaris('transaksi', baris.transaksi.map(({ pembayaran_utang_id, ...sisa }) => sisa))
+        await adaptor.imporBaris('pembayaran_utang', baris.pembayaran_utang)
+        tambahan = ` Impor Supabase selesai${masalah.length ? `, catatan: ${masalah.join('; ')}` : ''}.`
+      }
+      setMsg({ type: 'ok', text: `Pemulihan ${n} dokumen selesai.${tambahan}` })
       setPreview(null)
     } catch (e) {
       setMsg({ type: 'err', text: e?.message ?? 'Gagal memulihkan.' })

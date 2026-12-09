@@ -5,6 +5,7 @@ import ModulSkeleton from "./ModulSkeleton.jsx";
 import UserMenuSheet from "./UserMenuSheet.jsx";
 import SyncConflictPopup from "./SyncConflictPopup.jsx";
 import { mintaStoragePersisten } from "../lib/outbox.js";
+import { sesiDariHash, simpanSesi } from "../lib/supabaseAuth.js";
 // Theme locked to Neumorphism
 import { getFirebase, hapusCacheFirestoreLokal } from "../lib/firebase.js";
 import { portalBody } from "../lib/portal.js";
@@ -611,7 +612,7 @@ export default function Shell({ user }) {
   
   const [fabDial, setFabDial] = useState(false);
   useEffect(() => { setFabDial(false); }, [tab]);
-  useEffect(() => { mintaStoragePersisten(); }, []);
+  useEffect(() => { mintaStoragePersisten(); const sesi = sesiDariHash(window.location.hash); if (sesi) { simpanSesi(sesi); history.replaceState(null, "", window.location.pathname); } }, []);
 
   // Pintasan keyboard tambah transaksi (Ctrl+Alt+I pemasukan,
   // Ctrl+Alt+E pengeluaran) — memakai jalur aksi cepat yang sama dengan
