@@ -150,7 +150,12 @@ migrasi `202612090009`: pilihan sinkron antar-perangkat, default IDR tidak
 mengunci onboarding akun kosong, fallback lokal saat offline/server belum
 migrasi), insert langsung ke tabel data ditutup (migrasi `202612090010`:
 impor backup lewat RPC `impor_baris` dan pembuatan profil lewat RPC
-`pastikan_profil`, keduanya memaksa `user_id` dari JWT), dan migrasi
+`pastikan_profil`, keduanya memaksa `user_id` dari JWT), saldo impor
+dibangun ulang server (migrasi `202612090011`: kolom `saldo_awal`, RPC
+`rebuild_saldo_cache` menghitung `saldo_cache = saldo_awal + delta
+transaksi aktif`, `saldo_cache` dari berkas backup diabaikan, koreksi
+saldo menggeser `saldo_awal`, selisih hasil rebuild memblokir status
+impor selesai), dan migrasi
 SQL + RLS/RPC di `supabase/`.
 Rancangan dan status: `docs/MIGRASI-SUPABASE.md`.
 

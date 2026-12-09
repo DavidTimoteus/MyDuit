@@ -26,11 +26,19 @@ assert.equal(baris.budget[0].bulan, '2026-12')
 assert.equal(baris.budget[0].batas, 500000)
 assert.equal('_urutan' in baris.budget[0], false)
 assert.deepEqual(verifikasiImpor(data, baris), [])
+// F-02: saldo backup 100000, delta transaksi -10000 -> saldo_awal turunan
+// 110000; cache yang dikirim hanya saldo_awal, final dibangun server.
+assert.equal(baris.akun[0].saldo_awal, 110000)
+assert.equal(baris.akun[0].saldo_cache, 110000)
 
 const panggilan = []
 const adaptor = {
   async imporBaris(tabel, rows) { panggilan.push(['impor', tabel, rows]) },
   async perbaruiBaris(tabel, id, patch) { panggilan.push(['perbarui', tabel, id, patch]) },
+  async rebuildSaldoCache() {
+    panggilan.push(['rebuild', 'akun'])
+    return [{ akun_id: baris.akun[0].id, saldo_cache: 100000 }]
+  },
 }
 await imporBackupKeSupabase(adaptor, baris)
 assert.deepEqual(
@@ -43,6 +51,7 @@ assert.deepEqual(
     ['impor', 'pembayaran_utang'],
     ['impor', 'budget'],
     ['perbarui', 'transaksi'],
+    ['rebuild', 'akun'],
   ],
 )
 assert.equal(panggilan[3][2][0].pembayaran_utang_id, undefined)
@@ -63,3 +72,13 @@ await assert.rejects(
 assert.equal(terkirim, 0)
 
 console.log('imporSupabase.test: OK')
+
+// F-02: hasil rebuild server yang beda dari saldo backup memblokir selesai.
+await assert.rejects(
+  imporBackupKeSupabase({
+    async imporBaris() {},
+    async perbaruiBaris() {},
+    async rebuildSaldoCache() { return [{ akun_id: baris.akun[0].id, saldo_cache: 99999 }] },
+  }, baris),
+  /selisih saldo/,
+)

@@ -29,6 +29,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090007_mutasi_log.sql', 
 await db.exec(readFileSync(new URL('../migrations/202612090008_hapus_semua_data.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090009_mata_uang_profil.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090010_tutup_insert_langsung.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090011_saldo_awal_rebuild.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -251,6 +252,42 @@ cek('impor_baris: anon ditolak', anonImpor)
 let anonProfil = false
 try { await db.query(`select pastikan_profil('X')`) } catch { anonProfil = true }
 cek('pastikan_profil: anon ditolak', anonProfil)
+await db.exec(`reset role;`)
+// Migrasi 0011 (F-02): cache impor tidak dipercaya; server membangun ulang
+// saldo_cache = saldo_awal + delta transaksi aktif. Koreksi saldo ikut
+// menggeser saldo_awal agar rebuild tidak membatalkannya.
+await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
+const akunF02 = 'cdcdcdcd-cdcd-cdcd-cdcd-cdcdcdcdcdcd'
+const barisF02 = JSON.stringify([{ id: akunF02, nama: 'F02', tipe: 'Bank', saldo_awal: 110000, saldo_cache: 999999 }])
+r = await db.query(`select impor_baris('akun','${barisF02}') h`)
+cek('F-02: impor akun ok', Number(r.rows[0].h.dimasukkan) === 1)
+r = await db.query(`select saldo_awal, saldo_cache from akun where id='${akunF02}'`)
+cek('F-02: saldo_cache payload diabaikan, mulai dari saldo_awal',
+  Number(r.rows[0].saldo_awal) === 110000 && Number(r.rows[0].saldo_cache) === 110000)
+const txF02 = JSON.stringify([{ id: 'dededede-dede-dede-dede-dededededede', jenis: 'pengeluaran',
+  jumlah: 10000, akun_id: akunF02, tanggal: '2026-12-09' }])
+await db.query(`select impor_baris('transaksi','${txF02}') h`)
+r = await db.query(`select * from rebuild_saldo_cache()`)
+const hasilF02 = r.rows.find((x) => x.akun_id === akunF02)
+cek('F-02: rebuild server 110000-10000=100000', Number(hasilF02?.saldo_cache) === 100000)
+r = await db.query(`select koreksi_saldo(gen_random_uuid(),'${akunF02}',90000) h`)
+cek('F-02: koreksi saldo ok', r.rows[0].h.status === 'ok')
+r = await db.query(`select * from rebuild_saldo_cache()`)
+cek('F-02: rebuild sesudah koreksi tetap 90000',
+  Number(r.rows.find((x) => x.akun_id === akunF02)?.saldo_cache) === 90000)
+r = await db.query(`select * from rekonsiliasi_saldo()`)
+cek('F-02: rekonsiliasi selisih nol sesudah rebuild',
+  r.rows.every((x) => Number(x.selisih) === 0))
+const akunBaruF02 = 'efefefef-efef-efef-efef-efefefefefef'
+r = await db.query(`select terapkan_op(gen_random_uuid(),'akun','insert','${akunBaruF02}',0,'{"nama":"Baru","tipe":"Tunai","saldo_cache":7000}') h`)
+cek('F-02: op insert akun saldo awal ok', r.rows[0].h.status === 'ok')
+r = await db.query(`select saldo_awal, saldo_cache from akun where id='${akunBaruF02}'`)
+cek('F-02: saldo awal akun baru tercatat sebagai saldo_awal',
+  Number(r.rows[0].saldo_awal) === 7000 && Number(r.rows[0].saldo_cache) === 7000)
+await db.exec(`reset role; set role anon;`)
+let anonRebuild = false
+try { await db.query(`select * from rebuild_saldo_cache()`) } catch { anonRebuild = true }
+cek('F-02: rebuild anon ditolak', anonRebuild)
 await db.exec(`reset role;`)
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)

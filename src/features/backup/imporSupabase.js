@@ -3,6 +3,19 @@
 // dan per akun; selisih apa pun menghentikan cutover (audit F-08/F-09).
 import { idImpor } from './uuidv5.js'
 
+// Delta saldo per akun dari transaksi aktif hasil pemetaan (F-02):
+// pemasukan +, pengeluaran -, pindah -asal/+tujuan.
+export function deltaPerAkun(transaksi) {
+  const delta = new Map()
+  const tambah = (id, nilai) => { if (id) delta.set(id, (delta.get(id) || 0) + nilai) }
+  for (const t of transaksi || []) {
+    if (t.deleted_at) continue
+    if (t.jenis === 'pindah') { tambah(t.dari_id, -t.jumlah); tambah(t.ke_id, t.jumlah) }
+    else tambah(t.akun_id, t.jenis === 'pemasukan' ? t.jumlah : -t.jumlah)
+  }
+  return delta
+}
+
 export async function petakanBackup(data, userId) {
   const peta = async (tipe, daftar) => {
     const m = new Map()
@@ -16,11 +29,38 @@ export async function petakanBackup(data, userId) {
   const idBayar = await peta('pembayaranUtang', data.pembayaranUtang)
   const idBudget = await peta('budget', data.budget)
   const hapus = (d) => (d.deleted ? '1970-01-01T00:00:00.000Z' : null)
+  const transaksi = (data.transaksi || []).filter((d) => Math.round(d.jumlah || 0) > 0).map((d) => ({
+    id: idTx.get(d.id), user_id: userId,
+    // Format backup/Firestore memakai 'pindah saldo'; Postgres 'pindah'.
+    // Tanpa pemetaan ini pindah saldo terimpor sebagai pengeluaran.
+    jenis: d.jenis === 'pemasukan' ? 'pemasukan' : ['pindah', 'pindah saldo'].includes(d.jenis) ? 'pindah' : 'pengeluaran',
+    jumlah: Math.round(d.jumlah),
+    akun_id: ['pindah', 'pindah saldo'].includes(d.jenis) ? null : (d.akunId && idAkun.get(d.akunId)) || [...idAkun.values()][0] || null,
+    dari_id: d.dariId ? idAkun.get(d.dariId) || null : null,
+    ke_id: d.keId ? idAkun.get(d.keId) || null : null,
+    kategori_id: d.kategoriId ? idKategori.get(d.kategoriId) || null : null,
+    utang_id: d.utangId ? idUtang.get(d.utangId) || null : null,
+    pembayaran_utang_id: d.pembayaranUtangId ? idBayar.get(d.pembayaranUtangId) || null : null,
+    tanggal: d.tanggal, jam: d.jam || '00:00', catatan: d.catatan || '',
+    ref_struk: String(d.refStruk || '').trim().slice(0, 40) || null,
+    deleted_at: hapus(d),
+  }))
+  // F-02: backup tidak punya kolom saldo awal eksplisit, jadi saldo_awal
+  // diturunkan = saldo backup - delta transaksi aktif. Yang dikirim hanya
+  // saldo_awal itu; saldo_cache final dibangun ulang server (rebuild),
+  // bukan disalin dari backup. Selisih historis yang tidak terjelaskan
+  // transaksi tetap terbawa sebagai saldo_awal, bukan hilang diam-diam.
+  const delta = deltaPerAkun(transaksi)
   return {
-    akun: (data.akun || []).map((d) => ({
-      id: idAkun.get(d.id), user_id: userId, nama: d.nama || 'Rekening',
-      tipe: d.tipe || 'Lainnya', saldo_cache: Math.round(d.saldo || 0), deleted_at: hapus(d),
-    })),
+    akun: (data.akun || []).map((d) => {
+      const id = idAkun.get(d.id)
+      const saldoAwal = Math.round(d.saldo || 0) - (delta.get(id) || 0)
+      return {
+        id, user_id: userId, nama: d.nama || 'Rekening',
+        tipe: d.tipe || 'Lainnya', saldo_awal: saldoAwal, saldo_cache: saldoAwal,
+        deleted_at: hapus(d),
+      }
+    }),
     kategori: (data.kategori || []).map((d) => ({
       id: idKategori.get(d.id), user_id: userId, nama: d.nama || 'Lainnya',
       jenis: d.jenis === 'pemasukan' ? 'pemasukan' : 'pengeluaran', deleted_at: hapus(d),
@@ -35,22 +75,7 @@ export async function petakanBackup(data, userId) {
       tgl_jatuh_tempo: d.tglJatuhTempo || null, status: d.status || 'Belum Lunas',
       deleted_at: hapus(d),
     })),
-    transaksi: (data.transaksi || []).filter((d) => Math.round(d.jumlah || 0) > 0).map((d) => ({
-      id: idTx.get(d.id), user_id: userId,
-      // Format backup/Firestore memakai 'pindah saldo'; Postgres 'pindah'.
-      // Tanpa pemetaan ini pindah saldo terimpor sebagai pengeluaran.
-      jenis: d.jenis === 'pemasukan' ? 'pemasukan' : ['pindah', 'pindah saldo'].includes(d.jenis) ? 'pindah' : 'pengeluaran',
-      jumlah: Math.round(d.jumlah),
-      akun_id: ['pindah', 'pindah saldo'].includes(d.jenis) ? null : (d.akunId && idAkun.get(d.akunId)) || [...idAkun.values()][0] || null,
-      dari_id: d.dariId ? idAkun.get(d.dariId) || null : null,
-      ke_id: d.keId ? idAkun.get(d.keId) || null : null,
-      kategori_id: d.kategoriId ? idKategori.get(d.kategoriId) || null : null,
-      utang_id: d.utangId ? idUtang.get(d.utangId) || null : null,
-      pembayaran_utang_id: d.pembayaranUtangId ? idBayar.get(d.pembayaranUtangId) || null : null,
-      tanggal: d.tanggal, jam: d.jam || '00:00', catatan: d.catatan || '',
-      ref_struk: String(d.refStruk || '').trim().slice(0, 40) || null,
-      deleted_at: hapus(d),
-    })),
+    transaksi,
     pembayaran_utang: (data.pembayaranUtang || []).map((d) => {
       const jumlah = Math.round(d.jumlah || 0)
       const kredit = Math.max(jumlah, Math.round(d.kredit ?? d.jumlah ?? 0))
@@ -132,6 +157,9 @@ export async function imporBackupKeSupabase(adaptor, baris, masalah = []) {
   if (masalah?.length) {
     throw new Error(`Impor Supabase diblokir, perbaiki dulu: ${masalah.join('; ')}`)
   }
+  if (typeof adaptor.rebuildSaldoCache !== 'function') {
+    throw new Error('Impor Supabase diblokir: adaptor tanpa rebuildSaldoCache (F-02)')
+  }
   for (const tabel of ['akun', 'kategori', 'utang']) {
     await adaptor.imporBaris(tabel, baris[tabel])
   }
@@ -146,6 +174,21 @@ export async function imporBackupKeSupabase(adaptor, baris, masalah = []) {
       await adaptor.perbaruiBaris('transaksi', tx.id, {
         pembayaran_utang_id: tx.pembayaran_utang_id,
       })
+    }
+  }
+  // F-02: sesudah semua transaksi masuk, server membangun ulang
+  // saldo_cache dari saldo_awal + delta; hasil beda dari harapan
+  // (saldo backup) memblokir status impor selesai.
+  const hasilRebuild = await adaptor.rebuildSaldoCache()
+  const delta = deltaPerAkun(baris.transaksi)
+  const server = new Map((hasilRebuild || []).map((r) => [r.akun_id, Number(r.saldo_cache)]))
+  for (const a of baris.akun) {
+    if (a.deleted_at) continue
+    const diharapkan = (a.saldo_awal || 0) + (delta.get(a.id) || 0)
+    if (server.get(a.id) !== diharapkan) {
+      throw new Error(
+        `selisih saldo ${a.nama}: server ${server.get(a.id)}, diharapkan ${diharapkan}`,
+      )
     }
   }
 }

@@ -127,6 +127,12 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
       const rows = await panggil(`/rest/v1/${tabel}?select=id&deleted_at=is.null`)
       return rows.length
     },
+    async rebuildSaldoCache() {
+      return panggil('/rest/v1/rpc/rebuild_saldo_cache', { method: 'POST', body: '{}' })
+    },
+    async rekonsiliasiSaldo() {
+      return panggil('/rest/v1/rpc/rekonsiliasi_saldo', { method: 'POST', body: '{}' })
+    },
     async rekonsiliasiUtang() {
       return panggil('/rest/v1/rpc/rekonsiliasi_utang', { method: 'POST', body: '{}' })
     },
@@ -136,6 +142,10 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
         const diharapkan = (baris[tabel] || []).filter((r) => !r.deleted_at).length
         const tersimpan = await this.hitungBaris(tabel)
         if (tersimpan < diharapkan) masalah.push(`${tabel}: server ${tersimpan}, diharapkan minimal ${diharapkan}`)
+      }
+      // F-02: drift cache vs saldo_awal+delta di server = masalah impor.
+      for (const r of (await this.rekonsiliasiSaldo()) || []) {
+        if (Number(r.selisih) !== 0) masalah.push(`saldo ${r.nama}: selisih server ${r.selisih}`)
       }
       const rekonsiliasi = await this.rekonsiliasiUtang()
       for (const r of rekonsiliasi || []) {
