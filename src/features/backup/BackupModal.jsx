@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDialogAkses } from '../../lib/aksesDialog.js'
 import { exportData, hapusAkunPermanen, hapusSemuaData, restoreData } from './backup.js'
-import { bacaSesi } from '../../lib/supabaseAuth.js'
+import { bacaSesi, segarkanSesi, simpanSesi } from '../../lib/supabaseAuth.js'
 import { buatAdaptorSupabase } from '../../lib/supabaseAdapter.js'
 import { petakanBackup, verifikasiImpor } from './imporSupabase.js'
 import { normalisasiDataBackup } from './normalisasiBackup.js'
@@ -140,8 +140,14 @@ export default function BackupModal({ open, onClose, uid, userName }) {
     if (!preview) return
     setLoading(true); setMsg(null)
     try {
-      const sesi = bacaSesi()
+      let sesi = bacaSesi()
       if (!sesi?.access_token) throw new Error('Belum login Supabase. Klik link login email dulu.')
+      if (sesi.refresh_token) {
+        try {
+          sesi = await segarkanSesi({ url: import.meta.env.VITE_SUPABASE_URL, anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY, refreshToken: sesi.refresh_token })
+          simpanSesi(sesi)
+        } catch { /* pakai sesi lama */ }
+      }
       const sub = JSON.parse(atob(sesi.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub
       const dataBersih = normalisasiDataBackup(preview.json.data)
       const baris = await petakanBackup(dataBersih, sub)
