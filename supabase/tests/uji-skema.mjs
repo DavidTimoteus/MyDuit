@@ -31,6 +31,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090009_mata_uang_profil.
 await db.exec(readFileSync(new URL('../migrations/202612090010_tutup_insert_langsung.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090011_saldo_awal_rebuild.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090012_larang_edit_multi_tabel.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090013_status_utang_turunan.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -412,6 +413,30 @@ r = await db.query(`select (select saldo_cache from akun where id='${akunG}') sa
   (select sisa_cache from utang where id='${utangG}') sisa`)
 cek('F-07G: penolakan akun terhapus tidak mengubah saldo/sisa',
   Number(r.rows[0].saldo) === 210000 && Number(r.rows[0].sisa) === 60000)
+await db.exec(`reset role;`)
+
+// Migrasi 0013: status utang turunan sisa_cache di server (payload klien /
+// impor / PATCH langsung tidak dipercaya). Bulan budget 01-12 regresi 0003.
+await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
+const utangS='77777777-8888-4999-8aaa-bbbbbbbbbbbb'
+r = await db.query(`select terapkan_op(gen_random_uuid(),'utang','insert','${utangS}',0,'{"nama_pihak":"S","total":50000,"status":"Lunas"}') h`)
+cek('0013: insert utang status Lunas payload ok', r.rows[0].h.status === 'ok')
+r = await db.query(`select status, sisa_cache from utang where id='${utangS}'`)
+cek('0013: sisa>0 status dipaksa Belum Lunas', r.rows[0].status === 'Belum Lunas' && Number(r.rows[0].sisa_cache) === 50000)
+const utangImporS='88888888-9999-4aaa-8bbb-cccccccccccc'
+const barisUtangS = JSON.stringify([{ id: utangImporS, nama_pihak: 'ImporS', total: 10000, sisa_cache: 0, status: 'Ngawur' }])
+r = await db.query(`select impor_baris('utang','${barisUtangS}') h`)
+cek('0013: impor utang sisa 0 ok', Number(r.rows[0].h.dimasukkan) === 1)
+r = await db.query(`select status from utang where id='${utangImporS}'`)
+cek('0013: sisa 0 status dipaksa Lunas', r.rows[0].status === 'Lunas')
+let patchStatusDitolak = false
+try { await db.query(`update utang set status='Ngawur' where id='${utangS}'`) } catch { patchStatusDitolak = true }
+cek('0013: PATCH langsung status ditolak (least privilege)', patchStatusDitolak)
+let bulanNgawurDitolak = false
+try {
+  await db.query(`select terapkan_op(gen_random_uuid(),'budget','insert',gen_random_uuid(),0,'{"kategori_id":"${kat}","bulan":"2026-13","batas":1000}') h`)
+} catch { bulanNgawurDitolak = true }
+cek('regresi 0003: budget bulan 13 ditolak', bulanNgawurDitolak)
 await db.exec(`reset role;`)
 
 console.log(`\n${lulus} lulus, ${gagal} gagal`)

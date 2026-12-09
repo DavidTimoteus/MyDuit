@@ -174,7 +174,10 @@ migrasi SQL + RLS/RPC di `supabase/` (uji PGlite termasuk hapus pembayaran
 utang dan hapus pindah saldo multi-baris: atomik, idempoten, konflik versi,
 penolakan user lain/anon; edit/hapus transaksi pembayaran utang dan pindah
 saldo lewat op umum dilarang server + klien, migrasi `202612090012`, agar
-sisa/saldo cache tidak rusak diam-diam), dan uji platform nyata
+sisa/saldo cache tidak rusak diam-diam; status utang diturunkan server dari
+`sisa_cache` di semua jalur tulis + constraint backstop, migrasi
+`202612090013`, jadi status `Lunas` tidak bisa disimpan dengan sisa > 0),
+dan uji platform nyata
 `npm run test:platform`
 (F-04: anon ditolak membaca tabel/RPC di PostgREST produksi dan penanda
 migrasi 0004–0011 diverifikasi ada di server; aman dijalankan ke produksi,

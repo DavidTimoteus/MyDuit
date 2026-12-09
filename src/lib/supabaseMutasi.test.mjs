@@ -60,6 +60,13 @@ r = rencanaUmum('utang', null, {
   id: UTANG, namaPihak: 'Budi', arah: 'utang', tipe: 'Utang', total: 50000,
 })
 assert.equal(r.baris[0].data.sisa_cache, 50000)
+// Status utang turunan sisa, bukan payload: utang lunas yang totalnya
+// dinaikkan kembali Belum Lunas di baris lokal (server migrasi 0013 sama).
+r = rencanaUmum('utang',
+  { id: UTANG, namaPihak: 'Budi', arah: 'utang', tipe: 'Utang', total: 50000, sisa: 0, status: 'Lunas', version: 3 },
+  { id: UTANG, namaPihak: 'Budi', arah: 'utang', tipe: 'Utang', total: 80000, status: 'Lunas', version: 3 })
+assert.equal(r.baris[0].data.sisa_cache, 30000)
+assert.equal(r.baris[0].data.status, 'Belum Lunas')
 r = rencanaUmum('budget', null, {
   id: KAT, kategoriId: KAT, limitNominal: 300000, bulan: 11, tahun: 2026,
 })

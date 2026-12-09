@@ -68,7 +68,7 @@ function barisUmum(tabel, lama, baru) {
       ...dasar, nama_pihak: d.namaPihak, deskripsi: d.deskripsi || '',
       arah: d.arah || 'utang', tipe: d.tipe || 'Utang', total, sisa_cache: sisa,
       cicilan_per_bulan: d.cicilanPerBulan ?? null, tgl_jatuh_tempo: d.tglJatuhTempo ?? null,
-      status: sisa === 0 ? 'Lunas' : (d.status || 'Belum Lunas'),
+      status: sisa === 0 ? 'Lunas' : 'Belum Lunas',
     }
   }
   if (tabel === 'budget') {
@@ -160,7 +160,7 @@ export function rencanaBayarUtang({ pembayaranId, transaksiId, tanggal, jumlah, 
           arah: utang.arah, tipe: utang.tipe || 'Utang', total: Math.round(utang.total || 0),
           sisa_cache: sisa, cicilan_per_bulan: utang.cicilanPerBulan ?? null,
           tgl_jatuh_tempo: utang.tglJatuhTempo ?? null,
-          status: sisa === 0 ? 'Lunas' : (utang.status || 'Belum Lunas'),
+          status: sisa === 0 ? 'Lunas' : 'Belum Lunas',
           version: versiBaru(utang), updated_at: sekarang(), deleted_at: null,
         },
       },
