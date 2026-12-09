@@ -44,12 +44,16 @@ publikasi consent screen Google, dan keputusan biaya Supabase Pro
 saat go-public (F-13, butuh persetujuan Boss).
 Consent screen Google masih mode testing, jadi hanya test user terdaftar
 yang bisa masuk.
-Verifikasi ulang 10 Des 2026 00:06 WIB di HEAD `e7d5a1e`:
-`VITE_BACKEND=supabase npm run check` lulus (termasuk lint + build) dan
-`npm run test:platform` lulus — anon ditolak di semua tabel/RPC dan
-insert/update/delete langsung, JWT palsu ditolak, Google OAuth aktif;
-cek JWT user nyata dilewati (`SUPABASE_TEST_JWT` tidak diisi), jadi RLS
-dua JWT nyata dan konflik dua perangkat nyata tetap belum terbukti.
+Verifikasi ulang 10 Des 2026 01:01 WIB di HEAD `b6e9d7a` (sesudah
+pengerasan keamanan dan remediasi dependensi rentan):
+`VITE_BACKEND=supabase npm run check` lulus (termasuk lint + build,
+bundel utama `index-QuMQr6FJ.js` 110,26 kB) dan `npm run test:platform`
+lulus — anon ditolak di semua tabel/RPC dan insert/update/delete
+langsung (F-03), JWT palsu ditolak, Google OAuth aktif; cek JWT user
+nyata dilewati (`SUPABASE_TEST_JWT` tidak diisi), jadi RLS dua JWT
+nyata dan konflik dua perangkat nyata tetap belum terbukti.
+`npm audit --omit=dev` tidak bisa jalan (403 dari registry), jadi
+kebersihan dependensi belum terbukti lewat jalur itu.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 
