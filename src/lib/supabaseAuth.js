@@ -19,6 +19,33 @@ export function urlLoginGoogle(url, redirectTo, challenge) {
   }
   return `${validasiUrlSupabase(url)}/auth/v1/authorize?${q}`
 }
+// Callback OAuth: sukses = ?code= PKCE di query. Gagal (consent ditolak,
+// akun bukan test user saat consent Testing, galat server) kembali dengan
+// error=... di query atau hash. Pesan dibuat tetap per kode error yang
+// dikenal; error_description mentah dari URL TIDAK dipantulkan ke UI
+// (OWASP: reflected input) dan kode di hash tidak pernah diterima (V-03).
+const PESAN_CALLBACK = {
+  access_denied: 'Login Google ditolak atau dibatalkan. Coba lagi, atau pakai akun yang diizinkan.',
+  server_error: 'Server login sedang bermasalah. Coba lagi sebentar lagi.',
+  temporarily_unavailable: 'Server login sedang tidak tersedia. Coba lagi sebentar lagi.',
+}
+export function bacaCallbackAuth(search = '', hash = '') {
+  const q = new URLSearchParams(String(search || '').replace(/^\?/, ''))
+  const h = new URLSearchParams(String(hash || '').replace(/^#/, ''))
+  const mentah = q.get('error') || h.get('error')
+  if (mentah) {
+    const error = /^[a-z_]{1,64}$/.test(mentah) ? mentah : 'tidak_dikenal'
+    return {
+      code: null,
+      error,
+      pesan: PESAN_CALLBACK[error] || 'Login Google gagal. Coba lagi.',
+    }
+  }
+  return { code: q.get('code') || null, error: null, pesan: '' }
+}
+export function hapusVerifierPkce() {
+  try { sessionStorage.removeItem(KUNCI_VERIFIER) } catch { /* abaikan */ }
+}
 export async function mulaiLoginGoogle({ url, redirectTo }) {
   const { verifier, challenge } = await buatPkce()
   sessionStorage.setItem(KUNCI_VERIFIER, verifier)

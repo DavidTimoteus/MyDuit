@@ -560,3 +560,33 @@ await assert.rejects(() => adaptorHitungRusak.hitungBaris('akun'), /Content-Rang
 }
 
 console.log('supabaseKeamanan.test: OK')
+
+// F-09/V-02: callback OAuth gagal (consent ditolak / akun bukan test user
+// saat consent masih Testing) kembali dengan ?error=... — harus jadi pesan
+// login yang jelas, bukan diam-diam balik ke layar login. Deskripsi mentah
+// dari URL tidak boleh dipantulkan ke UI (OWASP: reflected input).
+assert.equal(typeof auth.bacaCallbackAuth, 'function')
+assert.deepEqual(auth.bacaCallbackAuth('?code=abc', ''),
+  { code: 'abc', error: null, pesan: '' })
+assert.deepEqual(auth.bacaCallbackAuth('', ''),
+  { code: null, error: null, pesan: '' })
+const cbDitolak = auth.bacaCallbackAuth(
+  '?error=access_denied&error_description=%3Cscript%3Ejahat%3C%2Fscript%3E', '')
+assert.equal(cbDitolak.code, null)
+assert.equal(cbDitolak.error, 'access_denied')
+assert.match(cbDitolak.pesan, /ditolak|dibatalkan/i)
+assert.doesNotMatch(cbDitolak.pesan, /script|jahat/i)
+// Error juga bisa datang lewat hash; kode hanya diterima dari query (PKCE).
+assert.equal(auth.bacaCallbackAuth('', '#error=server_error').error, 'server_error')
+assert.equal(auth.bacaCallbackAuth('', '#code=abc').code, null)
+// Nilai error aneh dinormalkan, tidak dipantulkan apa adanya.
+const cbAneh = auth.bacaCallbackAuth('?error=' + encodeURIComponent('<b>x</b>'), '')
+assert.equal(cbAneh.error, 'tidak_dikenal')
+assert.doesNotMatch(cbAneh.pesan, /<b>/)
+assert.equal(typeof auth.hapusVerifierPkce, 'function')
+// Wiring: useAuth membersihkan URL+verifier dan kembali ke layar login
+// (bukan layar setup buntu); AuthScreen menampilkan pesan awal sbg alert.
+assert.match(useAuthSrc, /bacaCallbackAuth/)
+assert.match(useAuthSrc, /hapusVerifierPkce/)
+assert.match(authScreenSrc, /errorAwal/)
+assert.match(authScreenSrc, /role="alert"/)

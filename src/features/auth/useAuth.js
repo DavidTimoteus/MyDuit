@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react'
 import { getFirebaseApp } from '../../lib/firebaseApp.js'
 import { konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
 import {
-  bacaSesi, hapusSesi, penggunaDariSesi, segarkanSesi, sesiKedaluwarsa,
-  simpanSesi, tukarKodePkce,
+  bacaCallbackAuth, bacaSesi, hapusSesi, hapusVerifierPkce, penggunaDariSesi,
+  segarkanSesi, sesiKedaluwarsa, simpanSesi, tukarKodePkce,
 } from '../../lib/supabaseAuth.js'
 
 export function isLocalMockAllowed() {
@@ -26,10 +26,29 @@ function jalankanAuthSupabase(cfg, setState) {
   }
   ;(async () => {
     try {
-      const code = new URLSearchParams(window.location.search).get('code')
+      const callback = bacaCallbackAuth(window.location.search, window.location.hash)
       let sesi = null
-      if (code) {
-        sesi = simpanSesi(await tukarKodePkce({ url: cfg.url, anonKey: cfg.anonKey, code }))
+      if (callback.error) {
+        // Login gagal di provider: bersihkan URL + verifier, kembali ke
+        // layar login dengan pesan jelas (bukan diam / layar setup buntu).
+        hapusVerifierPkce()
+        history.replaceState(null, '', window.location.pathname)
+        if (!batal) setState({ status: 'keluar', user: null, error: callback.pesan })
+        return
+      }
+      if (callback.code) {
+        try {
+          sesi = simpanSesi(await tukarKodePkce({ url: cfg.url, anonKey: cfg.anonKey, code: callback.code }))
+        } catch {
+          // Kode sekali pakai yang gagal ditukar tidak boleh tertinggal di
+          // URL: reload akan mengulang kode mati yang sama selamanya.
+          hapusVerifierPkce()
+          history.replaceState(null, '', window.location.pathname)
+          if (!batal) {
+            setState({ status: 'keluar', user: null, error: 'Login Google gagal diselesaikan. Coba lagi.' })
+          }
+          return
+        }
         history.replaceState(null, '', window.location.pathname)
       } else {
         // Token implicit-flow di hash tidak pernah dipakai (V-03); bersihkan.

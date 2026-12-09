@@ -194,7 +194,7 @@ export default function App() {
         ) : status === 'error' ? (
           <LayarSetup error={error} />
         ) : !user ? (
-          <AuthScreen />
+          <AuthScreen errorAwal={error || ''} />
         ) : uidBersih === user.uid ? (
           terkunciPin && isAppLockAktif() ? (
             <AppLockScreen

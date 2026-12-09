@@ -28,9 +28,9 @@ function GoogleIcon() {
   )
 }
 
-export default function AuthScreen() {
+export default function AuthScreen({ errorAwal = '' }) {
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(errorAwal)
 
   async function masuk() {
     if (!navigator.onLine) {
@@ -94,7 +94,7 @@ export default function AuthScreen() {
         </button>
 
         {error && (
-          <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">
+          <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">
             {error}
           </p>
         )}

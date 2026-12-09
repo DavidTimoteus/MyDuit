@@ -168,7 +168,7 @@ outbox ditampilkan sebagai status tidak bisa diperiksa, bukan dianggap
 sudah sync), logout global Supabase (F-09: `scope=global` mencabut semua
 sesi server, sesi + verifier PKCE dibersihkan, IndexedDB per-UID dihapus
 sesudah keluar hanya bila tidak ada op pending/konflik — perubahan belum
-sync dipertahankan terisolasi dan user diperingatkan sebelum keluar), staging
+sync dipertahankan terisolasi dan user diperingatkan sebelum keluar), callback OAuth gagal yang kembali ke layar login dengan pesan jelas (`error=access_denied` dsb. dibersihkan dari URL bersama verifier PKCE, deskripsi mentah dari URL tidak dipantulkan ke UI, kode sekali pakai yang gagal ditukar tidak tertinggal di URL), staging
 impor yang memblokir referensi menggantung (F-10: transaksi/pembayaran yang
 menunjuk akun, utang, atau transaksi pasangan yang tidak ada di backup, serta
 pembayaran nominal tidak valid, menghentikan impor sebelum baris pertama
