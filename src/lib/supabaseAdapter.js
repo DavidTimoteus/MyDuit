@@ -16,14 +16,14 @@ export function konfigurasiSupabase(env = import.meta.env) {
 
 // Gerbang versi migrasi (F-01/F-04): klien hanya boleh sinkron bila server
 // membuktikan migrasi sampai versi ini terpasang (RPC penanda_migrasi,
-// migrasi 0014-0028 memeriksa katalog). Tanpa gerbang ini, deploy
+// migrasi 0014-0029 memeriksa katalog). Tanpa gerbang ini, deploy
 // VITE_BACKEND=supabase sebelum migrasi terpasang menulis lewat RPC lama
 // yang belum tertutup insert/update langsungnya.
-export const VERSI_MIGRASI_MINIMUM = 28
+export const VERSI_MIGRASI_MINIMUM = 29
 const BUKTI_MIGRASI = [
   'guard_multi_tabel', 'status_utang_turunan', 'update_langsung_tertutup',
   'rebuild_tanpa_bump_palsu', 'kunci_basis_mata_uang', 'grant_berbahaya_tertutup',
-  'fungsi_internal_tertutup', 'delete_langsung_tertutup', 'guard_kategori_terpakai', 'guard_baris_aktif', 'guard_transaksi_aktif', 'guard_pembayaran_aktif', 'guard_utang_tertaut', 'guard_total_utang', 'guard_op_racun', 'guard_hapus_khusus',
+  'fungsi_internal_tertutup', 'delete_langsung_tertutup', 'guard_kategori_terpakai', 'guard_baris_aktif', 'guard_transaksi_aktif', 'guard_pembayaran_aktif', 'guard_utang_tertaut', 'guard_total_utang', 'guard_op_racun', 'guard_hapus_khusus', 'guard_tautkan_impor',
 ]
 export function validasiPenandaMigrasi(penanda) {
   const versi = Number(penanda?.versi)
@@ -33,7 +33,7 @@ export function validasiPenandaMigrasi(penanda) {
       `MIGRASI_BELUM_LENGKAP: server versi ${Number.isFinite(versi) ? versi : 'tidak dikenal'}, ` +
       `butuh >= ${VERSI_MIGRASI_MINIMUM}` +
       (kurang.length ? `; bukti belum ada: ${kurang.join(', ')}` : '') +
-      '. Terapkan supabase/terapkan-0004-0028.sql dulu; sinkronisasi ditahan, data lokal utuh.',
+      '. Terapkan supabase/terapkan-0004-0029.sql dulu; sinkronisasi ditahan, data lokal utuh.',
     )
   }
   return penanda

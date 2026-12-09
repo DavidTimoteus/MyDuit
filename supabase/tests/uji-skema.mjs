@@ -47,6 +47,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090025_guard_utang_terta
 await db.exec(readFileSync(new URL('../migrations/202612090026_guard_total_utang.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090027_guard_op_racun.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090028_guard_hapus_khusus.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090029_guard_tautkan_impor.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -458,8 +459,8 @@ await db.exec(`reset role;`)
 // 0013 dari katalog; anon ditolak (least privilege).
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0028: penanda versi 28 semua bukti katalog termasuk guard kategori+baris+transaksi+pembayaran+utang tertaut+total utang terbukti',
-  r.rows[0].h.versi === 28 && r.rows[0].h.guard_op_racun === true && r.rows[0].h.guard_total_utang === true && r.rows[0].h.guard_utang_tertaut === true && r.rows[0].h.guard_pembayaran_aktif === true && r.rows[0].h.guard_transaksi_aktif === true && r.rows[0].h.guard_baris_aktif === true && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true && r.rows[0].h.kunci_basis_mata_uang === true && r.rows[0].h.grant_berbahaya_tertutup === true && r.rows[0].h.fungsi_internal_tertutup === true && r.rows[0].h.delete_langsung_tertutup === true && r.rows[0].h.guard_kategori_terpakai === true)
+cek('0029: penanda versi 29 semua bukti katalog termasuk guard kategori+baris+transaksi+pembayaran+utang tertaut+total utang terbukti',
+  r.rows[0].h.versi === 29 && r.rows[0].h.guard_op_racun === true && r.rows[0].h.guard_total_utang === true && r.rows[0].h.guard_utang_tertaut === true && r.rows[0].h.guard_pembayaran_aktif === true && r.rows[0].h.guard_transaksi_aktif === true && r.rows[0].h.guard_baris_aktif === true && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true && r.rows[0].h.kunci_basis_mata_uang === true && r.rows[0].h.grant_berbahaya_tertutup === true && r.rows[0].h.fungsi_internal_tertutup === true && r.rows[0].h.delete_langsung_tertutup === true && r.rows[0].h.guard_kategori_terpakai === true)
 await db.exec(`reset role; set role anon;`)
 let penandaAnonDitolak = false
 try { await db.query(`select penanda_migrasi()`) } catch { penandaAnonDitolak = true }
@@ -716,7 +717,7 @@ for (const [nama, sql] of [
 r = await db.query(`select terapkan_op('22222222-2222-2222-2222-222222222234','kategori','update','22222222-2222-2222-2222-222222222224',1,'{"nama":"Uji0022Aktif2"}') h`)
 cek('0022: rename kategori aktif tetap ok', r.rows[0].h.status === 'ok')
 r = await db.query(`select penanda_migrasi() h`)
-cek('0028: penanda versi 28 + guard baris/transaksi/pembayaran aktif', r.rows[0].h.versi === 28 && r.rows[0].h.guard_baris_aktif === true && r.rows[0].h.guard_transaksi_aktif === true && r.rows[0].h.guard_pembayaran_aktif === true)
+cek('0028: penanda versi 29 + guard baris/transaksi/pembayaran aktif', r.rows[0].h.versi === 29 && r.rows[0].h.guard_baris_aktif === true && r.rows[0].h.guard_transaksi_aktif === true && r.rows[0].h.guard_pembayaran_aktif === true)
 await db.exec(`reset role;`)
 
 
@@ -756,7 +757,7 @@ r = await db.query(`select (select saldo_cache from akun where id='24242424-2424
 cek('0024: saldo/sisa tidak pulih dobel, transaksi utuh', Number(r.rows[0].saldo) === 70000 && Number(r.rows[0].sisa) === 70000 && r.rows[0].tx_aktif === true)
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0028: penanda versi 28 + guard pembayaran aktif', r.rows[0].h.versi === 28 && r.rows[0].h.guard_pembayaran_aktif === true)
+cek('0028: penanda versi 29 + guard pembayaran aktif', r.rows[0].h.versi === 29 && r.rows[0].h.guard_pembayaran_aktif === true)
 await db.exec(`reset role;`)
 
 // 0025: transaksi bertaut utang_id tetapi tanpa pembayaran_utang_id
@@ -777,7 +778,7 @@ r = await db.query(`select (select saldo_cache from akun where id='25252525-2525
 cek('0025: saldo/sisa/transaksi utuh', Number(r.rows[0].saldo) === 70000 && Number(r.rows[0].sisa) === 70000 && r.rows[0].tx_utuh === true)
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0028: penanda versi 28 + guard utang tertaut', r.rows[0].h.versi === 28 && r.rows[0].h.guard_utang_tertaut === true && r.rows[0].h.guard_pembayaran_aktif === true)
+cek('0028: penanda versi 29 + guard utang tertaut', r.rows[0].h.versi === 29 && r.rows[0].h.guard_utang_tertaut === true && r.rows[0].h.guard_pembayaran_aktif === true)
 await db.exec(`reset role;`)
 
 // 0026: edit total utang di bawah yang sudah terbayar tidak boleh
@@ -796,7 +797,7 @@ r = await db.query(`select total, sisa_cache, status from utang where id='262626
 cek('0026: total/sisa/status akhir 70000/0/Lunas', Number(r.rows[0].total) === 70000 && Number(r.rows[0].sisa_cache) === 0 && r.rows[0].status === 'Lunas')
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0028: penanda versi 28 + guard total utang', r.rows[0].h.versi === 28 && r.rows[0].h.guard_total_utang === true && r.rows[0].h.guard_utang_tertaut === true)
+cek('0028: penanda versi 29 + guard total utang', r.rows[0].h.versi === 29 && r.rows[0].h.guard_total_utang === true && r.rows[0].h.guard_utang_tertaut === true)
 await db.exec(`reset role;`)
 
 // 0027: bayar_utang/pindah_saldo deterministik gagal (kredit melebihi
@@ -824,7 +825,7 @@ r = await db.query(`select (select saldo_cache from akun where id='27272727-2727
 cek('0027: saldo/sisa utuh, tanpa pembayaran hantu', Number(r.rows[0].saldo) === 70000 && Number(r.rows[0].sisa) === 30000 && r.rows[0].bayar === 0)
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0028: penanda versi 28 + guard op racun', r.rows[0].h.versi === 28 && r.rows[0].h.guard_op_racun === true && r.rows[0].h.guard_total_utang === true)
+cek('0028: penanda versi 29 + guard op racun', r.rows[0].h.versi === 29 && r.rows[0].h.guard_op_racun === true && r.rows[0].h.guard_total_utang === true)
 await db.exec(`reset role;`)
 
 // 0028: hapus khusus dengan pasangan terhapus/tautan tidak cocok dan
@@ -860,7 +861,46 @@ r = await db.query(`select (select saldo_cache from akun where id='28282828-2828
 cek('0028: saldo/sisa/transaksi utuh sesudah konflik', Number(r.rows[0].saldo) === 50000 && Number(r.rows[0].saldo_hapus) === 20000 && Number(r.rows[0].sisa) === 60000 && r.rows[0].tx_aktif === 2)
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0028: penanda versi 28 + guard hapus khusus', r.rows[0].h.versi === 28 && r.rows[0].h.guard_hapus_khusus === true && r.rows[0].h.guard_op_racun === true)
+cek('0028: penanda versi 29 + guard hapus khusus', r.rows[0].h.versi === 29 && r.rows[0].h.guard_hapus_khusus === true && r.rows[0].h.guard_op_racun === true)
+await db.exec(`reset role;`)
+
+// 0029: tautkan impor pasangan tidak cocok ditolak; terhapus-duanya sah.
+await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values
+    ('29292929-2929-2929-2929-292929292920','${A}','Aktif0029',50000),
+    ('29292929-2929-2929-2929-292929292921','${A}','Lain0029',50000);
+  insert into utang(id,user_id,nama_pihak,total,sisa_cache) values
+    ('29292929-2929-2929-2929-292929292922','${A}','Satu0029',100000,60000),
+    ('29292929-2929-2929-2929-292929292923','${A}','Dua0029',100000,60000);
+  insert into transaksi(id,user_id,jenis,jumlah,akun_id,utang_id,tanggal) values
+    ('29292929-2929-2929-2929-292929292924','${A}','pengeluaran',40000,
+     '29292929-2929-2929-2929-292929292920','29292929-2929-2929-2929-292929292922','2026-12-09');
+  insert into pembayaran_utang(id,user_id,utang_id,akun_id,jumlah,kredit,tanggal) values
+    ('29292929-2929-2929-2929-292929292925','${A}','29292929-2929-2929-2929-292929292923',
+     '29292929-2929-2929-2929-292929292920',40000,40000,'2026-12-09'),
+    ('29292929-2929-2929-2929-292929292926','${A}','29292929-2929-2929-2929-292929292922',
+     '29292929-2929-2929-2929-292929292921',40000,40000,'2026-12-09');
+  insert into transaksi(id,user_id,jenis,jumlah,akun_id,utang_id,tanggal,deleted_at) values
+    ('29292929-2929-2929-2929-292929292927','${A}','pengeluaran',10000,
+     '29292929-2929-2929-2929-292929292920','29292929-2929-2929-2929-292929292922','2026-12-09',now());
+  insert into pembayaran_utang(id,user_id,utang_id,akun_id,jumlah,kredit,tanggal,deleted_at) values
+    ('29292929-2929-2929-2929-292929292928','${A}','29292929-2929-2929-2929-292929292922',
+     '29292929-2929-2929-2929-292929292920',10000,10000,'2026-12-09',now()),
+    ('29292929-2929-2929-2929-292929292929','${A}','29292929-2929-2929-2929-292929292922',
+     '29292929-2929-2929-2929-292929292920',10000,10000,'2026-12-09',null);
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+for (const [nama, txId, bayarId] of [
+  ['utang beda', '29292929-2929-2929-2929-292929292924', '29292929-2929-2929-2929-292929292925'],
+  ['akun beda', '29292929-2929-2929-2929-292929292924', '29292929-2929-2929-2929-292929292926'],
+  ['status hapus beda', '29292929-2929-2929-2929-292929292927', '29292929-2929-2929-2929-292929292929'],
+]) {
+  let ditolak = false
+  try { await db.query(`select tautkan_pembayaran_impor('${txId}','${bayarId}')`) } catch { ditolak = true }
+  cek(`0029: tautkan pasangan ${nama} ditolak`, ditolak)
+}
+r = await db.query(`select tautkan_pembayaran_impor('29292929-2929-2929-2929-292929292927','29292929-2929-2929-2929-292929292928') h`)
+cek('0029: tautkan pasangan terhapus-duanya sah', r.rows[0].h.status === 'ok')
+r = await db.query(`select penanda_migrasi() h`)
+cek('0029: penanda versi 29 + guard tautkan impor', r.rows[0].h.versi === 29 && r.rows[0].h.guard_tautkan_impor === true && r.rows[0].h.guard_hapus_khusus === true)
 await db.exec(`reset role;`)
 
 console.log(`\n${lulus} lulus, ${gagal} gagal`)

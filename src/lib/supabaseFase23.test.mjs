@@ -25,7 +25,7 @@ assert.deepEqual(
     transaksiNominalNol: 1, transaksiTanpaAkun: 1, pindahTidakLengkap: 0,
     transaksiAkunMenggantung: 1, pembayaranTanpaUtang: 1,
     pembayaranTanpaTransaksi: 1, pembayaranAkunMenggantung: 1,
-    pembayaranNominalTidakValid: 1,
+    pembayaranNominalTidakValid: 1, pembayaranPasanganTidakCocok: 0,
   },
 )
 console.log('supabaseFase23.test: OK')

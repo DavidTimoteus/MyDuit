@@ -131,6 +131,18 @@ export function laporanImpor(data) {
     pembayaranAkunMenggantung: aktif(data.pembayaranUtang).filter((b) => !b.akunId || !akunAda.has(b.akunId)).length,
     pembayaranNominalTidakValid: aktif(data.pembayaranUtang).filter((b) =>
       Math.round(b.jumlah || 0) <= 0 || Math.round(b.kredit ?? b.jumlah ?? 0) < Math.round(b.jumlah || 0)).length,
+    // F-06/F-10 staging: pasangan pembayaran-transaksi wajib konsisten
+    // (utang/akun sama bila keduanya ada, status hapus sama, tautan balik
+    // cocok). Pasangan tak cocok yang lolos tautkan membuat hapus
+    // pembayaran selamanya konflik di server (guard 0028/0029).
+    pembayaranPasanganTidakCocok: (data.pembayaranUtang || []).filter((b) => {
+      const tx = (data.transaksi || []).find((t) => t.id === b.transaksiId)
+      if (!tx) return false
+      return Boolean(tx.deleted) !== Boolean(b.deleted)
+        || (tx.utangId && b.utangId && tx.utangId !== b.utangId)
+        || (tx.akunId && b.akunId && tx.akunId !== b.akunId)
+        || (tx.pembayaranUtangId && tx.pembayaranUtangId !== b.id)
+    }).length,
   }
 }
 
@@ -173,6 +185,9 @@ export function verifikasiImpor(data, baris) {
   }
   if (laporan.pembayaranNominalTidakValid) {
     masalah.push(`${laporan.pembayaranNominalTidakValid} pembayaran aktif nominalnya tidak valid (jumlah <= 0 atau kredit < jumlah)`)
+  }
+  if (laporan.pembayaranPasanganTidakCocok) {
+    masalah.push(`${laporan.pembayaranPasanganTidakCocok} pembayaran pasangan transaksinya tidak cocok (utang/akun/status hapus beda)`)
   }
   if (aktif(baris.budget).length !== aktif(data.budget).length) {
     masalah.push('sebagian budget aktif tidak valid dan tidak diimpor')

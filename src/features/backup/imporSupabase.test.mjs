@@ -78,6 +78,18 @@ for (const [nama, ubah, pola] of [
   ['transaksi pasangan hilang', (d) => { d.pembayaranUtang[0].transaksiId = 'tx-hilang' }, /tanpa transaksi pasangan/],
   ['akun pembayaran hilang', (d) => { d.pembayaranUtang[0].akunId = null }, /pembayaran aktif tanpa akun/],
   ['kredit di bawah jumlah', (d) => { d.pembayaranUtang[0].kredit = 5000 }, /nominalnya tidak valid/],
+  // F-06/F-10: pasangan pembayaran-transaksi tidak cocok (utang/akun/status
+  // hapus beda) memblokir di staging, bukan lolos tautkan lalu hapus
+  // pembayaran selamanya konflik di server (0028).
+  ['utang pasangan beda', (d) => {
+    d.utang.push({ id: 'u2', namaPihak: 'Lain', arah: 'utang', tipe: 'Utang', total: 10000, sisa: 10000, deleted: false })
+    d.transaksi[0].utangId = 'u2'
+  }, /pasangan.*tidak cocok/],
+  ['akun pasangan beda', (d) => {
+    d.akun.push({ id: 'a2', nama: 'Bank', saldo: 0, deleted: false })
+    d.pembayaranUtang[0].akunId = 'a2'
+  }, /pasangan.*tidak cocok/],
+  ['status hapus pasangan beda', (d) => { d.pembayaranUtang[0].deleted = true }, /pasangan.*tidak cocok/],
 ]) {
   const rusak = structuredClone(data)
   ubah(rusak)
