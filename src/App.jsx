@@ -127,7 +127,8 @@ export default function App() {
   // Inisialisasi basis mata uang akun & tarik kurs global live saat online
   // R-01 Fase 5: db.js dimuat dinamis — efek ini jalan pasca-login.
   useEffect(() => {
-    if (supabaseAktif || !user?.uid || uidBersih !== user.uid) return
+    // Mode Supabase ikut: basis dibaca dari profil Supabase, bukan Firestore.
+    if (!user?.uid || uidBersih !== user.uid) return
     import('./lib/db.js')
       .then(({ inisialisasiMataUangDasar }) => inisialisasiMataUangDasar(user.uid))
       .catch((e) => console.warn('[basis] ditunda:', e?.message ?? e))

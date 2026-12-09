@@ -30,6 +30,8 @@ import { sudahDiproses, tandaiDiproses } from './idempotensi.js'
 import { pesanErrorSimpan } from './pesanError.js'
 import { konfigurasiSupabase } from './supabaseAdapter.js'
 import { facadeSupabase } from './supabaseFacade.js'
+import { bacaProfilMataUang, bacaSesi, putuskanBasisProfil, tulisProfilMataUang } from './supabaseAuth.js'
+import { daftarBarisLokal } from './supabaseSync.js'
 
 // Backend Supabase di belakang flag: mutasi UI dialihkan ke facade outbox.
 // Demo tetap mock; Firestore tetap default sampai cutover terverifikasi.
@@ -1803,14 +1805,30 @@ export async function tetapkanMataUangDasar(uid, currency, { paksa = false, sink
     return kode
   }
   if (sbAktif(uid)) {
-    // Basis mata uang belum punya kolom profil Supabase: kunci lokal saja,
-    // jangan tulis meta Firestore. Sinkron antar-perangkat = pekerjaan lanjutan.
+    // Basis mata uang tersimpan di profil Supabase (mata_uang +
+    // mata_uang_ditetapkan, migrasi 0009), bukan meta Firestore.
     const status = bacaStatusBasis()
     if (!paksa && status.terkunci && status.basis) return status.basis
+    const cfg = konfigurasiSupabase()
+    const token = bacaSesi()?.access_token || ''
+    if (!paksa && token) {
+      try {
+        const profil = await bacaProfilMataUang({ url: cfg.url, anonKey: cfg.anonKey, token })
+        const lama = String(profil?.mataUang || '').toUpperCase()
+        if (profil?.ditetapkan && /^[A-Z]{3}$/.test(lama) && mataUangDidukung(lama)) {
+          simpanBasisMataUang(lama, { terkunci: true })
+          return lama
+        }
+      } catch { /* offline: lanjut kunci lokal, tulis server menyusul */ }
+    }
     simpanBasisMataUang(kode, { terkunci: true })
     if (sinkronLokasi) {
       const kNeg = negaraUntukMataUang(kode)
       if (kNeg) simpanNegaraManual(kNeg)
+    }
+    if (token) {
+      await tulisProfilMataUang({ url: cfg.url, anonKey: cfg.anonKey, token, uid, mataUang: kode })
+        .catch(() => { /* kunci lokal tetap berlaku; server menyusul saat online */ })
     }
     return kode
   }
@@ -1864,8 +1882,28 @@ export async function inisialisasiMataUangDasar(uid) {
     const status = bacaStatusBasis()
     if (status.terkunci && status.basis) return status.basis
     const provisional = uangAktif().currency || 'IDR'
-    simpanBasisMataUang(provisional, { terkunci: false })
-    return provisional
+    const cfg = konfigurasiSupabase()
+    const token = bacaSesi()?.access_token || ''
+    try {
+      const profil = token
+        ? await bacaProfilMataUang({ url: cfg.url, anonKey: cfg.anonKey, token })
+        : null
+      let adaDataLokal = false
+      for (const tabel of ['transaksi', 'akun', 'utang', 'budget']) {
+        if ((await daftarBarisLokal(tabel, uid)).length) { adaDataLokal = true; break }
+      }
+      const keputusan = putuskanBasisProfil({ profil, adaDataLokal, provisional })
+      const basis = mataUangDidukung(keputusan.basis) ? keputusan.basis : 'IDR'
+      simpanBasisMataUang(basis, { terkunci: keputusan.terkunci })
+      if (keputusan.perluTulis && token) {
+        await tulisProfilMataUang({ url: cfg.url, anonKey: cfg.anonKey, token, uid, mataUang: basis })
+          .catch(() => {})
+      }
+      return basis
+    } catch {
+      simpanBasisMataUang(provisional, { terkunci: false })
+      return provisional
+    }
   }
 
   try {

@@ -27,6 +27,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090005_koreksi_hapus_khu
 await db.exec(readFileSync(new URL('../migrations/202612090006_ref_struk.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090007_mutasi_log.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090008_hapus_semua_data.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090009_mata_uang_profil.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -196,6 +197,17 @@ await db.exec(`set role anon;`)
 let anonDitolak = false
 try { await db.query(`select hapus_semua_data('HAPUS SEMUA')`) } catch { anonDitolak = true }
 cek('hapus total: anon ditolak', anonDitolak)
+await db.exec(`reset role;`)
+// Migrasi 0009: basis mata uang profil hanya bisa diubah pemiliknya.
+await db.exec(`insert into profil(user_id,nama) values('${A}','A'),('${B}','B') on conflict (user_id) do nothing;
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+r = await db.query(`update profil set mata_uang='USD', mata_uang_ditetapkan=true where user_id='${A}' returning mata_uang`)
+cek('profil: pemilik menetapkan mata uang', r.rows.length === 1 && r.rows[0].mata_uang === 'USD')
+r = await db.query(`update profil set mata_uang='EUR' where user_id='${B}' returning mata_uang`)
+cek('RLS: tidak bisa mengubah profil pengguna lain', r.rows.length === 0)
+let kolomDitolak = false
+try { await db.query(`update profil set user_id='${B}' where user_id='${A}'`) } catch { kolomDitolak = true }
+cek('profil: kolom user_id tidak bisa diubah klien', kolomDitolak)
 await db.exec(`reset role;`)
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)

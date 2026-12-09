@@ -91,4 +91,62 @@ const syncSrc = readFileSync(new URL('./supabaseSync.js', import.meta.url), 'utf
 assert.match(syncSrc, /daftarKonflik\(pemilik\)/,
   'simpanBarisLokal harus ikut melindungi baris konflik dari pull')
 
+// Basis mata uang profil Supabase: kolom profil.mata_uang + penanda
+// ditetapkan (migrasi 0009) supaya pilihan sinkron antar-perangkat dan
+// default IDR tidak mengunci onboarding akun kosong.
+assert.deepEqual(
+  auth.putuskanBasisProfil({ profil: { mataUang: 'USD', ditetapkan: true }, adaDataLokal: false, provisional: 'IDR' }),
+  { basis: 'USD', terkunci: true, perluTulis: false })
+assert.deepEqual(
+  auth.putuskanBasisProfil({ profil: { mataUang: 'IDR', ditetapkan: false }, adaDataLokal: false, provisional: 'USD' }),
+  { basis: 'USD', terkunci: false, perluTulis: false })
+assert.deepEqual(
+  auth.putuskanBasisProfil({ profil: { mataUang: 'IDR', ditetapkan: false }, adaDataLokal: true, provisional: 'USD' }),
+  { basis: 'IDR', terkunci: true, perluTulis: true })
+// Nilai non-IDR tanpa penanda = sudah dipilih sebelum migrasi 0009.
+assert.deepEqual(
+  auth.putuskanBasisProfil({ profil: { mataUang: 'SGD', ditetapkan: false }, adaDataLokal: false, provisional: 'IDR' }),
+  { basis: 'SGD', terkunci: true, perluTulis: true })
+assert.deepEqual(
+  auth.putuskanBasisProfil({ profil: null, adaDataLokal: true, provisional: 'USD' }),
+  { basis: 'IDR', terkunci: true, perluTulis: true })
+assert.deepEqual(
+  auth.putuskanBasisProfil({ profil: { mataUang: 'x!', ditetapkan: true }, adaDataLokal: false, provisional: 'IDR' }),
+  { basis: 'IDR', terkunci: false, perluTulis: false })
+
+// Baca/tulis profil butuh token (V-05) dan hanya baris pemilik (filter uid).
+let panggilanProfil = []
+const fetchProfil = async (url, opsi = {}) => {
+  panggilanProfil.push({ url, opsi })
+  return { ok: true, status: 200, json: async () => [{ mata_uang: 'USD', mata_uang_ditetapkan: true }] }
+}
+assert.deepEqual(
+  await auth.bacaProfilMataUang({ url: 'https://x.supabase.co/', anonKey: 'anon', token: 'tok', fetchFn: fetchProfil }),
+  { mataUang: 'USD', ditetapkan: true })
+assert.match(panggilanProfil[0].url, /\/rest\/v1\/profil\?select=mata_uang,mata_uang_ditetapkan$/)
+await auth.tulisProfilMataUang({
+  url: 'https://x.supabase.co', anonKey: 'anon', token: 'tok', uid: 'uid-a', mataUang: 'usd', fetchFn: fetchProfil,
+})
+assert.match(panggilanProfil[1].url, /\/rest\/v1\/profil\?user_id=eq\.uid-a$/)
+assert.equal(panggilanProfil[1].opsi.method, 'PATCH')
+assert.equal(JSON.parse(panggilanProfil[1].opsi.body).mata_uang, 'USD')
+assert.equal(JSON.parse(panggilanProfil[1].opsi.body).mata_uang_ditetapkan, true)
+await assert.rejects(
+  () => auth.bacaProfilMataUang({ url: 'https://x.supabase.co', anonKey: 'anon', token: '', fetchFn: fetchProfil }),
+  /PERLU_LOGIN/)
+await assert.rejects(
+  () => auth.tulisProfilMataUang({ url: 'https://x.supabase.co', anonKey: 'anon', token: 'tok', uid: 'uid-a', mataUang: 'US', fetchFn: fetchProfil }),
+  /mata uang/i)
+// Server belum migrasi 0009 (kolom penanda 400): jatuh ke kolom lama saja.
+let percobaan = 0
+const fetchLama = async () => {
+  percobaan++
+  return percobaan === 1
+    ? { ok: false, status: 400, json: async () => ({}) }
+    : { ok: true, status: 200, json: async () => [{ mata_uang: 'SGD' }] }
+}
+assert.deepEqual(
+  await auth.bacaProfilMataUang({ url: 'https://x.supabase.co', anonKey: 'anon', token: 'tok', fetchFn: fetchLama }),
+  { mataUang: 'SGD', ditetapkan: false })
+
 console.log('supabaseKeamanan.test: OK')

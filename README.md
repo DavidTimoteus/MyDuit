@@ -144,7 +144,11 @@ impor/ekspor backup mempertahankannya), riwayat koreksi saldo
 koreksi, klien hanya membaca baris miliknya, ikut pull + ekspor backup +
 menu Budget), hapus total data Supabase (RPC `hapus_semua_data`, migrasi
 `202612090008`: konfirmasi persis, hanya baris pemilik, akun login tetap
-ada, data lokal per-UID dibersihkan sesudah server sukses), dan migrasi
+ada, data lokal per-UID dibersihkan sesudah server sukses), basis mata
+uang di profil Supabase (`mata_uang` + penanda `mata_uang_ditetapkan`,
+migrasi `202612090009`: pilihan sinkron antar-perangkat, default IDR tidak
+mengunci onboarding akun kosong, fallback lokal saat offline/server belum
+migrasi), dan migrasi
 SQL + RLS/RPC di `supabase/`.
 Rancangan dan status: `docs/MIGRASI-SUPABASE.md`.
 

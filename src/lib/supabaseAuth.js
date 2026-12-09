@@ -122,3 +122,53 @@ export async function pastikanProfil({ url, anonKey, token, user, fetchFn = fetc
   })
   if (!res.ok) throw new Error(`buat profil gagal ${res.status}`)
 }
+
+// Basis mata uang di profil Supabase (pengganti meta/mataUang Firestore):
+// profil.mata_uang + mata_uang_ditetapkan (migrasi 0009). Default kolom
+// 'IDR' tidak boleh mengunci onboarding akun kosong, jadi penanda
+// ditetapkan membedakan "belum dipilih" dari "memilih IDR".
+export function putuskanBasisProfil({ profil, adaDataLokal, provisional = 'IDR' } = {}) {
+  const kode = String(profil?.mataUang || '').trim().toUpperCase()
+  const valid = /^[A-Z]{3}$/.test(kode)
+  if (valid && profil.ditetapkan) return { basis: kode, terkunci: true, perluTulis: false }
+  // Non-IDR tanpa penanda hanya bisa hasil pilihan sebelum migrasi 0009.
+  if (valid && kode !== 'IDR') return { basis: kode, terkunci: true, perluTulis: true }
+  // Akun lama yang sudah punya data dianggap berbasis IDR (setara Firestore).
+  if (adaDataLokal) return { basis: 'IDR', terkunci: true, perluTulis: true }
+  const prov = /^[A-Z]{3}$/.test(String(provisional || '').toUpperCase())
+    ? String(provisional).toUpperCase() : 'IDR'
+  return { basis: prov, terkunci: false, perluTulis: false }
+}
+function headerProfil(anonKey, token) {
+  if (!token) throw new Error('PERLU_LOGIN: token sesi Supabase kosong')
+  return { apikey: anonKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+}
+export async function bacaProfilMataUang({ url, anonKey, token, fetchFn = fetch }) {
+  const headers = headerProfil(anonKey, token)
+  const dasar = `${url.replace(/\/$/, '')}/rest/v1/profil`
+  let res = await fetchFn(`${dasar}?select=mata_uang,mata_uang_ditetapkan`, { headers })
+  if (!res.ok && res.status === 400) {
+    // Server belum migrasi 0009: baca kolom lama, penanda dianggap belum ada.
+    res = await fetchFn(`${dasar}?select=mata_uang`, { headers })
+  }
+  if (!res.ok) throw new Error(`baca profil gagal ${res.status}`)
+  const baris = await res.json()
+  const p = Array.isArray(baris) ? baris[0] : null
+  if (!p) return null
+  return { mataUang: p.mata_uang || '', ditetapkan: p.mata_uang_ditetapkan === true }
+}
+export async function tulisProfilMataUang({ url, anonKey, token, uid, mataUang, fetchFn = fetch }) {
+  const kode = String(mataUang || '').trim().toUpperCase()
+  if (!/^[A-Z]{3}$/.test(kode)) throw new Error('Kode mata uang tidak valid.')
+  if (!uid) throw new Error('uid wajib untuk menulis profil')
+  const headers = { ...headerProfil(anonKey, token), Prefer: 'return=representation' }
+  const target = `${url.replace(/\/$/, '')}/rest/v1/profil?user_id=eq.${encodeURIComponent(uid)}`
+  const kirim = (body) => fetchFn(target, { method: 'PATCH', headers, body: JSON.stringify(body) })
+  let res = await kirim({ mata_uang: kode, mata_uang_ditetapkan: true, updated_at: new Date().toISOString() })
+  if (!res.ok && res.status === 400) {
+    res = await kirim({ mata_uang: kode, updated_at: new Date().toISOString() })
+  }
+  if (!res.ok) throw new Error(`tulis profil gagal ${res.status}`)
+  const baris = await res.json().catch(() => null)
+  if (Array.isArray(baris) && baris.length === 0) throw new Error('profil tidak ditemukan')
+}
