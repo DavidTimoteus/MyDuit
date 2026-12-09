@@ -38,8 +38,8 @@ Dokumen ini bukan sertifikat dan bukan klaim lulus penuh. Status hanya
 | Direct insert/update/delete anon | Lulus | Uji platform: ditolak 401/42501 |
 | Secret service-role di klien/repo | Lulus pemindaian | Tidak ditemukan; Edge Function hanya membaca env server |
 | XSS sink berbahaya | Lulus pemindaian kode | Tidak ada `dangerouslySetInnerHTML`/`innerHTML=`/`eval`/`document.write` di `src` non-tes |
-| CodeQL | Lulus run terakhir sebelum pengerasan ini | Run `48363664726` success; alert code-scanning terbaca 0 |
-| Dependabot | Sebagian | Konfigurasi npm+Actions ada; vulnerability alerts diaktifkan via API (204), alert terbaca 0 saat cek — pemindaian awal belum tentu selesai |
+| CodeQL | Lulus run terakhir sebelum pengerasan ini | Run `48365797442` success; alert code-scanning terbaca 0 |
+| Dependabot | Sebagian | Konfigurasi npm+Actions ada; vulnerability alerts diaktifkan via API (204); sesudah pemindaian, GitHub melaporkan 112 kerentanan di branch default (3 critical, 63 high, 36 moderate, 10 low) — **gagal bersih** |
 | `npm audit` | **Gagal dijalankan** | Registry policy 403 `policy_denied`; bukan bukti bersih |
 | OSV dependensi | **Gagal bersih** | 1.153 paket unik dipindai OSV: 55 advisory. DOMPurify diperbaiki 3.4.17→3.5.1. Sisa terutama transitive firebase/firebase-tools/vite (`@grpc/grpc-js`, `websocket-driver`, `tar`, `glob`, `minimatch`, `qs`, `cross-spawn`, `ws`, `uuid`, `terser`, `@opentelemetry/core`) dan `xlsx` 0.20.3 |
 | GitHub Actions pin SHA | Lulus | Semua `uses:` dipin commit 40 hex; tes `keamananHeader` menjaga |
