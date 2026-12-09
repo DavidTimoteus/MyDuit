@@ -39,6 +39,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090017_kunci_basis_mata_
 await db.exec(readFileSync(new URL('../migrations/202612090018_cabut_grant_berbahaya.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090019_tutup_fungsi_internal.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090020_tutup_delete_langsung.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090021_guard_kategori_terpakai.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -441,9 +442,11 @@ cek('0013: sisa 0 status dipaksa Lunas', r.rows[0].status === 'Lunas')
 let patchStatusDitolak = false
 try { await db.query(`update utang set status='Ngawur' where id='${utangS}'`) } catch { patchStatusDitolak = true }
 cek('0013: PATCH langsung status ditolak (least privilege)', patchStatusDitolak)
+await db.exec(`reset role; insert into kategori(id,user_id,nama,jenis) values('c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c4','${A}','KatBulan','pengeluaran') on conflict (id) do nothing;
+  update auth._sesi set uid='${A}'; set role authenticated;`)
 let bulanNgawurDitolak = false
 try {
-  await db.query(`select terapkan_op(gen_random_uuid(),'budget','insert',gen_random_uuid(),0,'{"kategori_id":"${kat}","bulan":"2026-13","batas":1000}') h`)
+  await db.query(`select terapkan_op(gen_random_uuid(),'budget','insert',gen_random_uuid(),0,'{"kategori_id":"c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c4","bulan":"2026-13","batas":1000}') h`)
 } catch { bulanNgawurDitolak = true }
 cek('regresi 0003: budget bulan 13 ditolak', bulanNgawurDitolak)
 await db.exec(`reset role;`)
@@ -452,8 +455,8 @@ await db.exec(`reset role;`)
 // 0013 dari katalog; anon ditolak (least privilege).
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0020: penanda versi 20 semua bukti katalog termasuk delete langsung tertutup terbukti',
-  r.rows[0].h.versi === 20 && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true && r.rows[0].h.kunci_basis_mata_uang === true && r.rows[0].h.grant_berbahaya_tertutup === true && r.rows[0].h.fungsi_internal_tertutup === true && r.rows[0].h.delete_langsung_tertutup === true)
+cek('0021: penanda versi 21 semua bukti katalog termasuk guard kategori terbukti',
+  r.rows[0].h.versi === 21 && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true && r.rows[0].h.rebuild_tanpa_bump_palsu === true && r.rows[0].h.kunci_basis_mata_uang === true && r.rows[0].h.grant_berbahaya_tertutup === true && r.rows[0].h.fungsi_internal_tertutup === true && r.rows[0].h.delete_langsung_tertutup === true && r.rows[0].h.guard_kategori_terpakai === true)
 await db.exec(`reset role; set role anon;`)
 let penandaAnonDitolak = false
 try { await db.query(`select penanda_migrasi()`) } catch { penandaAnonDitolak = true }
@@ -600,7 +603,12 @@ for (const [nama, sql] of [
     `select terapkan_op(gen_random_uuid(),'budget','insert','e5e5e5e5-e5e5-e5e5-e5e5-e5e5e5e5e5e5',0,'{"kategori_id":"${katB}","bulan":"2026-12","batas":1000}')`],
 ]) {
   let ditolak = false
-  try { await db.query(sql) } catch { ditolak = true }
+  try {
+    const hasil = await db.query(sql)
+    // 0021: op budget lintas tenant ditolak sebagai status, bukan exception.
+    const h = hasil.rows[0]?.terapkan_op ?? hasil.rows[0]?.h
+    ditolak = h?.status === 'tidak_ditemukan' || h?.status === 'konflik'
+  } catch { ditolak = true }
   cek(`referensi lintas tenant: ${nama} ditolak`, ditolak)
 }
 // Referensi milik sendiri tetap jalan.
@@ -657,6 +665,32 @@ for (const [nama, sql] of [
 r = await db.query(`select terapkan_op('20202020-2020-2020-2020-202020202021','kategori','delete','20202020-2020-2020-2020-202020202020',1,'{}') h`)
 cek('0020: soft-delete lewat RPC tetap jalan', r.rows[0].h.status === 'ok')
 await db.exec(`reset role;`)
+
+
+// 0021: hapus kategori terpakai = konflik server (bukan hanya cek lokal
+// klien); budget tidak boleh menunjuk kategori terhapus. Jalur sah tetap ok.
+await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('21212121-2121-2121-2121-212121212120','${A}','Uji0021',100000);
+  insert into kategori(id,user_id,nama,jenis) values
+  ('21212121-2121-2121-2121-212121212121','${A}','Uji0021Tx','pengeluaran'),
+  ('21212121-2121-2121-2121-212121212122','${A}','Uji0021Budget','pengeluaran'),
+  ('21212121-2121-2121-2121-212121212123','${A}','Uji0021Hapus','pengeluaran');
+  update kategori set deleted_at=now() where id='21212121-2121-2121-2121-212121212123';
+  insert into transaksi(id,user_id,jenis,jumlah,akun_id,kategori_id,tanggal)
+    values('21212121-2121-2121-2121-212121212124','${A}','pengeluaran',1000,'21212121-2121-2121-2121-212121212120','21212121-2121-2121-2121-212121212121','2026-12-09');
+  insert into budget(id,user_id,kategori_id,bulan,batas)
+    values('21212121-2121-2121-2121-212121212125','${A}','21212121-2121-2121-2121-212121212122','2026-12',100000);
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+r = await db.query(`select terapkan_op('21212121-2121-2121-2121-212121212126','kategori','delete','21212121-2121-2121-2121-212121212121',1,'{}') h`)
+cek('0021: hapus kategori dipakai transaksi konflik', r.rows[0].h.status === 'konflik' && r.rows[0].h.alasan === 'kategori_masih_dipakai')
+r = await db.query(`select terapkan_op('21212121-2121-2121-2121-212121212127','kategori','delete','21212121-2121-2121-2121-212121212122',1,'{}') h`)
+cek('0021: hapus kategori dipakai budget konflik', r.rows[0].h.status === 'konflik' && r.rows[0].h.alasan === 'kategori_masih_dipakai')
+r = await db.query(`select terapkan_op('21212121-2121-2121-2121-212121212128','budget','insert','21212121-2121-2121-2121-212121212129',0,'{"kategori_id":"21212121-2121-2121-2121-212121212123","bulan":"2026-12","batas":50000}') h`)
+cek('0021: budget kategori terhapus tidak_ditemukan', r.rows[0].h.status === 'tidak_ditemukan' && r.rows[0].h.alasan === 'kategori_tidak_aktif')
+r = await db.query(`select terapkan_op('21212121-2121-2121-2121-21212121212a','budget','insert','21212121-2121-2121-2121-21212121212b',0,'{"kategori_id":"21212121-2121-2121-2121-212121212121","bulan":"2026-12","batas":50000}') h`)
+cek('0021: budget kategori aktif tetap ok', r.rows[0].h.status === 'ok')
+await db.exec(`reset role;`)
+r = await db.query(`select deleted_at from kategori where id='21212121-2121-2121-2121-212121212121'`)
+cek('0021: kategori terpakai tidak ikut terhapus', r.rows[0].deleted_at === null)
 
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)
