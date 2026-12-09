@@ -1,7 +1,7 @@
 # Rancangan Migrasi MyDuit ke Supabase
 
 Status per 9 Des 2026 malam: kode cutover di branch `feat/cutover-supabase`
-di belakang flag `VITE_BACKEND=supabase`; migrasi 0004–0031 sudah terpasang di
+di belakang flag `VITE_BACKEND=supabase`; migrasi 0004–0033 sudah terpasang di
 proyek Supabase produksi dan `npm run test:platform` membuktikan anon ditolak
 di semua tabel/RPC, termasuk insert/update/delete langsung (F-03), dan
 provider Google OAuth Supabase Auth sudah aktif (`npm run test:platform`
@@ -16,9 +16,12 @@ preview, sesi bertahan, aplikasi lolos gerbang login dan data
 akun/kategori/transaksi tampil. Script `deploy:cutover` menyetel
 `VITE_BACKEND=supabase` + `npm run check` sebelum deploy hosting, dan
 build mode Supabase tidak lagi membundel SDK Firebase (alias stub
-gagal-keras). CI branch hijau di HEAD `e17149b`. Produksi UI masih
-Firestore; preview belum di-redeploy ke HEAD terbaru karena Boss sedang
-memilih akun tujuan impor di preview.
+gagal-keras). Produksi UI masih Firestore; preview sudah di-redeploy ke
+HEAD `b8c67e1`. Impor ulang backup bersih di preview berhasil 9 Des 2026
+23:07 WIB sesudah migrasi 0032/0033: "Impor Supabase selesai: 458
+transaksi, 4 budget. Verifikasi server cocok." (akun 7, kategori 87,
+utang 12, pembayaranUtang 11, mutasiLog 71; dua pembayaran bermasalah
+diarahkan ke Seabank sesuai pilihan Boss).
 Temuan audit F-02 (saldo impor dibangun ulang server), F-03 (insert/
 update/delete langsung tertutup), F-04 (uji platform PostgREST nyata,
 anon + JWT palsu ditolak), F-06 (rekonsiliasi drift konflik), F-07
@@ -27,9 +30,8 @@ impor memblokir), F-11 (CI firestore rules + PGlite), F-12 (peringatan
 belum sync di laporan/PDF/statistik), dan F-14 (copy/privacy Supabase)
 sudah tertutup di kode + tes; F-13 (Supabase Pro) hanya saat go-public
 dengan persetujuan biaya Boss.
-Belum terbukti/selesai: impor ulang terverifikasi (menunggu Boss memilih
-akun tujuan dan pasangan secara eksplisit di preview; sistem tidak
-menebak), uji konflik dua perangkat nyata, dan deploy cutover produksi.
+Belum terbukti/selesai: uji konflik dua perangkat nyata dan deploy
+cutover produksi.
 Consent screen Google masih mode testing, jadi hanya test user terdaftar
 yang bisa masuk.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
