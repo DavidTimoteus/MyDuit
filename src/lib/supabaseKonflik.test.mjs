@@ -1,5 +1,6 @@
 // F-06: buang konflik + pulihkan cache lokal dari server.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { buangKonflikPulihkanServer } from './supabaseSync.js'
 
 const adaptor = { tarikPerubahan: async () => ({ baris: [] }), pastikanMigrasiLengkap: async () => {} }
@@ -58,4 +59,13 @@ console.log('supabaseKonflik: semua tes lulus')
     )
   }
   assert.equal(dihapus, 0)
+}
+
+// UI lokal: konflik dua sesi dimunculkan untuk keputusan manual, bukan
+// dihapus otomatis (kontrak sumber PeriksaData).
+{
+  const ui = readFileSync(new URL('../features/backup/PeriksaData.jsx', import.meta.url), 'utf8')
+  assert.match(ui, /Konflik sinkronisasi/)
+  assert.match(ui, /Buang Konflik, Pulihkan dari Server/)
+  assert.match(ui, /onClick=\{\(\) => buangKonflik\(op\.opId\)\}/)
 }

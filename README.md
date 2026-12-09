@@ -211,8 +211,11 @@ server lewat `count=exact`/`Content-Range`, bukan panjang array respons.
 Deploy cutover produksi hanya lewat `npm run deploy:cutover` (menyetel
 `VITE_BACKEND=supabase`, menjalankan `npm run check` yang build-nya ikut
 mode Supabase, lalu deploy hosting `myduit001`); `deploy:hosting` biasa
-tetap membangun Firestore dan bukan jalur cutover. Jalankan hanya sesudah
-impor ulang + uji konflik dua perangkat terverifikasi.
+tetap membangun Firestore dan bukan jalur cutover. Impor ulang backup
+bersih terverifikasi di preview 9 Des 2026 (458 transaksi, 4 budget,
+verifikasi server cocok) dan uji konflik dua sesi PGlite lulus
+(edit-vs-edit, hapus-vs-edit, bayar cicilan sama); jalankan deploy
+cutover hanya sesudah uji konflik dua perangkat nyata terverifikasi.
 Rancangan dan status: `docs/MIGRASI-SUPABASE.md`.
 
 ## Contributing

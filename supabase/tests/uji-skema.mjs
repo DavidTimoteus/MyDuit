@@ -1010,5 +1010,38 @@ r = await db.query(`select penanda_migrasi() h`)
 cek('0033: penanda versi 33 + impor ulang pindah', r.rows[0].h.versi===33 && r.rows[0].h.impor_ulang_pindah===true)
 await db.exec(`reset role;`)
 
+// Dua sesi perangkat yang sama (user A, base_version basi di sesi 2):
+// edit-vs-edit, hapus-vs-edit, dan bayar cicilan sama harus satu ok +
+// satu konflik utuh, cache hanya berubah sekali. Tanpa data Boss.
+const a34='34343434-3434-3434-3434-343434343401', u34='34343434-3434-3434-3434-343434343402'
+const t34='34343434-3434-3434-3434-343434343403'
+await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${a34}','${A}','DuaSesi',200000);
+  insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${u34}','${A}','DuaSesi',100000,100000);
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+const tx34 = (jumlah, extra={}) => JSON.stringify({jenis:'pengeluaran',jumlah,akun_id:a34,tanggal:'2026-12-09',catatan:'Dua sesi',...extra})
+r = await db.query(`select terapkan_op_transaksi('34343434-3434-3434-3434-343434343411','${t34}',0,'${tx34(10000)}') h`)
+cek('dua sesi: tambah transaksi ok', r.rows[0].h.status==='ok')
+r = await db.query(`select terapkan_op_transaksi('34343434-3434-3434-3434-343434343412','${t34}',1,'${tx34(12000)}') h`)
+cek('dua sesi: edit sesi 1 ok', r.rows[0].h.status==='ok')
+r = await db.query(`select terapkan_op_transaksi('34343434-3434-3434-3434-343434343413','${t34}',1,'${tx34(15000)}') h`)
+cek('dua sesi: edit sesi 2 base basi konflik', r.rows[0].h.status==='konflik')
+r = await db.query(`select (select jumlah from transaksi where id='${t34}') jumlah,
+  (select saldo_cache from akun where id='${a34}') saldo`)
+cek('dua sesi: edit konflik tidak mengubah jumlah/saldo', Number(r.rows[0].jumlah)===12000 && Number(r.rows[0].saldo)===188000)
+r = await db.query(`select terapkan_op_transaksi('34343434-3434-3434-3434-343434343414','${t34}',2,'${tx34(12000,{deleted:true})}') h`)
+cek('dua sesi: hapus sesi 1 ok', r.rows[0].h.status==='ok')
+r = await db.query(`select terapkan_op_transaksi('34343434-3434-3434-3434-343434343415','${t34}',2,'${tx34(15000)}') h`)
+cek('dua sesi: edit sesudah hapus konflik', r.rows[0].h.status==='konflik')
+r = await db.query(`select bayar_utang('34343434-3434-3434-3434-343434343421','34343434-3434-3434-3434-343434343422','${u34}','${a34}',null,60000,60000,'2026-12-09',1) h`)
+cek('dua sesi: bayar cicilan sesi 1 ok', r.rows[0].h.status==='ok' && Number(r.rows[0].h.sisa)===40000)
+r = await db.query(`select bayar_utang('34343434-3434-3434-3434-343434343423','34343434-3434-3434-3434-343434343424','${u34}','${a34}',null,60000,60000,'2026-12-09',1) h`)
+cek('dua sesi: bayar cicilan sama sesi 2 konflik', r.rows[0].h.status==='konflik')
+await db.exec(`reset role;`)
+r = await db.query(`select (select saldo_cache from akun where id='${a34}') saldo,
+  (select sisa_cache from utang where id='${u34}') sisa,
+  (select count(*)::int from pembayaran_utang where utang_id='${u34}' and deleted_at is null) bayar,
+  (select deleted_at is not null from transaksi where id='${t34}') terhapus`)
+cek('dua sesi: cache berubah tepat sekali', Number(r.rows[0].saldo)===140000 && Number(r.rows[0].sisa)===40000 && r.rows[0].bayar===1 && r.rows[0].terhapus===true)
+
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)

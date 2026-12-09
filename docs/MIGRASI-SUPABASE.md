@@ -30,8 +30,13 @@ impor memblokir), F-11 (CI firestore rules + PGlite), F-12 (peringatan
 belum sync di laporan/PDF/statistik), dan F-14 (copy/privacy Supabase)
 sudah tertutup di kode + tes; F-13 (Supabase Pro) hanya saat go-public
 dengan persetujuan biaya Boss.
-Belum terbukti/selesai: uji konflik dua perangkat nyata dan deploy
-cutover produksi.
+Uji konflik dua sesi aman tanpa data Boss lulus di PGlite
+(`supabase/tests/uji-skema.mjs` 236/236: edit-vs-edit, hapus-vs-edit,
+bayar cicilan sama = satu ok, satu konflik, cache berubah tepat
+sekali) + kontrak UI konflik manual di Periksa Data.
+Belum terbukti/selesai: uji konflik dua perangkat/sesi nyata bersamaan
+(termasuk pop-up konflik end-to-end dan RLS dua JWT user nyata) dan
+deploy cutover produksi.
 Consent screen Google masih mode testing, jadi hanya test user terdaftar
 yang bisa masuk.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
