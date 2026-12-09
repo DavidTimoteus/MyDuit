@@ -1,0 +1,101 @@
+# MyDuit
+
+[Bahasa Indonesia](README.md) · [Application](https://myduit001.web.app) ·
+[Privacy policy](https://myduit001.web.app/privacy.html) ·
+[Terms of service](https://myduit001.web.app/terms.html)
+
+MyDuit is a progressive web application (PWA) for personal finance records.
+It can be used without an internet connection and synchronises data when a
+connection becomes available again.
+
+## Status
+
+The production version uses Supabase Auth and PostgreSQL with Row Level
+Security (RLS). Firebase Hosting only serves the application files. The
+Firestore version remains available as a testing variant and a private
+download release.
+
+The application is not yet open to the general public. The Google consent
+screen is still in testing mode, so only registered test users can sign in.
+Real two-device conflict testing and RLS testing with two real user JWTs are
+also incomplete.
+
+## Features
+
+- Income, expense, and inter-account transfer records.
+- Accounts, categories, monthly budgets, debts, instalments, and receivables.
+- Debt payments and receivable receipts, including partial payments, full
+  settlement, and instalment discounts.
+- Statistics, PDF reports, and JSON backup export and import.
+- Data checks for duplicates, uncategorised transactions, and synchronisation
+  conflicts that require a user decision.
+- Receipt scanning with on-device Tesseract.js or Gemini API using the user's
+  own API key.
+- Indonesian and English interfaces.
+- A fixed recording currency, with converted views based on each
+  transaction's historical exchange rate.
+- A locally hosted Material Symbols subset font loaded through the precache,
+  so icons remain available without a CDN.
+
+## Technology
+
+| Area | Technology |
+| --- | --- |
+| Interface | React 19, Vite 6, Tailwind CSS v4 |
+| PWA | vite-plugin-pwa and Workbox |
+| Production backend | Supabase Auth, PostgreSQL, RLS, RPC |
+| Local storage | IndexedDB and an outgoing operation queue (outbox) |
+| Hosting | Firebase Hosting |
+| OCR | Tesseract.js and optional Gemini API |
+| Charts and reports | Chart.js, jsPDF, jspdf-autotable |
+| Spreadsheets | SheetJS |
+
+## Project structure
+
+```text
+desktop/       Electron wrapper for Windows
+mobile/twa/    Android Trusted Web Activity wrapper
+public/        Icons, local font, privacy page, and terms page
+src/           React application code
+supabase/      PostgreSQL migrations, RLS, RPC, and schema tests
+docs/          Design documents and migration status
+```
+
+## Local development
+
+Prerequisites: Node.js 20 or later and npm.
+
+```bash
+git clone https://github.com/DavidTimoteus/MyDuit.git
+cd MyDuit
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Configure `.env.local` for the selected backend. For Supabase, set
+`VITE_BACKEND=supabase`, `VITE_SUPABASE_URL`, and
+`VITE_SUPABASE_ANON_KEY`. For Firestore, provide the Firebase configuration
+and set `VITE_FIREBASE_DATABASE_ID` if the database is not `(default)`.
+
+Main commands:
+
+```bash
+npm run check          # Tests, lint, and build
+npm run build          # Build into dist/
+npm run test:platform  # Read-only production Supabase checks
+npm run deploy:cutover # Checks and Supabase production deployment
+```
+
+`npm run deploy:hosting` builds the Firestore variant and is not the Supabase
+production deployment command.
+
+## Documentation
+
+- [Supabase migration design and status](docs/MIGRASI-SUPABASE.md)
+- [Contribution guide](CONTRIBUTING.md)
+- [Local icon font](public/fonts/README.md)
+
+## Licence
+
+This project is licensed under the [MIT Licence](LICENSE).
