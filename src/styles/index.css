@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* Material Symbols subset lokal (82 ikon, daftar: material-symbols-icons.txt).
+   Self-hosted agar ikon tidak jadi teks ligatur saat CDN Google Fonts
+   lambat/gagal atau cache PWA basi. font-display block menahan teks
+   ligatur selama font lokal dimuat. */
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: block;
+  src: url('/fonts/material-symbols-subset-v1.woff2') format('woff2');
+}
+
 @theme {
   /* Standarisasi 4-Warna Pure Neumorphism (EB5353, F9D923, 36AE7C, 187498) */
   --color-primary: #36AE7C;

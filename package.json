@@ -48,7 +48,7 @@
     "test:provider": "node src/lib/ocrProvider.test.mjs",
     "test:transaksi": "node src/features/transaksi/transaksiSubmit.test.mjs && node src/features/transaksi/kalkulatorNominal.test.mjs && node src/features/transaksi/formTransaksiModal.test.mjs",
     "test:popup": "node src/components/popupBoundary.test.mjs",
-    "test:design": "node src/styles/designIntegrity.test.mjs",
+    "test:design": "node src/styles/designIntegrity.test.mjs && node src/styles/fontIkon.test.mjs",
     "test:theme": "node src/lib/theme.check.mjs && node src/styles/themeContract.test.mjs && node src/styles/contrastContract.test.mjs",
     "test:motion": "node src/lib/useScrollEffects.test.mjs",
     "test:audit": "node src/lib/keuanganAudit.test.mjs && node src/lib/dbKontrak.test.mjs && node src/lib/ciRules.test.mjs && node src/lib/gabungMigrasi.test.mjs",

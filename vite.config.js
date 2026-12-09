@@ -124,6 +124,7 @@ export default defineConfig({
           'registerSW.js',
           'assets/index-*.js',
           'assets/*.css',
+          'fonts/*.woff2',
           'icons/*.png',
           'favicon.svg',
         ],
@@ -160,8 +161,8 @@ export default defineConfig({
               expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 30 },
             },
           },
-          // Font Google (Manrope + Material Symbols): tanpa cache ini ikon
-          // berubah jadi teks ligatur saat offline. CacheFirst, URL berversi.
+          // Font teks Manrope dari Google Fonts. Font ikon Material Symbols
+          // sudah lokal + precache di atas, tidak lagi bergantung CDN ini.
           {
             urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
             handler: 'CacheFirst',
