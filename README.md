@@ -197,7 +197,9 @@ Sinkronisasi berjalan saat aplikasi dibuka dan lagi saat koneksi kembali
 online (tanpa menunggu reload), dengan penjaga anti-sync-dobel; sebelum
 sync, sesi Supabase di-refresh proaktif bila access token kedaluwarsa atau
 mendekati kedaluwarsa (F-09), dan token mati yang gagal di-refresh
-dibersihkan alih-alih dipakai sync.
+dibersihkan alih-alih dipakai sync. Refresh bersamaan dengan refresh
+token yang sama digabung jadi satu request (single-flight) supaya rotasi
+refresh token Supabase tidak menolak pemanggil kedua.
 Paginasi pull/hitung tidak berhenti di batas 1000 baris PostgREST: pull
 delta menghabiskan semua halaman per tabel dalam satu sync (berhenti aman
 bila baris tertunda menahan kursor), dan verifikasi impor menghitung baris

@@ -506,4 +506,35 @@ await assert.rejects(() => adaptorHitungRusak.hitungBaris('akun'), /Content-Rang
   assert.match(shell, /sinkronSupabaseAktif/)
 }
 
+// Refresh bersamaan dengan refresh token yang sama (useAuth + Shell sync
+// + BackupModal bisa jalan bareng) wajib single-flight: Supabase merotasi
+// refresh token, pemakaian kedua token lama ditolak dan pemanggil yang
+// gagal bisa menghapus sesi segar yang baru disimpan pemanggil lain.
+{
+  let fetchBersama = 0
+  let bukaGerbang
+  const gerbang = new Promise((resolve) => { bukaGerbang = resolve })
+  const fetchLambat = async () => {
+    fetchBersama += 1
+    await gerbang
+    return {
+      ok: true,
+      json: async () => ({ access_token: 'tok-bersama', refresh_token: 'ref-baru', expires_in: 3600 }),
+    }
+  }
+  const argumen = {
+    url: 'https://x.supabase.co', anonKey: 'anon', refreshToken: 'ref-sama', fetchFn: fetchLambat,
+  }
+  const p1 = auth.segarkanSesi(argumen)
+  const p2 = auth.segarkanSesi(argumen)
+  bukaGerbang()
+  const [h1, h2] = await Promise.all([p1, p2])
+  assert.equal(fetchBersama, 1, 'refresh token sama bersamaan hanya satu request')
+  assert.equal(h1.access_token, 'tok-bersama')
+  assert.equal(h2.access_token, 'tok-bersama')
+  // Sesudah selesai, refresh berikutnya (token hasil rotasi) fetch lagi.
+  await auth.segarkanSesi({ ...argumen, refreshToken: 'ref-baru' })
+  assert.equal(fetchBersama, 2)
+}
+
 console.log('supabaseKeamanan.test: OK')

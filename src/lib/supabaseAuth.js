@@ -110,14 +110,30 @@ export function penggunaDariSesi(sesi) {
     photoURL: meta.avatar_url || meta.picture || '',
   }
 }
-export async function segarkanSesi({ url, anonKey, refreshToken, fetchFn = fetch }) {
-  const res = await fetchFn(`${validasiUrlSupabase(url)}/auth/v1/token?grant_type=refresh_token`, {
-    method: 'POST',
-    headers: { apikey: anonKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh_token: refreshToken }),
-  })
-  if (!res.ok) throw new Error(`refresh sesi gagal ${res.status}`)
-  return normalisasiSesi(await res.json())
+// Single-flight per refresh token: useAuth, sync Shell, dan BackupModal
+// bisa me-refresh bersamaan. Supabase merotasi refresh token, jadi
+// pemakaian kedua token lama ditolak — dan pemanggil yang gagal bisa
+// menghapus sesi segar yang baru disimpan pemanggil lain. Pemanggil
+// bersamaan berbagi satu request; entri dibuang begitu selesai.
+const refreshBerjalan = new Map()
+export function segarkanSesi({ url, anonKey, refreshToken, fetchFn = fetch }) {
+  const berjalan = refreshBerjalan.get(refreshToken)
+  if (berjalan) return berjalan
+  const janji = (async () => {
+    const res = await fetchFn(`${validasiUrlSupabase(url)}/auth/v1/token?grant_type=refresh_token`, {
+      method: 'POST',
+      headers: { apikey: anonKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    })
+    if (!res.ok) throw new Error(`refresh sesi gagal ${res.status}`)
+    return normalisasiSesi(await res.json())
+  })()
+  refreshBerjalan.set(refreshToken, janji)
+  const bersihkan = () => {
+    if (refreshBerjalan.get(refreshToken) === janji) refreshBerjalan.delete(refreshToken)
+  }
+  janji.then(bersihkan, bersihkan)
+  return janji
 }
 // F-09 lanjutan: access token Supabase berumur pendek (~1 jam), sedangkan
 // sync bisa terjadi jauh sesudah mount (kembali online, PWA lama terbuka).
