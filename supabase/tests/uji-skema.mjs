@@ -33,6 +33,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090011_saldo_awal_rebuil
 await db.exec(readFileSync(new URL('../migrations/202612090012_larang_edit_multi_tabel.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090013_status_utang_turunan.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090014_penanda_migrasi.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090015_tutup_update_langsung.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -81,8 +82,9 @@ await db.exec(`update auth._sesi set uid='${B}'; set role authenticated;`)
 let fkDitolak = false
 try { await db.query(`insert into transaksi(id,user_id,jenis,jumlah,akun_id,tanggal) values(gen_random_uuid(),'${B}','pengeluaran',1000,'${akun}','2026-12-09')`) } catch { fkDitolak = true }
 cek('FK komposit: transaksi B tidak bisa memakai akun A', fkDitolak)
-r = await db.query(`update akun set nama='Diretas' where id='${akun}' returning id`)
-cek('RLS: B update akun A 0 baris', r.rows.length === 0)
+let updateLangsungDitolak = false
+try { await db.query(`update akun set nama='Diretas' where id='${akun}' returning id`) } catch { updateLangsungDitolak = true }
+cek('0015: UPDATE langsung akun ditolak izin (B maupun pemilik)', updateLangsungDitolak)
 let syncDitolak = false
 try { await db.query(`insert into sync_ops(op_id,user_id,hasil) values(gen_random_uuid(),'${B}','{}')`) } catch { syncDitolak = true }
 cek('sync_ops: klien tidak bisa insert langsung', syncDitolak)
@@ -137,9 +139,10 @@ let cacheDitolak = false
 try { await db.query(`update akun set saldo_cache=999999 where id='${akun2}'`) } catch { cacheDitolak = true }
 cek('direct update saldo_cache ditolak', cacheDitolak)
 const versiSebelum = Number((await db.query(`select version from akun where id='${akun2}'`)).rows[0].version)
-await db.query(`update akun set nama='Tabungan Baru' where id='${akun2}'`)
+r = await db.query(`select terapkan_op(gen_random_uuid(),'akun','update','${akun2}',${versiSebelum},'{"nama":"Tabungan Baru"}') h`)
+cek('0015: rename akun lewat op umum ok', r.rows[0].h.status === 'ok')
 r = await db.query(`select version from akun where id='${akun2}'`)
-cek('direct update aman menaikkan version', Number(r.rows[0].version) === versiSebelum + 1)
+cek('op umum update menaikkan version', Number(r.rows[0].version) === versiSebelum + 1)
 // Op umum kategori + konflik + soft-delete.
 const opKat='b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2', kat='c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3'
 r = await db.query(`select terapkan_op('${opKat}','kategori','insert','${kat}',0,'{"nama":"Transportasi","jenis":"pengeluaran","user_id":"${B}","version":99}') h`)
@@ -444,12 +447,52 @@ await db.exec(`reset role;`)
 // 0013 dari katalog; anon ditolak (least privilege).
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
-cek('0014: penanda versi 14 guard+status terbukti',
-  r.rows[0].h.versi === 14 && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true)
+cek('0015: penanda versi 15 guard+status+update tertutup terbukti',
+  r.rows[0].h.versi === 15 && r.rows[0].h.guard_multi_tabel === true && r.rows[0].h.status_utang_turunan === true && r.rows[0].h.update_langsung_tertutup === true)
 await db.exec(`reset role; set role anon;`)
 let penandaAnonDitolak = false
 try { await db.query(`select penanda_migrasi()`) } catch { penandaAnonDitolak = true }
 cek('0014: anon ditolak penanda_migrasi', penandaAnonDitolak)
+await db.exec(`reset role;`)
+
+
+// Migrasi 0015: UPDATE langsung tabel data ditutup (bypass version/cache),
+// tautan impor lewat RPC tervalidasi, profil hanya mata uang.
+await db.exec(`reset role; insert into profil(user_id,nama) values('${A}','Boss')
+  on conflict (user_id) do nothing;
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+for (const [nama, sql] of [
+  ['akun nama', `update akun set nama='X' where id='${akun}'`],
+  ['akun deleted_at', `update akun set deleted_at=now() where id='${akun}'`],
+  ['utang arah', `update utang set arah='piutang' where id='${utang}'`],
+  ['transaksi deleted_at', `update transaksi set deleted_at=now() where id='${tx}'`],
+  ['transaksi tautan', `update transaksi set pembayaran_utang_id=null where id='${tx}'`],
+  ['pembayaran deleted_at', `update pembayaran_utang set deleted_at=now() where id='${bayar}'`],
+  ['budget batas', `update budget set batas=1`],
+  ['kategori nama', `update kategori set nama='X'`],
+  ['profil nama', `update profil set nama='X' where user_id='${A}'`],
+]) {
+  let ditolak = false
+  try { await db.query(sql) } catch { ditolak = true }
+  cek(`0015: UPDATE langsung ${nama} ditolak`, ditolak)
+}
+await db.query(`update profil set mata_uang='USD', mata_uang_ditetapkan=true where user_id='${A}'`)
+r = await db.query(`select mata_uang from profil where user_id='${A}'`)
+cek('0015: PATCH profil mata_uang tetap boleh', r.rows[0].mata_uang === 'USD')
+const utangT='99999999-8888-4777-8666-555555555555', bayarT='99999999-8888-4777-8666-444444444444', txT='99999999-8888-4777-8666-333333333333'
+const akunT='99999999-8888-4777-8666-222222222222'
+await db.exec(`reset role; insert into akun(id,user_id,nama,saldo_cache,saldo_awal) values('${akunT}','${A}','Taut',100000,100000); insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utangT}','${A}','Taut',10000,10000);
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+await db.query(`select bayar_utang('${bayarT}','${txT}','${utangT}','${akunT}',null,10000,10000,'2026-12-09') h`)
+r = await db.query(`select tautkan_pembayaran_impor('${txT}','${bayarT}') h`)
+cek('0015: tautkan pasangan sah idempoten ok', r.rows[0].h.status === 'ok')
+let tautanSalahDitolak = false
+try { await db.query(`select tautkan_pembayaran_impor('${tx2}','${bayarT}')`) } catch { tautanSalahDitolak = true }
+cek('0015: tautkan pembayaran ke transaksi lain ditolak', tautanSalahDitolak)
+await db.exec(`reset role; set role anon;`)
+let tautanAnonDitolak = false
+try { await db.query(`select tautkan_pembayaran_impor('${txT}','${bayarT}')`) } catch { tautanAnonDitolak = true }
+cek('0015: anon ditolak tautkan_pembayaran_impor', tautanAnonDitolak)
 await db.exec(`reset role;`)
 
 console.log(`\n${lulus} lulus, ${gagal} gagal`)

@@ -173,12 +173,15 @@ export function buatAdaptorSupabase({ url, anonKey, token, fetchFn = fetch }) {
       }
       return { status: 'ok', dimasukkan }
     },
-    async perbaruiBaris(tabel, id, patch) {
-      const q = new URLSearchParams({ id: `eq.${id}` })
-      return panggil(`/rest/v1/${tabel}?${q}`, {
-        method: 'PATCH',
-        headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify(patch),
+    // F-03/0015: UPDATE langsung tabel data ditutup server; tautan
+    // transaksi->pembayaran saat impor lewat RPC tervalidasi pasangan.
+    async tautkanPembayaranImpor(transaksiId, pembayaranId) {
+      return panggil('/rest/v1/rpc/tautkan_pembayaran_impor', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_transaksi_id: transaksiId,
+          p_pembayaran_id: pembayaranId,
+        }),
       })
     },
   }

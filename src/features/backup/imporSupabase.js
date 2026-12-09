@@ -182,7 +182,8 @@ export function verifikasiImpor(data, baris) {
 
 // Urutan impor menghormati foreign key melingkar transaksi <-> pembayaran:
 // transaksi masuk tanpa tautan pembayaran, pembayaran masuk, budget masuk,
-// lalu tautan transaksi dipasang dengan PATCH per baris. Semua ID
+// lalu tautan transaksi dipasang lewat RPC tautkan_pembayaran_impor
+// (0015, UPDATE langsung ditutup). Semua ID
 // deterministik dan impor memakai ignore-duplicates, jadi pengulangan aman.
 export async function imporBackupKeSupabase(adaptor, baris, masalah = []) {
   // Audit V-11: baris bermasalah (tanpa akun, nominal nol, sisa utang beda,
@@ -195,6 +196,9 @@ export async function imporBackupKeSupabase(adaptor, baris, masalah = []) {
   if (typeof adaptor.rebuildSaldoCache !== 'function') {
     throw new Error('Impor Supabase diblokir: adaptor tanpa rebuildSaldoCache (F-02)')
   }
+  if (typeof adaptor.tautkanPembayaranImpor !== 'function') {
+    throw new Error('Impor Supabase diblokir: adaptor tanpa tautkanPembayaranImpor (0015)')
+  }
   for (const tabel of ['akun', 'kategori', 'utang']) {
     await adaptor.imporBaris(tabel, baris[tabel])
   }
@@ -206,9 +210,7 @@ export async function imporBackupKeSupabase(adaptor, baris, masalah = []) {
   await adaptor.imporBaris('budget', baris.budget)
   for (const tx of baris.transaksi) {
     if (tx.pembayaran_utang_id) {
-      await adaptor.perbaruiBaris('transaksi', tx.id, {
-        pembayaran_utang_id: tx.pembayaran_utang_id,
-      })
+      await adaptor.tautkanPembayaranImpor(tx.id, tx.pembayaran_utang_id)
     }
   }
   // F-02: sesudah semua transaksi masuk, server membangun ulang

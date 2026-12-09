@@ -34,7 +34,7 @@ assert.equal(baris.akun[0].saldo_cache, 110000)
 const panggilan = []
 const adaptor = {
   async imporBaris(tabel, rows) { panggilan.push(['impor', tabel, rows]) },
-  async perbaruiBaris(tabel, id, patch) { panggilan.push(['perbarui', tabel, id, patch]) },
+  async tautkanPembayaranImpor(txId, bayarId) { panggilan.push(['tautkan', txId, bayarId]) },
   async rebuildSaldoCache() {
     panggilan.push(['rebuild', 'akun'])
     return [{ akun_id: baris.akun[0].id, saldo_cache: 100000 }]
@@ -50,13 +50,12 @@ assert.deepEqual(
     ['impor', 'transaksi'],
     ['impor', 'pembayaran_utang'],
     ['impor', 'budget'],
-    ['perbarui', 'transaksi'],
+    ['tautkan', baris.transaksi[0].id],
     ['rebuild', 'akun'],
   ],
 )
 assert.equal(panggilan[3][2][0].pembayaran_utang_id, undefined)
-assert.equal(panggilan[6][2], baris.transaksi[0].id)
-assert.deepEqual(panggilan[6][3], { pembayaran_utang_id: baris.pembayaran_utang[0].id })
+assert.equal(panggilan[6][2], baris.pembayaran_utang[0].id)
 
 // V-11: masalah verifikasi memblokir sebelum baris pertama dikirim.
 const dataBermasalah = structuredClone(data)
@@ -99,7 +98,7 @@ console.log('imporSupabase.test: OK')
 await assert.rejects(
   imporBackupKeSupabase({
     async imporBaris() {},
-    async perbaruiBaris() {},
+    async tautkanPembayaranImpor() {},
     async rebuildSaldoCache() { return [{ akun_id: baris.akun[0].id, saldo_cache: 99999 }] },
   }, baris),
   /selisih saldo/,
