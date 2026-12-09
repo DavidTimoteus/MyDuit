@@ -1,0 +1,51 @@
+// Lapisan data Supabase lokal di belakang flag. Belum menggantikan db.js
+// Firestore selama branch diaudit; modul ini memetakan bentuk UI <-> baris
+// Postgres dan membangun op outbox yang idempoten + berversi.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+export function wajibUuid(id, nama = 'id') {
+  if (!UUID.test(String(id || ''))) throw new Error(`${nama} harus UUID`)
+  return id
+}
+export const barisKeAkun = (r) => ({ id: r.id, nama: r.nama, tipe: r.tipe, saldo: r.saldo_cache, version: r.version })
+export const barisKeKategori = (r) => ({ id: r.id, nama: r.nama, jenis: r.jenis, version: r.version })
+export const barisKeTransaksi = (r) => ({
+  id: r.id, jenis: r.jenis, jumlah: r.jumlah, akunId: r.akun_id, dariId: r.dari_id,
+  keId: r.ke_id, kategoriId: r.kategori_id, utangId: r.utang_id,
+  pembayaranUtangId: r.pembayaran_utang_id, tanggal: r.tanggal, jam: r.jam,
+  catatan: r.catatan || '', version: r.version,
+})
+export const barisKeUtang = (r) => ({
+  id: r.id, namaPihak: r.nama_pihak, arah: r.arah, tipe: r.tipe, total: r.total,
+  sisa: r.sisa_cache, cicilanPerBulan: r.cicilan_per_bulan,
+  tglJatuhTempo: r.tgl_jatuh_tempo, status: r.status, version: r.version,
+})
+export const barisKeBudget = (r) => {
+  const [tahun, bulan] = String(r.bulan).split('-').map(Number)
+  return { id: r.id, kategoriId: r.kategori_id, limitNominal: r.batas, bulan: bulan - 1, tahun, version: r.version }
+}
+function opUmum(tabel, aksi, id, baseVersion, data = {}) {
+  return { tipe: 'umum', tabel, aksi, id: wajibUuid(id), baseVersion: baseVersion ?? null, data }
+}
+export const opAkun = (aksi, a) => opUmum('akun', aksi, a.id, a.version, { nama: a.nama, tipe: a.tipe })
+export const opKategori = (aksi, k) => opUmum('kategori', aksi, k.id, k.version, { nama: k.nama, jenis: k.jenis })
+export const opUtang = (aksi, u) => opUmum('utang', aksi, u.id, u.version, {
+  nama_pihak: u.namaPihak, arah: u.arah, tipe: u.tipe, total: Math.round(u.total),
+  cicilan_per_bulan: u.cicilanPerBulan ?? null, tgl_jatuh_tempo: u.tglJatuhTempo ?? null,
+  status: u.status || 'Belum Lunas',
+})
+export const opBudget = (aksi, b) => opUmum('budget', aksi, b.id, b.version, {
+  kategori_id: wajibUuid(b.kategoriId, 'kategoriId'),
+  bulan: `${b.tahun}-${String(Number(b.bulan) + 1).padStart(2, '0')}`,
+  batas: Math.max(0, Math.round(b.limitNominal || 0)),
+})
+export function opTransaksi(aksi, t) {
+  return {
+    tipe: 'transaksi', aksi, id: wajibUuid(t.id), baseVersion: t.version ?? null,
+    data: {
+      jenis: t.jenis, jumlah: Math.round(t.jumlah), akun_id: t.akunId || null,
+      dari_id: t.dariId || null, ke_id: t.keId || null, kategori_id: t.kategoriId || null,
+      utang_id: t.utangId || null, tanggal: t.tanggal, jam: t.jam || '00:00',
+      catatan: t.catatan || '',
+    },
+  }
+}
