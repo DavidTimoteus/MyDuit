@@ -293,7 +293,7 @@ cek('speed-dial tertutup tidak bisa difokus keyboard (visibility hidden)',
 cek('toolbar transaksi 768px: kartu cari boleh menyusut (min-w-0 flex-1, bukan w-full)',
   fileTransaksiView.includes('clay clay-card clay-key-neutral min-w-0 flex-1 basis-full xl:basis-auto rounded-[22px]'))
 cek('header mobile 320px: label filter sempit di layar kecil',
-  fileShell.includes('truncate max-w-[52px] sm:max-w-none'))
+  fileShell.includes('truncate max-w-[64px] min-[380px]:max-w-[96px] sm:max-w-none'))
 cek('segmented item boleh menyusut (min-width 0)',
   /\.clay-segment-item \{[^}]*min-width: 0;/s.test(fileCss))
 

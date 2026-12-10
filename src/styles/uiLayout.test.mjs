@@ -37,7 +37,7 @@ cek('badge utang kontras AA teks kecil', css.includes('linear-gradient(135deg, #
 const shell = baca('../components/Shell.jsx')
 cek('chip nama rekening panjang terpotong rapi', shell.includes('max-w-[46vw]') && shell.includes('truncate text-sm leading-none'))
 const row = baca('../features/transaksi/TransaksiRow.jsx')
-cek('nama kategori panjang tidak mendorong kartu', row.includes('min-w-0 truncate font-medium'))
+cek('nama kategori panjang tidak mendorong kartu, tanggal utuh', row.includes('shrink-0 whitespace-nowrap font-medium') && row.includes('min-w-0 truncate'))
 const pindah = baca('../features/transaksi/ModalPindahSaldo.jsx')
 cek('tanda wajib kontras AA', !pindah.includes('text-red-500') && pindah.includes('text-red-700'))
 
@@ -56,5 +56,16 @@ const utangMobile = baca('../features/utang/UtangMobile.jsx')
 cek('cicilan tampil sisa persen lunas', utangMobile.includes("sisa_persen_lunas"))
 cek('tanpa efek tekan datar active:bg', !utangMobile.includes('active:bg-'))
 
+const rekeningPanel = baca('../features/budget/RekeningPanel.jsx')
+cek('tambah rekening web hanya saat panel kanan absen (<xl)', rekeningPanel.includes('hidden justify-end md:flex xl:hidden'))
+cek('drag urutan FLIP halus + reduced-motion', rekeningPanel.includes('li.animate(') && rekeningPanel.includes('prefers-reduced-motion'))
+const previewSaldo = baca('../components/PreviewSaldo.jsx')
+cek('preview saldo fokus sisa, hitungan baris kecil', previewSaldo.includes('Sisa saldo') && previewSaldo.includes('sesudah'))
+
+cek('checkbox/radio 24px + border terlihat saat kosong', css.includes('width: 24px;') && css.includes('border: 1.5px solid rgba(100,116,139,0.45)'))
+cek('nama rekening wrap, bukan truncate B...', rekeningPanel.includes('break-words') && !rekeningPanel.includes('text-slate-800 truncate'))
+cek('chip filter header mobile tidak kepotong 52px', shell.includes('min-[380px]:max-w-[96px]'))
+const transaksiView = baca('../features/transaksi/TransaksiView.jsx')
+cek('tombol toolbar tablet min-width agar wrap, bukan truncate', transaksiView.includes('min-w-[150px]'))
 if (gagal) { console.error(`${gagal} cek gagal`); process.exit(1) }
 console.log('uiLayout: semua lulus')

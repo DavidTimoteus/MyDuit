@@ -37,7 +37,9 @@ pengguna nyata juga belum selesai.
   milik pengguna sendiri.
 - Antarmuka Bahasa Indonesia dan Bahasa Inggris.
 - Mata uang pencatatan tetap, dengan tampilan konversi berdasarkan kurs
-  historis transaksi.
+  historis transaksi. Kurs terkini intraday dari Coinbase (tanpa kunci API,
+  cache 5 menit), cadangan harian open.er-api/currency-api/Frankfurter, dan
+  cadangan luring; label menampilkan sumber serta waktu ambil/publikasi.
 - Font ikon Material Symbols subset yang disimpan lokal dan dimuat melalui
   precache, sehingga ikon tetap tampil tanpa CDN.
 

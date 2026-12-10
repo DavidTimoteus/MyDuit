@@ -392,7 +392,7 @@ function LokasiModal({ open, onClose, aktifCode, otomatis }) {
     window.addEventListener(EVENT_BASIS_MATA_UANG, onBasis);
     let batal = false;
     setMemuat(true);
-    segarkanKursGlobal({ paksa: true })
+    segarkanKursGlobal()
       .then(() => {
         if (!batal) setInfoKurs(statusKurs());
       })
@@ -434,7 +434,7 @@ function LokasiModal({ open, onClose, aktifCode, otomatis }) {
 
   function pilih(code) {
     simpanNegaraManual(code);
-    segarkanKursGlobal({ paksa: true }).catch(() => {});
+    segarkanKursGlobal().catch(() => {});
     onClose();
   }
   return portalBody(
@@ -535,7 +535,13 @@ function LokasiModal({ open, onClose, aktifCode, otomatis }) {
                 ? tr("kurs_memuat")
                 : infoKurs.isFallback
                   ? tr("kurs_cadangan")
-                  : tr("kurs_live", { source: infoKurs.source })}
+                  : tr(infoKurs.frekuensi === "intraday" ? "kurs_intraday" : "kurs_harian", {
+                      source: infoKurs.source,
+                      waktu: new Date(infoKurs.sourceUpdatedAt || infoKurs.fetchedAt).toLocaleString(
+                        bahasa === "en" ? "en-GB" : "id-ID",
+                        { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" },
+                      ),
+                    })}
             </p>
           </div>
           <button
@@ -761,7 +767,7 @@ export default function Shell({ user }) {
   useEffect(() => {
     const on = () => {
       setOnline(true);
-      segarkanKursGlobal({ paksa: true }).catch(() => {});
+      segarkanKursGlobal().catch(() => {});
       sinkronSupabaseAktif();
     };
     const off = () => setOnline(false);
@@ -874,7 +880,7 @@ export default function Shell({ user }) {
             </div>
             <div>
               <p className="brand-title-embossed text-2xl font-black leading-tight tracking-tight">MyDuit</p>
-              <p className="whitespace-nowrap text-[9px] font-semibold uppercase tracking-normal text-textSecondary">
+              <p className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-normal text-textSecondary">
                 {tr("tagline")}
               </p>
             </div>
@@ -1029,7 +1035,7 @@ export default function Shell({ user }) {
                     <span className="material-symbols-outlined icon-md text-incomeText">
                       tune
                     </span>
-                    <span className="truncate max-w-[52px] sm:max-w-none">
+                    <span className="truncate max-w-[64px] min-[380px]:max-w-[96px] sm:max-w-none">
                       {filterLabel}
                     </span>
                   </button>

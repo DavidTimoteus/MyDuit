@@ -129,7 +129,7 @@ export const TransaksiRow = memo(function TransaksiRow({
       data-reveal=""
       onClick={handleClick}
       onDoubleClick={bulkMode ? undefined : () => onEdit?.(trans)}
-      className={`tx-card-item ${isBayarUtang ? 'tx-card-utang ' : ''}clay clay-card ${clayKey} relative p-4 flex items-center justify-between gap-3 cursor-pointer select-none ${
+      className={`tx-card-item ${isBayarUtang ? 'tx-card-utang ' : ''}clay clay-card ${clayKey} relative p-3 sm:p-4 flex items-center justify-between gap-2.5 sm:gap-3 cursor-pointer select-none ${
         bulkMode ? `bulk-selectable ${dipilih ? 'bulk-selected' : ''}` : ''
       } ${!bulkMode && deleteOpen ? tintRevealed : ''} ${justAdded ? 'tx-card-just-added' : ''}`}
     >
@@ -138,8 +138,8 @@ export const TransaksiRow = memo(function TransaksiRow({
           <span className="material-symbols-outlined icon-xs text-white">check</span>
         </span>
       )}
-      <div className="flex items-center gap-3 flex-1 min-w-0">
-        <div className={`clay-icon-tile ${clayKey} w-10 h-10 rounded-full ${bg} flex items-center justify-center shrink-0`}>
+      <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
+        <div className={`clay-icon-tile ${clayKey} w-9 h-9 sm:w-10 sm:h-10 rounded-full ${bg} flex items-center justify-center shrink-0`}>
           <span className={`material-symbols-outlined ${color} icon-lg`}>{icon}</span>
         </div>
         <div className="flex-1 min-w-0">
@@ -147,7 +147,7 @@ export const TransaksiRow = memo(function TransaksiRow({
             {trans.catatan || trans.kategoriNama || tr('tanpa_keterangan')}
           </h3>
           <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500">
-            <span className="min-w-0 truncate font-medium">
+            <span className="shrink-0 whitespace-nowrap font-medium">
               {tanggalRelatifLabel(trans.tanggal)}{trans.jam ? ` · ${trans.jam}` : ''}
             </span>
             {isBayarUtang ? (
@@ -155,7 +155,7 @@ export const TransaksiRow = memo(function TransaksiRow({
             ) : (
               <>
                 <span className="w-1 h-1 rounded-full bg-slate-300 shrink-0"></span>
-                <span className="truncate">{trans.kategoriNama || '-'}</span>
+                <span className="min-w-0 truncate">{trans.kategoriNama || '-'}</span>
               </>
             )}
           </div>
@@ -165,7 +165,7 @@ export const TransaksiRow = memo(function TransaksiRow({
         <p className={`font-bold ${color} text-[15px] mb-0.5`}>
           {sign}{simbol} {formatNominal(trans.jumlah || 0, { kursSnapshot: trans.kursSnapshot })}
         </p>
-        <p className="text-[10px] text-slate-500 max-w-[130px] sm:max-w-[200px] truncate">{isPindahSaldo ? trans.akunNama : trans.akunNama || 'Tunai'}</p>
+        <p className="text-[11px] text-slate-500 max-w-[130px] sm:max-w-[200px] truncate">{isPindahSaldo ? trans.akunNama : trans.akunNama || 'Tunai'}</p>
       </div>
       {!bulkMode && (
         <div className={deleteOpen ? 'flex items-center gap-1.5 ml-2 shrink-0' : 'hidden'}>
