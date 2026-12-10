@@ -1,7 +1,7 @@
 # Rancangan Migrasi MyDuit ke Supabase
 
 Status per 9 Des 2026 malam: kode cutover di branch `feat/cutover-supabase`
-di belakang flag `VITE_BACKEND=supabase`; migrasi 0004–0034 sudah terpasang di
+di belakang flag `VITE_BACKEND=supabase`; migrasi 0004–0036 sudah terpasang di
 proyek Supabase produksi dan `npm run test:platform` membuktikan anon ditolak
 di semua tabel/RPC, termasuk insert/update/delete langsung (F-03), dan
 provider Google OAuth Supabase Auth sudah aktif (`npm run test:platform`
@@ -84,6 +84,128 @@ server dan anon ditolak; cek penanda JWT kini menuntut
 `SUPABASE_TEST_JWT` (+ `_2` untuk RLS dua user) diisi token nyata.
 Konflik dua perangkat nyata dan F-13 (Pro saat go-public, persetujuan
 biaya Boss) juga tetap belum selesai.
+Verifikasi ulang 10 Des 2026 07:27 WIB di main `67c448c` (PR #25/#26):
+`VITE_BACKEND=supabase npm run check` lulus (lint + build, bundel utama
+`index-spLS5Sbp.js` 111,05 kB) dan `npm run test:platform` lulus 52 cek —
+anon ditolak semua tabel/RPC termasuk insert/update/delete langsung
+(F-03), JWT palsu ditolak, Google OAuth aktif; JWT user nyata dan RLS
+dua JWT tetap dilewati karena token uji tidak diisi.
+Verifikasi ulang 10 Des 2026 08:26 WIB di main `fe0b91b` (PR #27/#28):
+`VITE_BACKEND=supabase npm run check` lulus (bundel utama
+`index-D-WOjXsJ.js` 111,01 kB) dan `npm run test:platform` lulus — anon
+ditolak semua jalur termasuk insert/update/delete langsung (F-03), JWT
+palsu ditolak, Google OAuth aktif; JWT user nyata dan RLS dua JWT tetap
+dilewati karena token uji tidak diisi.
+Verifikasi ulang 10 Des 2026 09:06 WIB di main `7e6d722` (PR #29):
+`VITE_BACKEND=supabase npm run check` lulus (bundel utama
+`index-gfo0e_Bw.js` 111,08 kB) dan `npm run test:platform` lulus — anon
+ditolak semua jalur termasuk insert/update/delete langsung (F-03), JWT
+palsu ditolak, Google OAuth aktif; JWT user nyata dan RLS dua JWT tetap
+dilewati karena token uji tidak diisi.
+Verifikasi ulang 10 Des 2026 09:21 WIB di main `05cce09` (PR #30):
+`VITE_BACKEND=supabase npm run check` lulus (bundel utama
+`index-B379OJvA.js` 111,17 kB) dan `npm run test:platform` lulus — anon
+ditolak semua jalur termasuk insert/update/delete langsung (F-03), JWT
+palsu ditolak, Google OAuth aktif; JWT user nyata dan RLS dua JWT tetap
+dilewati karena token uji tidak diisi.
+Verifikasi ulang 10 Des 2026 09:58 WIB di main `ef7eebf` (PR #32):
+`VITE_BACKEND=supabase npm run check` lulus (bundel utama
+`index-B4OK1fuQ.js` 111,26 kB) dan `npm run test:platform` lulus — anon
+ditolak semua jalur termasuk insert/update/delete langsung (F-03), JWT
+palsu ditolak, Google OAuth aktif; JWT user nyata dan RLS dua JWT tetap
+dilewati karena token uji tidak diisi. Auth settings produksi dicek:
+email signup aktif tetapi `mailer_autoconfirm=false` dan anonymous
+sign-in mati, jadi JWT uji tidak bisa dibuat tanpa akun + konfirmasi
+inbox nyata — tidak dibuat sepihak di produksi.
+Verifikasi ulang 10 Des 2026 10:11 WIB di main `eef2ac9` (PR #33,
+halaman Konflik Sinkronisasi + urutan rekening + aksi web):
+`VITE_BACKEND=supabase npm run check` lulus (termasuk
+`test:konflik-urutan` konflikInfo/urutanRekening dan supabaseKonflik;
+bundel utama `index-BVi1IadB.js` 116,19 kB) dan
+`npm run test:platform` lulus — anon ditolak semua jalur termasuk
+insert/update/delete langsung (F-03), JWT palsu ditolak, Google OAuth
+aktif; JWT user nyata dan RLS dua JWT tetap dilewati karena token uji
+tidak diisi, dan konflik dua perangkat nyata end-to-end tetap belum
+terbukti (halaman konflik baru teruji kontrak/unit, bukan dua sesi
+nyata bersamaan).
+Verifikasi ulang 10 Des 2026 11:10 WIB di main `c89e488` (PR #34/#35/#36,
+drag motion, audit visual, kurs intraday):
+`VITE_BACKEND=supabase npm run check` lulus (bundel utama
+`index-B56i2pn0.js` 116,34 kB) dan `npm run test:platform` lulus — anon
+ditolak semua jalur termasuk insert/update/delete langsung (F-03), JWT
+palsu ditolak, Google OAuth aktif; JWT user nyata dan RLS dua JWT tetap
+dilewati karena token uji tidak diisi, dan konflik dua perangkat nyata
+end-to-end tetap belum terbukti.
+Verifikasi ulang 10 Des 2026 11:31 WIB di main `abfe62f` (PR #37,
+kunci pola 3×3 selain PIN): `VITE_BACKEND=supabase npm run check` lulus
+(termasuk `test:applock` 11 kasus, offline/konflik/a11y, lint 0 error,
+bundel utama `index-UO-jJO5O.js` 121,45 kB) dan `npm run test:platform`
+lulus — anon ditolak semua jalur termasuk insert/update/delete langsung
+(F-03), JWT palsu ditolak, Google OAuth aktif; JWT user nyata dan RLS
+dua JWT tetap dilewati karena token uji tidak diisi, dan konflik dua
+perangkat nyata end-to-end tetap belum terbukti.
+Verifikasi ulang 10 Des 2026 11:46 WIB di main `6c24025` (PR #38,
+protobufjs dinaikkan ke 7.6.6 menjawab Dependabot): `VITE_BACKEND=supabase
+npm run check` lulus (bundel utama `index-UO-jJO5O.js` 121,45 kB) dan
+`npm run test:platform` lulus — anon ditolak semua jalur (F-03), JWT palsu
+ditolak, Google OAuth aktif. `npm audit` ditolak policy registry
+(policy_denied), jadi audit dependensi lokal belum terbukti. JWT user nyata,
+RLS dua JWT, dan konflik dua perangkat nyata tetap belum terbukti.
+Verifikasi ulang 10 Des 2026 12:12 WIB di main `7e42e5a` (PR #39/#40,
+pola kunci smooth + responsif): `VITE_BACKEND=supabase npm run check`
+lulus (bundel utama `index-CPjbwBNo.js` 123,41 kB) dan
+`npm run test:platform` lulus — anon ditolak semua jalur termasuk
+insert/update/delete langsung (F-03), JWT palsu ditolak, Google OAuth
+aktif; JWT user nyata dan RLS dua JWT tetap dilewati karena token uji
+tidak diisi, dan konflik dua perangkat nyata end-to-end tetap belum
+terbukti.
+Verifikasi ulang 10 Des 2026 12:36 WIB di main `dd251b1` (PR #41/#42,
+pola canvas + sync paralel/cache gerbang migrasi): `VITE_BACKEND=supabase
+npm run check` lulus (bundel utama `index-DlgmD51o.js` 123,76 kB) dan
+`npm run test:platform` lulus — anon ditolak semua jalur termasuk
+insert/update/delete langsung (F-03), JWT palsu ditolak, Google OAuth
+aktif; JWT user nyata dan RLS dua JWT tetap dilewati karena token uji
+tidak diisi, dan konflik dua perangkat nyata end-to-end tetap belum
+terbukti.
+Verifikasi ulang 10 Des 2026 12:51 WIB di main `05e9175` (PR #43,
+batch op outbox migrasi 0037): `VITE_BACKEND=supabase npm run check`
+lulus (bundel utama `index-BZFVaJPT.js` 124,93 kB) dan
+`npm run test:platform` lulus — anon ditolak semua jalur termasuk
+insert/update/delete langsung (F-03) dan RPC `terapkan_ops_batch`
+0037, JWT palsu ditolak, Google OAuth aktif; JWT user nyata dan RLS
+dua JWT tetap dilewati karena token uji tidak diisi, dan konflik dua
+perangkat nyata end-to-end tetap belum terbukti.
+Verifikasi ulang 10 Des 2026 13:11 WIB di main `5de5d20` (PR #44,
+OCR offline): `VITE_BACKEND=supabase npm run check` lulus (bundel
+utama `index-DNu5UT-L.js` 124,93 kB) dan `npm run test:platform`
+lulus — anon ditolak semua jalur termasuk insert/update/delete
+langsung (F-03) dan RPC `terapkan_ops_batch` 0037, JWT palsu ditolak,
+Google OAuth aktif; JWT user nyata dan RLS dua JWT tetap dilewati
+karena token uji tidak diisi, dan konflik dua perangkat nyata
+end-to-end tetap belum terbukti.
+Verifikasi ulang 10 Des 2026 14:36 WIB di main `f42e6dc` (PR #45,
+OCR keterangan): `VITE_BACKEND=supabase npm run check` lulus (bundel
+utama `index-DfySdad3.js` 124,93 kB) dan `npm run test:platform`
+lulus — anon ditolak semua jalur termasuk insert/update/delete
+langsung (F-03) dan RPC `terapkan_ops_batch` 0037, JWT palsu ditolak,
+Google OAuth aktif; JWT user nyata dan RLS dua JWT tetap dilewati
+karena token uji tidak diisi, dan konflik dua perangkat nyata
+end-to-end tetap belum terbukti.
+Verifikasi ulang 10 Des 2026 15:43 WIB di main `f654e79` (PR #46,
+OCR stresstest): `VITE_BACKEND=supabase npm run check` lulus (bundel
+utama `index-K0FIaOJy.js` 124,93 kB) dan `npm run test:platform`
+lulus 53 cek — anon ditolak semua jalur termasuk insert/update/delete
+langsung (F-03) dan RPC `terapkan_ops_batch` 0037, JWT palsu ditolak,
+Google OAuth aktif; JWT user nyata dan RLS dua JWT tetap dilewati
+karena token uji tidak diisi, dan konflik dua perangkat nyata
+end-to-end tetap belum terbukti.
+Verifikasi ulang 10 Des 2026 17:16 WIB di main `cd8c8bb` (PR #47,
+OCR anti-garble): `VITE_BACKEND=supabase npm run check` lulus (bundel
+utama `index-CgnDWe57.js` 124,93 kB) dan `npm run test:platform`
+lulus — anon ditolak semua jalur termasuk insert/update/delete
+langsung (F-03), JWT palsu ditolak, Google OAuth aktif; JWT user
+nyata dan RLS dua JWT tetap dilewati karena token uji tidak diisi,
+dan konflik dua perangkat nyata end-to-end tetap belum terbukti.
 Verifikasi ulang 10 Des 2026 19:36 WIB di main `cd8c8bb`: migrasi 0037
 batch ops terpasang produksi dan uji platform lulus ulang (anon + JWT
 palsu ditolak, Google OAuth aktif; JWT nyata dilewati). Uji PGlite
@@ -94,6 +216,69 @@ batch >100 op dan bukan array ditolak, batch user B atas data A tidak
 ada yang ok dan tidak mengubah data A, anon ditolak memanggil batch.
 Ini bukti simulasi dua sesi di Postgres lokal, BUKAN uji dua perangkat
 nyata — yang terakhir tetap belum terbukti.
+Verifikasi ulang 10 Des 2026 20:28 WIB di main `00aeb2e` (PR #48,
+tes batch konflik 0037 ter-merge): `VITE_BACKEND=supabase npm run check`
+lulus (bundel utama `index-CgnDWe57.js` 124,93 kB),
+`node supabase/tests/uji-skema.mjs` 261/261, dan
+`npm run test:platform` lulus — anon ditolak semua jalur termasuk
+insert/update/delete langsung (F-03), JWT palsu ditolak, Google OAuth
+aktif; JWT user nyata dan RLS dua JWT tetap dilewati karena token uji
+tidak diisi, dan konflik dua perangkat nyata end-to-end tetap belum
+terbukti.
+Verifikasi ulang 10 Des 2026 20:57 WIB di main `fc5c816` (PR #49–#51,
+piutang sumber dana + konflik pakai versi saya + migrasi 0038 hapus
+khusus tuntas terpasang produksi): `npm run test:platform` lulus —
+anon ditolak semua jalur termasuk insert/update/delete langsung
+(F-03), JWT palsu ditolak, Google OAuth aktif; JWT user nyata dan RLS
+dua JWT tetap dilewati karena token uji tidak diisi, dan konflik dua
+perangkat nyata end-to-end tetap belum terbukti. `npm run check` tidak
+diulang run ini (RAM tersedia ±576 MB); bukti check/e2e PR #49–#51 ada
+di laporan merge-nya.
+Verifikasi ulang 10 Des 2026 23:11 WIB di main `2fe0de1` (PR #52,
+penanda migrasi 0039 batch + hapus tuntas terpasang produksi 22:47 WIB):
+`npm run test:platform` lulus — anon ditolak semua jalur termasuk
+insert/update/delete langsung (F-03), JWT palsu ditolak, Google OAuth
+aktif; JWT user nyata dan RLS dua JWT tetap dilewati karena token uji
+tidak diisi (penanda 0039 via JWT karena itu belum terbukti dari uji
+platform; bukti apply-nya hasil SQL Editor), dan konflik dua perangkat
+nyata end-to-end tetap belum terbukti. `npm run check` tidak diulang
+run ini (RAM tersedia ±971 MB); bukti check PR #52 ada di laporan
+merge-nya.
+Temuan 10 Des 2026 23:26 WIB (OWASP least privilege): `/auth/v1/settings`
+produksi menunjukkan provider email AKTIF dan signup tidak dimatikan
+(`disable_signup=false`, `mailer_autoconfirm=false`), padahal klien hanya
+login Google PKCE (`src/lib/supabaseAuth.js`). Akun email hasil signup API
+tetap terisolasi RLS, tetapi permukaan auth lebih lebar dari kebutuhan.
+Rekomendasi: matikan provider email di dashboard Supabase Auth bila login
+email memang tidak direncanakan — keputusan + aksi dashboard Boss.
+`npm run test:platform` run ini lulus ulang di main `2fe0de1`.
+Verifikasi ulang 11 Des 2026 00:56 WIB di main `2fe0de1`:
+`npm run test:platform` lulus — anon ditolak semua jalur termasuk
+insert/update/delete langsung (F-03), JWT palsu ditolak, Google OAuth
+aktif; JWT user nyata dan RLS dua JWT tetap dilewati karena token uji
+tidak diisi, dan konflik dua perangkat nyata end-to-end tetap belum
+terbukti. Provider email produksi masih aktif (`email=true`,
+`disable_signup=false`, `mailer_autoconfirm=false`) — rekomendasi
+mematikannya tetap menunggu keputusan + aksi dashboard Boss.
+`npm run check` tidak diulang run ini (RAM tersedia ±331 MB); bukti
+check PR #52 ada di laporan merge-nya.
+Verifikasi ulang 11 Des 2026 05:56 WIB di main `2fe0de1`:
+`npm run test:platform` lulus ulang — anon ditolak semua jalur termasuk
+insert/update/delete langsung (F-03), JWT palsu ditolak, Google OAuth
+aktif; JWT user nyata dan RLS dua JWT tetap dilewati karena token uji
+tidak diisi, dan konflik dua perangkat nyata end-to-end tetap belum
+terbukti. `npm run test:backup` lulus (13 berkas: impor/backup Supabase,
+konflik, hapus, drill cadangan) dan `npm run test:offline` lulus
+(syncBatch 250 op 3 batch). Cabang `test/rls-dua-jwt` sudah usang — uji
+dua JWT sudah ada di main dan cabangnya tertinggal penanda 0035/0037,
+jadi tidak ada yang perlu di-merge. Tidak ada perubahan `src/` antara
+merge PR #51 (`fc5c816`, bundle live `index-ioHtcOeC.js`) dan main
+`2fe0de1`, jadi build live tetap current untuk main; nama bundle live
+tidak dicek ulang run ini (pembaca halaman tidak menampilkan src script).
+Provider email produksi masih aktif — rekomendasi mematikannya tetap
+menunggu keputusan + aksi dashboard Boss. `npm run check` penuh tidak
+diulang run ini (RAM tersedia ±357 MB); bukti check PR #52 ada di
+laporan merge-nya.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 
