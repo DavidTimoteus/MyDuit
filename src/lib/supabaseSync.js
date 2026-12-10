@@ -3,7 +3,7 @@
 // Database lokal per-UID (audit V-04) dan pull melewati baris yang masih
 // punya op tertunda (audit V-10).
 import { antreOp, daftarKonflik, daftarOp, hapusDbOutbox, hapusKonflik, kunciOpTertunda, sinkronOutbox } from './outbox.js'
-import { opPakaiVersiSaya, targetVersiKonflik } from './konflikInfo.js'
+import { opPakaiVersiSaya, pesanAlasanKonflik, targetVersiKonflik } from './konflikInfo.js'
 import { bacaSesi, uidDariSesi } from './supabaseAuth.js'
 
 const TABEL = ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget', 'mutasi_log']
@@ -217,8 +217,10 @@ export async function buangKonflikPulihkanServer(adaptor, uid, opId, deps = {}) 
   return { opId, ditarik, konflikTersimpan: await (deps.daftarKonflik || daftarKonflik)(pemilik) }
 }
 // Resolusi konflik "pakai versi saya": antre ulang perubahan lokal di atas
-// versi server terbaru, lalu sinkron. Konflik hanya dibuang sesudah op baru
-// terantre; bila versi server tidak terbaca, konflik tetap utuh.
+// versi server TERBARU (dibaca segar, bukan version_server basi dari hasil
+// konflik lama), lalu sinkron. Hasil tidak boleh diam: bentrok lagi atau
+// sinkron gagal dilempar sebagai pesan jelas, bukan kartu yang kembali
+// identik tanpa penjelasan (bug Boss 10 Des 2026 20:31).
 export async function pakaiVersiSayaKonflik(adaptor, uid, opId, deps = {}) {
   const pemilik = wajibUid(uid)
   if (typeof adaptor?.pastikanMigrasiLengkap !== 'function') {
@@ -232,12 +234,38 @@ export async function pakaiVersiSayaKonflik(adaptor, uid, opId, deps = {}) {
   if (!target?.id || op.hasil?.status === 'tidak_valid') {
     throw new Error('Perubahan ini tidak bisa dikirim ulang; pakai versi server.')
   }
-  const versi = op.hasil?.version_server
-    ?? await adaptor.bacaVersiBaris?.(target.tabel, target.id)
+  let versiSegar = null
+  let barisHilang = false
+  if (typeof adaptor.bacaVersiBaris === 'function') {
+    try {
+      versiSegar = await adaptor.bacaVersiBaris(target.tabel, target.id)
+      barisHilang = versiSegar === null || versiSegar === undefined
+    } catch (e) {
+      if (op.hasil?.version_server === undefined) throw e
+    }
+  }
+  const opHapus = op.tipe === 'hapus_pembayaran_utang' || op.tipe === 'hapus_pindah_saldo'
+    || op.aksi === 'delete' || op.operasi === 'delete'
+  if (barisHilang && opHapus) {
+    // Tujuan hapus sudah tercapai di server: antre ulang pasti
+    // tidak_ditemukan lagi. Buang konflik + pulihkan cache dari server.
+    const pulih = await buangKonflikPulihkanServer(adaptor, pemilik, opId, deps)
+    return { ...pulih, sudahTercapai: true }
+  }
+  const versi = versiSegar ?? op.hasil?.version_server
   const baru = opPakaiVersiSaya(op, versi)
   await (deps.antreOp || antreOp)(pemilik, baru)
   await (deps.hapusKonflik || hapusKonflik)(pemilik, opId)
   const hasil = await (deps.sinkronSupabase || sinkronSupabase)(adaptor, pemilik)
+  const bentrokLagi = (hasil.konflik || []).find((k) => k.tipe === op.tipe
+    && targetVersiKonflik(k)?.id === target.id)
+  if (bentrokLagi) {
+    const sebab = pesanAlasanKonflik(bentrokLagi.hasil)
+    throw new Error(`Perubahan bentrok lagi di server${sebab ? `: ${sebab}` : '.'} Kartu konflik tetap tersimpan untuk diputuskan lagi.`)
+  }
+  if (hasil.gagal) {
+    throw new Error(`Perubahan sudah antre ulang tetapi sinkron gagal (${hasil.gagal.message || 'jaringan'}). Ia akan terkirim otomatis saat sinkron berikutnya berhasil.`)
+  }
   return { opId, ...hasil }
 }
 export async function sinkronSupabase(adaptor, uid) {

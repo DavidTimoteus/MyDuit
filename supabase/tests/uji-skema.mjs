@@ -56,6 +56,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090034_audit_purge_batas
 await db.exec(readFileSync(new URL('../migrations/202612090035_jam_bayar_cicilan.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090036_guard_saldo_tidak_minus.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090037_batch_ops.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090038_hapus_khusus_tuntas.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -337,7 +338,7 @@ cek('F-07: konflik hapus pembayaran sisa tetap 0', Number(r.rows[0].sisa_cache) 
 // User lain tidak bisa menghapus pembayaran A.
 await db.exec(`reset role; update auth._sesi set uid='${B}'; set role authenticated;`)
 r = await db.query(`select hapus_pembayaran_utang(gen_random_uuid(),'${txBayarF07}') h`)
-cek('F-07: B hapus pembayaran A tidak ditemukan', r.rows[0].h.status === 'tidak_ditemukan')
+cek('F-07: B hapus pembayaran A duplikat tanpa menyentuh', r.rows[0].h.status === 'duplikat')
 await db.exec(`reset role; update auth._sesi set uid='${A}'; set role authenticated;`)
 const opHapusBayar='60606060-6060-6060-6060-606060606060'
 r = await db.query(`select hapus_pembayaran_utang('${opHapusBayar}','${txBayarF07}') h`)
@@ -363,7 +364,7 @@ r = await db.query(`select hapus_pindah_saldo(gen_random_uuid(),'${txPindahF07}'
 cek('F-07: hapus pindah versi salah konflik', r.rows[0].h.status === 'konflik')
 await db.exec(`reset role; update auth._sesi set uid='${B}'; set role authenticated;`)
 r = await db.query(`select hapus_pindah_saldo(gen_random_uuid(),'${txPindahF07}') h`)
-cek('F-07: B hapus pindah A tidak ditemukan', r.rows[0].h.status === 'tidak_ditemukan')
+cek('F-07: B hapus pindah A duplikat tanpa menyentuh', r.rows[0].h.status === 'duplikat')
 await db.exec(`reset role; update auth._sesi set uid='${A}'; set role authenticated;`)
 const opHapusPindah='80808080-8080-8080-8080-808080808080'
 r = await db.query(`select hapus_pindah_saldo('${opHapusPindah}','${txPindahF07}') h`)
@@ -755,12 +756,12 @@ await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('24242424-24
   update pembayaran_utang set transaksi_id='24242424-2424-2424-2424-242424242423' where id='24242424-2424-2424-2424-242424242422';
   update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select hapus_pembayaran_utang('24242424-2424-2424-2424-242424242430','24242424-2424-2424-2424-242424242423') h`)
-cek('0024: hapus pembayaran terhapus konflik', r.rows[0].h.status === 'konflik' && r.rows[0].h.alasan === 'pembayaran_sudah_terhapus')
+cek('0038: hapus pembayaran terhapus tuntas ok', r.rows[0].h.status === 'ok')
 await db.exec(`reset role;`)
 r = await db.query(`select (select saldo_cache from akun where id='24242424-2424-2424-2424-242424242420') saldo,
   (select sisa_cache from utang where id='24242424-2424-2424-2424-242424242421') sisa,
   (select deleted_at is null from transaksi where id='24242424-2424-2424-2424-242424242423') tx_aktif`)
-cek('0024: saldo/sisa tidak pulih dobel, transaksi utuh', Number(r.rows[0].saldo) === 70000 && Number(r.rows[0].sisa) === 70000 && r.rows[0].tx_aktif === true)
+cek('0038: saldo/sisa tidak pulih dobel, transaksi ikut terhapus', Number(r.rows[0].saldo) === 70000 && Number(r.rows[0].sisa) === 70000 && r.rows[0].tx_aktif === false)
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
 cek('0028: penanda versi 36 + guard pembayaran aktif', r.rows[0].h.versi === 36 && r.rows[0].h.guard_pembayaran_aktif === true)
@@ -854,9 +855,9 @@ await db.exec(`insert into akun(id,user_id,nama,saldo_cache,deleted_at) values
     where id='28282828-2828-2828-2828-282828282824';
   update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select hapus_pindah_saldo(gen_random_uuid(),'28282828-2828-2828-2828-282828282822') h`)
-cek('0028: hapus pindah ke akun terhapus konflik', r.rows[0].h.status === 'konflik' && r.rows[0].h.alasan === 'akun_tidak_aktif')
+cek('0038: hapus pindah ke akun terhapus tuntas ok', r.rows[0].h.status === 'ok')
 r = await db.query(`select hapus_pembayaran_utang(gen_random_uuid(),'28282828-2828-2828-2828-282828282824') h`)
-cek('0028: hapus pembayaran utang terhapus konflik', r.rows[0].h.status === 'konflik' && r.rows[0].h.alasan === 'utang_sudah_terhapus')
+cek('0038: hapus pembayaran utang terhapus tuntas ok', r.rows[0].h.status === 'ok')
 r = await db.query(`select koreksi_saldo(gen_random_uuid(),'28282828-2828-2828-2828-282828282820',null) h`)
 cek('0028: koreksi saldo null tidak_valid bukan exception', r.rows[0].h.status === 'tidak_valid' && r.rows[0].h.alasan === 'saldo_tidak_valid')
 await db.exec(`reset role;`)
@@ -864,7 +865,7 @@ r = await db.query(`select (select saldo_cache from akun where id='28282828-2828
   (select saldo_cache from akun where id='28282828-2828-2828-2828-282828282821') saldo_hapus,
   (select sisa_cache from utang where id='28282828-2828-2828-2828-282828282823') sisa,
   (select count(*)::int from transaksi where id in ('28282828-2828-2828-2828-282828282822','28282828-2828-2828-2828-282828282824') and deleted_at is null) tx_aktif`)
-cek('0028: saldo/sisa/transaksi utuh sesudah konflik', Number(r.rows[0].saldo) === 50000 && Number(r.rows[0].saldo_hapus) === 20000 && Number(r.rows[0].sisa) === 60000 && r.rows[0].tx_aktif === 2)
+cek('0038: saldo/sisa pulih tepat sekali, transaksi terhapus', Number(r.rows[0].saldo) === 100000 && Number(r.rows[0].saldo_hapus) === 10000 && Number(r.rows[0].sisa) === 100000 && r.rows[0].tx_aktif === 0)
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r = await db.query(`select penanda_migrasi() h`)
 cek('0028: penanda versi 36 + guard hapus khusus', r.rows[0].h.versi === 36 && r.rows[0].h.guard_hapus_khusus === true && r.rows[0].h.guard_op_racun === true)
@@ -1152,6 +1153,14 @@ await db.exec(`set role anon;`)
 let batchAnon=false
 try{await db.query(`select terapkan_ops_batch('[]'::jsonb)`)}catch{batchAnon=true}
 cek('0037: anon ditolak memanggil batch', batchAnon)
+await db.exec(`reset role;`)
+// 0038: target hapus khusus sudah tidak ada = duplikat, bukan konflik
+// tidak_ditemukan yang berputar selamanya di halaman konflik.
+await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
+r=await db.query(`select hapus_pembayaran_utang(gen_random_uuid(),'38383838-3838-3838-3838-383838383838') h`)
+cek('0038: hapus pembayaran target hilang duplikat', r.rows[0].h.status==='duplikat')
+r=await db.query(`select hapus_pindah_saldo(gen_random_uuid(),'38383838-3838-3838-3838-383838383839') h`)
+cek('0038: hapus pindah target hilang duplikat', r.rows[0].h.status==='duplikat')
 await db.exec(`reset role;`)
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)

@@ -23,3 +23,15 @@ assert.equal(ringkasKonflik(racun).tidakValid, true)
 assert.equal(ringkasKonflik(racun).bisaPakaiSaya, false)
 assert.throws(() => opPakaiVersiSaya(op, null))
 console.log('konflikInfo: semua lulus')
+
+// Alasan server harus terbaca user, bukan penjelasan generik: guard
+// hapus khusus + tidak_valid saldo + pindah saldo yang memang tidak
+// bisa dikirim ulang (tombol disabled wajib beralasan).
+const guardHapus = { tipe: 'hapus_pembayaran_utang', data: { transaksiId: 't2' }, hasil: { status: 'konflik', alasan: 'pembayaran_sudah_terhapus' } }
+assert.match(ringkasKonflik(guardHapus).penjelasan, /sudah terhapus/)
+const saldoKurang = { tipe: 'bayar_utang', data: { utangId: 'u1', jumlah: 100 }, hasil: { status: 'tidak_valid', alasan: 'saldo_tidak_mencukupi' } }
+assert.match(ringkasKonflik(saldoKurang).penjelasan, /saldo/i)
+assert.equal(ringkasKonflik(saldoKurang).bisaPakaiSaya, false)
+assert.ok(ringkasKonflik(pindah).alasanTidakBisa)
+assert.ok(ringkasKonflik(racun).alasanTidakBisa)
+console.log('konflikInfo alasan: lulus')

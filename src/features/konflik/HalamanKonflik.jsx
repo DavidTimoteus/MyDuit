@@ -94,10 +94,13 @@ export default function HalamanKonflik({ uid, onKembali }) {
                   {info.terdeteksi ? ` · ${tr('konflik_terdeteksi')} ${waktuTampil(info.terdeteksi)}` : ''}
                 </p>
               </div>
+              {info.alasanTidakBisa && (
+                <p className="mt-2 text-[11px] font-semibold text-amber-700">{info.alasanTidakBisa}</p>
+              )}
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <button type="button" disabled={sibuk || !info.bisaPakaiSaya} onClick={() => putuskan(op, 'saya')}
                   className="clay-btn clay-key-blue solid-blue btn-md text-xs font-extrabold text-white disabled:opacity-40">
-                  {tr('pakai_versi_saya')}
+                  {sibuk ? tr('konflik_menyelesaikan') : tr('pakai_versi_saya')}
                 </button>
                 <button type="button" disabled={sibuk} onClick={() => putuskan(op, 'server')}
                   className="clay-btn clay-btn-secondary btn-md text-xs font-extrabold text-slate-700 disabled:opacity-40">
