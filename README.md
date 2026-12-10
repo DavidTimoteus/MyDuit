@@ -22,7 +22,8 @@ pengguna nyata juga belum selesai.
 ## Fitur
 
 - Pencatatan pemasukan, pengeluaran, dan pindah saldo antarrekening.
-- Rekening, kategori, anggaran bulanan, utang, cicilan, dan piutang.
+- Rekening, kategori, anggaran bulanan, utang, cicilan, dan piutang, dengan
+  opsi menyembunyikan yang sudah lunas dari daftar utama.
 - Pembayaran utang dan penerimaan piutang, termasuk pembayaran sebagian,
   pelunasan, dan potongan cicilan.
 - Statistik, laporan PDF, serta ekspor dan impor cadangan JSON.

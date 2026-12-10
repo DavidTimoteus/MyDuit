@@ -174,8 +174,10 @@ export function perkayaUtangList(list, nowRef = new Date(), tr = tTerjemah) {
   })
 }
 
-export function filterDanUrutUtang(enrichedList, filter = 'semua') {
+export function filterDanUrutUtang(enrichedList, filter = 'semua', sembunyiLunas = false) {
   let tampil = enrichedList || []
+  // Sembunyikan lunas hanya di Semua/Utang/Piutang; filter Lunas tetap menampilkan.
+  if (sembunyiLunas && ['semua', 'utang', 'piutang'].includes(filter)) tampil = tampil.filter((t) => !t._lunas)
   if (filter === 'utang') tampil = tampil.filter((t) => t.arah !== 'piutang')
   else if (filter === 'piutang') tampil = tampil.filter((t) => t.arah === 'piutang')
   else if (filter === 'aktif') tampil = tampil.filter((t) => !t._lunas)
@@ -317,6 +319,8 @@ export default function UtangView({ user }) {
   const list = useUtangList(uid)
   const { akunList } = useAkunKategori(uid)
   const [filter, setFilter] = useState('semua')
+  const [sembunyiLunas, setSembunyiLunas] = useState(() => { try { return localStorage.getItem('myduit:sembunyi-lunas') === '1' } catch { return false } })
+  const ubahSembunyiLunas = (v) => { setSembunyiLunas(v); try { localStorage.setItem('myduit:sembunyi-lunas', v ? '1' : '0') } catch { /* abaikan */ } }
   const kursVer = useKursVersi()
   const [formModal, setFormModal] = useState({ open: false, edit: null, mode: 'utang' })
 
@@ -339,7 +343,7 @@ export default function UtangView({ user }) {
   }, [])
 
   const listEnriched = useMemo(() => perkayaUtangList(list, undefined, trStabil), [list, trStabil])
-  const terurut = useMemo(() => filterDanUrutUtang(listEnriched, filter), [listEnriched, filter])
+  const terurut = useMemo(() => filterDanUrutUtang(listEnriched, filter, sembunyiLunas), [listEnriched, filter, sembunyiLunas])
 
   const ringkasan = useMemo(() => hitungRingkasanUtang(listEnriched), [listEnriched])
 
@@ -403,6 +407,8 @@ export default function UtangView({ user }) {
         terurut={terurut}
         filter={filter}
         setFilter={setFilter}
+        sembunyiLunas={sembunyiLunas}
+        setSembunyiLunas={ubahSembunyiLunas}
         onBayar={aksiKartu.onBayar}
         onLunasin={aksiKartu.onLunasin}
         onEdit={aksiKartu.onEdit}
@@ -457,20 +463,19 @@ export default function UtangView({ user }) {
             <button
               key={f.id}
               onClick={() => setFilter(f.id)}
-              className={`h-8.5 px-3.5 text-xs font-bold rounded-xl transition-[color,transform,box-shadow] duration-150 ${
-                active
-                  ? f.id === 'terlambat'
-                    ? 'neu-well text-danger'
-                    : 'neu-well text-primary'
-                  : 'neu-btn bg-[#E5E5E5] text-slate-600 hover:text-slate-900 active:scale-95'
-              }`}
+              className={`h-8.5 px-3.5 text-xs font-bold rounded-xl transition-[color,transform,box-shadow] duration-150 ${active ? 'neu-well' : 'neu-btn bg-[#E5E5E5] hover:brightness-95 active:scale-95'}`}
+             
             >
-              {tr(f.id)}
+              <span className={({ aktif: 'text-[#145E7A]', lunas: 'text-[#1E6B48]', terlambat: 'text-[#A92E2E]' }[f.id] || (active ? 'text-[#1E6B48]' : 'text-slate-600'))}>{tr(f.id)}</span>
             </button>
           )
         })}
       </div>
 
+      <label className="mb-4 flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-700">
+        <input type="checkbox" checked={sembunyiLunas} onChange={(e) => ubahSembunyiLunas(e.target.checked)} className="h-4 w-4 accent-[#1E6B48]" />
+        {tr('sembunyikan_lunas')}
+      </label>
       {/* Daftar utang (desktop): 2 kolom. Tampilan mobile ada di
           UtangMobile.jsx — sengaja dipisah karena di mobile memakai pager
           satu-kartu-per-halaman agar seluruh layar pas tanpa scroll. */}
