@@ -75,11 +75,11 @@ cek('css: token ekstrusi 3D claymorphism (--clay-lip-*) terdefinisi di :root', t
 
 // 12. Periksa index.css: Cincin fokus terdefinisi pada focus-visible
 // C01 (audit 25 Nov 2026): cincin zamrud lama rgba(45,106,79,0.35) praktis tak
-// terlihat di atas kanvas (campuran ~1,6:1, butuh 3:1). Diganti cincin biru
-// rgba(29,78,216,0.55) + outline solid #1D4ED8 (5,32:1). Rasio dijamin oleh
+// terlihat di atas kanvas (campuran ~1,6:1, butuh 3:1). Diganti cincin hijau tema
+// rgba(30,107,72,0.55) + outline solid #1E6B48 (5,13:1). Rasio dijamin oleh
 // src/styles/contrastContract.test.mjs.
-const cincinFokusBiru = fileCss.includes('rgba(29, 78, 216, 0.55)') && fileCss.includes('--clay-focus-ring')
-cek('css: cincin fokus biru terpasang pada focus-visible', cincinFokusBiru)
+const cincinFokusHijau = fileCss.includes('rgba(30, 107, 72, 0.55)') && fileCss.includes('--clay-focus-ring')
+cek('css: cincin fokus hijau tema terpasang pada focus-visible', cincinFokusHijau)
 
 // 13. Periksa index.css: Sumur galian input (excavated trench) terpasang pada .clay-field & .clay-input
 const sumurGalianInput =

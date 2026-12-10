@@ -46,9 +46,9 @@ for (const [hex, nama] of [
 ]) {
   assertKontras(PUTIH, hex, 4.5, `teks putih di ${nama} ${hex}`);
 }
-// Indikator fokus biru (WCAG 2.4.11, >= 3:1) di atas kanvas & putih
-assertKontras('#1D4ED8', KANVAS, 3, 'outline fokus di kanvas');
-assertKontras('#1D4ED8', PUTIH, 3, 'outline fokus di kartu putih');
+// Indikator fokus hijau tema (WCAG 2.4.11, >= 3:1) di atas kanvas & putih
+assertKontras('#1E6B48', KANVAS, 3, 'outline fokus di kanvas');
+assertKontras('#1E6B48', PUTIH, 3, 'outline fokus di kartu putih');
 // Regresi: warna lama yang gagal TIDAK boleh kembali sebagai teks/latar
 for (const [hex, nama] of [['#36AE7C', 'mint'], ['#EB5353', 'koral']]) {
   assert.ok(rasio(PUTIH, hex) < 4.5, `${nama} ${hex} tetap tidak lolos sebagai latar teks putih`);
@@ -68,10 +68,10 @@ function assertCssAda(snippet, deskripsi) {
   console.log(`  ok    css: ${deskripsi}`);
 }
 
-// Indikator fokus biru (C01) benar-benar terpasang
-assertCssAda('outline: 2px solid #1D4ED8;', 'outline fokus global :focus-visible');
-assertCssAda('outline: 3px solid #1D4ED8 !important;', 'outline fokus neumorphism');
-assertCssAda('rgba(29, 78, 216, 0.55)', 'cincin fokus biru');
+// Indikator fokus hijau tema (C01) benar-benar terpasang
+assertCssAda('outline: 2px solid #1E6B48;', 'outline fokus global :focus-visible');
+assertCssAda('outline: 3px solid #1E6B48 !important;', 'outline fokus neumorphism');
+assertCssAda('rgba(30, 107, 72, 0.55)', 'cincin fokus hijau tema');
 // Latar tombol neumorphism + hover (A01)
 assertCssAda('background-color: #1E6B48 !important;', 'tombol neumorphism hijau');
 assertCssAda('background-color: #26805B !important;', 'hover tombol hijau');
