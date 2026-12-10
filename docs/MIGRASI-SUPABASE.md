@@ -111,6 +111,17 @@ dilewati karena token uji tidak diisi. Auth settings produksi dicek:
 email signup aktif tetapi `mailer_autoconfirm=false` dan anonymous
 sign-in mati, jadi JWT uji tidak bisa dibuat tanpa akun + konfirmasi
 inbox nyata — tidak dibuat sepihak di produksi.
+Verifikasi ulang 10 Des 2026 10:11 WIB di main `eef2ac9` (PR #33,
+halaman Konflik Sinkronisasi + urutan rekening + aksi web):
+`VITE_BACKEND=supabase npm run check` lulus (termasuk
+`test:konflik-urutan` konflikInfo/urutanRekening dan supabaseKonflik;
+bundel utama `index-BVi1IadB.js` 116,19 kB) dan
+`npm run test:platform` lulus — anon ditolak semua jalur termasuk
+insert/update/delete langsung (F-03), JWT palsu ditolak, Google OAuth
+aktif; JWT user nyata dan RLS dua JWT tetap dilewati karena token uji
+tidak diisi, dan konflik dua perangkat nyata end-to-end tetap belum
+terbukti (halaman konflik baru teruji kontrak/unit, bukan dua sesi
+nyata bersamaan).
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 
