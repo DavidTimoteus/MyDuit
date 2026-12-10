@@ -12,6 +12,7 @@ import { matikanOcr } from '../../lib/ocrStruk.js'
 import { evaluasiEkspresiNominal, formatEkspresiPreview, sisipTokenKalkulator } from './kalkulatorNominal.js'
 import { useBahasa } from '../../lib/i18n.js'
 import { opsiAkunSaldo } from '../../lib/saldoAkun.js'
+import PreviewSaldo from '../../components/PreviewSaldo.jsx'
 import {
   scanDokumenKeuangan,
   bacaOcrConfig,
@@ -1144,6 +1145,14 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 aria-describedby={errorBidang === 'akun' ? 'tx-error' : undefined}
                 options={isPemasukan ? akunList.map((a) => ({ value: a.id, label: a.nama })) : opsiAkunSaldo(akunList, konversiKeBasis(parseInputTampil(jumlah)), mode === 'edit' && sumber?.jenis === 'pengeluaran' ? { [sumber.akunId]: sumber.jumlah } : {})}
               />
+              {!isPemasukan && (
+                <PreviewSaldo
+                  akun={akunList.find((a) => a.id === akunId)}
+                  nominal={konversiKeBasis(parseInputTampil(jumlah))}
+                  tambahan={mode === 'edit' && sumber?.jenis === 'pengeluaran' && sumber.akunId === akunId ? sumber.jumlah : 0}
+                  kata="keluar"
+                />
+              )}
             </div>
 
             {/* Struk terdeteksi provider pembayaran (GoPay/SeaBank/SPayLater/...)

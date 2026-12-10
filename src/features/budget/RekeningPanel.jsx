@@ -11,6 +11,7 @@ import PenawaranMataUangAwal from '../../components/PenawaranMataUangAwal.jsx'
 import FormRekeningModal from './FormRekeningModal.jsx'
 import RiwayatMutasiModal from './RiwayatMutasiModal.jsx'
 import { portalBody } from '../../lib/portal.js'
+import { geserUrutan, pindahUrutan, simpanUrutanRekening } from '../../lib/urutanRekening.js'
 
 // Sub-tab Rekening: hero Total Saldo + pagination card-stack + daftar rekening.
 // Paritas dengan GAS ViewBudget.html #budgetRekeningPanel + #rekeningPaginationControls.
@@ -100,6 +101,20 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
     [riwayatId, akunList],
   )
   const [halaman, setHalaman] = useState(1)
+  const [modeAtur, setModeAtur] = useState(false)
+  const [urutanLokal, setUrutanLokal] = useState([])
+  const seretId = useRef(null)
+  const akunById = useMemo(() => Object.fromEntries(akunList.map((a) => [a.id, a])), [akunList])
+  function mulaiAtur() { setUrutanLokal(akunList.map((a) => a.id)); setModeAtur(true) }
+  function terapkanUrutan(ids) { setUrutanLokal(ids); simpanUrutanRekening(uid, ids) }
+  function seretKe(e) {
+    if (!seretId.current) return
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-atur-id]')
+    const target = el?.dataset?.aturId
+    if (target && target !== seretId.current) {
+      setUrutanLokal((ids) => pindahUrutan(ids, seretId.current, target))
+    }
+  }
 
   // Listen event global
   useEffect(() => {
@@ -249,7 +264,58 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
           Di mobile card-stack 1-kartu-per-layar, swipe adalah cara navigasi
           utama — pager menjadi penanda posisi yang berguna.
           Breakpoint: `md` (768px), sama dengan grid rekening. */}
+      <div className="mt-3 hidden justify-end md:flex">
+        <button type="button" onClick={() => setModal({ open: true, edit: null })}
+          className="clay-btn clay-key-blue solid-blue btn-md flex items-center gap-1.5 px-4 text-xs font-extrabold text-white">
+          <span className="material-symbols-outlined icon-sm">add_circle</span>
+          Tambah Rekening
+        </button>
+      </div>
       {totalCards > 1 && (
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <p className="min-w-0 text-[11px] font-medium text-slate-500">{modeAtur ? tr('petunjuk_atur_urutan') : ''}</p>
+          <button type="button" onClick={() => (modeAtur ? setModeAtur(false) : mulaiAtur())}
+            className="clay-chip clay-key-neutral shrink-0 rounded-full px-3 py-1.5 text-xs font-extrabold text-slate-700">
+            {modeAtur ? tr('selesai_atur_urutan') : tr('atur_urutan')}
+          </button>
+        </div>
+      )}
+      {modeAtur && (
+        <ul className="mt-2 space-y-2" aria-label={tr('atur_urutan')}>
+          {urutanLokal.map((id, i) => {
+            const a = akunById[id]
+            if (!a) return null
+            return (
+              <li key={id} data-atur-id={id}
+                className="neu-card flex items-center gap-2.5 rounded-2xl bg-[#E5E5E5] px-3 py-2.5">
+                <span role="button" aria-label={`${tr('atur_urutan')} ${a.nama}`} tabIndex={0}
+                  className="flex h-9 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-slate-400 active:cursor-grabbing"
+                  onPointerDown={(e) => { seretId.current = id; e.currentTarget.setPointerCapture(e.pointerId) }}
+                  onPointerMove={seretKe}
+                  onPointerUp={() => { seretId.current = null; simpanUrutanRekening(uid, urutanLokal) }}
+                  onPointerCancel={() => { seretId.current = null }}>
+                  <span aria-hidden="true" className="grid grid-cols-2 gap-[3px]">
+                    {Array.from({ length: 6 }).map((_, k) => <span key={k} className="h-1 w-1 rounded-full bg-current" />)}
+                  </span>
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm font-bold text-slate-800">{a.nama}</span>
+                <span className="shrink-0 font-mono text-xs font-extrabold text-slate-600">{formatRupiah(a.saldo)}</span>
+                <button type="button" aria-label={`${tr('naikkan')} ${a.nama}`} disabled={i === 0}
+                  onClick={() => terapkanUrutan(geserUrutan(urutanLokal, id, -1))}
+                  className="neu-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-500 disabled:opacity-30">
+                  <span className="material-symbols-outlined icon-xs">expand_less</span>
+                </button>
+                <button type="button" aria-label={`${tr('turunkan')} ${a.nama}`} disabled={i === urutanLokal.length - 1}
+                  onClick={() => terapkanUrutan(geserUrutan(urutanLokal, id, 1))}
+                  className="neu-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-500 disabled:opacity-30">
+                  <span className="material-symbols-outlined icon-xs">expand_more</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {!modeAtur && totalCards > 1 && (
         <div className="mt-2 mb-1.5 flex items-center justify-center gap-2 md:hidden">
           <button
             type="button"
@@ -282,7 +348,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
         id="rekeningList"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="rekening-stack-wrap relative mt-1 min-h-[210px] md:hidden"
+        className={`rekening-stack-wrap relative mt-1 min-h-[210px] md:hidden ${modeAtur ? 'hidden' : ''}`}
         style={{ touchAction: 'pan-y' }}
       >
         {akunList.length === 0 ? (
@@ -444,7 +510,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
       </div>
 
       {/* ===== DESKTOP ONLY: REFINED NEUMORPHIC GRID LIST ===== */}
-      <div className="hidden md:grid gap-3.5 mt-4 lg:grid-cols-2">
+      <div className={`${modeAtur ? 'hidden' : 'hidden md:grid'} gap-3.5 mt-4 lg:grid-cols-2`}>
         {akunList.length === 0 && (
           <div className="lg:col-span-2 space-y-3">
             <PenawaranMataUangAwal uid={uid} />
@@ -458,6 +524,14 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
             <div
               key={a.id}
               data-reveal=""
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault()
+                const dari = e.dataTransfer.getData('text/plain')
+                if (dari && dari !== a.id) {
+                  simpanUrutanRekening(uid, pindahUrutan(akunList.map((x) => x.id), dari, a.id))
+                }
+              }}
               className="neu-card rounded-2xl p-4 bg-[#E5E5E5]"
             >
               <div className="flex items-start justify-between gap-2 mb-3">
@@ -477,6 +551,14 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+                  <span draggable role="button" tabIndex={0} aria-label={`${tr('atur_urutan')} ${a.nama}`}
+                    title={tr('atur_urutan')}
+                    onDragStart={(e) => e.dataTransfer.setData('text/plain', a.id)}
+                    className="flex h-8 w-6 cursor-grab items-center justify-center rounded-lg text-slate-400 active:cursor-grabbing">
+                    <span aria-hidden="true" className="grid grid-cols-2 gap-[3px]">
+                      {Array.from({ length: 6 }).map((_, k) => <span key={k} className="h-1 w-1 rounded-full bg-current" />)}
+                    </span>
+                  </span>
                   <button
                     type="button"
                     onClick={() => setRiwayatId(a.id)}

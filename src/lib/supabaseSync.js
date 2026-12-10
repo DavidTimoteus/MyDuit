@@ -2,7 +2,8 @@
 // IndexedDB lokal. Konflik tidak ditimpa; disimpan persisten oleh outbox.
 // Database lokal per-UID (audit V-04) dan pull melewati baris yang masih
 // punya op tertunda (audit V-10).
-import { daftarKonflik, daftarOp, hapusDbOutbox, hapusKonflik, kunciOpTertunda, sinkronOutbox } from './outbox.js'
+import { antreOp, daftarKonflik, daftarOp, hapusDbOutbox, hapusKonflik, kunciOpTertunda, sinkronOutbox } from './outbox.js'
+import { opPakaiVersiSaya, targetVersiKonflik } from './konflikInfo.js'
 import { bacaSesi, uidDariSesi } from './supabaseAuth.js'
 
 const TABEL = ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget', 'mutasi_log']
@@ -201,6 +202,30 @@ export async function buangKonflikPulihkanServer(adaptor, uid, opId, deps = {}) 
   await (deps.resetKursorCache || resetKursorCache)(pemilik)
   const ditarik = await (deps.tarikSemua || tarikSemua)(adaptor, pemilik)
   return { opId, ditarik, konflikTersimpan: await (deps.daftarKonflik || daftarKonflik)(pemilik) }
+}
+// Resolusi konflik "pakai versi saya": antre ulang perubahan lokal di atas
+// versi server terbaru, lalu sinkron. Konflik hanya dibuang sesudah op baru
+// terantre; bila versi server tidak terbaca, konflik tetap utuh.
+export async function pakaiVersiSayaKonflik(adaptor, uid, opId, deps = {}) {
+  const pemilik = wajibUid(uid)
+  if (typeof adaptor?.pastikanMigrasiLengkap !== 'function') {
+    throw new Error('Resolusi konflik diblokir: adaptor tanpa pastikanMigrasiLengkap (gerbang migrasi)')
+  }
+  await adaptor.pastikanMigrasiLengkap()
+  const konflik = await (deps.daftarKonflik || daftarKonflik)(pemilik)
+  const op = konflik.find((k) => k.opId === opId)
+  if (!op) throw new Error('Konflik tidak ditemukan.')
+  const target = targetVersiKonflik(op)
+  if (!target?.id || op.hasil?.status === 'tidak_valid') {
+    throw new Error('Perubahan ini tidak bisa dikirim ulang; pakai versi server.')
+  }
+  const versi = op.hasil?.version_server
+    ?? await adaptor.bacaVersiBaris?.(target.tabel, target.id)
+  const baru = opPakaiVersiSaya(op, versi)
+  await (deps.antreOp || antreOp)(pemilik, baru)
+  await (deps.hapusKonflik || hapusKonflik)(pemilik, opId)
+  const hasil = await (deps.sinkronSupabase || sinkronSupabase)(adaptor, pemilik)
+  return { opId, ...hasil }
 }
 export async function sinkronSupabase(adaptor, uid) {
   const pemilik = wajibUid(uid)

@@ -24,7 +24,7 @@ function cek(nama, ok, info = '') {
 // 1. Periksa TransaksiView.jsx: Tombol Catat Transaksi toolbar TIDAK BOLEH tampil di mobile (< 768px)
 // Di mobile hanya ada satu pemicu aksi utama: Central FAB bottom nav (standar Clean Mobile UX).
 const fileTransaksiView = readFileSync(join(root, 'src/features/transaksi/TransaksiView.jsx'), 'utf8')
-const toolbarButtonHiddenOnMobile = fileTransaksiView.includes('md:flex xl:hidden') && fileTransaksiView.includes('basis-full lg:basis-auto')
+const toolbarButtonHiddenOnMobile = fileTransaksiView.includes('md:flex xl:hidden') && fileTransaksiView.includes('basis-full xl:basis-auto')
 cek('toolbar TransaksiView: tombol CTA desktop tersembunyi di mobile (hidden ... md:flex xl:hidden)', toolbarButtonHiddenOnMobile)
 
 // 2. Periksa FormTransaksiModal.jsx: Bebas dari quick chips statis yang mengotori form modal
@@ -291,7 +291,7 @@ cek('speed-dial tertutup tidak bisa difokus keyboard (visibility hidden)',
   /\.fab-dial-btn \{[^}]*visibility: hidden;/s.test(fileCss) &&
   /\.fab-speed-dial\.open \.fab-dial-btn \{[^}]*visibility: visible;/s.test(fileCss))
 cek('toolbar transaksi 768px: kartu cari boleh menyusut (min-w-0 flex-1, bukan w-full)',
-  fileTransaksiView.includes('clay clay-card clay-key-neutral min-w-0 flex-1 basis-full lg:basis-auto rounded-[22px]'))
+  fileTransaksiView.includes('clay clay-card clay-key-neutral min-w-0 flex-1 basis-full xl:basis-auto rounded-[22px]'))
 cek('header mobile 320px: label filter sempit di layar kecil',
   fileShell.includes('truncate max-w-[52px] sm:max-w-none'))
 cek('segmented item boleh menyusut (min-width 0)',

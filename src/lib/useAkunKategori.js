@@ -1,5 +1,6 @@
 import { IS_DEMO_UID, MOCK_AKUN, MOCK_KATEGORI } from './mockData.js';
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { EVENT_URUTAN_REKENING, bacaUrutanRekening, urutkanAkun } from './urutanRekening.js'
 import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore'
 import { seedKategoriJikaKosong } from './db.js'
 import { getFirebase } from './firebase.js'
@@ -131,5 +132,15 @@ function useAkunKategoriMandiri(uid) {
     })
   }, [uid])
 
-  return { akunList, kategoriList, siap }
+  const [versiUrutan, setVersiUrutan] = useState(0)
+  useEffect(() => {
+    const naik = () => setVersiUrutan((v) => v + 1)
+    window.addEventListener(EVENT_URUTAN_REKENING, naik)
+    return () => window.removeEventListener(EVENT_URUTAN_REKENING, naik)
+  }, [])
+  const akunTerurut = useMemo(
+    () => { void versiUrutan; return urutkanAkun(akunList, bacaUrutanRekening(uid)) },
+    [akunList, uid, versiUrutan],
+  )
+  return { akunList: akunTerurut, kategoriList, siap }
 }

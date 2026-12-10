@@ -58,6 +58,7 @@ const UtangAsidePanel = lazy(
   () => import("../features/utang/UtangAsidePanel.jsx"),
 );
 const BackupModal = lazy(() => import("../features/backup/BackupModal.jsx"));
+const HalamanKonflik = lazy(() => import("../features/konflik/HalamanKonflik.jsx"));
 const ExportPdfModal = lazy(
   () => import("../features/laporan/ExportPdfModal.jsx"),
 );
@@ -608,6 +609,12 @@ export default function Shell({ user }) {
     typeof navigator !== "undefined" ? navigator.onLine : true,
   );
   const [backupOpen, setBackupOpen] = useState(false);
+  const [halamanKonflik, setHalamanKonflik] = useState(false);
+  useEffect(() => {
+    const buka = () => setHalamanKonflik(true);
+    window.addEventListener("myduit:buka-konflik", buka);
+    return () => window.removeEventListener("myduit:buka-konflik", buka);
+  }, []);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [pdfOpen, setPdfOpen] = useState(false);
   const [lokasiOpen, setLokasiOpen] = useState(false);
@@ -636,7 +643,7 @@ export default function Shell({ user }) {
         uidDariSesi(sesi),
       );
       if (hasil.konflikTersimpan?.length) {
-        window.dispatchEvent(new CustomEvent("myduit:toast", { detail: { type: "error", msg: `${hasil.konflikTersimpan.length} konflik sinkronisasi perlu ditinjau.` } }));
+        setHalamanKonflik(true);
       }
     } catch (e) {
       // Gerbang versi migrasi: user harus tahu sinkronisasi ditahan
@@ -1060,7 +1067,9 @@ export default function Shell({ user }) {
 
             {/* Konten modul aktif */}
             <Suspense fallback={<ModulSkeleton />}>
-              {tab === "transaksi" ? (
+              {halamanKonflik ? (
+                <HalamanKonflik uid={user.uid} onKembali={() => setHalamanKonflik(false)} />
+              ) : tab === "transaksi" ? (
                 <TransaksiView user={user} />
               ) : tab === "budget" ? (
                 <BudgetView user={user} />
@@ -1383,7 +1392,7 @@ export default function Shell({ user }) {
           memicu import() saat pertama dirender meski open=false, jadi chunk
           BackupModal + ExportPdfModal terunduh di setiap mount Shell. Render
           kondisional: chunk baru diunduh saat modal benar-benar dibuka. */}
-      <SyncConflictPopup onPeriksa={() => setBackupOpen(true)} />
+      <SyncConflictPopup onPeriksa={() => setHalamanKonflik(true)} />
       <Suspense fallback={null}>
         {backupOpen && (
           <BackupModal

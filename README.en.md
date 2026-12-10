@@ -30,6 +30,10 @@ also incomplete.
 - Statistics, PDF reports, and JSON backup export and import.
 - Data checks for duplicates, uncategorised transactions, and synchronisation
   conflicts that require a user decision.
+- A dedicated sync-conflict page: a concise explanation per conflict and a
+  choice to use my version or the server version; nothing is auto-deleted.
+- Account card order can be rearranged by the user (drag cards on web, drag
+  the handle on mobile), saved on the device and applied to account pickers.
 - Receipt scanning with on-device Tesseract.js or Gemini API using the user's
   own API key.
 - Indonesian and English interfaces.
