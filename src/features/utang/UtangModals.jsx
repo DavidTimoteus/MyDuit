@@ -10,6 +10,7 @@ import { pesanErrorSimpan } from '../../lib/pesanError.js'
 import { portalBody } from '../../lib/portal.js'
 import { useBahasa } from '../../lib/i18n.js'
 import { opsiAkunSaldo } from '../../lib/saldoAkun.js'
+import PreviewSaldo from '../../components/PreviewSaldo.jsx'
 
 function isoTambahHari(n) {
   const d = new Date()
@@ -393,6 +394,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
               placeholder={tr('pilih_rekening')}
               options={piutang ? akunList.map((a) => ({ value: a.id, label: a.nama })) : opsiAkunSaldo(akunList, n)}
             />
+            {!piutang && <PreviewSaldo akun={akun} nominal={n} />}
           </div>
         </div>
 

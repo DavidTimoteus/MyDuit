@@ -29,6 +29,10 @@ pengguna nyata juga belum selesai.
 - Statistik, laporan PDF, serta ekspor dan impor cadangan JSON.
 - Pemeriksaan data untuk duplikat, transaksi tanpa kategori, dan konflik
   sinkronisasi yang harus diputuskan pengguna.
+- Halaman khusus konflik sinkronisasi: penjelasan ringkas per konflik dan
+  pilihan pakai versi saya atau versi server; tidak ada penghapusan otomatis.
+- Urutan kartu rekening dapat diatur pengguna (seret kartu di web, seret
+  pegangan di mobile), tersimpan di perangkat dan berlaku di pilihan rekening.
 - Pindai struk dengan Tesseract.js di perangkat atau Gemini API dengan kunci
   milik pengguna sendiri.
 - Antarmuka Bahasa Indonesia dan Bahasa Inggris.

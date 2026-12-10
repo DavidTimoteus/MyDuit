@@ -8,14 +8,7 @@ export function opsiAkunSaldo(akunList, nominal, tambahanPerId = {}) {
   return (akunList || []).map((a) => {
     const tersedia = saldoTersedia(a, tambahanPerId[a.id])
     const kurang = n > 0 && tersedia < n
-    const rp = (v) => `Rp${v.toLocaleString('id-ID')}`
-    return {
-      value: a.id,
-      label: a.nama,
-      disabled: kurang,
-      // Preview hanya untuk yang bisa bayar; yang kurang cukup redup.
-      sublabel: !kurang && n > 0 ? `Saldo ${rp(tersedia)} − bayar ${rp(n)} = sisa ${rp(tersedia - n)}` : undefined,
-    }
+    return { value: a.id, label: a.nama, disabled: kurang }
   })
 }
 
@@ -27,4 +20,12 @@ export function wajibSaldoCukup(akun, nominal, tambahan = 0) {
       `Saldo ${akun?.nama || 'rekening'} tidak mencukupi (saldo Rp${tersedia.toLocaleString('id-ID')}, perlu Rp${n.toLocaleString('id-ID')}). Pilih rekening lain.`,
     )
   }
+}
+
+// Preview di bawah form sesudah rekening dipilih (bukan di dropdown).
+export function previewSaldo(akun, nominal, tambahan = 0) {
+  const n = Math.max(0, Math.round(Number(nominal) || 0))
+  if (!akun || n <= 0) return null
+  const tersedia = saldoTersedia(akun, tambahan)
+  return { tersedia, nominal: n, sisa: tersedia - n, kurang: tersedia < n }
 }
