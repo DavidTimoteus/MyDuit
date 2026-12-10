@@ -25,6 +25,7 @@ assert.equal(pkg.dependencies.impeccable, undefined, 'impeccable tak terpakai wa
 // Produksi (transitive firebase) — patched minimum dari GHSA.
 minimal(lock, 'websocket-driver', '0.8.3')
 minimal(lock, '@grpc/grpc-js', '1.13.6')
+minimal(lock, 'protobufjs', '7.6.6')
 // xlsx vendor 0.20.3 > range rentan GHSA (<0.20.2); OSV false positive.
 assert.match(pkg.dependencies.xlsx, /xlsx-0\.20\.3\.tgz/)
 // Dev root.
