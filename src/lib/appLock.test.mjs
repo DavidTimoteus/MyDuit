@@ -7,7 +7,9 @@ import {
   hapusAppLockPaksa,
   isAppLockAktif,
   nonaktifkanAppLock,
+  metodeAppLock,
   validasiFormatPin,
+  validasiFormatPola,
   verifikasiPinAppLock,
 } from './appLock.js'
 
@@ -123,7 +125,27 @@ async function run() {
   assert.equal(gagalV1.ok, false)
   assert.equal(bacaDataAppLock(ls).v, 1, 'rekaman v1 gagal verifikasi tetap v1')
 
-  console.log('appLock.test: OK (10 kasus lulus)')
+  // 11. Pola: format, aktivasi, verifikasi, cooldown sama, ganti ke PIN, matikan.
+  assert.equal(validasiFormatPola('0125'), true)
+  assert.equal(validasiFormatPola('012'), false, 'kurang dari 4 titik ditolak')
+  assert.equal(validasiFormatPola('0112'), false, 'titik dobel ditolak')
+  assert.equal(validasiFormatPola('0129'), false)
+  assert.equal((await aktifkanAppLock('012', ls, 'pola')).ok, false)
+  assert.equal((await aktifkanAppLock('0125', ls, 'pola')).ok, true)
+  assert.equal(metodeAppLock(ls), 'pola')
+  assert.equal(bacaDataAppLock(ls).hash.includes('0125'), false)
+  assert.equal((await verifikasiPinAppLock('0125', ls, 80_000)).ok, true)
+  for (let i = 0; i < MAX_PERCOBAAN_PIN; i++) await verifikasiPinAppLock('8765', ls, 81_000)
+  assert.equal((await verifikasiPinAppLock('0125', ls, 82_000)).terkunciSementara, true, 'cooldown pola sama')
+  assert.equal((await verifikasiPinAppLock('0125', ls, 81_000 + COOLDOWN_LOCK_MS + 1)).ok, true)
+  // Ganti pola -> PIN (aktivasi baru menimpa metode)
+  assert.equal((await aktifkanAppLock('135790', ls, 'pin')).ok, true)
+  assert.equal(metodeAppLock(ls), 'pin')
+  assert.equal((await verifikasiPinAppLock('0125', ls, 120_000)).ok, false)
+  assert.equal((await nonaktifkanAppLock('135790', ls, 121_000)).ok, true)
+  assert.equal(isAppLockAktif(ls), false)
+
+  console.log('appLock.test: OK (11 kasus lulus)')
 }
 
 run().catch((e) => {

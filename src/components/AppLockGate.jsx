@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { portalBody } from '../lib/portal.js'
 import { useBahasa } from '../lib/i18n.js'
 import {
   aktifkanAppLock,
   hapusAppLockPaksa,
+  metodeAppLock,
   nonaktifkanAppLock,
   verifikasiPinAppLock,
 } from '../lib/appLock.js'
@@ -62,15 +63,93 @@ function KeypadGrid({ pin, onDigit, onBackspace, disabled }) {
   )
 }
 
+
+// Pola 3x3: seret melewati titik (pointer) atau ketuk berurutan; selesai saat
+// pointer dilepas dengan >=4 titik. Titik tengah yang terlewati garis lurus
+// ikut terpilih seperti pola Android.
+function PatternGrid({ disabled, onComplete, label, labelSelesai }) {
+  const [urutan, setUrutan] = useState([])
+  const aktif = useRef(false)
+  const bergerak = useRef(false)
+  const abaikanKlik = useRef(0)
+  const ref = useRef(null)
+  const pos = (i) => ({ x: 40 + (i % 3) * 80, y: 40 + Math.floor(i / 3) * 80 })
+  function tambah(i, daftar) {
+    if (daftar.includes(i)) return daftar
+    const out = [...daftar]
+    const last = out[out.length - 1]
+    if (last !== undefined) {
+      const a = pos(last), b = pos(i)
+      const tengah = [0,1,2,3,4,5,6,7,8].find((j) => j !== last && j !== i && !out.includes(j) &&
+        pos(j).x === (a.x + b.x) / 2 && pos(j).y === (a.y + b.y) / 2)
+      if (tengah !== undefined) out.push(tengah)
+    }
+    out.push(i)
+    return out
+  }
+  function titikDariEvent(e) {
+    const r = ref.current?.getBoundingClientRect()
+    if (!r) return null
+    const x = ((e.clientX - r.left) / r.width) * 240
+    const y = ((e.clientY - r.top) / r.height) * 240
+    for (let i = 0; i < 9; i++) {
+      const c = pos(i)
+      if (Math.hypot(x - c.x, y - c.y) < 34) return i
+    }
+    return null
+  }
+  function selesai(daftar) {
+    aktif.current = false
+    bergerak.current = false
+    abaikanKlik.current = Date.now() + 350
+    if (daftar.length >= 4) onComplete(daftar.join(''))
+    setUrutan([])
+  }
+  return (
+    <>
+    <div ref={ref} role="group" aria-label={label}
+      className="relative mx-auto h-60 w-60 touch-none select-none"
+      onPointerDown={(e) => { if (disabled) return; aktif.current = true; bergerak.current = false; e.currentTarget.setPointerCapture?.(e.pointerId); const i = titikDariEvent(e); if (i !== null) setUrutan((u) => tambah(i, u)) }}
+      onPointerMove={(e) => { if (!aktif.current || disabled) return; const i = titikDariEvent(e); if (i !== null && !urutan.includes(i)) { bergerak.current = true; setUrutan((u) => tambah(i, u)) } }}
+      onPointerUp={() => { if (aktif.current && bergerak.current) selesai(urutan); aktif.current = false }}
+      onPointerCancel={() => { aktif.current = false; setUrutan([]) }}>
+      <svg viewBox="0 0 240 240" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        {urutan.length > 1 && (
+          <polyline fill="none" stroke="#36AE7C" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"
+            points={urutan.map((i) => `${pos(i).x},${pos(i).y}`).join(' ')} />
+        )}
+      </svg>
+      {[0,1,2,3,4,5,6,7,8].map((i) => (
+        <button key={i} type="button" disabled={disabled} aria-label={`${label} ${i + 1}`}
+          onClick={() => { if (!disabled && Date.now() > abaikanKlik.current) setUrutan((u) => tambah(i, u)) }}
+          className="absolute flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full"
+          style={{ left: `${(pos(i).x / 240) * 100}%`, top: `${(pos(i).y / 240) * 100}%` }}>
+          <span className="rounded-full transition-all" style={urutan.includes(i)
+            ? { width: 20, height: 20, background: '#36AE7C', boxShadow: '0 2px 8px rgba(54,174,124,0.5)' }
+            : { width: 16, height: 16, background: '#fff', border: '2px solid #64748B' }} />
+        </button>
+      ))}
+    </div>
+    {urutan.length >= 4 && (
+      <button type="button" disabled={disabled} onClick={() => selesai(urutan)}
+        className="clay-btn clay-key-primary solid-primary mx-auto mt-2 block h-10 rounded-2xl px-5 text-sm font-extrabold text-white disabled:opacity-50">
+        {labelSelesai}
+      </button>
+    )}
+    </>
+  )
+}
+
 export function AppLockScreen({ onUnlocked, onForgotSignOut }) {
   const { t } = useBahasa()
   const [pin, setPin] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const metode = metodeAppLock() === 'pola' ? 'pola' : 'pin'
 
   useEffect(() => {
     const onKey = (e) => {
-      if (busy) return
+      if (busy || metode === 'pola') return
       if (/^[0-9]$/.test(e.key)) handleDigit(e.key)
       else if (e.key === 'Backspace') setPin((p) => p.slice(0, -1))
     }
@@ -83,23 +162,19 @@ export function AppLockScreen({ onUnlocked, onForgotSignOut }) {
     const next = pin + d
     setPin(next)
     setError('')
-    if (next.length === 6) {
-      setBusy(true)
-      try {
-        const res = await verifikasiPinAppLock(next)
-        if (res.ok) {
-          onUnlocked?.()
-        } else if (res.terkunciSementara) {
-          setError(t('pin_cooldown', { detik: res.sisaDetik }))
-          setPin('')
-        } else {
-          setError(t('pin_salah', { sisa: res.sisaPercobaan }))
-          setPin('')
-        }
-      } finally {
-        setBusy(false)
-      }
-    }
+    if (next.length === 6) await cobaBuka(next)
+  }
+
+  async function cobaBuka(rahasia) {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const res = await verifikasiPinAppLock(rahasia)
+      if (res.ok) onUnlocked?.()
+      else if (res.terkunciSementara) { setError(t('pin_cooldown', { detik: res.sisaDetik })); setPin('') }
+      else { setError(t(metode === 'pola' ? 'pola_salah' : 'pin_salah', { sisa: res.sisaPercobaan })); setPin('') }
+    } finally { setBusy(false) }
   }
 
   return (
@@ -109,14 +184,13 @@ export function AppLockScreen({ onUnlocked, onForgotSignOut }) {
           <span className="material-symbols-outlined icon-2xl">lock</span>
         </div>
         <h2 className="text-xl font-extrabold text-slate-800">{t('pin_judul_buka')}</h2>
-        <p className="mt-1 mb-5 text-xs font-medium text-slate-500">{t('pin_desc_buka')}</p>
+        <p className="mt-1 mb-5 text-xs font-medium text-slate-500">{t(metode === 'pola' ? 'pola_desc_buka' : 'pin_desc_buka')}</p>
 
-        <KeypadGrid
-          pin={pin}
-          disabled={busy}
-          onDigit={handleDigit}
-          onBackspace={() => setPin((p) => p.slice(0, -1))}
-        />
+        {metode === 'pola' ? (
+          <PatternGrid disabled={busy} onComplete={cobaBuka} label={t('pola_label')} labelSelesai={t('pola_selesai')} />
+        ) : (
+          <KeypadGrid pin={pin} disabled={busy} onDigit={handleDigit} onBackspace={() => setPin((p) => p.slice(0, -1))} />
+        )}
 
         {error && (
           <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-danger">
@@ -148,9 +222,15 @@ export function AppLockSetupModal({ open, mode = 'enable', onClose, onStatusChan
   const [pin, setPin] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [metodePilih, setMetodePilih] = useState('pin')
+  const [tujuan, setTujuan] = useState('disable')
+  const metodeAktif = metodeAppLock() === 'pola' ? 'pola' : 'pin'
+  const metodeTampil = step === 'verify' ? metodeAktif : metodePilih
 
   useEffect(() => {
     if (!open) return
+    setMetodePilih('pin')
+    setTujuan('disable')
     setStep(mode === 'disable' ? 'verify' : 'create')
     setFirstPin('')
     setPin('')
@@ -163,7 +243,7 @@ export function AppLockSetupModal({ open, mode = 'enable', onClose, onStatusChan
     const onKey = (e) => {
       if (busy) return
       if (e.key === 'Escape') onClose()
-      else if (/^[0-9]$/.test(e.key)) handleDigit(e.key)
+      else if (metodeTampil === 'pin' && /^[0-9]$/.test(e.key)) handleDigit(e.key)
       else if (e.key === 'Backspace') setPin((p) => p.slice(0, -1))
     }
     window.addEventListener('keydown', onKey)
@@ -177,18 +257,21 @@ export function AppLockSetupModal({ open, mode = 'enable', onClose, onStatusChan
     const next = pin + d
     setPin(next)
     setError('')
-    if (next.length < 6) return
+    if (next.length === 6) await submit(next)
+  }
 
+  async function submit(rahasia) {
+    if (busy) return
+    setError('')
     if (step === 'create') {
-      setFirstPin(next)
+      setFirstPin(rahasia)
       setPin('')
       setStep('confirm')
       return
     }
-
     if (step === 'confirm') {
-      if (next !== firstPin) {
-        setError(t('pin_tidak_cocok'))
+      if (rahasia !== firstPin) {
+        setError(t(metodePilih === 'pola' ? 'pola_tidak_cocok' : 'pin_tidak_cocok'))
         setFirstPin('')
         setPin('')
         setStep('create')
@@ -196,41 +279,35 @@ export function AppLockSetupModal({ open, mode = 'enable', onClose, onStatusChan
       }
       setBusy(true)
       try {
-        await aktifkanAppLock(next)
-        onStatusChange?.(true)
-        onClose()
-      } finally {
-        setBusy(false)
-      }
+        const res = await aktifkanAppLock(rahasia, undefined, metodePilih)
+        if (res.ok) { onStatusChange?.(true); onClose() }
+      } finally { setBusy(false) }
       return
     }
-
-    if (step === 'verify') {
-      setBusy(true)
-      try {
-        const res = await nonaktifkanAppLock(next)
-        if (res.ok) {
-          onStatusChange?.(false)
-          onClose()
-        } else if (res.terkunciSementara) {
-          setError(t('pin_cooldown', { detik: res.sisaDetik }))
-          setPin('')
-        } else {
-          setError(t('pin_salah', { sisa: res.sisaPercobaan }))
-          setPin('')
-        }
-      } finally {
-        setBusy(false)
+    // verify: matikan atau ganti (verifikasi dulu, kunci lama tetap sampai yang baru tersimpan)
+    setBusy(true)
+    try {
+      const res = tujuan === 'change'
+        ? await verifikasiPinAppLock(rahasia)
+        : await nonaktifkanAppLock(rahasia)
+      if (res.ok) {
+        if (tujuan === 'change') { setStep('create'); setPin(''); setFirstPin('') }
+        else { onStatusChange?.(false); onClose() }
+      } else if (res.terkunciSementara) {
+        setError(t('pin_cooldown', { detik: res.sisaDetik })); setPin('')
+      } else {
+        setError(t(metodeAktif === 'pola' ? 'pola_salah' : 'pin_salah', { sisa: res.sisaPercobaan })); setPin('')
       }
-    }
+    } finally { setBusy(false) }
   }
 
-  const judul =
+  const judul = t(
     step === 'verify'
-      ? t('pin_judul_matikan')
+      ? (metodeAktif === 'pola' ? 'pola_judul_matikan' : 'pin_judul_matikan')
       : step === 'confirm'
-        ? t('pin_judul_konfirm')
-        : t('pin_judul_setup')
+        ? (metodePilih === 'pola' ? 'pola_judul_konfirm' : 'pin_judul_konfirm')
+        : (metodePilih === 'pola' ? 'pola_judul_setup' : 'pin_judul_setup'),
+  )
 
   return portalBody(
     <div
@@ -238,7 +315,7 @@ export function AppLockSetupModal({ open, mode = 'enable', onClose, onStatusChan
       onClick={onClose}
     >
       <div
-        className="clay-card clay-sheet w-full max-w-xs rounded-[28px] p-6 text-center"
+        className="clay-card clay-sheet w-full max-w-sm rounded-[28px] p-6 text-center"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
@@ -253,12 +330,33 @@ export function AppLockSetupModal({ open, mode = 'enable', onClose, onStatusChan
           </button>
         </div>
 
-        <KeypadGrid
-          pin={pin}
-          disabled={busy}
-          onDigit={handleDigit}
-          onBackspace={() => setPin((p) => p.slice(0, -1))}
-        />
+        {step === 'create' && (
+          <div className="mb-4 flex justify-center gap-2" role="group" aria-label={t('pin_label')}>
+            {['pin', 'pola'].map((m) => (
+              <button key={m} type="button" disabled={busy}
+                onClick={() => { setMetodePilih(m); setPin(''); setError('') }}
+                className={`neu-chip h-9 rounded-full px-4 text-xs font-extrabold ${metodePilih === m ? 'solid-primary text-white' : 'text-slate-600'}`}>
+                {t(m === 'pola' ? 'pola_pilih_pola' : 'pola_pilih_pin')}
+              </button>
+            ))}
+          </div>
+        )}
+        {step === 'verify' && (
+          <div className="mb-4 flex justify-center gap-2">
+            {[['disable', t('pin_matikan')], ['change', t('kunci_ganti')]].map(([v, label]) => (
+              <button key={v} type="button" disabled={busy}
+                onClick={() => { setTujuan(v); setPin(''); setError('') }}
+                className={`neu-chip h-9 rounded-full px-4 text-xs font-extrabold ${tujuan === v ? 'solid-primary text-white' : 'text-slate-600'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {metodeTampil === 'pola' ? (
+          <PatternGrid disabled={busy} onComplete={submit} label={t('pola_label')} labelSelesai={t('pola_selesai')} />
+        ) : (
+          <KeypadGrid pin={pin} disabled={busy} onDigit={handleDigit} onBackspace={() => setPin((p) => p.slice(0, -1))} />
+        )}
 
         {error && (
           <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-danger">
