@@ -388,7 +388,13 @@ let progresOcr = null
 async function ambilWorkerOcr() {
   const { createWorker } = await import('tesseract.js')
   if (!workerCache) {
+    // Aset OCR same-origin (disalin saat build, lihat vite.config.js):
+    // default Tesseract memuat worker+core dari CDN jsdelivr yang diblokir
+    // CSP script-src 'self' sehingga scan gagal di HP.
     workerCache = createWorker(['ind', 'eng'], 1, {
+      workerPath: '/ocr/worker.min.js',
+      corePath: '/ocr',
+      langPath: '/ocr/lang',
       logger: (m) => {
         if (m.status === 'recognizing text' && progresOcr) {
           progresOcr.cb?.(Math.min(0.99, progresOcr.base + m.progress * progresOcr.span))

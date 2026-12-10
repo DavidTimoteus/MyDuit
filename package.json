@@ -66,6 +66,8 @@
     "deploy:hapus-akun": "npx --yes supabase@3.5.0 functions deploy hapus-akun --project-ref lgziykrwsvzsaplspuvw"
   },
   "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/ind": "1.0.0",
     "chart.js": "^4.5.1",
     "firebase": "^12.18.0",
     "flatpickr": "^4.6.13",
