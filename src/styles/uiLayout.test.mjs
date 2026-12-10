@@ -56,5 +56,11 @@ const utangMobile = baca('../features/utang/UtangMobile.jsx')
 cek('cicilan tampil sisa persen lunas', utangMobile.includes("sisa_persen_lunas"))
 cek('tanpa efek tekan datar active:bg', !utangMobile.includes('active:bg-'))
 
+const rekeningPanel = baca('../features/budget/RekeningPanel.jsx')
+cek('tambah rekening web hanya saat panel kanan absen (<xl)', rekeningPanel.includes('hidden justify-end md:flex xl:hidden'))
+cek('drag urutan FLIP halus + reduced-motion', rekeningPanel.includes('li.animate(') && rekeningPanel.includes('prefers-reduced-motion'))
+const previewSaldo = baca('../components/PreviewSaldo.jsx')
+cek('preview saldo fokus sisa, hitungan baris kecil', previewSaldo.includes('Sisa saldo') && previewSaldo.includes('sesudah'))
+
 if (gagal) { console.error(`${gagal} cek gagal`); process.exit(1) }
 console.log('uiLayout: semua lulus')

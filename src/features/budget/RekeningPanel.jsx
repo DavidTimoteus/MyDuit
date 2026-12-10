@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { formatCurrency, formatNominal, formatRupiah, isoHariIni, konversiUntukTampil, simbolUang, tanggalTampil, uangAktif } from '../../lib/format.js'
 import { gabungkanKoreksi, grupKoreksi, jamDariWaktu, ringkasKoreksi } from './mutasiKoreksi.js'
 import { useMutasiLog } from './useMutasiLog.js'
@@ -104,6 +104,30 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
   const [modeAtur, setModeAtur] = useState(false)
   const [urutanLokal, setUrutanLokal] = useState([])
   const seretId = useRef(null)
+  const [seretAktif, setSeretAktif] = useState(null)
+  const [targetSeret, setTargetSeret] = useState(null)
+  const daftarAturRef = useRef(null)
+  const rectAturRef = useRef(new Map())
+  // FLIP: item lain meluncur ke posisi baru (transform saja, 180ms),
+  // bukan melompat seketika saat urutan berubah.
+  useLayoutEffect(() => {
+    const el = daftarAturRef.current
+    if (!el) { rectAturRef.current.clear(); return }
+    const kurangiGerak = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const baru = new Map()
+    for (const li of el.querySelectorAll('[data-atur-id]')) {
+      const r = li.getBoundingClientRect()
+      baru.set(li.dataset.aturId, r.top)
+      const lama = rectAturRef.current.get(li.dataset.aturId)
+      if (!kurangiGerak && lama != null && Math.abs(lama - r.top) > 1) {
+        li.animate(
+          [{ transform: `translateY(${lama - r.top}px)` }, { transform: 'translateY(0)' }],
+          { duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        )
+      }
+    }
+    rectAturRef.current = baru
+  }, [urutanLokal, modeAtur])
   const akunById = useMemo(() => Object.fromEntries(akunList.map((a) => [a.id, a])), [akunList])
   function mulaiAtur() { setUrutanLokal(akunList.map((a) => a.id)); setModeAtur(true) }
   function terapkanUrutan(ids) { setUrutanLokal(ids); simpanUrutanRekening(uid, ids) }
@@ -111,7 +135,11 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
     if (!seretId.current) return
     const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-atur-id]')
     const target = el?.dataset?.aturId
-    if (target && target !== seretId.current) {
+    // Tukar hanya sesudah pointer melewati tengah item target — tanpa ini
+    // urutan bolak-balik cepat dan motion terasa kasar.
+    const r = el?.getBoundingClientRect()
+    const lewatTengah = r && Math.abs(e.clientY - (r.top + r.height / 2)) < r.height / 2
+    if (target && target !== seretId.current && lewatTengah) {
       setUrutanLokal((ids) => pindahUrutan(ids, seretId.current, target))
     }
   }
@@ -264,7 +292,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
           Di mobile card-stack 1-kartu-per-layar, swipe adalah cara navigasi
           utama — pager menjadi penanda posisi yang berguna.
           Breakpoint: `md` (768px), sama dengan grid rekening. */}
-      <div className="mt-3 hidden justify-end md:flex">
+      <div className="mt-3 hidden justify-end md:flex xl:hidden">
         <button type="button" onClick={() => setModal({ open: true, edit: null })}
           className="clay-btn clay-key-blue solid-blue btn-md flex items-center gap-1.5 px-4 text-xs font-extrabold text-white">
           <span className="material-symbols-outlined icon-sm">add_circle</span>
@@ -281,19 +309,19 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
         </div>
       )}
       {modeAtur && (
-        <ul className="mt-2 space-y-2" aria-label={tr('atur_urutan')}>
+        <ul ref={daftarAturRef} className="mt-2 space-y-2" aria-label={tr('atur_urutan')}>
           {urutanLokal.map((id, i) => {
             const a = akunById[id]
             if (!a) return null
             return (
               <li key={id} data-atur-id={id}
-                className="neu-card flex items-center gap-2.5 rounded-2xl bg-[#E5E5E5] px-3 py-2.5">
+                className={`neu-card flex items-center gap-2.5 rounded-2xl bg-[#E5E5E5] px-3 py-2.5 transition-[opacity,box-shadow] duration-150 ${seretAktif === id ? 'relative z-10 opacity-90 shadow-[0_10px_24px_rgba(0,0,0,0.18)]' : ''}`}>
                 <span role="button" aria-label={`${tr('atur_urutan')} ${a.nama}`} tabIndex={0}
                   className="flex h-9 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-slate-400 active:cursor-grabbing"
-                  onPointerDown={(e) => { seretId.current = id; e.currentTarget.setPointerCapture(e.pointerId) }}
+                  onPointerDown={(e) => { seretId.current = id; setSeretAktif(id); e.currentTarget.setPointerCapture(e.pointerId) }}
                   onPointerMove={seretKe}
-                  onPointerUp={() => { seretId.current = null; simpanUrutanRekening(uid, urutanLokal) }}
-                  onPointerCancel={() => { seretId.current = null }}>
+                  onPointerUp={() => { seretId.current = null; setSeretAktif(null); simpanUrutanRekening(uid, urutanLokal) }}
+                  onPointerCancel={() => { seretId.current = null; setSeretAktif(null) }}>
                   <span aria-hidden="true" className="grid grid-cols-2 gap-[3px]">
                     {Array.from({ length: 6 }).map((_, k) => <span key={k} className="h-1 w-1 rounded-full bg-current" />)}
                   </span>
@@ -525,14 +553,16 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
               key={a.id}
               data-reveal=""
               onDragOver={(e) => e.preventDefault()}
+              onDragEnter={() => { if (seretAktif && seretAktif !== a.id) setTargetSeret(a.id) }}
+              onDragLeave={() => setTargetSeret((t) => (t === a.id ? null : t))}
               onDrop={(e) => {
                 e.preventDefault()
                 const dari = e.dataTransfer.getData('text/plain')
                 if (dari && dari !== a.id) {
-                  simpanUrutanRekening(uid, pindahUrutan(akunList.map((x) => x.id), dari, a.id))
+                  simpanUrutanRekening(uid, pindahUrutan(akunList.map((x) => x.id), dari, a.id)); setTargetSeret(null)
                 }
               }}
-              className="neu-card rounded-2xl p-4 bg-[#E5E5E5]"
+              className={`neu-card rounded-2xl p-4 bg-[#E5E5E5] transition-[opacity,transform,box-shadow] duration-150 ${seretAktif === a.id ? 'scale-[0.98] opacity-50' : ''} ${targetSeret === a.id ? 'shadow-[inset_0_0_0_2px_#1E6B48]' : ''}`}
             >
               <div className="flex items-start justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -553,7 +583,8 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                 <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
                   <span draggable role="button" tabIndex={0} aria-label={`${tr('atur_urutan')} ${a.nama}`}
                     title={tr('atur_urutan')}
-                    onDragStart={(e) => e.dataTransfer.setData('text/plain', a.id)}
+                    onDragStart={(e) => { e.dataTransfer.setData('text/plain', a.id); e.dataTransfer.effectAllowed = 'move'; setSeretAktif(a.id) }}
+                    onDragEnd={() => { setSeretAktif(null); setTargetSeret(null) }}
                     className="flex h-8 w-6 cursor-grab items-center justify-center rounded-lg text-slate-400 active:cursor-grabbing">
                     <span aria-hidden="true" className="grid grid-cols-2 gap-[3px]">
                       {Array.from({ length: 6 }).map((_, k) => <span key={k} className="h-1 w-1 rounded-full bg-current" />)}
