@@ -75,6 +75,11 @@ export function teksKeamananBackend(supabaseAktif) {
     : 'Data hanya bisa diakses oleh akunmu — dijaga Firebase Security Rules.'
 }
 
+// Cache gerbang per origin selama sesi halaman: server yang sudah terbukti
+// >= versi minimum tidak turun versi; tanpa cache tiap sync membayar 1 RTT
+// penanda sebelum push/pull. Kegagalan tidak di-cache.
+const gerbangLolos = new Map()
+export function _resetGerbangMigrasiUntukUji() { gerbangLolos.clear() }
 export function buatAdaptorSupabase({ url: urlMentah, anonKey, token, fetchFn = fetch }) {
   if (!urlMentah || !anonKey) throw new Error('konfigurasi Supabase kosong')
   const url = validasiUrlSupabase(urlMentah)
@@ -116,7 +121,10 @@ export function buatAdaptorSupabase({ url: urlMentah, anonKey, token, fetchFn = 
       return panggil('/rest/v1/rpc/penanda_migrasi', { method: 'POST', body: '{}' })
     },
     async pastikanMigrasiLengkap() {
-      return validasiPenandaMigrasi(await this.penandaMigrasi())
+      if (gerbangLolos.has(url)) return gerbangLolos.get(url)
+      const penanda = validasiPenandaMigrasi(await this.penandaMigrasi())
+      gerbangLolos.set(url, penanda)
+      return penanda
     },
     async daftarTransaksi({ dari, sampai, batas = 50 } = {}) {
       const q = new URLSearchParams({ select: '*', order: 'tanggal.desc,jam.desc', limit: String(batas) })

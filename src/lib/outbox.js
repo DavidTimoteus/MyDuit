@@ -13,8 +13,10 @@ export function namaDbOutbox(uid) {
   return `myduit-outbox-${String(uid).trim()}`
 }
 
+const dbTerbuka = new Map()
 function bukaDb(uid) {
-  return new Promise((resolve, reject) => {
+  if (dbTerbuka.has(uid)) return dbTerbuka.get(uid)
+  const janji = new Promise((resolve, reject) => {
     const req = indexedDB.open(namaDbOutbox(uid), 2)
     req.onupgradeneeded = () => {
       const db = req.result
@@ -24,6 +26,9 @@ function bukaDb(uid) {
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
   })
+  dbTerbuka.set(uid, janji)
+  janji.catch(() => dbTerbuka.delete(uid))
+  return janji
 }
 async function transaksi(uid, stores, mode, fn) {
   const db = await bukaDb(uid)
@@ -92,6 +97,9 @@ export async function hapusKonflik(uid, opId) {
 }
 // Untuk alur "keluar & hapus lokal": hanya database milik uid itu yang hilang.
 export function hapusDbOutbox(uid) {
+  const terbuka = dbTerbuka.get(uid)
+  dbTerbuka.delete(uid)
+  terbuka?.then((db) => db.close()).catch(() => {})
   return new Promise((resolve, reject) => {
     const req = indexedDB.deleteDatabase(namaDbOutbox(uid))
     req.onsuccess = () => resolve(true)
