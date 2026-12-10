@@ -188,6 +188,9 @@ let pesanTimeout = ''
 try { await denganBatasWaktu(new Promise(() => {}), 20, 'terlalu lama uji') } catch (e) { pesanTimeout = e.message }
 cek('batas waktu menolak janji macet', pesanTimeout, 'terlalu lama uji')
 
+cek('tanggal garble dulu, benar belakangan', cariTanggal('09.92.26-10:01\n09.12.26-10:01'), '2026-12-09')
+cek('merchant logo garble Ond Marel', cariMerchant('Ond Marel\nTOTAL 31.100'), 'Indomaret')
+
 // ---------- laporan ----------
 console.log(`\n=== UJI PARSER OCR: ${lulus} lulus, ${gagal} gagal ===`)
 if (gagal) {

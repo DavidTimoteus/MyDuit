@@ -45,6 +45,9 @@ function tokenF1Vote(a, b) {
  */
 export function pilihMerchantKeterangan(kandidatHasil) {
   const daftar = (kandidatHasil || []).filter(Boolean)
+  // Brand minimarket dikenal menang atas voting garble header
+  // ("AMGPANDAN" pernah mengalahkan Indomaret yang terbaca di kandidat lain).
+  const brand = daftar.map((h) => h.merchant).find((m) => /^(indomaret|alfamart|alfamidi)$/i.test(String(m || '').trim()))
   const hitung = new Map()
   for (const h of daftar) {
     const kunci = normVote(h.merchant)
@@ -61,7 +64,7 @@ export function pilihMerchantKeterangan(kandidatHasil) {
       skor: berKeterangan.reduce((s, o) => s + tokenF1Vote(h.keterangan, o.keterangan), 0) + (h.confidence || 0) / 1000,
     }))
     .sort((a, b) => b.skor - a.skor)[0]?.nilai
-  return { merchant, keterangan }
+  return { merchant: brand || merchant, keterangan }
 }
 
 /**
