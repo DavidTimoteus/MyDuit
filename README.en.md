@@ -26,7 +26,12 @@ also incomplete.
 - Accounts, categories, monthly budgets, debts, instalments, and receivables,
   with an option to hide paid-off items from the main list.
 - Debt payments and receivable receipts, including partial payments, full
-  settlement, and instalment discounts.
+  settlement, and instalment discounts. A new receivable requires a funding
+  source: that account's balance is deducted exactly once via an expense
+  transaction in the Piutang category (only accounts with sufficient balance
+  can be chosen), and editing an existing receivable never deducts again.
+  Due dates for non-instalment debts/receivables are optional (empty by
+  default, shown as "No due date" and never marked overdue).
 - Statistics, PDF reports, and JSON backup export and import.
 - Data checks for duplicates, uncategorised transactions, and synchronisation
   conflicts that require a user decision.

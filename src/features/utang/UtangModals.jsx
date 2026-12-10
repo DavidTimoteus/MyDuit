@@ -19,14 +19,15 @@ function isoTambahHari(n) {
 }
 
 // ===== FORM TAMBAH/EDIT UTANG =====
-export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
+export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunList = [] }) {
   const { t: tr } = useBahasa()
   const [namaPihak, setNamaPihak] = useState('')
   const [arah, setArah] = useState('utang')
   const [tipe, setTipe] = useState('Utang')
   const [total, setTotal] = useState('')
   const [cicilan, setCicilan] = useState('')
-  const [tgl, setTgl] = useState(isoTambahHari(30))
+  const [tgl, setTgl] = useState('')
+  const [akunId, setAkunId] = useState('')
   const [deskripsi, setDeskripsi] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -55,12 +56,18 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
     setTipe(edit?.tipe ?? (mode === 'cicilan' ? 'Cicilan' : 'Utang'))
     setTotal(edit?.total ? formatInputTampil(edit.total) : '')
     setCicilan(edit?.cicilanPerBulan ? formatInputTampil(edit.cicilanPerBulan) : '')
-    setTgl(edit?.tglJatuhTempo ?? isoTambahHari(30))
+    // Jatuh tempo non-cicilan opsional: default kosong, bukan +30 hari.
+    // Cicilan tetap seperti semula (tanggal bulanan, default +30 hari).
+    setTgl(edit?.tglJatuhTempo ?? (mode === 'cicilan' ? isoTambahHari(30) : ''))
+    setAkunId(akunList[0]?.id ?? '')
     setDeskripsi(edit?.deskripsi ?? '')
     setError('')
   }
 
   if (!open) return null
+
+  const nominalBasis = konversiKeBasis(parseInputTampil(total))
+  const akunSumber = akunList.find((a) => a.id === akunId)
 
   async function submit(e) {
     e.preventDefault()
@@ -68,6 +75,12 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
     const n = konversiKeBasis(parseInputTampil(total))
     if (!namaPihak.trim()) return setError('Nama pihak wajib diisi.')
     if (n <= 0) return setError('Total harus lebih dari nol.')
+    const piutangBaru = !edit && arah === 'piutang'
+    const akunSumber = akunList.find((a) => a.id === akunId)
+    if (piutangBaru && !akunSumber) return setError('Pilih rekening sumber dana.')
+    if (piutangBaru && (Number(akunSumber.saldo) || 0) < n) {
+      return setError(`Saldo ${akunSumber.nama} tidak mencukupi. Pilih rekening bersaldo cukup.`)
+    }
     submittedRef.current = true
 
     // Snapshot sebelum modal ditutup
@@ -77,7 +90,8 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
     const tipeSnap = tipe
     const arahSnap = arah
     const cicilanSnap = konversiKeBasis(parseInputTampil(cicilan))
-    const tglSnap = tgl
+    const tglSnap = tgl || null
+    const sumberDanaSnap = piutangBaru ? akunSumber.id : undefined
 
     // OPTIMISTIC: tutup modal sekarang, commit Firestore di background.
     setError('')
@@ -95,6 +109,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
           arah: arahSnap,
           cicilanPerBulan: cicilanSnap,
           tglJatuhTempo: tglSnap,
+          sumberDanaId: sumberDanaSnap,
           sisaLama: editSnap?.sisa,
           totalLama: editSnap?.total,
         })
@@ -135,7 +150,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
             </button>
             <button
               type="button"
-              onClick={() => setTipe('Cicilan')}
+              onClick={() => { setTipe('Cicilan'); if (!tgl) setTgl(isoTambahHari(30)) }}
               className={`flex flex-1 items-center justify-center gap-1.5 py-2 px-3 text-xs font-extrabold rounded-xl transition-all duration-200 touch-manipulation ${
                 tipe === 'Cicilan'
                   ? 'neu-btn bg-[#E5E5E5] text-info shadow-sm'
@@ -181,6 +196,19 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
           />
         </div>
 
+        {!edit && arah === 'piutang' && (
+          <div className="mb-3">
+            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{tr('sumber_dana')}</label>
+            <ClaySelect
+              value={akunId}
+              onChange={setAkunId}
+              placeholder={tr('pilih_rekening')}
+              options={opsiAkunSaldo(akunList, nominalBasis)}
+            />
+            <PreviewSaldo akun={akunSumber} nominal={nominalBasis} kata="beri piutang" />
+          </div>
+        )}
+
         {tipe === 'Cicilan' && (
           <div className="mb-3 flex flex-col gap-1">
             <label className="block text-[11px] font-bold tracking-wide uppercase text-slate-500">
@@ -201,11 +229,18 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang' }) {
           </div>
         )}
 
-        <label className="mb-0.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">
-          {tr(tipe === 'Cicilan' ? 'tanggal_jatuh_tempo_bulanan' : 'jatuh_tempo')}
-        </label>
+        <div className="mb-0.5 flex items-center justify-between gap-2">
+          <label htmlFor="utang-jatuh-tempo" className="block text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            {tipe === 'Cicilan' ? tr('tanggal_jatuh_tempo_bulanan') : `${tr('jatuh_tempo')} (${tr('opsional')})`}
+          </label>
+          {tipe !== 'Cicilan' && tgl && (
+            <button type="button" onClick={() => setTgl('')} className="shrink-0 text-[11px] font-bold text-primary active:scale-95 transition-all">
+              {tr('tanpa_jatuh_tempo')}
+            </button>
+          )}
+        </div>
         <div className="mb-3">
-          <ClayDateInput id="utang-jatuh-tempo" value={tgl} onChange={setTgl} />
+          <ClayDateInput id="utang-jatuh-tempo" value={tgl} onChange={setTgl} placeholder={tipe === 'Cicilan' ? undefined : tr('tanpa_jatuh_tempo')} />
         </div>
 
         <label className="mb-0.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{tr('catatan')}</label>

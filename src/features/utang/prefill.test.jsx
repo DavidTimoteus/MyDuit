@@ -176,5 +176,25 @@ cek('modal piutang memakai Terima Pelunasan di pintasan', htmlTerima, () => html
 const htmlTerimaLunas = renderToString(h(BayarUtangModal,{open:true,onClose:()=>{},uid:'u1',utang:campuran[1],akunList,lunasin:true}))
 cek('modal terima pelunasan piutang memakai judul dan tombol jelas', htmlTerimaLunas, () => htmlTerimaLunas.includes('Terima Pelunasan — Teman') && htmlTerimaLunas.includes('Terima Pelunasan') && !htmlTerimaLunas.includes('Lunasin'))
 
+// ===== 9. Piutang baru: sumber dana wajib + jatuh tempo opsional =====
+const htmlTambahPiutang = renderToString(
+  h(FormUtangModal, { open: true, edit: null, mode: 'piutang', uid: 'u1', akunList, onClose: () => {} }),
+)
+cek('tambah piutang: ada pilihan Sumber dana', htmlTambahPiutang, 'Sumber dana')
+cek('tambah piutang: jatuh tempo berlabel opsional', htmlTambahPiutang, 'Jatuh tempo (opsional)')
+cek('tambah piutang: jatuh tempo default kosong (placeholder Tanpa jatuh tempo)', htmlTambahPiutang, 'placeholder="Tanpa jatuh tempo"')
+const htmlEditPiutang = renderToString(
+  h(FormUtangModal, { open: true, edit: campuran[1], mode: 'piutang', uid: 'u1', akunList, onClose: () => {} }),
+)
+cek('edit piutang lama: tanpa Sumber dana (saldo tidak dipotong lagi)', htmlEditPiutang, (x) => !x.includes('Sumber dana'))
+const [piutangTanpaTempo] = perkayaUtangList([
+  { id: 'p-tanpa-tempo', namaPihak: 'Teman', total: 32000, sisa: 32000, status: 'Belum Lunas', tipe: 'Utang', arah: 'piutang', tglJatuhTempo: null },
+], nowNov)
+cek('piutang tanpa jatuh tempo: label Tanpa jatuh tempo, tidak terlambat', '', () => (
+  piutangTanpaTempo._hari === null &&
+  piutangTanpaTempo._jatuh?.teks === 'Tanpa jatuh tempo' &&
+  filterDanUrutUtang([piutangTanpaTempo], 'terlambat').length === 0
+))
+
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${total - galat.length}/${total} cek lolos`)
 if (galat.length) throw new Error(`Prefill form utang/bayar gagal: ${galat.join(' | ')}`)
