@@ -874,7 +874,7 @@ export default function Shell({ user }) {
             </div>
             <div>
               <p className="brand-title-embossed text-2xl font-black leading-tight tracking-tight">MyDuit</p>
-              <p className="whitespace-nowrap text-[9px] font-semibold uppercase tracking-normal text-textSecondary">
+              <p className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-normal text-textSecondary">
                 {tr("tagline")}
               </p>
             </div>
@@ -1029,7 +1029,7 @@ export default function Shell({ user }) {
                     <span className="material-symbols-outlined icon-md text-incomeText">
                       tune
                     </span>
-                    <span className="truncate max-w-[52px] sm:max-w-none">
+                    <span className="truncate max-w-[64px] min-[380px]:max-w-[96px] sm:max-w-none">
                       {filterLabel}
                     </span>
                   </button>

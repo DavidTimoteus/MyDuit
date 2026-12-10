@@ -456,13 +456,8 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                             {getAkunVisual(a.tipe).icon}
                           </span>
                         </div>
-                        <span className="font-bold text-base text-slate-800 truncate">{a.nama}</span>
+                        <span className="min-w-0"><span className="block font-bold text-base leading-tight text-slate-800 break-words">{a.nama}</span>{a.tipe && <span className="neu-inset mt-1 inline-block text-[11px] px-2.5 py-0.5 rounded-full font-bold text-info whitespace-nowrap bg-[#E5E5E5]">{a.tipe}</span>}</span>
                       </div>
-                      {a.tipe && (
-                        <span className="neu-inset text-[10px] px-2.5 py-0.5 rounded-full font-bold text-info shrink-0 whitespace-nowrap ml-auto bg-[#E5E5E5]">
-                          {a.tipe}
-                        </span>
-                      )}
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); setRiwayatId(a.id) }}
@@ -572,7 +567,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                     </span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold text-base text-slate-800 truncate" title={a.nama}>{a.nama}</p>
+                    <p className="font-bold text-base leading-tight text-slate-800 break-words" title={a.nama}>{a.nama}</p>
                     {a.tipe && (
                       <span className="neu-inset text-[10px] px-2.5 py-0.5 rounded-full bg-[#E5E5E5] font-bold text-slate-600 inline-block mt-0.5">
                         {a.tipe}

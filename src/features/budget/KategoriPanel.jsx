@@ -68,7 +68,7 @@ export default function KategoriPanel({ uid, kategoriList }) {
             </p>
             {daftar.map((k, i) => (
               <div key={k.id} className={`flex items-center gap-2 py-2 ${i > 0 ? 'border-t border-slate-300/60' : ''}`}>
-                <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold leading-snug text-slate-800" title={k.nama}>
+                <span className="min-w-0 flex-1 break-words text-[15px] font-extrabold leading-snug text-slate-800" title={k.nama}>
                   {k.nama}
                 </span>
                 <button

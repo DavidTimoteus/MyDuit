@@ -72,7 +72,7 @@ export default function BudgetPanel({
               <div key={b.id} data-reveal="" className="neu-card rounded-2xl p-4.5 bg-[#E5E5E5] relative">
                 <div className="flex min-w-0 items-start justify-between gap-2 mb-2">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-extrabold leading-snug text-slate-800" title={kategoriNama}>{kategoriNama}</p>
+                    <p className="break-words text-[15px] font-extrabold leading-snug text-slate-800" title={kategoriNama}>{kategoriNama}</p>
                     <div className="mt-1 flex items-center gap-2 flex-wrap">
                       <span className={`neu-chip inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeCls}`}>
                         <span className="material-symbols-outlined icon-2xs">{ikonStatus}</span>
