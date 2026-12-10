@@ -38,7 +38,10 @@ also incomplete.
   own API key.
 - Indonesian and English interfaces.
 - A fixed recording currency, with converted views based on each
-  transaction's historical exchange rate.
+  transaction's historical exchange rate. Current intraday rates come from
+  Coinbase (no API key, 5-minute cache), with daily open.er-api/currency-api/
+  Frankfurter and offline fallbacks; the label shows the source and fetch or
+  publication time.
 - A locally hosted Material Symbols subset font loaded through the precache,
   so icons remain available without a CDN.
 

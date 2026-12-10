@@ -392,7 +392,7 @@ function LokasiModal({ open, onClose, aktifCode, otomatis }) {
     window.addEventListener(EVENT_BASIS_MATA_UANG, onBasis);
     let batal = false;
     setMemuat(true);
-    segarkanKursGlobal({ paksa: true })
+    segarkanKursGlobal()
       .then(() => {
         if (!batal) setInfoKurs(statusKurs());
       })
@@ -434,7 +434,7 @@ function LokasiModal({ open, onClose, aktifCode, otomatis }) {
 
   function pilih(code) {
     simpanNegaraManual(code);
-    segarkanKursGlobal({ paksa: true }).catch(() => {});
+    segarkanKursGlobal().catch(() => {});
     onClose();
   }
   return portalBody(
@@ -535,7 +535,13 @@ function LokasiModal({ open, onClose, aktifCode, otomatis }) {
                 ? tr("kurs_memuat")
                 : infoKurs.isFallback
                   ? tr("kurs_cadangan")
-                  : tr("kurs_live", { source: infoKurs.source })}
+                  : tr(infoKurs.frekuensi === "intraday" ? "kurs_intraday" : "kurs_harian", {
+                      source: infoKurs.source,
+                      waktu: new Date(infoKurs.sourceUpdatedAt || infoKurs.fetchedAt).toLocaleString(
+                        bahasa === "en" ? "en-GB" : "id-ID",
+                        { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" },
+                      ),
+                    })}
             </p>
           </div>
           <button
@@ -761,7 +767,7 @@ export default function Shell({ user }) {
   useEffect(() => {
     const on = () => {
       setOnline(true);
-      segarkanKursGlobal({ paksa: true }).catch(() => {});
+      segarkanKursGlobal().catch(() => {});
       sinkronSupabaseAktif();
     };
     const off = () => setOnline(false);

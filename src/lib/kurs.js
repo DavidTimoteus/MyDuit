@@ -5,7 +5,7 @@ export const EVENT_BASIS_MATA_UANG = 'myduit:basis-update'
 const STORAGE_KURS_CACHE = 'myduit:kurs_cache'
 const STORAGE_BASIS_LOKAL = 'myduit:kurs_basis'
 const STORAGE_KUNCI_BASIS = 'myduit:kurs_terkunci'
-const TTL_SEGAR_MS = 30_000
+const TTL_SEGAR_MS = 5 * 60_000 // intraday: segar 5 menit, bukan polling tiap buka modal
 
 // Tabel cadangan offline berbasis 1 USD bila belum pernah tersambung internet sama sekali.
 // Nilai di sini PERKIRAAN (Nov 2026) — hanya jaring pengaman offline; kurs live
@@ -114,6 +114,8 @@ function muatCacheKurs() {
           rates: { ...KURS_CADANGAN_USD, ...parsed.rates, USD: 1 },
           source: parsed.source || 'cache-lokal',
           fetchedAt: Number(parsed.fetchedAt) || 0,
+          sourceUpdatedAt: Number(parsed.sourceUpdatedAt) || 0,
+          frekuensi: parsed.frekuensi === 'intraday' ? 'intraday' : 'harian',
           isFallback: Boolean(parsed.isFallback),
         }
         return _cacheKurs
@@ -126,6 +128,8 @@ function muatCacheKurs() {
     rates: { ...KURS_CADANGAN_USD },
     source: 'cadangan-offline',
     fetchedAt: 0,
+    sourceUpdatedAt: 0,
+    frekuensi: 'harian',
     isFallback: true,
   }
   return _cacheKurs
@@ -137,6 +141,8 @@ export function statusKurs() {
     rates: c.rates,
     source: c.source,
     fetchedAt: c.fetchedAt,
+    sourceUpdatedAt: c.sourceUpdatedAt || 0,
+    frekuensi: c.frekuensi || 'harian',
     isFallback: c.isFallback,
     basis: bacaBasisMataUang(),
     terkunci: bacaStatusBasis().terkunci,
@@ -342,16 +348,43 @@ function normalisasiMapKurs(rawMap) {
   }
   out.USD = 1
   if (!out.IDR || !out.SGD || !out.EUR) return null
+  // Batas kewajaran anti-data-sampah (longgar, bukan patokan harga).
+  if (out.IDR < 1000 || out.IDR > 100000 || out.EUR < 0.5 || out.EUR > 2 || out.SGD < 0.8 || out.SGD > 2.5) return null
   // Gabungkan di atas cadangan agar mata uang langka tetap terjamin tersedia
   return { ...KURS_CADANGAN_USD, ...out }
 }
 
+// Timestamp sumber wajib masuk akal: tidak dari masa depan, tidak basi >7 hari.
+function timestampSumberValid(ms) {
+  const t = Number(ms)
+  if (!Number.isFinite(t) || t <= 0) return 0
+  const sekarang = Date.now()
+  return t <= sekarang + 3_600_000 && t >= sekarang - 7 * 86_400_000 ? t : 0
+}
+function tanggalSumberValid(tanggal) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(tanggal || ''))) return 0
+  return timestampSumberValid(Date.parse(`${tanggal}T00:00:00Z`))
+}
+
+// Primer intraday tanpa key (Coinbase, CORS *); fallback harian berlapis.
 const PENYEDIA_KURS = [
+  {
+    nama: 'Coinbase',
+    ambil: async () => {
+      const json = await fetchJsonTimeout('https://api.coinbase.com/v2/exchange-rates?currency=USD')
+      if (json?.data?.currency !== 'USD') return null
+      const rates = normalisasiMapKurs(json?.data?.rates)
+      // Coinbase tidak mengirim timestamp: label memakai waktu ambil, bukan klaim live.
+      return rates ? { rates, sourceUpdatedAt: 0, frekuensi: 'intraday' } : null
+    },
+  },
   {
     nama: 'open.er-api.com',
     ambil: async () => {
       const json = await fetchJsonTimeout('https://open.er-api.com/v6/latest/USD')
-      return normalisasiMapKurs(json?.rates)
+      const rates = normalisasiMapKurs(json?.rates)
+      const sourceUpdatedAt = timestampSumberValid(Number(json?.time_last_update_unix) * 1000)
+      return rates && sourceUpdatedAt ? { rates, sourceUpdatedAt, frekuensi: 'harian' } : null
     },
   },
   {
@@ -360,14 +393,18 @@ const PENYEDIA_KURS = [
       const json = await fetchJsonTimeout(
         'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json',
       )
-      return normalisasiMapKurs(json?.usd)
+      const rates = normalisasiMapKurs(json?.usd)
+      const sourceUpdatedAt = tanggalSumberValid(json?.date)
+      return rates && sourceUpdatedAt ? { rates, sourceUpdatedAt, frekuensi: 'harian' } : null
     },
   },
   {
     nama: 'frankfurter.dev',
     ambil: async () => {
       const json = await fetchJsonTimeout('https://api.frankfurter.dev/v1/latest?base=USD')
-      return normalisasiMapKurs(json?.rates)
+      const rates = normalisasiMapKurs(json?.rates)
+      const sourceUpdatedAt = tanggalSumberValid(json?.date)
+      return rates && sourceUpdatedAt ? { rates, sourceUpdatedAt, frekuensi: 'harian' } : null
     },
   },
 ]
@@ -392,12 +429,14 @@ export async function segarkanKursGlobal({ paksa = false, penyedia = PENYEDIA_KU
   _inflight = (async () => {
     for (const p of penyedia) {
       try {
-        const rates = await p.ambil()
-        if (rates) {
+        const hasil = await p.ambil()
+        if (hasil?.rates) {
           _cacheKurs = {
-            rates,
+            rates: hasil.rates,
             source: p.nama,
             fetchedAt: Date.now(),
+            sourceUpdatedAt: hasil.sourceUpdatedAt || 0,
+            frekuensi: hasil.frekuensi || 'harian',
             isFallback: false,
           }
           tulisStorageAman(STORAGE_KURS_CACHE, JSON.stringify(_cacheKurs))

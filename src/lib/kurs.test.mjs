@@ -56,19 +56,19 @@ cek('konversiNilai cross-rate IDR -> USD -> IDR dan USD -> EUR akurat', () => {
     kurs._resetCacheKursUntukUji()
     delete _store['myduit:kurs_cache']
 
-    // Primer open.er-api.com gagal -> fallback ke currency-api jsDelivr
+    // Primer Coinbase + open.er-api.com gagal -> fallback ke currency-api jsDelivr
     let dipanggil = []
     globalThis.fetch = async (url) => {
       const s = String(url)
       dipanggil.push(s)
-      if (s.includes('open.er-api.com')) {
+      if (['api.coinbase.com', 'open.er-api.com'].includes(new URL(s).hostname)) {
         return { ok: false, status: 503 }
       }
       if (s.includes('currency-api')) {
         return {
           ok: true,
           status: 200,
-          json: async () => ({ usd: { idr: 18250, sgd: 1.35, eur: 0.91, vnd: 25690 } }),
+          json: async () => ({ date: new Date().toISOString().slice(0, 10), usd: { idr: 18250, sgd: 1.35, eur: 0.91, vnd: 25690 } }),
         }
       }
       return { ok: false, status: 404 }
@@ -80,7 +80,10 @@ cek('konversiNilai cross-rate IDR -> USD -> IDR dan USD -> EUR akurat', () => {
     assert.equal(res.source, 'currency-api (jsDelivr)')
     assert.equal(res.rates.IDR, 18250)
     assert.equal(res.rates.VND, 25690)
-    assert.ok(dipanggil.some((u) => u.includes('open.er-api.com')))
+    assert.equal(res.frekuensi, 'harian')
+    assert.ok(res.sourceUpdatedAt > 0)
+    assert.equal(new URL(dipanggil[0]).hostname, 'api.coinbase.com')
+    assert.ok(dipanggil.some((u) => new URL(u).hostname === 'open.er-api.com'))
     assert.ok(dipanggil.some((u) => u.includes('currency-api')))
     lulus++
   } finally {
@@ -129,7 +132,7 @@ cek('Money Changer formatRupiah + sanitizeKetikNominal + round-trip USD <-> IDR'
     globalThis.fetch = async () => ({
       ok: true,
       status: 200,
-      json: async () => ({ rates: { USD: 1, IDR: 18000, SGD: 1.35, EUR: 0.92 } }),
+      json: async () => ({ data: { currency: 'USD', rates: { USD: '1', IDR: '18000', SGD: '1.35', EUR: '0.92' } } }),
     })
     await kurs.segarkanKursGlobal({ paksa: true })
     const snapHari1 = kurs.buatSnapshotKurs('IDR', '2026-11-13')
@@ -138,7 +141,7 @@ cek('Money Changer formatRupiah + sanitizeKetikNominal + round-trip USD <-> IDR'
     globalThis.fetch = async () => ({
       ok: true,
       status: 200,
-      json: async () => ({ rates: { USD: 1, IDR: 15000, SGD: 1.32, EUR: 0.90 } }),
+      json: async () => ({ data: { currency: 'USD', rates: { USD: '1', IDR: '15000', SGD: '1.32', EUR: '0.90' } } }),
     })
     await kurs.segarkanKursGlobal({ paksa: true })
     const snapHari2 = kurs.buatSnapshotKurs('IDR', '2026-11-14')
@@ -255,6 +258,32 @@ cek('R-04: jumlahSimpanDariTampil pakai jumlah basis asli bila tampil tak beruba
   )
   fmt.simpanNegaraManual('ID')
 })
+
+// Primer intraday Coinbase + timestamp basi ditolak + TTL segar
+{
+  const fetchAsli = globalThis.fetch
+  try {
+    kurs._resetCacheKursUntukUji(); delete _store['myduit:kurs_cache']
+    let n = 0
+    globalThis.fetch = async (url) => { n++; return { ok: true, status: 200, json: async () => ({ data: { currency: 'USD', rates: { IDR: '18384.24', SGD: '1.30', EUR: '0.92' } } }) } }
+    const res = await kurs.segarkanKursGlobal({ paksa: true })
+    assert.equal(res.source, 'Coinbase'); assert.equal(res.frekuensi, 'intraday')
+    assert.equal(res.rates.IDR, 18384.24); assert.equal(res.sourceUpdatedAt, 0)
+    const lagi = await kurs.segarkanKursGlobal() // dalam TTL 5 menit: tanpa fetch baru
+    assert.equal(lagi.reason, 'fresh'); assert.equal(n, 1)
+    // Coinbase gagal + open.er basi (>7 hari) -> currency-api tanggal hari ini menang
+    kurs._resetCacheKursUntukUji(); delete _store['myduit:kurs_cache']
+    globalThis.fetch = async (url) => {
+      const u = String(url)
+      if (new URL(u).hostname === 'api.coinbase.com') return { ok: false, status: 503 }
+      if (new URL(u).hostname === 'open.er-api.com') return { ok: true, status: 200, json: async () => ({ time_last_update_unix: Math.floor(Date.now()/1000) - 30*86400, rates: { IDR: 1, SGD: 1.3, EUR: 0.9 } }) }
+      return { ok: true, status: 200, json: async () => ({ date: new Date().toISOString().slice(0,10), usd: { idr: 18300, sgd: 1.3, eur: 0.92 } }) }
+    }
+    const res2 = await kurs.segarkanKursGlobal({ paksa: true })
+    assert.equal(res2.source, 'currency-api (jsDelivr)'); assert.equal(res2.rates.IDR, 18300)
+    lulus++
+  } finally { globalThis.fetch = fetchAsli }
+}
 
 // Reset bersih
 kurs.resetBasisMataUang()
