@@ -575,15 +575,25 @@ export function cariTanggal(teks) {
     if (+bl >= 1 && +bl <= 12 && +hr >= 1 && +hr <= 31) return `${y}-${pad(bl)}-${pad(hr)}`
   }
 
-  // 2) dd/mm/yyyy atau dd-mm-yy (pola Indonesia)
-  m = t.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})\b/)
-  if (m) {
-    let [, d1, d2, y] = m
-    d1 = +d1; d2 = +d2
-    if (y.length === 2) y = '20' + y
-    // Prioritaskan dd/mm (Indonesia). Kalau d1>12 berarti pasti hari.
-    if (d1 <= 31 && d2 <= 12) return `${y}-${pad(d2)}-${pad(d1)}`
-    if (d1 <= 12 && d2 <= 31) return `${y}-${pad(d1)}-${pad(d2)}`
+  // 2) dd/mm/yyyy atau dd-mm-yy (pola Indonesia). Pindai SEMUA kandidat:
+  // teks gabungan multi-kandidat sering memuat tanggal garble lebih dulu
+  // ("09.92.26") dan yang benar belakangan; kandidat ber-jam menang.
+  const kandidatTanggal = [...t.matchAll(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})(\s*[- ]\s*\d{1,2}[:.]\d{2})?/g)]
+    .map((mm) => {
+      let [, d1, d2, y, jam] = mm
+      d1 = +d1; d2 = +d2
+      if (y.length === 2) y = '20' + y
+      if (+y < 2015 || +y > 2035) return null
+      if (d1 >= 1 && d1 <= 31 && d2 >= 1 && d2 <= 12) return { tgl: `${y}-${pad(d2)}-${pad(d1)}`, jam: Boolean(jam) }
+      if (d1 >= 1 && d1 <= 12 && d2 >= 1 && d2 <= 31) return { tgl: `${y}-${pad(d1)}-${pad(d2)}`, jam: Boolean(jam) }
+      return null
+    })
+    .filter(Boolean)
+  if (kandidatTanggal.length) {
+    // Mayoritas tanggal yang sama menang; seri -> yang ber-jam, lalu pertama.
+    const hitung = new Map()
+    for (const k of kandidatTanggal) hitung.set(k.tgl, (hitung.get(k.tgl) || 0) + 1 + (k.jam ? 0.5 : 0))
+    return [...hitung.entries()].sort((a, b) => b[1] - a[1])[0][0]
   }
 
   // 2b) ddmm.yy jam (0912.26-10:01 — titik pertama hilang saat OCR struk miring)
@@ -885,7 +895,7 @@ export function cariMerchant(teks) {
 
   // 0a) Brand minimarket dikenal (logo sering garbled: "Ind ma wl").
   for (const b of baris) {
-    if (/indomaret|indomarco|ind[a-z]{0,3}maret|ind\s*ma\b/i.test(b)) return 'Indomaret'
+    if (/indomaret|indomarco|ind[a-z]{0,3}maret|ind\s*ma\b|ond\s*marel|indomare/i.test(b)) return 'Indomaret'
     if (/alfamart/i.test(b)) return 'Alfamart'
     if (/alfamidi/i.test(b)) return 'Alfamidi'
   }
@@ -1073,6 +1083,12 @@ export async function bacaStruk(file, onProgress) {
     const [i, nama, cv, psm] = langkah[n]
     progresOcr = { cb: onProgress, ...rentangProgresOcr('eskalasi', n, langkah.length) }
     kandidatPerGrup[i].push({ varian: nama, ...(await ocrSatu(worker, cv, psm)) })
+    // Berhenti dini: gabungan kandidat sudah lengkap (total+tanggal+
+    // merchant+keterangan) — varian sisa hanya menambah detik di HP.
+    if (n >= 1) {
+      const gabung = kandidatPerGrup.map((d) => d.map((h) => h.teks).join('\n')).join('\n')
+      if (skorKelengkapanHasil(parseTeksStruk(gabung, { confidence: 80 })) >= 90) break
+    }
   }
 
   const semua = kandidatPerGrup.flat()
