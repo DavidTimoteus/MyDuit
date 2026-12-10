@@ -55,6 +55,7 @@ await db.exec(readFileSync(new URL('../migrations/202612090033_impor_ulang_pinda
 await db.exec(readFileSync(new URL('../migrations/202612090034_audit_purge_batas_op.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090035_jam_bayar_cicilan.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090036_guard_saldo_tidak_minus.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090037_batch_ops.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -1094,6 +1095,18 @@ r=await db.query(`select bayar_utang(gen_random_uuid(),gen_random_uuid(),'363636
 cek('0036: bayar cicilan saldo kurang ditolak', r.rows[0].h.alasan==='saldo_tidak_mencukupi')
 r=await db.query(`select penanda_migrasi() h`)
 cek('0036: penanda guard saldo', r.rows[0].h.versi===36 && r.rows[0].h.guard_saldo_tidak_minus===true)
+// 0037 batch: 2 op transaksi + 1 tipe tak didukung, hasil per op.
+await db.exec(`set role authenticated;`)
+const batchOps = JSON.stringify([
+  {tipe:'transaksi',op_id:'37373737-3737-3737-3737-373737373701',id:'37373737-3737-3737-3737-373737373711',base_version:0,data:{jenis:'pemasukan',jumlah:1000,akun_id:'36363636-3636-3636-3636-363636363602',tanggal:'2026-12-09'}},
+  {tipe:'transaksi',op_id:'37373737-3737-3737-3737-373737373702',id:'37373737-3737-3737-3737-373737373712',base_version:0,data:{jenis:'pemasukan',jumlah:2000,akun_id:'36363636-3636-3636-3636-363636363602',tanggal:'2026-12-09'}},
+  {tipe:'bayar_utang',op_id:'37373737-3737-3737-3737-373737373703',id:'37373737-3737-3737-3737-373737373713',base_version:0,data:{}},
+])
+r=await db.query(`select terapkan_ops_batch($1::jsonb) h`,[batchOps])
+cek('0037: batch 2 ok + 1 tidak_valid', r.rows[0].h.hasil.length===3 && r.rows[0].h.hasil[0].status==='ok' && r.rows[0].h.hasil[1].status==='ok' && r.rows[0].h.hasil[2].status==='tidak_valid')
+r=await db.query(`select terapkan_ops_batch($1::jsonb) h`,[batchOps])
+cek('0037: batch ulang idempoten', r.rows[0].h.hasil[0].status==='duplikat' || r.rows[0].h.hasil[0].status==='ok')
+await db.exec(`reset role;`)
 await db.exec(`reset role;`)
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)

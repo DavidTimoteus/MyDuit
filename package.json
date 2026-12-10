@@ -57,7 +57,7 @@
     "fb:rules": "firebase deploy --only firestore:rules",
     "fb:indexes": "firebase deploy --only firestore:indexes",
     "fb:firestore": "firebase deploy --only firestore",
-    "test:offline": "node src/lib/offlineSync.test.mjs && node src/lib/syncPerf.test.mjs",
+    "test:offline": "node src/lib/offlineSync.test.mjs && node src/lib/syncPerf.test.mjs && node src/lib/syncBatch.test.mjs",
     "desktop:prepare": "npm run build && npm --prefix desktop run prepare-web",
     "desktop:dist": "npm run build && npm --prefix desktop run dist",
     "desktop:dist:local": "npm run build && npm --prefix desktop run dist:local",

@@ -170,28 +170,24 @@ export function kunciOpTertunda(ops) {
   }
   return kunci
 }
-// Kirim berurutan. Gagal jaringan/status proses: op tetap di antrean dan
-// sinkron berhenti agar urutan tidak rusak. Konflik persisten untuk user.
-export async function sinkronOutbox(uid, pengirim) {
+// Kirim berurutan. Op transaksi/umum berurutan dikirim batch (maks 100,
+// satu RTT) bila pengirimBatch tersedia; urutan & keputusan per op sama
+// seperti sekuensial. RPC batch belum terpasang (404/PGRST202) -> fallback
+// sekuensial untuk sisa antrean. Gagal jaringan/status proses: op tetap di
+// antrean dan sinkron berhenti agar urutan tidak rusak.
+let batchTidakAda = false // RPC batch belum terpasang: jangan coba lagi sesi ini
+export async function sinkronOutbox(uid, pengirim, pengirimBatch = null) {
   const ops = await daftarOp(uid)
   const konflik = []
   let terkirim = 0
-  for (const op of ops) {
-    let hasil
-    try {
-      hasil = await pengirim(op)
-    } catch (e) {
-      if (!galatOpDeterministik(e)) {
-        return { terkirim, konflik, gagal: e, sisa: ops.length - terkirim }
-      }
-      hasil = { status: 'tidak_valid', alasan: 'payload_ditolak_server', kode: e.kodeSupabase }
-    }
+  let batchAktif = typeof pengirimBatch === 'function' && !batchTidakAda
+  const prosesHasil = async (op, hasil) => {
     const keputusan = keputusanHasilOp(hasil)
     if (keputusan === 'coba-lagi') {
       await transaksi(uid, [STORE], 'readwrite', (tx) => tx.objectStore(STORE).put({
         ...op, percobaan: (op.percobaan || 0) + 1, percobaanTerakhir: Date.now(),
       }))
-      return { terkirim, konflik, cobaLagi: true, sisa: ops.length - terkirim }
+      return false
     }
     if (keputusan === 'konflik') {
       const catatan = { ...op, hasil, konflikPada: Date.now() }
@@ -204,6 +200,51 @@ export async function sinkronOutbox(uid, pengirim) {
       await hapusOp(uid, op.opId)
     }
     terkirim++
+    return true
+  }
+  let i = 0
+  while (i < ops.length) {
+    const op = ops[i]
+    if (batchAktif && (op.tipe === 'transaksi' || op.tipe === 'umum')) {
+      const segmen = []
+      while (i + segmen.length < ops.length && segmen.length < 100
+        && ['transaksi', 'umum'].includes(ops[i + segmen.length].tipe)) {
+        segmen.push(ops[i + segmen.length])
+      }
+      let hasilBatch
+      try {
+        hasilBatch = await pengirimBatch(segmen)
+      } catch (e) {
+        if (e?.statusHttp === 404 || e?.kodeSupabase === 'PGRST202') {
+          batchAktif = false; batchTidakAda = true
+          continue
+        }
+        return { terkirim, konflik, gagal: e, sisa: ops.length - terkirim }
+      }
+      const perOp = new Map((hasilBatch || []).map((h) => [h.op_id, h]))
+      for (const opSegmen of segmen) {
+        const hasil = perOp.get(opSegmen.opId)
+        if (!hasil) return { terkirim, konflik, gagal: new Error('hasil batch tidak lengkap'), sisa: ops.length - terkirim }
+        if (!await prosesHasil(opSegmen, hasil)) {
+          return { terkirim, konflik, cobaLagi: true, sisa: ops.length - terkirim }
+        }
+        i++
+      }
+      continue
+    }
+    let hasil
+    try {
+      hasil = await pengirim(op)
+    } catch (e) {
+      if (!galatOpDeterministik(e)) {
+        return { terkirim, konflik, gagal: e, sisa: ops.length - terkirim }
+      }
+      hasil = { status: 'tidak_valid', alasan: 'payload_ditolak_server', kode: e.kodeSupabase }
+    }
+    if (!await prosesHasil(op, hasil)) {
+      return { terkirim, konflik, cobaLagi: true, sisa: ops.length - terkirim }
+    }
+    i++
   }
   return { terkirim, konflik, sisa: 0 }
 }
