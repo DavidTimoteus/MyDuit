@@ -262,6 +262,23 @@ terbukti. Provider email produksi masih aktif (`email=true`,
 mematikannya tetap menunggu keputusan + aksi dashboard Boss.
 `npm run check` tidak diulang run ini (RAM tersedia ±331 MB); bukti
 check PR #52 ada di laporan merge-nya.
+Verifikasi ulang 11 Des 2026 05:56 WIB di main `2fe0de1`:
+`npm run test:platform` lulus ulang — anon ditolak semua jalur termasuk
+insert/update/delete langsung (F-03), JWT palsu ditolak, Google OAuth
+aktif; JWT user nyata dan RLS dua JWT tetap dilewati karena token uji
+tidak diisi, dan konflik dua perangkat nyata end-to-end tetap belum
+terbukti. `npm run test:backup` lulus (13 berkas: impor/backup Supabase,
+konflik, hapus, drill cadangan) dan `npm run test:offline` lulus
+(syncBatch 250 op 3 batch). Cabang `test/rls-dua-jwt` sudah usang — uji
+dua JWT sudah ada di main dan cabangnya tertinggal penanda 0035/0037,
+jadi tidak ada yang perlu di-merge. Tidak ada perubahan `src/` antara
+merge PR #51 (`fc5c816`, bundle live `index-ioHtcOeC.js`) dan main
+`2fe0de1`, jadi build live tetap current untuk main; nama bundle live
+tidak dicek ulang run ini (pembaca halaman tidak menampilkan src script).
+Provider email produksi masih aktif — rekomendasi mematikannya tetap
+menunggu keputusan + aksi dashboard Boss. `npm run check` penuh tidak
+diulang run ini (RAM tersedia ±357 MB); bukti check PR #52 ada di
+laporan merge-nya.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 
