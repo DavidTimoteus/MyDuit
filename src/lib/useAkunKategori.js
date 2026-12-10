@@ -54,10 +54,17 @@ export function dedupeKategori(docs) {
 /** Buka dua langganan; kembalikan fungsi pembersih. */
 export function langgananAkunKategori(db, uid, { onAkun, onKategori, onSiap }) {
   if (IS_DEMO_UID(uid)) {
-    onAkun(MOCK_AKUN);
-    onKategori(MOCK_KATEGORI);
-    onSiap(true);
-    return () => {};
+    const muatDemo = () => {
+      // Salinan array baru: mutasi demo mengganti elemen MOCK_AKUN di tempat,
+      // referensi sama membuat React menganggap tidak ada perubahan dan saldo
+      // di UI basi (mis. sesudah beri piutang memotong saldo sumber dana).
+      onAkun([...MOCK_AKUN]);
+      onKategori([...MOCK_KATEGORI]);
+      onSiap(true);
+    };
+    muatDemo();
+    window.addEventListener('myduit:utang-changed', muatDemo);
+    return () => window.removeEventListener('myduit:utang-changed', muatDemo);
   }
   if (konfigurasiSupabase().aktif) {
     let hidup = true

@@ -42,4 +42,18 @@ assert.ok(
   'cek mode Supabase harus sebelum getFirebase()',
 )
 
+// Mode demo: simpanUtang/bayarUtang mengubah MOCK_AKUN lalu mengumumkan
+// myduit:utang-changed; langganan demo harus meneruskannya sebagai salinan
+// array baru, kalau tidak saldo di UI Rekening basi (bug uji piutang live:
+// transaksi beri-piutang tercatat tapi saldo BCA tampil tidak berkurang).
+const langganan = baca('./useAkunKategori.js')
+assert.ok(
+  langganan.includes("addEventListener('myduit:utang-changed'"),
+  'langganan demo harus memuat ulang akun/kategori saat utang berubah',
+)
+assert.ok(
+  langganan.includes('onAkun([...MOCK_AKUN])'),
+  'langganan demo harus mengirim salinan MOCK_AKUN baru agar React render ulang',
+)
+
 console.log('dataLokalBerubah: lulus')
