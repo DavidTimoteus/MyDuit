@@ -122,6 +122,14 @@ aktif; JWT user nyata dan RLS dua JWT tetap dilewati karena token uji
 tidak diisi, dan konflik dua perangkat nyata end-to-end tetap belum
 terbukti (halaman konflik baru teruji kontrak/unit, bukan dua sesi
 nyata bersamaan).
+Verifikasi ulang 10 Des 2026 11:10 WIB di main `c89e488` (PR #34/#35/#36,
+drag motion, audit visual, kurs intraday):
+`VITE_BACKEND=supabase npm run check` lulus (bundel utama
+`index-B56i2pn0.js` 116,34 kB) dan `npm run test:platform` lulus — anon
+ditolak semua jalur termasuk insert/update/delete langsung (F-03), JWT
+palsu ditolak, Google OAuth aktif; JWT user nyata dan RLS dua JWT tetap
+dilewati karena token uji tidak diisi, dan konflik dua perangkat nyata
+end-to-end tetap belum terbukti.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 
