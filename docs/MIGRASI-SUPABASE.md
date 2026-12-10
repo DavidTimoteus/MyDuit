@@ -234,6 +234,16 @@ dua JWT tetap dilewati karena token uji tidak diisi, dan konflik dua
 perangkat nyata end-to-end tetap belum terbukti. `npm run check` tidak
 diulang run ini (RAM tersedia ±576 MB); bukti check/e2e PR #49–#51 ada
 di laporan merge-nya.
+Verifikasi ulang 10 Des 2026 23:11 WIB di main `2fe0de1` (PR #52,
+penanda migrasi 0039 batch + hapus tuntas terpasang produksi 22:47 WIB):
+`npm run test:platform` lulus — anon ditolak semua jalur termasuk
+insert/update/delete langsung (F-03), JWT palsu ditolak, Google OAuth
+aktif; JWT user nyata dan RLS dua JWT tetap dilewati karena token uji
+tidak diisi (penanda 0039 via JWT karena itu belum terbukti dari uji
+platform; bukti apply-nya hasil SQL Editor), dan konflik dua perangkat
+nyata end-to-end tetap belum terbukti. `npm run check` tidak diulang
+run ini (RAM tersedia ±971 MB); bukti check PR #52 ada di laporan
+merge-nya.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 
