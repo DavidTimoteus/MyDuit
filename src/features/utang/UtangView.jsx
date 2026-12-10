@@ -298,7 +298,7 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
           />
         </div>
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px]">
-          <span className="whitespace-nowrap font-medium text-slate-500">{tr(piutang ? 'diterima_nominal' : 'terbayar_nominal', { nominal: formatRupiah(terbayar), persen })}</span>
+          <span className="whitespace-nowrap font-medium text-slate-500">{tr(piutang ? 'diterima_nominal' : 'terbayar_nominal', { nominal: formatRupiah(terbayar), persen })}{t.tipe === 'Cicilan' && !lunas ? ` · ${tr('sisa_persen_lunas', { persen: 100 - persen })}` : ''}</span>
           <span className={`inline-flex items-center gap-0.5 font-bold ${lunas ? 'text-primary' : jatuh.cls}`}>
             {terlambat && <span className="material-symbols-outlined icon-xs">error</span>}
             {lunas && <span className="material-symbols-outlined text-[13px]" style={{ fontVariationSettings: "'FILL' 1" }}>task_alt</span>}
@@ -473,7 +473,7 @@ export default function UtangView({ user }) {
       </div>
 
       <label className="mb-4 flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-700">
-        <input type="checkbox" checked={sembunyiLunas} onChange={(e) => ubahSembunyiLunas(e.target.checked)} className="h-4 w-4 accent-[#1E6B48]" />
+        <input type="checkbox" checked={sembunyiLunas} onChange={(e) => ubahSembunyiLunas(e.target.checked)} className="shrink-0" />
         {tr('sembunyikan_lunas')}
       </label>
       {/* Daftar utang (desktop): 2 kolom. Tampilan mobile ada di

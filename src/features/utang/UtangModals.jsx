@@ -371,7 +371,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
         <InfoLensaKurs nilaiBasis={n} className="-mt-2 mb-3" />
         {n > 0 && n < tagihan && (
           <label className="mb-3.5 flex cursor-pointer items-start gap-2.5 rounded-xl bg-white/70 px-3 py-2.5 text-xs font-semibold leading-snug text-slate-700">
-            <input type="checkbox" checked={potonganPenuh} onChange={(e) => setPotonganPenuh(e.target.checked)} className="mt-0.5 accent-emerald-700" />
+            <input type="checkbox" checked={potonganPenuh} onChange={(e) => setPotonganPenuh(e.target.checked)} className="mt-0.5" />
             <span>Ada potongan {formatRupiah(tagihan - n)} — sisa {formatRupiah(tagihan)} dianggap selesai</span>
           </label>
         )}

@@ -586,7 +586,7 @@ export default function TransaksiView({ user }) {
                     type="button"
                     onClick={() => ubahKeyword('')}
                     aria-label={tr('hapus_pencarian')}
-                    className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-slate-500 transition-[transform,color,background-color] duration-150 active:scale-90 active:bg-slate-200/60 hover:bg-red-100 hover:text-red-500 touch-manipulation"
+                    className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-slate-500 transition-[transform,color,background-color] duration-150 active:scale-90 hover:bg-red-100 hover:text-red-500 touch-manipulation"
                     style={{
                       background: 'var(--color-surface, #E5E5E5)',
                       boxShadow: '-3px -3px 8px rgba(255,255,255,.8), 3px 3px 8px rgba(0,0,0,.14)',

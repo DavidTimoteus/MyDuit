@@ -106,7 +106,7 @@ const BarisUtangMobile = memo(function BarisUtangMobile({ t, terbuka, onToggle, 
   const persen = t.total > 0 ? Math.round((terbayar / t.total) * 100) : 0
   return (
     <li>
-      <button type="button" onClick={() => onToggle(t.id)} aria-expanded={terbuka} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left active:bg-slate-900/5">
+      <button type="button" onClick={() => onToggle(t.id)} aria-expanded={terbuka} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left">
         <span className={`h-8 w-1 shrink-0 rounded-full ${st.aksen}`} aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-black leading-tight text-slate-800">{t.namaPihak}</span>
@@ -117,7 +117,7 @@ const BarisUtangMobile = memo(function BarisUtangMobile({ t, terbuka, onToggle, 
         </span>
         <span className="shrink-0 text-right">
           <span className={`block font-mono text-sm font-black leading-tight tabular-nums ${st.lunas ? 'text-primary' : 'text-slate-800'}`}>{formatRupiah(Math.max(0, Number(t.sisa) || 0))}</span>
-          <span className={`block text-[10px] font-extrabold leading-tight ${st.cls}`}>{st.label} · {persen}%</span>
+          <span className={`block text-[10px] font-extrabold leading-tight ${st.cls}`}>{st.label} · {t.tipe === 'Cicilan' && !st.lunas ? tr('sisa_persen_lunas', { persen: 100 - persen }) : `${persen}%`}</span>
         </span>
         <span className={`material-symbols-outlined icon-xs shrink-0 text-slate-500 transition-transform ${terbuka ? 'rotate-180' : ''}`} aria-hidden="true">expand_more</span>
       </button>
@@ -126,6 +126,7 @@ const BarisUtangMobile = memo(function BarisUtangMobile({ t, terbuka, onToggle, 
           <div className="h-1.5 overflow-hidden rounded-full neu-inset bg-[#E5E5E5]" role="progressbar" aria-valuenow={persen} aria-valuemin={0} aria-valuemax={100} aria-label={`${piutang ? 'Diterima' : tr('terbayar')} ${persen}%`}>
             <div className={`progress-bar-fill h-full w-full rounded-full ${st.lunas ? 'bg-[#36AE7C]' : st.terlambat ? 'bg-[#EB5353]' : 'bg-[#187498]'}`} style={{ transform: `scaleX(${Math.max(persen > 0 ? 0.03 : 0, Math.min(1, persen / 100))}` }} />
           </div>
+          {t.tipe === 'Cicilan' && !st.lunas && <p className="mt-1 text-[11px] font-bold text-slate-600">{tr('sisa_persen_lunas', { persen: 100 - persen })}</p>}
           <div className="mt-2 flex items-center gap-1.5">
             {!st.lunas && <>
               <button onClick={() => onBayar?.(t)} className="neu-btn-primary solid-primary h-9 flex-1 rounded-xl px-3 text-xs font-bold text-white active:scale-95">{tr(piutang ? 'terima' : t.tipe === 'Cicilan' ? 'bayar_cicilan' : 'bayar')}</button>
@@ -181,7 +182,7 @@ export default function UtangMobile({ ringkasan, terurut, filter, setFilter, sem
       </div>
 
       <label className="flex cursor-pointer items-center gap-2 pb-2 text-[11px] font-bold text-slate-700">
-        <input type="checkbox" checked={sembunyiLunas} onChange={(e) => setSembunyiLunas?.(e.target.checked)} className="h-4 w-4 accent-[#1E6B48]" />
+        <input type="checkbox" checked={sembunyiLunas} onChange={(e) => setSembunyiLunas?.(e.target.checked)} className="shrink-0" />
         {tr('sembunyikan_lunas')}
       </label>
 

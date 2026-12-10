@@ -445,7 +445,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
                   checked={hapusAkunIkut}
                   onChange={(e) => setHapusAkunIkut(e.target.checked)}
                   disabled={loading}
-                  className="mt-0.5 accent-[#EB5353]"
+                  className="mt-0.5 [--neu-check:#A92E2E]"
                 />
                 <span>{t('hapus_akun_label')}</span>
               </label>
