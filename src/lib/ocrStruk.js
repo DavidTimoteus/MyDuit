@@ -522,6 +522,10 @@ export function cariTanggal(teks) {
     if (d1 <= 12 && d2 <= 31) return `${y}-${pad(d1)}-${pad(d2)}`
   }
 
+  // 2b) ddmm.yy jam (0912.26-10:01 — titik pertama hilang saat OCR struk miring)
+  m = t.match(/\b(\d{2})(\d{2})[-/.](\d{2})\s*[- ]\s*\d{1,2}[:.]\d{2}/)
+  if (m && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12) return `20${m[3]}-${m[2]}-${m[1]}`
+
   // 3) dd NamaBulan yyyy  (12 Okt 2026 / 12 Oktober 2026)
   m = t.match(/\b(\d{1,2})\s+([A-Za-z]{3,9})\.?\s+(20\d{2})\b/)
   if (m) {
@@ -678,6 +682,7 @@ export function cariTotal(teks) {
   for (let i = 0; i < baris.length; i++) {
     const b = baris[i]
     const lb = b.toLowerCase()
+    if (/total\s*(kuantitas|qty|item|produk|barang)/.test(lb)) continue
     const lvl = levelTotal(lb)
     const terlarang = KATA_ABAIKAN.some((k) => adaKata(lb, k))
     // Baris terlarang hanya boleh lolos bila juga memuat kata kunci total
@@ -699,6 +704,7 @@ export function cariTotal(teks) {
       for (let offset = 1; offset <= 2 && i + offset < baris.length; offset++) {
         const nextB = baris[i + offset]
         const nextLb = nextB.toLowerCase()
+        if (/sub\s*total|diskon|voucher/.test(nextLb)) break
         if (KATA_ABAIKAN.some((k) => adaKata(nextLb, k)) && levelTotal(nextLb) < 1) break
         const nextAngkaMentah = [...nextB.matchAll(/(\d[\d.,]{2,})/g)]
         const nextAngka = nextAngkaMentah
@@ -740,6 +746,7 @@ export function cariTotal(teks) {
     // Baris uang tunai/kembalian/subtotal bukan total akhir walau angkanya
     // besar; mereka hanya cadangan bila baris total tidak terbaca.
     if (/\b(cash|tunai|change|changed|kembali|kembalian|sub\s*total)\b/i.test(lb)) bobot -= 70
+    if (sumberBaris !== b.trim()) bobot -= 40 // nominal lookahead kalah dari baris total langsung
     // Nominal terpotong "323.42" (digit terakhir hilang/tercrop) kalah dari
     // kandidat total lain yang angkanya utuh pada level yang sama.
     if (angkaMentah.some((m) => /^\d{1,3}[.,]\d{2}$/.test(m[1]) && Number(m[1].split(/[.,]/)[0]) * 1000 === nilai)) bobot -= 30
@@ -791,6 +798,8 @@ export function cariJamStruk(teks) {
     /waktu\s*pembayaran[^\n]*?(\d{1,2})[:.](\d{2})/i,
     /waktu\s*pemesanan[^\n]*?(\d{1,2})[:.](\d{2})/i,
     /\d{1,2}[-/.]\d{1,2}[-/.]20\d{2}[^\n]*?(\d{1,2})[:.](\d{2})/,
+    /\d{1,2}[-/.]\d{1,2}[-/.]\d{2}\s*[- ]\s*(\d{1,2})[:.](\d{2})/,
+    /\d{4}[-/.]\d{2}\s*[- ]\s*(\d{1,2})[:.](\d{2})/,
     /20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}[^\n]*?(\d{1,2})[:.](\d{2})/,
     /\d{1,2}\s+(?:jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[a-z]*\s+20\d{2}[^\n]*?(\d{1,2})[:.](\d{2})/i,
   ]
@@ -809,6 +818,13 @@ export function cariMerchant(teks) {
     .map((b) => b.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
   const bersihkan = (b) => b.replace(/^[^A-Za-z0-9]+/, '').replace(/[^A-Za-z0-9'&.,() -]+$/, '').trim().slice(0, 40)
+
+  // 0a) Brand minimarket dikenal (logo sering garbled: "Ind ma wl").
+  for (const b of baris) {
+    if (/indomaret|indomarco|ind[a-z]{0,3}maret|ind\s*ma\b/i.test(b)) return 'Indomaret'
+    if (/alfamart/i.test(b)) return 'Alfamart'
+    if (/alfamidi/i.test(b)) return 'Alfamidi'
+  }
 
   // 0) Label penjual eksplisit pada nota/invoice marketplace.
   for (const b of baris) {
@@ -854,7 +870,11 @@ export function cariMerchant(teks) {
     const huruf = b.replace(/[^A-Za-z]/g, '')
     const digit = b.replace(/[^0-9]/g, '')
     if (huruf.length >= 4 && digit.length <= 2 && !bukanMerchant.test(b)) {
-      return bersihkan(b)
+      // Baris toko TikTok Shop: "XN 'Power Shop seventwo.id LIVE sekarang"
+      // -> handle domain adalah nama toko; badge LIVE bukan nama.
+      const domain = b.match(/([A-Za-z0-9-]+\.(?:id|com|co\.id))\b/)
+      if (domain && /live/i.test(b)) return domain[1]
+      return bersihkan(b.replace(/\blive\s*sekarang\b/i, '').replace(/^\S{1,2}\s+['"\u2019]/, ''))
     }
   }
   return ''
@@ -1012,7 +1032,50 @@ export async function bacaStruk(file, onProgress) {
       conf: bagian.reduce((s, h) => s + Math.max(0, h.conf), 0) / bagian.length,
     }
   })
-  return { ...hasil, eskalasiOcr: true, kandidatTeksSelaras }
+  // Fallback orientasi: foto struk miring 90° (EXIF tak valid) membuat semua
+  // varian di atas garbled. Coba putar 90/270 (adaptif PSM6 + crop PSM11),
+  // ambil hasil dengan skor kelengkapan tertinggi.
+  let hasilAkhir = hasil
+  if (skorKelengkapanHasil(hasil) < 90 && !pakaiGundam) {
+    for (const derajat of [90, 270]) {
+      const putar = putarCanvas(img, derajat)
+      const teksPutar = []
+      let confPutar = 0
+      const stripKepala = document.createElement('canvas')
+      stripKepala.width = putar.width
+      stripKepala.height = Math.round(putar.height * 0.18)
+      stripKepala.getContext('2d').drawImage(putar, 0, 0)
+      for (const [cv, psm] of [[praProsesAdaptif(putar, 1600), '6'], [praProsesCrop(putar, 1600), '11'], [praProsesAsli(stripKepala, 1600), '6']]) {
+        const r = await ocrSatu(worker, cv, psm)
+        teksPutar.push(r.teks)
+        confPutar = Math.max(confPutar, r.conf)
+      }
+      const calon = parseTeksStruk(teksPutar.join('\n'), {
+        confidence: Math.round(confPutar), psm: '6', modeProses, tileCount: irisan.length,
+      })
+      const skorCalon = skorKelengkapanHasil(calon)
+      const skorKini = skorKelengkapanHasil(hasilAkhir)
+      if (skorCalon > skorKini || (skorCalon === skorKini && calon.total && confPutar > confRata)) {
+        hasilAkhir = { ...calon, rotasiOcr: derajat }
+        kandidatTeksSelaras.push({ teks: teksPutar.join('\n'), conf: confPutar })
+      }
+    }
+  }
+  return { ...hasilAkhir, eskalasiOcr: true, kandidatTeksSelaras }
+}
+
+/** Putar citra 90/270 derajat ke canvas baru (fallback foto struk miring). */
+function putarCanvas(img, derajat) {
+  const w0 = img.naturalWidth || img.width
+  const h0 = img.naturalHeight || img.height
+  const cv = document.createElement('canvas')
+  cv.width = h0
+  cv.height = w0
+  const ctx = cv.getContext('2d')
+  ctx.translate(cv.width / 2, cv.height / 2)
+  ctx.rotate((derajat * Math.PI) / 180)
+  ctx.drawImage(img, -w0 / 2, -h0 / 2)
+  return cv
 }
 
 /**
