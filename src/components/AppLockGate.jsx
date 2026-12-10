@@ -64,46 +64,49 @@ function KeypadGrid({ pin, onDigit, onBackspace, disabled }) {
 }
 
 
-// Pola 3x3 smooth (referensi Animorio/pattern-lock-js, implementasi sendiri):
-// garis trailing mengikuti jari via ref+rAF (tanpa re-render per gerakan),
-// deteksi segmen agar swipe cepat tidak melewatkan titik, radius tangkap
-// besar, ring+titik spring, vibrate, merah+shake saat salah, hijau saat sukses.
+// Pola 3x3 canvas direct-draw: garis+titik digambar sinkron di handler
+// pointermove (tanpa rAF-coalesce = tanpa tambahan 1 frame latensi, tanpa
+// setState React selama drag). State hanya fase + jumlah titik (tombol
+// selesai). Tombol transparan tetap ada untuk klik/keyboard/aria.
 function PatternGrid({ disabled, onComplete, label, labelSelesai }) {
-  const [urutan, setUrutan] = useState([])
+  const [jumlah, setJumlah] = useState(0)
   const [fase, setFase] = useState('idle') // idle | gambar | sukses | gagal
+  const faseRef = useRef('idle')
   const urutanRef = useRef([])
   const aktif = useRef(false)
   const bergerak = useRef(false)
   const abaikanKlik = useRef(0)
   const ref = useRef(null)
-  const garisRef = useRef(null)
+  const canvasRef = useRef(null)
   const rectRef = useRef(null)
-  const pendingRef = useRef(null)
   const pointerRef = useRef(null)
-  const rafRef = useRef(0)
   const pos = (i) => ({ x: 40 + (i % 3) * 80, y: 40 + Math.floor(i / 3) * 80 })
-  const warna = fase === 'gagal' ? '#DC2626' : '#1E6B48'
 
-  function gambarGaris() {
-    const pts = urutanRef.current.map((i) => `${pos(i).x},${pos(i).y}`)
-    if (aktif.current && pointerRef.current && pts.length) pts.push(`${pointerRef.current.x},${pointerRef.current.y}`)
-    garisRef.current?.setAttribute('points', pts.join(' '))
+  function gambar() {
+    const cv = canvasRef.current; if (!cv) return
+    const dpr = Math.min(window.devicePixelRatio || 1, 3)
+    if (cv.width !== 240 * dpr) { cv.width = 240 * dpr; cv.height = 240 * dpr }
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.clearRect(0, 0, 240, 240)
+    const warna = faseRef.current === 'gagal' ? '#DC2626' : '#1E6B48'
+    const urutan = urutanRef.current
+    if (urutan.length) {
+      ctx.beginPath()
+      urutan.forEach((i, k) => { const c = pos(i); k ? ctx.lineTo(c.x, c.y) : ctx.moveTo(c.x, c.y) })
+      if (aktif.current && pointerRef.current) ctx.lineTo(pointerRef.current.x, pointerRef.current.y)
+      ctx.strokeStyle = warna; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke()
+    }
+    for (let i = 0; i < 9; i++) {
+      const c = pos(i), terpilih = urutan.includes(i)
+      ctx.beginPath(); ctx.arc(c.x, c.y, 23, 0, 7)
+      ctx.fillStyle = '#E5E5E5'; ctx.fill()
+      ctx.lineWidth = 2; ctx.strokeStyle = terpilih ? warna : 'rgba(0,0,0,0.08)'; ctx.stroke()
+      ctx.beginPath(); ctx.arc(c.x, c.y, terpilih ? 10 : 7, 0, 7)
+      ctx.fillStyle = terpilih ? warna : '#94A3B8'; ctx.fill()
+    }
   }
-  function jadwalGambar() {
-    if (rafRef.current) return
-    rafRef.current = requestAnimationFrame(() => {
-      rafRef.current = 0
-      // Coalesce pointermove: hanya posisi terakhir per frame yang diproses;
-      // deteksi segmen tetap menangkap titik yang terlewati di antaranya.
-      if (pendingRef.current && aktif.current) {
-        const k = pendingRef.current; pendingRef.current = null
-        tangkapSegmen(pointerRef.current || k, k); pointerRef.current = k
-      }
-      gambarGaris()
-    })
-  }
-  useEffect(() => () => cancelAnimationFrame(rafRef.current), [])
-  useEffect(() => { gambarGaris() }, [urutan, fase])
+  useEffect(() => { gambar() })
+  function ubahFase(f) { faseRef.current = f; setFase(f) }
 
   let berubah = false
   function tambah(i) {
@@ -124,7 +127,7 @@ function PatternGrid({ disabled, onComplete, label, labelSelesai }) {
   function flushUrutan() {
     if (!berubah) return
     berubah = false
-    setUrutan(urutanRef.current)
+    setJumlah(urutanRef.current.length)
     navigator.vibrate?.(8)
   }
   function koordinat(e) {
@@ -132,8 +135,6 @@ function PatternGrid({ disabled, onComplete, label, labelSelesai }) {
     if (!r) return null
     return { x: ((e.clientX - r.left) / r.width) * 240, y: ((e.clientY - r.top) / r.height) * 240 }
   }
-  // Sapu segmen titik-sebelumnya -> sekarang tiap ~8 unit: swipe cepat yang
-  // melompat melewati titik tetap menangkapnya (radius tangkap 36).
   function tangkapSegmen(dari, ke) {
     const jarak = Math.hypot(ke.x - dari.x, ke.y - dari.y)
     const langkah = Math.max(1, Math.ceil(jarak / 8))
@@ -147,56 +148,50 @@ function PatternGrid({ disabled, onComplete, label, labelSelesai }) {
     }
     flushUrutan()
   }
+  function reset() { urutanRef.current = []; setJumlah(0); ubahFase('idle'); gambar() }
   async function selesai() {
     const daftar = urutanRef.current
     aktif.current = false
     bergerak.current = false
     pointerRef.current = null
     abaikanKlik.current = Date.now() + 350
-    if (daftar.length < 4) { urutanRef.current = []; setUrutan([]); setFase('idle'); return }
+    gambar()
+    if (daftar.length < 4) { reset(); return }
     const hasil = await onComplete(daftar.join(''))
     if (hasil === false) {
-      setFase('gagal'); navigator.vibrate?.([40, 40, 40])
-      setTimeout(() => { urutanRef.current = []; setUrutan([]); setFase('idle') }, 550)
+      ubahFase('gagal'); navigator.vibrate?.([40, 40, 40]); gambar()
+      setTimeout(reset, 550)
     } else {
-      setFase('sukses'); navigator.vibrate?.(20)
-      setTimeout(() => { urutanRef.current = []; setUrutan([]); setFase('idle') }, 350)
+      ubahFase('sukses'); navigator.vibrate?.(20); gambar()
+      setTimeout(reset, 350)
     }
   }
   return (
     <>
     <div ref={ref} role="group" aria-label={label}
       className={`relative mx-auto h-64 w-64 max-w-full touch-none select-none [contain:layout_paint] ${fase === 'gagal' ? 'pola-shake' : ''}`}
-      onPointerDown={(e) => { if (disabled || fase === 'gagal') return; rectRef.current = ref.current?.getBoundingClientRect() || null; aktif.current = true; bergerak.current = false; setFase('gambar'); e.currentTarget.setPointerCapture?.(e.pointerId); const k = koordinat(e); if (k) { pointerRef.current = k; tangkapSegmen(k, k); jadwalGambar() } }}
-      onPointerMove={(e) => { if (!aktif.current || disabled) return; const k = koordinat(e); if (!k) return; if (Math.hypot(k.x - (pointerRef.current?.x ?? k.x), k.y - (pointerRef.current?.y ?? k.y)) > 4) bergerak.current = true; pendingRef.current = k; jadwalGambar() }}
-      onPointerUp={() => { if (pendingRef.current) { tangkapSegmen(pointerRef.current || pendingRef.current, pendingRef.current); pointerRef.current = pendingRef.current; pendingRef.current = null } if (aktif.current && bergerak.current) void selesai(); else { aktif.current = false; pointerRef.current = null; jadwalGambar() } }}
-      onPointerCancel={() => { aktif.current = false; pointerRef.current = null; urutanRef.current = []; setUrutan([]); setFase('idle') }}>
-      <svg viewBox="0 0 240 240" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        <polyline ref={garisRef} fill="none" stroke={warna} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" points="" />
-      </svg>
-      {[0,1,2,3,4,5,6,7,8].map((i) => {
-        const terpilih = urutan.includes(i)
-        return (
-        <button key={i} type="button" disabled={disabled} aria-label={`${label} ${i + 1}`} aria-pressed={terpilih}
-          onClick={() => { if (!disabled && Date.now() > abaikanKlik.current) { setFase('gambar'); tambah(i); flushUrutan() } }}
-          className="pola-titik absolute flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full"
-          style={{ left: `${(pos(i).x / 240) * 100}%`, top: `${(pos(i).y / 240) * 100}%` }}>
-          <span className="flex items-center justify-center rounded-full"
-            style={{ width: 46, height: 46, background: '#E5E5E5',
-              border: `2px solid ${terpilih ? warna : 'rgba(0,0,0,0.08)'}`,
-              boxShadow: 'inset 2px 2px 5px rgba(0,0,0,0.10), inset -2px -2px 5px rgba(255,255,255,0.85)' }}>
-            <span className="rounded-full" style={{
-              width: 14, height: 14,
-              background: terpilih ? warna : '#94A3B8',
-              transform: terpilih ? 'scale(1.45)' : 'scale(1)',
-              transition: 'transform 260ms cubic-bezier(0.34,1.8,0.64,1), background 140ms ease',
-            }} />
-          </span>
-        </button>
-        )
-      })}
+      onPointerDown={(e) => { if (disabled || faseRef.current === 'gagal') return; rectRef.current = ref.current?.getBoundingClientRect() || null; aktif.current = true; bergerak.current = false; ubahFase('gambar'); e.currentTarget.setPointerCapture?.(e.pointerId); const k = koordinat(e); if (k) { pointerRef.current = k; tangkapSegmen(k, k); gambar() } }}
+      onPointerMove={(e) => { if (!aktif.current || disabled) return
+        // Semua sampel coalesced diproses + digambar SEKARANG (bukan rAF):
+        // garis tampil di frame yang sama dengan input.
+        const sampel = e.getCoalescedEvents?.() || []
+        for (const ev of (sampel.length ? sampel : [e])) {
+          const k = koordinat(ev); if (!k) continue
+          if (Math.hypot(k.x - (pointerRef.current?.x ?? k.x), k.y - (pointerRef.current?.y ?? k.y)) > 4) bergerak.current = true
+          tangkapSegmen(pointerRef.current || k, k); pointerRef.current = k
+        }
+        gambar() }}
+      onPointerUp={() => { if (aktif.current && bergerak.current) void selesai(); else { aktif.current = false; pointerRef.current = null; gambar() } }}
+      onPointerCancel={() => { aktif.current = false; pointerRef.current = null; reset() }}>
+      <canvas ref={canvasRef} width="240" height="240" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
+      {[0,1,2,3,4,5,6,7,8].map((i) => (
+        <button key={i} type="button" disabled={disabled} aria-label={`${label} ${i + 1}`}
+          onClick={() => { if (!disabled && Date.now() > abaikanKlik.current) { ubahFase('gambar'); tambah(i); flushUrutan(); gambar() } }}
+          className="pola-titik absolute h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-transparent"
+          style={{ left: `${(pos(i).x / 240) * 100}%`, top: `${(pos(i).y / 240) * 100}%` }} />
+      ))}
     </div>
-    {urutan.length >= 4 && fase !== 'gagal' && (
+    {jumlah >= 4 && fase !== 'gagal' && (
       <button type="button" disabled={disabled} onClick={() => void selesai()}
         className="clay-btn clay-key-primary solid-primary mx-auto mt-2 block h-10 rounded-2xl px-5 text-sm font-extrabold text-white disabled:opacity-50">
         {labelSelesai}
