@@ -7,6 +7,7 @@ import { aturanAnalitik, hitungPersenPerubahan } from '../features/statistik/_at
 import { RIWAYAT_AWAL, kurangRiwayat } from '../features/transaksi/mergeRiwayat.js'
 import { parseTanggalInput } from '../components/clay-ui.jsx'
 import { isLocalMockAllowed } from '../features/auth/useAuth.js'
+import { MOCK_AKUN, MOCK_KATEGORI, MOCK_TRANSAKSI, MOCK_UTANG } from './mockData.js'
 
 let total = 0
 let lulus = 0
@@ -79,6 +80,38 @@ await cek('R-07: pengeluaran melebihi saldo ditolak', () => {
   assert.throws(() => cekSaldoCukup({ saldo: 100000, jumlah: 500000 }), /tidak mencukupi/)
   cekSaldoCukup({ saldo: 500000, jumlah: 500000 }) // sama persis lolos
   cekSaldoCukup({ saldo: 500000, jumlah: 100000 })
+})
+
+// Piutang baru (demo): saldo sumber dana terpotong tepat nominal lewat
+// transaksi pengeluaran kategori Piutang; edit tidak memotong lagi.
+await cek('piutang baru memotong saldo sumber dana tepat sekali', async () => {
+  const akun = MOCK_AKUN.find((a) => a.id === 'a2')
+  const saldoAwal = akun.saldo
+  await assert.rejects(
+    () => simpanUtang('demo_user_001', { namaPihak: 'Mas Dani Uji', total: 32000, arah: 'piutang' }),
+    /sumber dana/i)
+  await assert.rejects(
+    () => simpanUtang('demo_user_001', { namaPihak: 'Mas Dani Uji', total: saldoAwal + 1, arah: 'piutang', sumberDanaId: 'a2' }),
+    /tidak mencukupi/)
+  assert.equal(akun.saldo, saldoAwal)
+  const id = await simpanUtang('demo_user_001', {
+    namaPihak: 'Mas Dani Uji', total: 32000, arah: 'piutang', sumberDanaId: 'a2', tglJatuhTempo: '',
+  })
+  assert.equal(MOCK_AKUN.find((a) => a.id === 'a2').saldo, saldoAwal - 32000)
+  const utang = MOCK_UTANG.find((u) => u.id === id)
+  assert.ok(utang && !utang.tglJatuhTempo)
+  const beri = MOCK_TRANSAKSI.filter((t) => t.catatan === 'Beri piutang Mas Dani Uji')
+  assert.equal(beri.length, 1)
+  assert.equal(beri[0].jenis, 'pengeluaran')
+  assert.equal(beri[0].jumlah, 32000)
+  assert.equal(beri[0].akunId, 'a2')
+  assert.equal(MOCK_KATEGORI.find((k) => k.id === beri[0].kategoriId)?.nama, 'Piutang')
+  await simpanUtang('demo_user_001', {
+    id, namaPihak: 'Mas Dani Uji', total: 32000, arah: 'piutang', sumberDanaId: 'a2',
+    sisaLama: 32000, totalLama: 32000, tglJatuhTempo: '',
+  })
+  assert.equal(MOCK_AKUN.find((a) => a.id === 'a2').saldo, saldoAwal - 32000)
+  assert.equal(MOCK_TRANSAKSI.filter((t) => t.catatan === 'Beri piutang Mas Dani Uji').length, 1)
 })
 
 // 3. Perhitungan Statistik (trend negatif & proyeksi bulan lampau)

@@ -25,12 +25,20 @@ pengguna nyata juga belum selesai.
 - Rekening, kategori, anggaran bulanan, utang, cicilan, dan piutang, dengan
   opsi menyembunyikan yang sudah lunas dari daftar utama.
 - Pembayaran utang dan penerimaan piutang, termasuk pembayaran sebagian,
-  pelunasan, dan potongan cicilan.
+  pelunasan, dan potongan cicilan. Piutang baru wajib memilih sumber dana:
+  saldo rekening itu dipotong tepat sekali lewat transaksi pengeluaran
+  kategori Piutang (hanya rekening bersaldo cukup yang bisa dipilih), dan
+  mengedit piutang lama tidak memotong saldo lagi. Jatuh tempo utang/piutang
+  non-cicilan bersifat opsional (default kosong, tampil "Tanpa jatuh tempo"
+  dan tidak ditandai terlambat).
 - Statistik, laporan PDF, serta ekspor dan impor cadangan JSON.
 - Pemeriksaan data untuk duplikat, transaksi tanpa kategori, dan konflik
   sinkronisasi yang harus diputuskan pengguna.
-- Halaman khusus konflik sinkronisasi: penjelasan ringkas per konflik dan
-  pilihan pakai versi saya atau versi server; tidak ada penghapusan otomatis.
+- Halaman khusus konflik sinkronisasi: penjelasan ringkas per konflik
+  (termasuk alasan persis dari server) dan pilihan pakai versi saya atau
+  versi server; tidak ada penghapusan otomatis. "Pakai versi saya"
+  mengirim ulang di atas versi server terbaru dan memberi tahu bila
+  perubahan bentrok lagi, bukan diam.
 - Sinkronisasi luring ke daring mengirim antrean operasi secara batch
   (maksimal 100 operasi per permintaan) bila server mendukung.
 - Urutan kartu rekening dapat diatur pengguna (seret kartu di web, seret

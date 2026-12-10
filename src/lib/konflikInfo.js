@@ -13,6 +13,31 @@ const LABEL_TIPE = {
 }
 const LABEL_AKSI = { insert: 'tambah', update: 'ubah', delete: 'hapus' }
 
+// Penjelasan alasan server apa adanya: guard hapus khusus/bayar menolak
+// dengan alasan deterministik, mengulang op yang sama tanpa perubahan
+// server pasti bentrok lagi — user wajib tahu sebab persisnya.
+const PENJELASAN_ALASAN = {
+  pembayaran_sudah_terhapus: 'Pembayaran ini sudah terhapus di server, tetapi transaksi pasangannya masih ada.',
+  utang_sudah_terhapus: 'Utang pasangannya sudah terhapus di server.',
+  utang_tidak_aktif: 'Utang pasangannya sudah tidak aktif di server.',
+  akun_tidak_aktif: 'Rekening pasangannya sudah tidak aktif di server.',
+  kategori_tidak_aktif: 'Kategori pasangannya sudah tidak aktif di server.',
+  tautan_tidak_cocok: 'Tautan pembayaran dan transaksi pasangannya tidak cocok di server.',
+  kredit_melebihi_sisa: 'Jumlah pembayaran melebihi sisa utang di server.',
+  id_sudah_dipakai: 'Data dengan id yang sama sudah ada di server.',
+  saldo_tidak_mencukupi: 'Saldo rekening di server tidak mencukupi untuk pembayaran ini.',
+  nominal_tidak_valid: 'Nominal perubahan ini tidak sah menurut server.',
+  payload_ditolak_server: 'Isi perubahan ini ditolak server.',
+  transaksi_sudah_terhapus: 'Transaksi ini sudah terhapus di server.',
+  kategori_masih_dipakai: 'Kategori ini masih dipakai data lain di server.',
+  total_di_bawah_terbayar: 'Total utang di bawah jumlah yang sudah terbayar di server.',
+}
+export function pesanAlasanKonflik(hasil) {
+  if (hasil?.alasan && PENJELASAN_ALASAN[hasil.alasan]) return PENJELASAN_ALASAN[hasil.alasan]
+  if (hasil?.status === 'tidak_ditemukan') return 'Data pasangannya sudah tidak ada di server.'
+  return null
+}
+
 // Baris server yang versinya menentukan konflik ini (untuk "pakai versi saya").
 export function targetVersiKonflik(op) {
   const d = op?.data || {}
@@ -43,17 +68,22 @@ export function ringkasKonflik(op) {
   if (Number.isFinite(Number(d.saldoBaru))) tambah('Saldo baru', `Rp${Number(d.saldoBaru).toLocaleString('id-ID')}`)
   if (Number.isFinite(Number(d.batas))) tambah('Batas', `Rp${Number(d.batas).toLocaleString('id-ID')}`)
   tambah('Tanggal', d.tanggal)
+  const bisaPakaiSaya = !tidakValid && Boolean(targetVersiKonflik(op)?.id)
   return {
     judul,
     tidakValid,
-    penjelasan: tidakValid
+    penjelasan: pesanAlasanKonflik(op?.hasil) || (tidakValid
       ? 'Server menolak perubahan ini karena isinya tidak sah. Versi server tetap dipakai bila kamu memilihnya.'
-      : 'Data yang sama berubah di perangkat lain sesudah perubahan ini dibuat, jadi server menolak menimpanya.',
+      : 'Data yang sama berubah di perangkat lain sesudah perubahan ini dibuat, jadi server menolak menimpanya.'),
     rincian: rincian.slice(0, 4),
     dibuat: op?.dibuat || null,
     terdeteksi: op?.konflikPada || null,
     versiServer: op?.hasil?.version_server ?? null,
-    bisaPakaiSaya: !tidakValid && Boolean(targetVersiKonflik(op)?.id),
+    bisaPakaiSaya,
+    // Tombol "Pakai Versi Saya" yang disabled wajib beralasan terlihat.
+    alasanTidakBisa: bisaPakaiSaya ? null : (tidakValid
+      ? 'Perubahan ini ditolak server karena isinya tidak sah, jadi tidak bisa dikirim ulang.'
+      : 'Perubahan ini tidak bisa dikirim ulang di atas versi server.'),
   }
 }
 

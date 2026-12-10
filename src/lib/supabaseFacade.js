@@ -11,6 +11,7 @@ import {
 import { daftarBarisLokal } from './supabaseSync.js'
 import { cariDuplikatKategori, normalisasiNamaKategori } from './kategori.js'
 import { wajibSaldoCukup } from './saldoAkun.js'
+import { isoHariIni, jamSekarang } from './format.js'
 
 const PETA = {
   akun: barisKeAkun, kategori: barisKeKategori, transaksi: barisKeTransaksi,
@@ -257,7 +258,27 @@ export function buatFacadeSupabase(deps = {}) {
   async function simpanUtang(uid, data) {
     const lama = data.id ? await cariLokal('utang', uid, data.id) : null
     const utangId = lama?.id || data.id || buatId()
+    // Piutang BARU = memberi utang: saldo sumber dana dipotong tepat
+    // sekali lewat transaksi pengeluaran kategori Piutang. Edit piutang
+    // lama (lama ada) tidak pernah memotong lagi. Validasi saldo SEBELUM
+    // op pertama diantre supaya tidak ada piutang tanpa potongan.
+    const beriPiutang = !lama && data.arah === 'piutang'
+    let akunSumber = null
+    if (beriPiutang) {
+      if (!data.sumberDanaId) throw new Error('Pilih rekening sumber dana untuk piutang baru.')
+      akunSumber = await wajibLokal('akun', uid, data.sumberDanaId, 'Rekening sumber dana')
+      wajibSaldoCukup(akunSumber, Math.round(data.total))
+    }
     await jalankan(uid, rencanaUmum('utang', lama, { ...data, id: utangId }))
+    if (beriPiutang) {
+      const kategori = await ambilAtauBuatKategori(uid, 'Piutang', 'pengeluaran').catch(() => null)
+      await jalankan(uid, rencanaTransaksi(null, {
+        id: buatId(), jenis: 'pengeluaran', jumlah: Math.round(data.total),
+        akunId: akunSumber.id, kategoriId: kategori,
+        tanggal: isoHariIni(), jam: jamSekarang(),
+        catatan: `Beri piutang ${data.namaPihak || ''}`.trim(),
+      }))
+    }
     return utangId
   }
 

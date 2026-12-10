@@ -204,4 +204,50 @@ function buatFacade(baris = {}) {
   await facade.updateTransaksi('u1',{id:TX},{jenis:'pengeluaran',jumlah:90000,akunId:AKUN,tanggal:'2026-12-09'})
   await assert.rejects(facade.updateTransaksi('u1',{id:TX},{jenis:'pengeluaran',jumlah:90001,akunId:AKUN,tanggal:'2026-12-09'}),/tidak mencukupi/)
 }
+// Piutang baru memotong saldo sumber dana tepat sekali lewat transaksi
+// pengeluaran kategori Piutang; edit piutang lama tidak memotong lagi.
+{
+  const baris = {
+    akun: [{ id: AKUN, nama: 'Dompet', tipe: 'Cash', saldo_cache: 100000, version: 1 }],
+    kategori: [{ id: KAT, nama: 'Piutang', jenis: 'pengeluaran', version: 1 }],
+  }
+  const { facade, rencana } = buatFacade(baris)
+  await assert.rejects(
+    facade.simpanUtang('u1', { namaPihak: 'Mas Dani', total: 32000, tipe: 'Utang', arah: 'piutang', tglJatuhTempo: null }),
+    /sumber dana/i)
+  await assert.rejects(
+    facade.simpanUtang('u1', { namaPihak: 'Mas Dani', total: 100001, tipe: 'Utang', arah: 'piutang', sumberDanaId: AKUN }),
+    /tidak mencukupi/)
+  assert.equal(rencana.length, 0)
+  const utangId = await facade.simpanUtang('u1', {
+    namaPihak: 'Mas Dani', total: 32000, tipe: 'Utang', arah: 'piutang',
+    tglJatuhTempo: null, sumberDanaId: AKUN,
+  })
+  assert.equal(rencana.length, 2)
+  assert.equal(rencana[0].op.tabel, 'utang')
+  assert.equal(rencana[0].baris[0].data.id, utangId)
+  assert.equal(rencana[0].baris[0].data.tgl_jatuh_tempo, null)
+  assert.equal(rencana[1].op.tipe, 'transaksi')
+  assert.equal(rencana[1].op.data.jenis, 'pengeluaran')
+  assert.equal(rencana[1].op.data.jumlah, 32000)
+  assert.equal(rencana[1].op.data.akun_id, AKUN)
+  assert.equal(rencana[1].op.data.kategori_id, KAT)
+  assert.equal(rencana[1].op.data.catatan, 'Beri piutang Mas Dani')
+  assert.match(rencana[1].op.data.tanggal, /^\d{4}-\d{2}-\d{2}$/)
+  assert.match(rencana[1].op.data.jam, /^\d{2}:\d{2}$/)
+  assert.deepEqual(rencana[1].penyesuaianAkun, [{ akunId: AKUN, delta: -32000 }])
+}
+{
+  const { facade, rencana } = buatFacade({
+    akun: [{ id: AKUN, nama: 'Dompet', tipe: 'Cash', saldo_cache: 100000, version: 1 }],
+    utang: [{ id: UTANG, nama_pihak: 'Mas Dani', arah: 'piutang', tipe: 'Utang', total: 32000, sisa_cache: 32000, version: 1 }],
+  })
+  await facade.simpanUtang('u1', {
+    id: UTANG, namaPihak: 'Mas Dani', total: 32000, tipe: 'Utang', arah: 'piutang',
+    tglJatuhTempo: null, sumberDanaId: AKUN,
+  })
+  assert.equal(rencana.length, 1)
+  assert.equal(rencana[0].op.tabel, 'utang')
+  assert.equal(rencana[0].baris[0].data.tgl_jatuh_tempo, null)
+}
 console.log('supabaseFacade: semua tes lulus')

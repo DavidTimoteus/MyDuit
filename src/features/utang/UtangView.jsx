@@ -502,6 +502,7 @@ export default function UtangView({ user }) {
         edit={formModal.edit}
         mode={formModal.mode}
         uid={uid}
+        akunList={akunList}
         onClose={() => setFormModal({ open: false, edit: null, mode: 'utang' })}
       />
       <BayarUtangModal
