@@ -35,6 +35,8 @@ pengguna nyata juga belum selesai.
   pegangan di mobile), tersimpan di perangkat dan berlaku di pilihan rekening.
 - Pindai struk dengan Tesseract.js di perangkat atau Gemini API dengan kunci
   milik pengguna sendiri.
+- Kunci aplikasi lokal pilihan PIN 6 digit atau pola 3×3 (minimal 4 titik),
+  tersimpan sebagai hash PBKDF2 tersalt dengan masa tunggu sesudah 5 kali salah.
 - Antarmuka Bahasa Indonesia dan Bahasa Inggris.
 - Mata uang pencatatan tetap, dengan tampilan konversi berdasarkan kurs
   historis transaksi. Kurs terkini intraday dari Coinbase (tanpa kunci API,

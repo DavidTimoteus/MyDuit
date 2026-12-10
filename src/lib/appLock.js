@@ -33,6 +33,16 @@ export function validasiFormatPin(pin) {
   return /^\d{6}$/.test(String(pin ?? ''))
 }
 
+// Pola 3x3: urutan indeks titik 0-8 unik, minimal 4 titik.
+export function validasiFormatPola(pola) {
+  const v = String(pola ?? '')
+  return /^[0-8]{4,9}$/.test(v) && new Set(v).size === v.length
+}
+
+function bahanHash(rahasia, metode) {
+  return metode === 'pola' ? `pola:${rahasia}` : String(rahasia ?? '')
+}
+
 export function buatSaltHex() {
   const bytes = new Uint8Array(16)
   if (typeof globalThis !== 'undefined' && globalThis.crypto?.getRandomValues) {
@@ -98,6 +108,7 @@ function simpanRekaman(ls, rec) {
       v: rec.v,
       salt: rec.salt,
       hash: rec.hash,
+      metode: rec.metode === 'pola' ? 'pola' : 'pin',
       failCount: rec.failCount || 0,
       lockedUntil: rec.lockedUntil || 0,
     }),
@@ -116,6 +127,7 @@ export function bacaDataAppLock(storage) {
       v: parsed.v,
       salt: String(parsed.salt),
       hash: String(parsed.hash),
+      metode: parsed.metode === 'pola' ? 'pola' : 'pin',
       failCount: Number(parsed.failCount) || 0,
       lockedUntil: Number(parsed.lockedUntil) || 0,
     }
@@ -128,16 +140,20 @@ export function isAppLockAktif(storage) {
   return bacaDataAppLock(storage) !== null
 }
 
-export async function aktifkanAppLock(pin, storage) {
+export function metodeAppLock(storage) {
+  return bacaDataAppLock(storage)?.metode ?? null
+}
+
+export async function aktifkanAppLock(pin, storage, metode = 'pin') {
   const bersih = String(pin ?? '').trim()
-  if (!validasiFormatPin(bersih)) {
+  if (metode === 'pola' ? !validasiFormatPola(bersih) : !validasiFormatPin(bersih)) {
     return { ok: false, alasan: 'FORMAT' }
   }
   const ls = storageDefault(storage)
   if (!ls) return { ok: false, alasan: 'STORAGE' }
   const salt = buatSaltHex()
-  const hash = await hashPin(bersih, salt)
-  simpanRekaman(ls, { v: 2, salt, hash, failCount: 0, lockedUntil: 0 })
+  const hash = await hashPin(bahanHash(bersih, metode), salt)
+  simpanRekaman(ls, { v: 2, salt, hash, metode, failCount: 0, lockedUntil: 0 })
   return { ok: true }
 }
 
@@ -151,14 +167,13 @@ export async function verifikasiPinAppLock(pin, storage, nowMs = Date.now()) {
     return { ok: false, terkunciSementara: true, sisaDetik }
   }
 
+  const bahan = bahanHash(String(pin ?? '').trim(), rec.metode)
   const kandidat =
-    rec.v === 1
-      ? await hashPinSha256Lama(String(pin ?? '').trim(), rec.salt)
-      : await hashPin(String(pin ?? '').trim(), rec.salt)
+    rec.v === 1 ? await hashPinSha256Lama(bahan, rec.salt) : await hashPin(bahan, rec.salt)
   if (bandingKonstan(kandidat, rec.hash)) {
     // Rekaman v1 yang lolos langsung naik ke PBKDF2 v2 (salt sama, PIN sama).
-    const hashBaru = rec.v === 1 ? await hashPin(String(pin ?? '').trim(), rec.salt) : rec.hash
-    simpanRekaman(ls, { v: 2, salt: rec.salt, hash: hashBaru, failCount: 0, lockedUntil: 0 })
+    const hashBaru = rec.v === 1 ? await hashPin(bahan, rec.salt) : rec.hash
+    simpanRekaman(ls, { v: 2, salt: rec.salt, hash: hashBaru, metode: rec.metode, failCount: 0, lockedUntil: 0 })
     return { ok: true }
   }
 
@@ -169,6 +184,7 @@ export async function verifikasiPinAppLock(pin, storage, nowMs = Date.now()) {
     v: rec.v,
     salt: rec.salt,
     hash: rec.hash,
+    metode: rec.metode,
     failCount: terkunci ? 0 : failCount,
     lockedUntil,
   })
