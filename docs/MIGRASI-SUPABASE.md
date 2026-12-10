@@ -78,9 +78,9 @@ server dan anon ditolak; cek penanda JWT kini menuntut
 `SUPABASE_TEST_JWT` (+ `_2` untuk RLS dua user) diisi token nyata.
 Konflik dua perangkat nyata dan F-13 (Pro saat go-public, persetujuan
 biaya Boss) juga tetap belum selesai.
-Verifikasi ulang 10 Des 2026 06:41 WIB di main `5b8a1cf` (PR #23):
+Verifikasi ulang 10 Des 2026 07:27 WIB di main `67c448c` (PR #25/#26):
 `VITE_BACKEND=supabase npm run check` lulus (lint + build, bundel utama
-`index--sVNPnGs.js` 110,96 kB) dan `npm run test:platform` lulus —
+`index-spLS5Sbp.js` 111,05 kB) dan `npm run test:platform` lulus 52 cek —
 anon ditolak semua tabel/RPC termasuk insert/update/delete langsung
 (F-03), JWT palsu ditolak, Google OAuth aktif; JWT user nyata dan RLS
 dua JWT tetap dilewati karena token uji tidak diisi.
