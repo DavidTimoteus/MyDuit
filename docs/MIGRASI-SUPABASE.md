@@ -219,6 +219,15 @@ insert/update/delete langsung (F-03), JWT palsu ditolak, Google OAuth
 aktif; JWT user nyata dan RLS dua JWT tetap dilewati karena token uji
 tidak diisi, dan konflik dua perangkat nyata end-to-end tetap belum
 terbukti.
+Verifikasi ulang 10 Des 2026 20:57 WIB di main `fc5c816` (PR #49–#51,
+piutang sumber dana + konflik pakai versi saya + migrasi 0038 hapus
+khusus tuntas terpasang produksi): `npm run test:platform` lulus —
+anon ditolak semua jalur termasuk insert/update/delete langsung
+(F-03), JWT palsu ditolak, Google OAuth aktif; JWT user nyata dan RLS
+dua JWT tetap dilewati karena token uji tidak diisi, dan konflik dua
+perangkat nyata end-to-end tetap belum terbukti. `npm run check` tidak
+diulang run ini (RAM tersedia ±576 MB); bukti check/e2e PR #49–#51 ada
+di laporan merge-nya.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 
