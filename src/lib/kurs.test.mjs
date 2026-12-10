@@ -61,7 +61,7 @@ cek('konversiNilai cross-rate IDR -> USD -> IDR dan USD -> EUR akurat', () => {
     globalThis.fetch = async (url) => {
       const s = String(url)
       dipanggil.push(s)
-      if (s.includes('api.coinbase.com') || s.includes('open.er-api.com')) {
+      if (['api.coinbase.com', 'open.er-api.com'].includes(new URL(s).hostname)) {
         return { ok: false, status: 503 }
       }
       if (s.includes('currency-api')) {
@@ -82,8 +82,8 @@ cek('konversiNilai cross-rate IDR -> USD -> IDR dan USD -> EUR akurat', () => {
     assert.equal(res.rates.VND, 25690)
     assert.equal(res.frekuensi, 'harian')
     assert.ok(res.sourceUpdatedAt > 0)
-    assert.ok(dipanggil[0].includes('api.coinbase.com'))
-    assert.ok(dipanggil.some((u) => u.includes('open.er-api.com')))
+    assert.equal(new URL(dipanggil[0]).hostname, 'api.coinbase.com')
+    assert.ok(dipanggil.some((u) => new URL(u).hostname === 'open.er-api.com'))
     assert.ok(dipanggil.some((u) => u.includes('currency-api')))
     lulus++
   } finally {
@@ -275,8 +275,8 @@ cek('R-04: jumlahSimpanDariTampil pakai jumlah basis asli bila tampil tak beruba
     kurs._resetCacheKursUntukUji(); delete _store['myduit:kurs_cache']
     globalThis.fetch = async (url) => {
       const u = String(url)
-      if (u.includes('api.coinbase.com')) return { ok: false, status: 503 }
-      if (u.includes('open.er-api.com')) return { ok: true, status: 200, json: async () => ({ time_last_update_unix: Math.floor(Date.now()/1000) - 30*86400, rates: { IDR: 1, SGD: 1.3, EUR: 0.9 } }) }
+      if (new URL(u).hostname === 'api.coinbase.com') return { ok: false, status: 503 }
+      if (new URL(u).hostname === 'open.er-api.com') return { ok: true, status: 200, json: async () => ({ time_last_update_unix: Math.floor(Date.now()/1000) - 30*86400, rates: { IDR: 1, SGD: 1.3, EUR: 0.9 } }) }
       return { ok: true, status: 200, json: async () => ({ date: new Date().toISOString().slice(0,10), usd: { idr: 18300, sgd: 1.3, eur: 0.92 } }) }
     }
     const res2 = await kurs.segarkanKursGlobal({ paksa: true })
