@@ -635,7 +635,7 @@ export default function TransaksiView({ user }) {
           <button
             onClick={() => setFilterOpen(true)}
             aria-label={tr('filter_tanggal')}
-            className="hidden h-14 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[22px] px-3.5 text-xs font-bold clay-btn clay-btn-secondary text-slate-700 md:flex lg:max-w-[170px] lg:flex-none"
+            className="hidden h-14 min-w-[150px] flex-1 items-center justify-center gap-1.5 rounded-[22px] px-3.5 text-xs font-bold clay-btn clay-btn-secondary text-slate-700 md:flex lg:max-w-[170px] lg:flex-none"
           >
             <span className="material-symbols-outlined shrink-0 icon-md text-primary">tune</span>
             <span className="truncate">{filterLabel(chip, rentang, tr)}</span>
@@ -645,7 +645,7 @@ export default function TransaksiView({ user }) {
           <button
             onClick={() => bukaForm('add', { preset: jenis === 'pemasukan' ? 'pemasukan' : 'pengeluaran' })}
             aria-label={tr('catat_transaksi')}
-            className="hidden h-14 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[22px] px-4 text-xs font-bold text-white transition-all hover:brightness-105 active:scale-95 md:flex xl:hidden"
+            className="hidden h-14 min-w-[150px] flex-1 items-center justify-center gap-1.5 rounded-[22px] px-4 text-xs font-bold text-white transition-all hover:brightness-105 active:scale-95 md:flex xl:hidden"
             style={{
               background: jenis === 'pemasukan' ? '#36AE7C' : '#1E6B48',
               boxShadow:
@@ -660,7 +660,7 @@ export default function TransaksiView({ user }) {
           <button
             onClick={() => setPindahOpen(true)}
             aria-label={tr('pindah_saldo')}
-            className="hidden h-14 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[22px] px-3.5 text-xs font-bold clay-btn clay-btn-secondary text-slate-700 md:flex lg:max-w-[170px] lg:flex-none xl:hidden"
+            className="hidden h-14 min-w-[150px] flex-1 items-center justify-center gap-1.5 rounded-[22px] px-3.5 text-xs font-bold clay-btn clay-btn-secondary text-slate-700 md:flex lg:max-w-[170px] lg:flex-none xl:hidden"
           >
             <span className="material-symbols-outlined shrink-0 icon-md text-primary">swap_horiz</span>
             <span className="truncate">{tr('pindah_saldo')}</span>

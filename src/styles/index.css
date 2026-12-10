@@ -1209,15 +1209,15 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   box-sizing: border-box;
   display: inline-block;
   flex-shrink: 0;
-  width: 22px !important;
-  height: 22px !important;
-  min-width: 22px;
-  min-height: 22px;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px;
+  min-height: 24px;
   padding: 0 !important;
   border-radius: 999px;
   background: var(--color-surface) !important;
   background-image: none !important;
-  border: none !important;
+  border: 1.5px solid rgba(100,116,139,0.45) !important;
   box-shadow:
     3px 3px 5px rgba(var(--clay-h, var(--clay-h-primary)), 0.18),
     -3px -3px 5px rgba(255, 255, 255, 0.85);
@@ -1250,10 +1250,10 @@ input[type="checkbox"] {
   display: inline-grid;
   place-content: center;
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   margin: 0;
-  border: none;
+  border: 1.5px solid rgba(100,116,139,0.45);
   border-radius: 7px;
   background-color: #E5E5E5;
   box-shadow:
