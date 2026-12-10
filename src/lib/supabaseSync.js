@@ -28,8 +28,10 @@ function wajibUid(uid) {
   return hasil
 }
 
+const dbTerbuka = new Map()
 function bukaDb(uid) {
-  return new Promise((resolve, reject) => {
+  if (dbTerbuka.has(uid)) return dbTerbuka.get(uid)
+  const janji = new Promise((resolve, reject) => {
     const req = indexedDB.open(namaDbLokal(uid), 1)
     req.onupgradeneeded = () => {
       const db = req.result
@@ -39,6 +41,9 @@ function bukaDb(uid) {
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
   })
+  dbTerbuka.set(uid, janji)
+  janji.catch(() => dbTerbuka.delete(uid))
+  return janji
 }
 async function transaksi(uid, stores, mode, fn) {
   const db = await bukaDb(uid)
@@ -68,13 +73,14 @@ export function saringBarisTertunda(tabel, baris, kunciTertunda) {
   }
   return { simpan, kursorBaris, dilewati: (baris?.length || 0) - simpan.length }
 }
-export async function simpanBarisLokal(tabel, baris, uid) {
+export async function simpanBarisLokal(tabel, baris, uid, kunciSiap = null) {
   if (!baris?.length) return { disimpan: 0, dilewati: 0 }
   const pemilik = wajibUid(uid)
   // Baris konflik menunggu keputusan user: pull tidak boleh menimpanya
   // sebelum diputuskan (konflik sudah keluar dari antrean op).
-  const [ops, konflik] = await Promise.all([daftarOp(pemilik), daftarKonflik(pemilik)])
-  const kunci = kunciOpTertunda([...ops, ...konflik])
+  const kunci = kunciSiap || kunciOpTertunda([
+    ...(await daftarOp(pemilik)), ...(await daftarKonflik(pemilik)),
+  ])
   const { simpan, kursorBaris, dilewati } = saringBarisTertunda(tabel, baris, kunci)
   await transaksi(pemilik, ['baris', 'kursor'], 'readwrite', (tx) => {
     const store = tx.objectStore('baris')
@@ -116,6 +122,9 @@ async function bacaKursor(tabel, uid) {
 }
 // Untuk alur "keluar & hapus lokal": hanya database milik uid itu yang hilang.
 export function hapusDbLokal(uid) {
+  const terbuka = dbTerbuka.get(uid)
+  dbTerbuka.delete(uid)
+  terbuka?.then((db) => db.close()).catch(() => {})
   return new Promise((resolve, reject) => {
     const req = indexedDB.deleteDatabase(namaDbLokal(uid))
     req.onsuccess = () => resolve(true)
@@ -158,19 +167,23 @@ export async function tarikTabelPenuh({ tarikHalaman, simpan, batas = 1000, kurs
 }
 export async function tarikSemua(adaptor, uid) {
   const pemilik = wajibUid(uid)
-  let total = 0
-  for (const tabel of TABEL) {
+  // 7 tabel independen (kursor per tabel): tarik paralel, bukan 7 RTT
+  // berurutan. Kunci op tertunda dibaca sekali untuk semua tabel.
+  const kunci = kunciOpTertunda([
+    ...(await daftarOp(pemilik)), ...(await daftarKonflik(pemilik)),
+  ])
+  const hasil = await Promise.all(TABEL.map(async (tabel) => {
     const kursor = await bacaKursor(tabel, pemilik)
-    total += await tarikTabelPenuh({
+    return tarikTabelPenuh({
       batas: 1000,
       kursorAwal: kursor ? { sejak: kursor.sejak, idTerakhir: kursor.idTerakhir } : null,
       tarikHalaman: async (k) => (await adaptor.tarikPerubahan({
         tabel, sejak: k?.sejak || null, idTerakhir: k?.idTerakhir || null, batas: 1000,
       }))?.baris || [],
-      simpan: (baris) => simpanBarisLokal(tabel, baris, pemilik),
+      simpan: (baris) => simpanBarisLokal(tabel, baris, pemilik, kunci),
     })
-  }
-  return total
+  }))
+  return hasil.reduce((a, b) => a + b, 0)
 }
 // F-06: resolusi konflik manual "buang & pulihkan dari server". Selama
 // konflik tersimpan, pull melewati baris terkait (termasuk akun penyesuaian

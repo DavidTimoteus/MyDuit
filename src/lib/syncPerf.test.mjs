@@ -1,0 +1,70 @@
+// Regresi performa sync: gerbang migrasi di-cache per sesi dan pull
+// 7 tabel berjalan paralel (bukan 7 RTT berurutan).
+import assert from 'node:assert/strict'
+import { buatAdaptorSupabase, _resetGerbangMigrasiUntukUji } from './supabaseAdapter.js'
+
+const penanda = { versi: 36 }
+for (const k of ['guard_multi_tabel','status_utang_turunan','update_langsung_tertutup','rebuild_tanpa_bump_palsu','kunci_basis_mata_uang','grant_berbahaya_tertutup','fungsi_internal_tertutup','delete_langsung_tertutup','guard_kategori_terpakai','guard_baris_aktif','guard_transaksi_aktif','guard_pembayaran_aktif','guard_utang_tertaut','guard_total_utang','guard_op_racun','guard_hapus_khusus','guard_tautkan_impor','guard_op_racun_umum','guard_op_tidak_diizinkan','impor_ulang_rekening','impor_ulang_pindah','jam_bayar_cicilan','guard_saldo_tidak_minus']) penanda[k] = true
+
+_resetGerbangMigrasiUntukUji()
+let fetchGerbang = 0
+const buat = () => buatAdaptorSupabase({
+  url: 'https://sync-perf.supabase.co', anonKey: 'anon', token: 'tok',
+  fetchFn: async () => { fetchGerbang++; return { ok: true, text: async () => JSON.stringify(penanda) } },
+})
+await buat().pastikanMigrasiLengkap()
+await buat().pastikanMigrasiLengkap()
+await buat().pastikanMigrasiLengkap()
+assert.equal(fetchGerbang, 1, 'gerbang hanya 1 RTT per sesi, adaptor baru ikut cache')
+
+// Kegagalan gerbang tidak di-cache.
+_resetGerbangMigrasiUntukUji()
+let fetchGagal = 0
+const adaptorGagal = buatAdaptorSupabase({
+  url: 'https://sync-perf.supabase.co', anonKey: 'anon', token: 'tok',
+  fetchFn: async () => { fetchGagal++; return { ok: true, text: async () => JSON.stringify({ versi: 1 }) } },
+})
+await assert.rejects(() => adaptorGagal.pastikanMigrasiLengkap(), /MIGRASI_BELUM_LENGKAP/)
+await assert.rejects(() => adaptorGagal.pastikanMigrasiLengkap(), /MIGRASI_BELUM_LENGKAP/)
+assert.equal(fetchGagal, 2, 'gerbang gagal dicek ulang, tidak di-cache')
+
+// Pull paralel: IndexedDB palsu minimal (kursor kosong, outbox kosong).
+const storeKosong = () => ({
+  getAll: () => { const r = {}; queueMicrotask(() => { r.result = []; r.onsuccess() }); return r },
+  get: () => { const r = {}; queueMicrotask(() => { r.result = null; r.onsuccess() }); return r },
+  put: () => {}, delete: () => {},
+})
+globalThis.indexedDB = {
+  open: () => {
+    const r = {}
+    queueMicrotask(() => {
+      r.result = {
+        objectStoreNames: { contains: () => true },
+        transaction: () => {
+          const tx = { objectStore: storeKosong }
+          queueMicrotask(() => tx.oncomplete?.())
+          return tx
+        },
+        close: () => {},
+      }
+      r.onsuccess()
+    })
+    return r
+  },
+}
+const { tarikSemua } = await import('./supabaseSync.js')
+let aktif = 0; let maksAktif = 0
+const adaptor = {
+  tarikPerubahan: async () => {
+    aktif++; maksAktif = Math.max(maksAktif, aktif)
+    await new Promise((res) => setTimeout(res, 30))
+    aktif--
+    return { baris: [] }
+  },
+}
+const t0 = Date.now()
+assert.equal(await tarikSemua(adaptor, 'uid-perf'), 0)
+const durasi = Date.now() - t0
+assert.ok(maksAktif >= 7, `7 tabel ditarik paralel (maks aktif ${maksAktif})`)
+assert.ok(durasi < 150, `pull kosong ${durasi}ms, bukan 7x30ms berurutan`)
+console.log(`syncPerf OK: gerbang 1 RTT/sesi, pull paralel maks ${maksAktif}, ${durasi}ms`)

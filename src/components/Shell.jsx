@@ -642,7 +642,13 @@ export default function Shell({ user }) {
         url: cfg.url, anonKey: cfg.anonKey, sesi: sesiAwal || bacaSesi(),
       });
       if (!sesi?.access_token) return;
-      if (sesi.user) await pastikanProfil({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token, user: sesi.user }).catch(() => {});
+      // Profil cukup dipastikan sekali per sesi halaman per user; tanpa ini
+      // tiap sync (mount/online) membayar 1 RTT RPC sebelum push/pull.
+      const kunciProfil = `myduit:profil-siap:${sesi.user?.id || ""}`;
+      if (sesi.user && !sessionStorage.getItem(kunciProfil)) {
+        const siap = await pastikanProfil({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token, user: sesi.user }).then(() => true).catch(() => false);
+        if (siap) sessionStorage.setItem(kunciProfil, "1");
+      }
       const { sinkronSupabase } = await import("../lib/supabaseSync.js");
       const hasil = await sinkronSupabase(
         buatAdaptorSupabase({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token }),
