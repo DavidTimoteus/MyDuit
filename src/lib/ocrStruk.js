@@ -385,33 +385,91 @@ function sauvPiksel(cv) {
 let workerCache = null
 let progresOcr = null
 
+/** Janji dengan batas waktu: OCR tidak boleh mentok tanpa kabar selamanya. */
+export function denganBatasWaktu(janji, ms, pesan) {
+  let timer
+  return Promise.race([
+    Promise.resolve(janji),
+    new Promise((_, tolak) => { timer = setTimeout(() => tolak(new Error(pesan)), ms) }),
+  ]).finally(() => clearTimeout(timer))
+}
+
+/**
+ * Rentang progress jujur per tahap pipeline. Dulu progress diset 100%
+ * SEBELUM fallback rotasi (6 OCR lagi tanpa update) sehingga tampak
+ * mentok di 100% — sekarang 100% hanya saat benar-benar selesai.
+ */
+export function rentangProgresOcr(tahap, indeks, total) {
+  const rentang = { tahap1: [0, 0.3], eskalasi: [0.3, 0.45], rotasi: [0.75, 0.24] }[tahap] || [0, 0.99]
+  const n = Math.max(1, total)
+  return { base: rentang[0] + (indeks / n) * rentang[1], span: rentang[1] / n }
+}
+
 async function ambilWorkerOcr() {
   const { createWorker } = await import('tesseract.js')
   if (!workerCache) {
     // Aset OCR same-origin (disalin saat build, lihat vite.config.js):
     // default Tesseract memuat worker+core dari CDN jsdelivr yang diblokir
     // CSP script-src 'self' sehingga scan gagal di HP.
-    workerCache = createWorker(['ind', 'eng'], 1, {
-      workerPath: '/ocr/worker.min.js',
-      corePath: '/ocr',
-      langPath: '/ocr/lang',
-      logger: (m) => {
-        if (m.status === 'recognizing text' && progresOcr) {
-          progresOcr.cb?.(Math.min(0.99, progresOcr.base + m.progress * progresOcr.span))
-        }
-      },
+    // Aset TIDAK diprecache SW (16MB); runtime-cache CacheFirst menyimpannya
+    // sesudah unduhan pertama. Offline sebelum pernah unduh = gagal di sini,
+    // jadi beri pesan yang benar, bukan "foto kurang terang".
+    workerCache = denganBatasWaktu(
+      createWorker(['ind', 'eng'], 1, {
+        workerPath: '/ocr/worker.min.js',
+        corePath: '/ocr',
+        langPath: '/ocr/lang',
+        logger: (m) => {
+          if (m.status === 'recognizing text' && progresOcr) {
+            progresOcr.cb?.(Math.min(0.99, progresOcr.base + m.progress * progresOcr.span))
+          }
+        },
+      }),
+      45000,
+      'Mesin OCR terlalu lama disiapkan.',
+    ).catch((e) => {
+      workerCache = null
+      const luring = typeof navigator !== 'undefined' && navigator.onLine === false
+      throw new Error(luring
+        ? 'Mesin OCR belum terunduh untuk offline. Sambungkan internet sekali, buka form ini sampai status OCR siap offline, lalu coba lagi.'
+        : `Mesin OCR gagal disiapkan: ${e?.message || e}`)
     })
   }
   return workerCache
 }
 
+/**
+ * Panaskan worker OCR (unduh core+model bahasa ke runtime-cache SW dan
+ * verifikasi siap) — dipanggil saat form dibuka selagi online supaya
+ * scan offline berikutnya benar-benar jalan. Tidak melempar.
+ */
+export async function siapkanOcrOffline() {
+  try {
+    await ambilWorkerOcr()
+    return true
+  } catch {
+    return false
+  }
+}
+
 async function ocrSatu(worker, canvas, psm) {
   try {
     await worker.setParameters({ tessedit_pageseg_mode: psm, preserve_interword_spaces: '1' })
-    const r = await worker.recognize(canvas)
+    const r = await denganBatasWaktu(
+      worker.recognize(canvas),
+      60000,
+      'Pembacaan struk terlalu lama dan dihentikan. Coba foto yang lebih tegak dan terang, atau isi manual.',
+    )
     const teks = r.data.text || ''
     return { psm, teks, conf: r.data.confidence || 0, alnum: (teks.match(/[A-Za-z0-9]/g) || []).length }
   } catch (e) {
+    if (/terlalu lama/.test(e?.message || '')) {
+      // Worker macet: matikan supaya scan berikutnya mulai bersih,
+      // dan lempar agar UI berhenti dengan pesan jelas (bukan mentok).
+      workerCache = null
+      try { await worker.terminate() } catch { /* abaikan */ }
+      throw e
+    }
     return { psm, teks: '', conf: -1, alnum: 0, error: e?.message }
   }
 }
@@ -989,7 +1047,7 @@ export async function bacaStruk(file, onProgress) {
 
   // Tahap 1: citra asli, PSM 6 saja.
   for (let i = 0; i < grup.length; i++) {
-    progresOcr = { cb: onProgress, base: (i / grup.length) * 0.4, span: 0.4 / grup.length }
+    progresOcr = { cb: onProgress, ...rentangProgresOcr('tahap1', i, grup.length) }
     kandidatPerGrup[i].push({ varian: 'asli', ...(await ocrSatu(worker, canvasAsli[i], '6')) })
   }
   const tahap1 = kandidatPerGrup.map((daftar) => daftar[0])
@@ -1013,11 +1071,9 @@ export async function bacaStruk(file, onProgress) {
   }
   for (let n = 0; n < langkah.length; n++) {
     const [i, nama, cv, psm] = langkah[n]
-    progresOcr = { cb: onProgress, base: 0.4 + (n / langkah.length) * 0.6, span: 0.6 / langkah.length }
+    progresOcr = { cb: onProgress, ...rentangProgresOcr('eskalasi', n, langkah.length) }
     kandidatPerGrup[i].push({ varian: nama, ...(await ocrSatu(worker, cv, psm)) })
   }
-  progresOcr = null
-  onProgress?.(1)
 
   const semua = kandidatPerGrup.flat()
   const confRata = Math.round(semua.reduce((s, h) => s + Math.max(0, h.conf), 0) / semua.length)
@@ -1043,6 +1099,7 @@ export async function bacaStruk(file, onProgress) {
   // ambil hasil dengan skor kelengkapan tertinggi.
   let hasilAkhir = hasil
   if (skorKelengkapanHasil(hasil) < 90 && !pakaiGundam) {
+    let langkahRotasi = 0
     for (const derajat of [90, 270]) {
       const putar = putarCanvas(img, derajat)
       const teksPutar = []
@@ -1052,6 +1109,7 @@ export async function bacaStruk(file, onProgress) {
       stripKepala.height = Math.round(putar.height * 0.18)
       stripKepala.getContext('2d').drawImage(putar, 0, 0)
       for (const [cv, psm] of [[praProsesAdaptif(putar, 1600), '6'], [praProsesCrop(putar, 1600), '11'], [praProsesAsli(stripKepala, 1600), '6']]) {
+        progresOcr = { cb: onProgress, ...rentangProgresOcr('rotasi', langkahRotasi++, 6) }
         const r = await ocrSatu(worker, cv, psm)
         teksPutar.push(r.teks)
         confPutar = Math.max(confPutar, r.conf)
@@ -1067,6 +1125,8 @@ export async function bacaStruk(file, onProgress) {
       }
     }
   }
+  progresOcr = null
+  onProgress?.(1)
   return { ...hasilAkhir, eskalasiOcr: true, kandidatTeksSelaras }
 }
 
