@@ -51,6 +51,12 @@ Tooling RLS dua JWT siap di `supabase/tests/uji-platform.mjs`: isi
 `user_id` miliknya di 8 tabel (baca saja, isi data tidak dicetak).
 Tanpa dua token itu cek dilewati dan tetap dilaporkan belum terbukti;
 token palsu terbukti ditolak 401 di semua cek tersebut.
+Migrasi 0039 (penanda batch 0037 + hapus khusus tuntas 0038) menutup
+celah bukti F-04: 0037/0038 tidak memperbarui `penanda_migrasi`
+(versi tetap 36), jadi uji platform via JWT belum bisa membuktikan
+keduanya terpasang. Sesudah 0039 terpasang di produksi, penanda
+versi >= 39 + `batch_ops_0037` + `hapus_khusus_tuntas_0038` wajib
+true di `npm run test:platform` bila `SUPABASE_TEST_JWT` diisi.
 Verifikasi ulang 10 Des 2026 01:01 WIB di HEAD `b6e9d7a` (sesudah
 pengerasan keamanan dan remediasi dependensi rentan):
 `VITE_BACKEND=supabase npm run check` lulus (termasuk lint + build,
