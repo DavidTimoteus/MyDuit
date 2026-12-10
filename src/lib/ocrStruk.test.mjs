@@ -17,6 +17,8 @@ import {
   susunMarkdownStruk,
   hitungIrisanGundam,
   dedupBarisNgram,
+  rentangProgresOcr,
+  denganBatasWaktu,
 } from './ocrStruk.js'
 
 let lulus = 0
@@ -173,6 +175,18 @@ cek('total pembayaran menang atas total kuantitas+subtotal',
 cek('tanggal ddmm.yy-jam', cariTanggal('0912.26-10:01'), '2026-12-09')
 cek('merchant brand garbled', cariMerchant('Ind ma wl\nTOTAL BELANJA 31.100'), 'Indomaret')
 cek('merchant TikTok LIVE', cariMerchant("XN 'Power Shop seventwo.id LIVE sekarang\nTotal 51.400"), 'seventwo.id')
+
+// ---------- progress jujur + timeout (bug mentok 100% offline) ----------
+// Progress tidak boleh mencapai 100% sebelum tahap rotasi selesai.
+cek('progress tahap1 maks 30%', rentangProgresOcr('tahap1', 0, 1), { base: 0, span: 0.3 })
+cek('progress eskalasi mulai 30%', rentangProgresOcr('eskalasi', 0, 9).base, 0.3)
+cek('progress rotasi mulai 75%', rentangProgresOcr('rotasi', 0, 6).base, 0.75)
+cek('progress rotasi terakhir <100%',
+  rentangProgresOcr('rotasi', 5, 6).base + rentangProgresOcr('rotasi', 5, 6).span < 1, true)
+cek('batas waktu lolos janji cepat', await denganBatasWaktu(Promise.resolve(7), 1000, 'x'), 7)
+let pesanTimeout = ''
+try { await denganBatasWaktu(new Promise(() => {}), 20, 'terlalu lama uji') } catch (e) { pesanTimeout = e.message }
+cek('batas waktu menolak janji macet', pesanTimeout, 'terlalu lama uji')
 
 // ---------- laporan ----------
 console.log(`\n=== UJI PARSER OCR: ${lulus} lulus, ${gagal} gagal ===`)

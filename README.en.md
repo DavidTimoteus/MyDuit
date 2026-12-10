@@ -37,7 +37,9 @@ also incomplete.
 - Account card order can be rearranged by the user (drag cards on web, drag
   the handle on mobile), saved on the device and applied to account pickers.
 - Receipt scanning with on-device Tesseract.js or Gemini API using the user's
-  own API key.
+  own API key. The local OCR engine is prepared when the form opens while
+  online ("Siap offline" indicator), so later scans run offline; progress is
+  honest per stage and a stuck read is stopped with a clear message.
 - Local app lock with a choice of 6-digit PIN or smooth 3×3 pattern (minimum 4 dots, line follows finger),
   stored as a salted PBKDF2 hash with a cooldown after 5 failed attempts.
 - Indonesian and English interfaces.
