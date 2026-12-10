@@ -8,6 +8,7 @@
 
 import { bacaStruk, parseTeksStruk } from './ocrStruk.js'
 import { perkayaHasilStruk } from './perkayaStruk.js'
+import { saringHasilOcr } from './saringGarble.js'
 import {
   bacaGeminiKey,
   simpanGeminiKey,
@@ -142,13 +143,16 @@ export async function scanDokumenKeuangan(file, options = {}) {
         }))
   // Pengayaan profil penerbit berlaku untuk kedua engine.
   const diperkaya = perkayaHasilStruk(hasil)
+  let kandidatHasil = null
   if (engine === 'local' && hasil.kandidatTeksSelaras?.length) {
-    const kandidatHasil = hasil.kandidatTeksSelaras.map((k) =>
+    kandidatHasil = hasil.kandidatTeksSelaras.map((k) =>
       perkayaHasilStruk({ ...parseTeksStruk(k.teks, { confidence: k.conf }), confidence: k.conf }))
     const { merchant, keterangan } = pilihMerchantKeterangan(kandidatHasil)
     if (merchant) diperkaya.merchant = merchant
     if (keterangan) diperkaya.keterangan = keterangan
     delete diperkaya.kandidatTeksSelaras
   }
-  return diperkaya
+  // Gerbang anti huruf liar: merchant/keterangan ragu dikosongkan, bukan
+  // diisi garble ke form.
+  return saringHasilOcr(diperkaya, kandidatHasil)
 }

@@ -345,6 +345,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
       if (hasil.total && hasil.total > 0) bagian.push(`Total ${formatHasilOcrTampil(hasil.total)}.`)
       if (hasil.kategoriNama) bagian.push(`Kategori disarankan: ${hasil.kategoriNama}.`)
       if (hasil.keterangan) bagian.push(`Keterangan: ${hasil.keterangan}.`)
+      if (hasil.peringatanGarble) bagian.push('Sebagian teks struk tidak terbaca yakin sehingga dikosongkan — isi keterangan manual bila perlu.')
       if (hasil.sumberBayar?.nama && !(akunList || []).some((a) => (a?.nama ?? "").toLowerCase().includes(String(hasil.sumberBayar.nama).toLowerCase())))
         bagian.push(`Rekening ${hasil.sumberBayar.nama} belum ada — bisa ditambah di bawah.`)
       if (hasil.bayarTunai) bagian.push('Pembayaran tunai terdeteksi — pastikan rekening Kas / Dompet dipilih.')
