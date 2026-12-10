@@ -65,7 +65,7 @@ const ExportPdfModal = lazy(
 const TABS = [
   { id: "transaksi", key: "nav_transaksi", icon: "home", fase: "Fase 2" },
   { id: "statistik", key: "nav_statistik", icon: "monitoring", fase: "Fase 4" },
-  { id: "budget", key: "nav_rekening", icon: "account_balance", fase: "Fase 3" },
+  { id: "budget", key: "nav_rekening", icon: "wallet", fase: "Fase 3" },
   { id: "utang", key: "nav_utang", icon: "handshake", fase: "Fase 3" },
 ];
 

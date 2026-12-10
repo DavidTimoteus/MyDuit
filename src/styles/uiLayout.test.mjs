@@ -48,5 +48,11 @@ const vite = baca('../../vite.config.js')
 cek('splash Android selaras latar app', vite.includes("background_color: '#E5E5E5'") && vite.includes("theme_color: '#E5E5E5'"))
 cek('teks splash kontras AA di latar terang', css.includes('.splash-tagline') && !css.includes('color: #e2e8f0'))
 
+cek('checkbox neumorphic bukan native accent', css.includes('input[type="checkbox"]:checked') && css.includes('input[type="checkbox"]:active'))
+cek('ikon rekening dompet wallet', shell.includes('icon: "wallet"'))
+const utangMobile = baca('../features/utang/UtangMobile.jsx')
+cek('cicilan tampil sisa persen lunas', utangMobile.includes("sisa_persen_lunas"))
+cek('tanpa efek tekan datar active:bg', !utangMobile.includes('active:bg-'))
+
 if (gagal) { console.error(`${gagal} cek gagal`); process.exit(1) }
 console.log('uiLayout: semua lulus')
