@@ -24,7 +24,7 @@
     "test:idempotensi": "node src/lib/idempotensi.test.mjs",
     "test:backup": "node src/features/backup/backupDelete.test.mjs && node src/features/backup/restoreGuard.test.mjs && node src/features/backup/normalisasiBackup.test.mjs && node src/features/backup/imporSupabase.test.mjs && node src/features/backup/backupSupabase.test.mjs && node src/lib/supabaseFase23.test.mjs && node src/lib/supabaseKeamanan.test.mjs && node src/lib/supabaseMutasi.test.mjs && node src/lib/supabaseFacade.test.mjs && node src/lib/dataLokalBerubah.test.mjs && node src/features/backup/hapusSupabase.test.mjs && node src/lib/supabaseKonflik.test.mjs && node src/features/backup/drillCadangan.test.mjs",
     "test:i18n": "node src/lib/i18n.test.mjs && node src/lib/i18nKunci.test.mjs",
-    "test:applock": "node src/lib/appLock.test.mjs",
+    "test:applock": "node src/lib/appLock.test.mjs && node src/components/polaSmooth.test.mjs",
     "test:ocr": "node src/lib/ocrStruk.test.mjs",
     "test:filter": "node src/features/transaksi/mergeRiwayat.test.mjs && node src/features/transaksi/transaksiCache.test.mjs",
     "test:katakunci": "node src/features/statistik/kataKunci.test.mjs",
