@@ -126,18 +126,18 @@ function infoJatuhTempo(iso, tipe, terakhirBayar, nowRef = new Date(), precomput
       }
       return { teks: tr('bulan_ini_lunas_tempo', { hari: hariTgl, d }), cls: 'text-incomeText font-bold', hari: d }
     }
-    const awalan = tr('tempo_bulanan', { hari: hariTgl })
-    if (d < 0) return { teks: `${awalan} (${tr('telat_n_hari', { n: -d })})`, cls: 'text-expenseText font-bold', hari: d }
-    if (d === 0) return { teks: `${awalan} (${tr('hari_ini_penuh')})`, cls: 'text-expenseText font-bold', hari: d }
-    if (d <= 7) return { teks: `${awalan} (${tr('h_min', { n: d })})`, cls: 'text-warning font-bold', hari: d }
-    return { teks: `${awalan} (${tr('n_hari_lagi', { n: d })})`, cls: 'text-slate-500', hari: d }
+    const awalan = tr('tempo_tgl', { hari: hariTgl })
+    if (d < 0) return { teks: `${awalan} · ${tr('telat_n_hari', { n: -d })}`, cls: 'text-expenseText font-bold', hari: d }
+    if (d === 0) return { teks: `${awalan} · ${tr('hari_ini_penuh')}`, cls: 'text-expenseText font-bold', hari: d }
+    if (d <= 7) return { teks: `${awalan} · ${tr('h_min', { n: d })}`, cls: 'text-warning font-bold', hari: d }
+    return { teks: `${awalan} · ${tr('n_hari_lagi', { n: d })}`, cls: 'text-slate-500', hari: d }
   }
 
-  const awalan = tr('jatuh_tempo_tanggal', { tanggal: tanggalPendek(iso) })
-  if (d < 0) return { teks: `${awalan} (${tr('telat_n_hari', { n: -d })})`, cls: 'text-expenseText font-bold', hari: d }
-  if (d === 0) return { teks: `${awalan} (${tr('hari_ini_penuh')})`, cls: 'text-expenseText font-bold', hari: d }
-  if (d <= 7) return { teks: `${awalan} (${tr('h_min', { n: d })})`, cls: 'text-warning font-bold', hari: d }
-  return { teks: `${awalan} (${tr('n_hari_lagi', { n: d })})`, cls: 'text-slate-500', hari: d }
+  const awalan = tanggalPendek(iso)
+  if (d < 0) return { teks: `${awalan} · ${tr('telat_n_hari', { n: -d })}`, cls: 'text-expenseText font-bold', hari: d }
+  if (d === 0) return { teks: `${awalan} · ${tr('hari_ini_penuh')}`, cls: 'text-expenseText font-bold', hari: d }
+  if (d <= 7) return { teks: `${awalan} · ${tr('h_min', { n: d })}`, cls: 'text-warning font-bold', hari: d }
+  return { teks: `${awalan} · ${tr('n_hari_lagi', { n: d })}`, cls: 'text-slate-500', hari: d }
 }
 
 export function cekLunasUtang(t) {
@@ -292,7 +292,7 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
         <div className="h-1.5 w-full overflow-hidden rounded-full neu-inset bg-[#E5E5E5]">
           <div
             className={`progress-bar-fill h-full w-full rounded-full ${lunas ? 'bg-[#36AE7C]' : terlambat ? 'bg-red-500' : 'bg-blue-500'}`}
-            style={{ transform: `scaleX(${Math.min(1, Math.max(0, persen / 100))})` }}
+            style={{ transform: `scaleX(${Math.min(1, Math.max(0, persen / 100))}` }}
           />
         </div>
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px]">
