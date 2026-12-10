@@ -84,6 +84,12 @@ Verifikasi ulang 10 Des 2026 07:27 WIB di main `67c448c` (PR #25/#26):
 anon ditolak semua tabel/RPC termasuk insert/update/delete langsung
 (F-03), JWT palsu ditolak, Google OAuth aktif; JWT user nyata dan RLS
 dua JWT tetap dilewati karena token uji tidak diisi.
+Verifikasi ulang 10 Des 2026 08:26 WIB di main `fe0b91b` (PR #27/#28):
+`VITE_BACKEND=supabase npm run check` lulus (bundel utama
+`index-D-WOjXsJ.js` 111,01 kB) dan `npm run test:platform` lulus — anon
+ditolak semua jalur termasuk insert/update/delete langsung (F-03), JWT
+palsu ditolak, Google OAuth aktif; JWT user nyata dan RLS dua JWT tetap
+dilewati karena token uji tidak diisi.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 
