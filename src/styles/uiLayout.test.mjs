@@ -48,6 +48,8 @@ const vite = baca('../../vite.config.js')
 cek('splash Android selaras latar app', vite.includes("background_color: '#E5E5E5'") && vite.includes("theme_color: '#E5E5E5'"))
 cek('teks splash kontras AA di latar terang', css.includes('.splash-tagline') && !css.includes('color: #e2e8f0'))
 
+cek('tanpa glow/ring fokus biru di seluruh app', !/1d4ed8|rgba\(29, 78, 216/i.test(css) && css.includes('outline: 2px solid #1E6B48'))
+cek('checkbox fokus mouse tanpa outline nempel', css.includes('input:focus:not([type="checkbox"]):not([type="radio"])'))
 cek('checkbox neumorphic bukan native accent', css.includes('input[type="checkbox"]:checked') && css.includes('input[type="checkbox"]:active'))
 cek('ikon rekening dompet wallet', shell.includes('icon: "wallet"'))
 const utangMobile = baca('../features/utang/UtangMobile.jsx')

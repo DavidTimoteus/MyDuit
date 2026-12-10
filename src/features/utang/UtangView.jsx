@@ -243,68 +243,60 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
   return (
     <div
       data-reveal=""
-      className={`neu-card rounded-2xl p-4.5 relative bg-[#E5E5E5] ${lunas ? 'is-lunas' : ''}`}
+      className={`neu-card relative flex h-full flex-col rounded-2xl bg-[#E5E5E5] p-5 ${lunas ? 'is-lunas' : ''}`}
     >
+      {/* Header: nama + badge status + edit/hapus, satu baris sejajar */}
+      <div className="flex min-w-0 items-center gap-2">
+        <p className="min-w-0 flex-1 truncate text-[15px] font-extrabold leading-snug text-slate-800" title={t.namaPihak}>{t.namaPihak}</p>
+        <span className={`neu-chip inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${badgeCls}`}>
+          {lunas && <span className="material-symbols-outlined text-[12px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>}
+          {labelStatus}
+        </span>
+        <button onClick={() => onEdit?.(t)} aria-label={tr(piutang ? 'edit_piutang_aria' : 'edit_utang_aria')} className="neu-btn flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-[color,transform,box-shadow] duration-150 hover:text-slate-900 active:scale-95">
+          <span className="material-symbols-outlined icon-xs">edit</span>
+        </button>
+        <button onClick={() => onHapus?.(t)} aria-label={tr(piutang ? 'hapus_piutang_aria' : 'hapus_utang_aria')} className="neu-btn flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-[color,transform,box-shadow] duration-150 hover:text-danger active:scale-95">
+          <span className="material-symbols-outlined icon-xs">delete</span>
+        </button>
+      </div>
+      <p className="mt-1 truncate text-[11px] font-semibold text-slate-500">
+        {piutang ? tr('piutang') : t.tipe}
+        {t.tipe === 'Cicilan' && t.cicilanPerBulan > 0 ? ` · ${formatRupiah(t.cicilanPerBulan)}${tr('per_bulan_singkat')}` : ''}
+      </p>
 
-      {/* Baris atas: nama + badge + aksi */}
-      <div className="flex min-w-0 items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-extrabold leading-snug text-slate-800" title={t.namaPihak}>{t.namaPihak}</p>
-          <div className="mt-1 flex items-center gap-2 flex-wrap">
-            <span className={`neu-chip px-2.5 py-0.5 text-[10px] font-extrabold rounded-full inline-flex items-center gap-1 ${badgeCls}`}>
-              {lunas && <span className="material-symbols-outlined text-[12px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>}
-              {labelStatus}
-            </span>
-            <span className="truncate text-[11px] font-semibold text-slate-500">
-              {piutang ? tr('piutang') : t.tipe}
-              {t.tipe === 'Cicilan' && t.cicilanPerBulan > 0 ? ` · ${formatRupiah(t.cicilanPerBulan)}${tr('per_bulan_singkat')}` : ''}
-            </span>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
-          <button onClick={() => onEdit?.(t)} aria-label={tr(piutang ? 'edit_piutang_aria' : 'edit_utang_aria')} className="neu-btn flex h-7.5 w-7.5 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-[color,transform,box-shadow] duration-150 hover:text-slate-900 active:scale-95">
-            <span className="material-symbols-outlined icon-xs">edit</span>
-          </button>
-          <button onClick={() => onHapus?.(t)} aria-label={tr(piutang ? 'hapus_piutang_aria' : 'hapus_utang_aria')} className="neu-btn flex h-7.5 w-7.5 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-[color,transform,box-shadow] duration-150 hover:text-danger active:scale-95">
-            <span className="material-symbols-outlined icon-xs">delete</span>
-          </button>
-        </div>
+      {/* Sisa utang */}
+      <div className="mt-4">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{tr(piutang ? 'sisa_piutang' : 'sisa_utang')}</p>
+        <p className={`mt-0.5 whitespace-nowrap font-mono text-2xl font-black leading-none tracking-tight tabular-nums ${lunas ? 'text-primary' : 'text-slate-800'}`}>
+          {formatRupiah(sisaUtang)}
+        </p>
+        <p className="mt-1 whitespace-nowrap text-[11px] font-semibold text-slate-500">{tr('dari')} {formatRupiah(totalUtang)}</p>
       </div>
 
-      {/* Fokus utama: sisa utang */}
-      <div className="mt-3.5 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-        <div className="min-w-0 shrink-0">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{tr(piutang ? 'sisa_piutang' : 'sisa_utang')}</p>
-          <p className={`whitespace-nowrap font-mono text-2xl font-black leading-none tracking-tight tabular-nums ${lunas ? 'text-primary' : 'text-slate-800'}`}>
-            {formatRupiah(sisaUtang)}
-          </p>
-          <p className="mt-1 whitespace-nowrap text-[11px] font-semibold text-slate-500">{tr('dari')} {formatRupiah(totalUtang)}</p>
-        </div>
-        {!lunas && (
-          <div className="flex shrink-0 items-center gap-2">
-            <button onClick={() => onLunasin?.(t)} className="neu-btn h-9 px-3.5 rounded-xl bg-[#E5E5E5] text-slate-700 font-bold text-xs transition-[color,transform,box-shadow] duration-150 active:scale-95">{tr(piutang ? 'terima_pelunasan' : t.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin')}</button>
-            <button onClick={() => onBayar?.(t)} className="neu-btn-primary solid-primary h-9 px-4 rounded-xl text-white font-bold text-xs transition-[transform,box-shadow,filter] duration-150 active:scale-95">{tr(piutang ? 'terima' : t.tipe === 'Cicilan' ? 'bayar_cicilan' : 'bayar')}</button>
-          </div>
-        )}
-      </div>
-
-      {/* Progres + jatuh tempo */}
-
-      <div className="mt-3">
-        <div className="h-1.5 w-full overflow-hidden rounded-full neu-inset bg-[#E5E5E5]">
+      {/* Progres */}
+      <div className="mt-4">
+        <div className="neu-inset h-1.5 w-full overflow-hidden rounded-full bg-[#E5E5E5]">
           <div
             className={`progress-bar-fill h-full w-full rounded-full ${lunas ? 'bg-[#36AE7C]' : terlambat ? 'bg-red-500' : 'bg-blue-500'}`}
             style={{ transform: `scaleX(${Math.min(1, Math.max(0, persen / 100))}` }}
           />
         </div>
-        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px]">
-          <span className="whitespace-nowrap font-medium text-slate-500">{tr(piutang ? 'diterima_nominal' : 'terbayar_nominal', { nominal: formatRupiah(terbayar), persen })}{t.tipe === 'Cicilan' && !lunas ? ` · ${tr('sisa_persen_lunas', { persen: 100 - persen })}` : ''}</span>
-          <span className={`inline-flex items-center gap-0.5 font-bold ${lunas ? 'text-primary' : jatuh.cls}`}>
-            {terlambat && <span className="material-symbols-outlined icon-xs">error</span>}
-            {lunas && <span className="material-symbols-outlined text-[13px]" style={{ fontVariationSettings: "'FILL' 1" }}>task_alt</span>}
-            {lunas ? tr('sudah_lunas') : jatuh.teks}
-          </span>
-        </div>
+        <p className="mt-1.5 truncate text-[11px] font-medium text-slate-500">{tr(piutang ? 'diterima_nominal' : 'terbayar_nominal', { nominal: formatRupiah(terbayar), persen })}{t.tipe === 'Cicilan' && !lunas ? ` · ${tr('sisa_persen_lunas', { persen: 100 - persen })}` : ''}</p>
+      </div>
+
+      {/* Footer: tempo kiri, tombol kanan — selalu di dasar, sama tinggi semua kartu */}
+      <div className="mt-auto flex min-h-9 items-center justify-between gap-2 pt-4">
+        <span className={`inline-flex min-w-0 items-center gap-0.5 truncate text-[11px] font-bold ${lunas ? 'text-primary' : jatuh.cls}`}>
+          {terlambat && <span className="material-symbols-outlined icon-xs shrink-0">error</span>}
+          {lunas && <span className="material-symbols-outlined shrink-0 text-[13px]" style={{ fontVariationSettings: "'FILL' 1" }}>task_alt</span>}
+          <span className="truncate">{lunas ? tr('sudah_lunas') : jatuh.teks}</span>
+        </span>
+        {!lunas && (
+          <div className="flex shrink-0 items-center gap-2">
+            <button onClick={() => onLunasin?.(t)} className="neu-btn h-9 whitespace-nowrap rounded-xl bg-[#E5E5E5] px-3.5 text-xs font-bold text-slate-700 transition-[color,transform,box-shadow] duration-150 active:scale-95">{tr(piutang ? 'terima_pelunasan' : t.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin')}</button>
+            <button onClick={() => onBayar?.(t)} className="neu-btn-primary solid-primary h-9 whitespace-nowrap rounded-xl px-4 text-xs font-bold text-white transition-[transform,box-shadow,filter] duration-150 active:scale-95">{tr(piutang ? 'terima' : t.tipe === 'Cicilan' ? 'bayar_cicilan' : 'bayar')}</button>
+          </div>
+        )}
       </div>
     </div>
   )
