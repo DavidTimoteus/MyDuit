@@ -289,7 +289,7 @@ export default function BudgetView({ user }) {
             aria-pressed={sub === 'rekening'}
             className={`clay-segment-item ${sub === 'rekening' ? 'is-active' : ''}`}
           >
-            <span className="material-symbols-outlined icon-sm" style={{ fontVariationSettings: sub === 'rekening' ? "'FILL' 1" : "'FILL' 0" }}>account_balance</span>
+            <span className="material-symbols-outlined icon-sm" style={{ fontVariationSettings: sub === 'rekening' ? "'FILL' 1" : "'FILL' 0" }}>wallet</span>
             {tr('rekening')}
           </button>
           <button

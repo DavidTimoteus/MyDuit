@@ -1239,6 +1239,64 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   outline-offset: 2px;
 }
 
+/* ===== CHECKBOX (neumorphism: raised -> inset, sama gaya tekan neu-btn) =====
+   Checkbox native + accent-color terasa asing di tema; semua checkbox app
+   memakai permukaan #E5E5E5, bayangan timbul saat kosong, cekung + centang
+   saat terisi, dan mengecil saat ditekan seperti tombol neumorphic. */
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: none;
+  border-radius: 7px;
+  background-color: #E5E5E5;
+  box-shadow:
+    -3px -3px 7px rgba(255, 255, 255, 0.85),
+     3px  3px 7px rgba(13, 39, 80, 0.18);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--motion-dur-fast) var(--motion-ease-spring),
+    box-shadow var(--motion-dur-fast) var(--motion-ease-spring);
+}
+input[type="checkbox"]::after {
+  content: "";
+  width: 11px;
+  height: 6px;
+  border-left: 2.5px solid var(--neu-check, #1E6B48);
+  border-bottom: 2.5px solid var(--neu-check, #1E6B48);
+  transform: rotate(-45deg) translate(0.5px, -1px) scale(0);
+  transition: transform var(--motion-dur-fast) var(--motion-ease-spring);
+}
+input[type="checkbox"]:checked {
+  box-shadow:
+    inset -3px -3px 6px rgba(255, 255, 255, 0.85),
+    inset  3px  3px 6px rgba(13, 39, 80, 0.20);
+}
+input[type="checkbox"]:checked::after {
+  transform: rotate(-45deg) translate(0.5px, -1px) scale(1);
+}
+input[type="checkbox"]:active:not(:disabled) {
+  transform: scale(0.92);
+  box-shadow:
+    inset -3px -3px 6px rgba(255, 255, 255, 0.85),
+    inset  3px  3px 6px rgba(13, 39, 80, 0.22);
+}
+input[type="checkbox"]:focus-visible {
+  outline: 3px solid #1D4ED8;
+  outline-offset: 2px;
+}
+input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 /* ===== HERO CARD (pengganti gradient 2-warna jenuh) =====
    Gradient jenuh dua arah (mis. emerald-500 -> emerald-700) adalah penanda
    paling khas desain "AI-generated". Diganti satu warna dasar + satu lapis

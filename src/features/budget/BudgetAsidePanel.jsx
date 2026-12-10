@@ -134,7 +134,7 @@ export default function BudgetAsidePanel({ uid }) {
               onClick={() => window.dispatchEvent(new CustomEvent('myduit:budget-add-rekening'))}
               className="clay-btn clay-key-blue solid-blue btn-md flex w-full items-center justify-center gap-1.5 rounded-2xl text-xs font-bold text-white"
             >
-              <span className="material-symbols-outlined icon-sm text-white">account_balance</span>
+              <span className="material-symbols-outlined icon-sm text-white">wallet</span>
               {tr('rekening')}
             </button>
             <button
