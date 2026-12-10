@@ -248,7 +248,10 @@ export async function sinkronSupabase(adaptor, uid) {
     throw new Error('Sinkron Supabase diblokir: adaptor tanpa pastikanMigrasiLengkap (gerbang migrasi)')
   }
   await adaptor.pastikanMigrasiLengkap()
-  const push = await sinkronOutbox(pemilik, buatPengirim(adaptor))
+  const push = await sinkronOutbox(pemilik, buatPengirim(adaptor),
+    typeof adaptor.terapkanOpsBatch === 'function'
+      ? async (ops) => (await adaptor.terapkanOpsBatch(ops))?.hasil || []
+      : null)
   const ditarik = push.gagal ? 0 : await tarikSemua(adaptor, pemilik)
   return { ...push, ditarik, konflikTersimpan: await daftarKonflik(pemilik) }
 }

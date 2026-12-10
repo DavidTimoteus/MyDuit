@@ -95,6 +95,8 @@ const penandaRpc = [
   // 0034: purge hanya untuk authenticated; anon ditolak membuktikan RPC
   // terpasang tanpa menjalankan purge apa pun.
   ['0034', 'purge_soft_delete', { p_hari: 90 }],
+  // 0037: batch op outbox; anon ditolak membuktikan RPC terpasang.
+  ['0037', 'terapkan_ops_batch', { p_ops: [] }],
 ]
 for (const [migrasi, fn, body] of penandaRpc) {
   const r = await panggil(`/rest/v1/rpc/${fn}`, { method: 'POST', body })

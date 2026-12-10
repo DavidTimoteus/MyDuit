@@ -142,6 +142,17 @@ export function buatAdaptorSupabase({ url: urlMentah, anonKey, token, fetchFn = 
         }),
       })
     },
+    async terapkanOpsBatch(ops) {
+      return panggil('/rest/v1/rpc/terapkan_ops_batch', {
+        method: 'POST',
+        body: JSON.stringify({ p_ops: ops.map((op) => ({
+          tipe: op.tipe, op_id: op.opId, id: op.id, tabel: op.tabel || null,
+          operasi: op.aksi ?? op.operasi ?? null,
+          base_version: op.baseVersion || 0, data: op.data || {},
+          device_id: op.deviceId || null,
+        })) }),
+      })
+    },
     async bayarUtang(p) {
       return panggil('/rest/v1/rpc/bayar_utang', {
         method: 'POST',
