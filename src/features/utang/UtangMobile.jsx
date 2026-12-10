@@ -110,9 +110,8 @@ const BarisUtangMobile = memo(function BarisUtangMobile({ t, terbuka, onToggle, 
         <span className={`h-8 w-1 shrink-0 rounded-full ${st.aksen}`} aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-black leading-tight text-slate-800">{t.namaPihak}</span>
-          <span className="block text-[11px] font-semibold leading-snug text-slate-600">
-            {piutang ? tr('piutang') : t.tipe}
-            {t.tipe === 'Cicilan' && t.cicilanPerBulan > 0 ? ` · ${formatRupiah(t.cicilanPerBulan)}${tr('per_bulan_singkat')}` : ''}
+          <span className="block text-[11px] font-semibold leading-snug text-slate-600 [text-wrap:balance]">
+            {t.tipe === 'Cicilan' && t.cicilanPerBulan > 0 ? `${formatRupiah(t.cicilanPerBulan)}${tr('per_bulan_singkat')}` : (piutang ? tr('piutang') : t.tipe)}
             {' · '}{teksJatuhTempo(t, st, tr)}
           </span>
         </span>
@@ -141,7 +140,7 @@ const BarisUtangMobile = memo(function BarisUtangMobile({ t, terbuka, onToggle, 
   )
 })
 
-export default function UtangMobile({ ringkasan, terurut, filter, setFilter, onBayar, onLunasin, onEdit, onHapus }) {
+export default function UtangMobile({ ringkasan, terurut, filter, setFilter, sembunyiLunas = false, setSembunyiLunas, onBayar, onLunasin, onEdit, onHapus }) {
   const { t: tr } = useBahasa()
   const [terbukaId, setTerbukaId] = useState(null)
   useKursVersi()
@@ -176,10 +175,15 @@ export default function UtangMobile({ ringkasan, terurut, filter, setFilter, onB
         {FILTERS.map((f) => {
           const active = filter === f.id
           return (
-            <button key={f.id} onClick={() => setFilter(f.id)} aria-pressed={active} className={`h-8 whitespace-nowrap rounded-xl px-1 text-[11px] font-bold ${active ? (f.id === 'terlambat' ? 'neu-well text-danger' : 'neu-well text-primary') : 'neu-btn bg-[#E5E5E5] text-slate-600 active:scale-95'}`}>{tr(f.id)}</button>
+            <button key={f.id} onClick={() => setFilter(f.id)} aria-pressed={active} className={`h-8 whitespace-nowrap rounded-xl px-1 text-[11px] font-bold ${active ? 'neu-well' : 'neu-btn bg-[#E5E5E5] active:scale-95'}`}><span className={({ aktif: 'text-[#145E7A]', lunas: 'text-[#1E6B48]', terlambat: 'text-[#A92E2E]' }[f.id] || (active ? 'text-[#1E6B48]' : 'text-slate-600'))}>{tr(f.id)}</span></button>
           )
         })}
       </div>
+
+      <label className="flex cursor-pointer items-center gap-2 pb-2 text-[11px] font-bold text-slate-700">
+        <input type="checkbox" checked={sembunyiLunas} onChange={(e) => setSembunyiLunas?.(e.target.checked)} className="h-4 w-4 accent-[#1E6B48]" />
+        {tr('sembunyikan_lunas')}
+      </label>
 
       {terurut.length === 0 ? (
         <div className="neu-card mt-1 flex flex-col items-center justify-center rounded-2xl bg-[#E5E5E5] p-6 text-center">

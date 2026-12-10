@@ -23,7 +23,8 @@ also incomplete.
 ## Features
 
 - Income, expense, and inter-account transfer records.
-- Accounts, categories, monthly budgets, debts, instalments, and receivables.
+- Accounts, categories, monthly budgets, debts, instalments, and receivables,
+  with an option to hide paid-off items from the main list.
 - Debt payments and receivable receipts, including partial payments, full
   settlement, and instalment discounts.
 - Statistics, PDF reports, and JSON backup export and import.
