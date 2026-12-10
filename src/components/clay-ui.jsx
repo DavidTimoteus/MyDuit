@@ -177,7 +177,10 @@ export function ClaySelect({ id, value, onChange, options, placeholder = 'Pilih'
                 }}
                 onClick={() => choose(i)}
               >
-                {o.label}
+                <span className="min-w-0">
+                  <span className="block truncate">{o.label}</span>
+                  {o.sublabel && <span className="clay-select-sublabel">{o.sublabel}</span>}
+                </span>
               </div>
             ))}
           </div>,
