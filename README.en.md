@@ -40,6 +40,10 @@ also incomplete.
   own API key. The local OCR engine is prepared when the form opens while
   online ("Siap offline" indicator), so later scans run offline; progress is
   honest per stage and a stuck read is stopped with a clear message.
+  Scanned merchant/description text passes an anti-garble gate
+  (dictionary, word structure, candidate voting): text that is not read
+  with confidence is left empty with a warning instead of filling the
+  form with garble.
 - Local app lock with a choice of 6-digit PIN or smooth 3×3 pattern (minimum 4 dots, line follows finger),
   stored as a salted PBKDF2 hash with a cooldown after 5 failed attempts.
 - Indonesian and English interfaces.

@@ -39,6 +39,9 @@ pengguna nyata juga belum selesai.
   milik pengguna sendiri. Mesin OCR lokal disiapkan saat form dibuka selagi
   daring (indikator "Siap offline"), lalu pindai berikutnya berjalan luring;
   progress jujur per tahap dan pembacaan yang macet dihentikan dengan pesan.
+  Merchant/keterangan hasil pindai melewati gerbang anti huruf liar
+  (kamus, struktur kata, voting kandidat): teks yang tidak terbaca yakin
+  dikosongkan dengan peringatan, bukan diisi garble ke form.
 - Kunci aplikasi lokal pilihan PIN 6 digit atau pola 3×3 smooth (minimal 4 titik, garis mengikuti jari),
   tersimpan sebagai hash PBKDF2 tersalt dengan masa tunggu sesudah 5 kali salah.
 - Antarmuka Bahasa Indonesia dan Bahasa Inggris.
