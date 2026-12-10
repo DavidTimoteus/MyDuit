@@ -32,6 +32,8 @@ also incomplete.
   conflicts that require a user decision.
 - A dedicated sync-conflict page: a concise explanation per conflict and a
   choice to use my version or the server version; nothing is auto-deleted.
+- Offline-to-online sync sends the operation queue in batches
+  (up to 100 operations per request) when the server supports it.
 - Account card order can be rearranged by the user (drag cards on web, drag
   the handle on mobile), saved on the device and applied to account pickers.
 - Receipt scanning with on-device Tesseract.js or Gemini API using the user's

@@ -31,6 +31,8 @@ pengguna nyata juga belum selesai.
   sinkronisasi yang harus diputuskan pengguna.
 - Halaman khusus konflik sinkronisasi: penjelasan ringkas per konflik dan
   pilihan pakai versi saya atau versi server; tidak ada penghapusan otomatis.
+- Sinkronisasi luring ke daring mengirim antrean operasi secara batch
+  (maksimal 100 operasi per permintaan) bila server mendukung.
 - Urutan kartu rekening dapat diatur pengguna (seret kartu di web, seret
   pegangan di mobile), tersimpan di perangkat dan berlaku di pilihan rekening.
 - Pindai struk dengan Tesseract.js di perangkat atau Gemini API dengan kunci
