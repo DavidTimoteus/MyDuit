@@ -4553,3 +4553,7 @@ div.is-lunas {
   80% { transform: translateX(5px); }
 }
 .pola-shake { animation: polaShake 0.42s ease; }
+/* Titik pola: tanpa transisi/shadow :active global — repaint per gerakan jari
+   bikin lag di HP. Umpan balik cukup titik dalam (transform). */
+button.pola-titik { transition: none !important; }
+button.pola-titik:active { transform: none !important; box-shadow: none !important; }
