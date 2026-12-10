@@ -32,7 +32,7 @@ export function normalisasiTeks(teks) {
 
 /** Baris struk yang BUKAN barang (total, pajak, metode bayar, identitas). */
 const BARIS_NON_BARANG =
-  /total|sub ?total|grand ?total|kembal|kembali|change|changed|jumlah ?item|refund|diskon|disc|pajak|ppn|pph|tax|service|svc|admin|denda|bunga|npwp|telp|telepon|phone|fax|npwp|cashier|kasir|struk|invoice|nota ?(no|#)|no\.? ?nota|bayar|payment|metode|tunai|cash|debit|kredit|kreditcard|va ?number|no\. ?va|trx ?id|ref ?no|terima kasih|thank|kode ?pos|poin|point|diskon member|member|balance|sisa ?saldo|uang ?tunai|rincian ?pesanan|detail ?(pesanan|order)|hubungi ?penjual|customer ?service|butuh ?bantuan|lihat ?lebih|batalkan ?pesanan|no\.? ?pesanan|waktu ?(pemesanan|pembayaran)|dengan ?vip|sudah ?hemat|garansi|perumahan|\brt\.? ?\d|\brw\.? ?\d|^(star\+?|start)\b|salin$|\bnomor\b|\bivr\/|^tanggal\b|^waktu\b|^status\b|^nama\b|diterbitkan|merupakan bukti|voucher|statement|amount due|hide details|due date|principal|interest|all transactions|unbilled|\+\d{2,}|\b08\d{7,}|alamat ?(pengiriman|penerima)|nama ?penerima|pengembalian|keranjang|berubah ?pikiran|live ?sekarang|power ?shop|beli ?lagi|biaya ?layanan|^pengiriman\b|^bukti\b/i
+  /total|sub ?total|grand ?total|kembal|kembali|change|changed|jumlah ?item|refund|diskon|disc|pajak|ppn|pph|tax|service|svc|admin|denda|bunga|npwp|telp|telepon|phone|fax|npwp|cashier|kasir|struk|invoice|nota ?(no|#)|no\.? ?nota|bayar|payment|metode|tunai|cash|debit|kredit|kreditcard|va ?number|no\. ?va|trx ?id|ref ?no|terima kasih|thank|kode ?pos|poin|point|diskon member|member|balance|sisa ?saldo|uang ?tunai|rincian ?pesanan|detail ?(pesanan|order)|hubungi ?penjual|customer ?service|butuh ?bantuan|lihat ?lebih|batalkan ?pesanan|no\.? ?pesanan|waktu ?(pemesanan|pembayaran)|dengan ?vip|sudah ?hemat|garansi|perumahan|\brt\.? ?\d|\brw\.? ?\d|^(star\+?|start)\b|salin$|\bnomor\b|\bivr\/|^tanggal\b|^waktu\b|^status\b|^nama\b|diterbitkan|merupakan bukti|[uv]oucher|statement|amount due|hide details|due date|principal|interest|all transactions|unbilled|\+\d{2,}|\b08\d{7,}|alamat ?(pengiriman|penerima)|nama ?penerima|pengembalian|keranjang|berubah ?pikiran|live ?sekarang|power ?shop|beli ?lagi|biaya ?layanan|^pengiriman\b|^bukti\b/i
 
 // ===== KAMUS KATEGORI =====
 //
@@ -291,10 +291,23 @@ export function cariBarang(teks) {
     if (/^(grand ?)?total( ?pesanan)?\b/i.test(baris)) break
     // Buang baris non-barang (total, pajak, metode bayar, identitas, dll).
     if (BARIS_NON_BARANG.test(baris)) continue
+    // Baris tanggal/jam/kode transaksi header minimarket bukan barang
+    // ("09.12.26-10:01/4.6.2/TXHG-.../AHMAD/02" dulu jadi "Ahmad/ 10pcs").
+    if (/\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\s*[- ]\s*\d{1,2}[:.]\d{2}/.test(baris)) continue
+    if (/\/[A-Z]{2,}[-/]\d{3,}/i.test(baris) && !/\d{1,3}[.,]\d{3}/.test(baris)) continue
+    if ((baris.match(/\//g) || []).length >= 3 && /\d{2}[./-]\d{2}/.test(baris)) continue
 
     // Ambil semua angka di baris sebagai kandidat qty/harga.
     const angka = [...baris.matchAll(/\d[\d.,]*/g)].map((m) => parseAngkaID(m[0])).filter((n) => Number.isFinite(n) && n > 0)
-    const teksAngkaTersisa = baris.replace(/\d[\d.,]*\s*[xX*]?/g, ' ').replace(/\s+/g, ' ').trim()
+    // Nama: buang token angka mandiri (qty/harga), pertahankan ukuran
+    // menempel huruf ("80G", "6'S", "5X18") yang bagian dari nama barang.
+    const teksAngkaTersisa = baris
+      .split(' ')
+      .filter((t) => !/^\d[\d.,]*[xX*]?$/.test(t) && !/^rp$/i.test(t) && !/^\d[\d.,]*[oO]$/.test(t))
+      .join(' ')
+      .replace(/[°•·]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
 
     // Nama barang = sisa teks non-angka. Wajib ada huruf & panjang wajar.
     const huruf = (teksAngkaTersisa.match(/[A-Za-z]/g) || []).length
@@ -318,10 +331,12 @@ export function cariBarang(teks) {
     if (lihat.has(kunci)) continue
     lihat.add(kunci)
 
-    // Heuristik qty: angka kecil di (range 1..99) yang sering jadi jumlah.
-    // Harga: angka terbesar di baris.
-    let qty = angka.find((n) => n >= 1 && n <= 99 && n !== angka[angka.length - 1]) ?? null
+    // Qty = token angka mandiri kecil sebelum harga ("... 80G 1 13500":
+    // qty 1, bukan 80 dari ukuran). Harga = angka terbesar di baris.
+    const tokenAngka = baris.split(' ').filter((t) => /^\d[\d.,]*$/.test(t)).map((t) => parseAngkaID(t))
+    let qty = tokenAngka.find((n) => n >= 1 && n <= 99) ?? null
     let harga = angka.length ? Math.max(...angka) : null
+    if (harga !== null && harga < 500) harga = null
 
     // Multi-line item pairing (R-SWA / spatial reading-order collinearity):
     // Jika baris saat ini belum memiliki harga wajar tapi baris berikutnya memuat qty/harga
@@ -346,7 +361,10 @@ export function cariBarang(teks) {
     hasil.push({ nama, qty, harga })
     if (hasil.length >= 12) break
   }
-  return hasil
+  // Bila ada item ber-harga wajar, baris tanpa harga = header/garble
+  // ("Karangpandan; Ahmad/ 10pcs") dan dibuang. Bila tidak ada sama sekali
+  // (screenshot marketplace nama saja), pertahankan nama apa adanya.
+  return hasil.some((b) => b.harga >= 500) ? hasil.filter((b) => b.harga >= 500) : hasil
 }
 
 /** Ubah "AYAM GORENG" -> "Ayam Goreng" supaya kolom Keterangan enak dibaca. */

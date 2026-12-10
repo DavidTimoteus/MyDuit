@@ -283,6 +283,21 @@ cekBenar('catatan tidak memuat penerima/telepon/merchant/RT', !/penerima|62pcs|r
 cekBenar('catatan memuat nama produk bersih', /batu asah/i.test(hasil3.keterangan) && !/\.\.\./.test(hasil3.keterangan))
 cek('batu asah -> Belanja', hasil3.kategoriNama, 'Belanja')
 
+// Regresi struk minimarket Boss 10 Des 2026: header/tanggal/voucher garble
+// ikut jadi keterangan, qty salah ambil ukuran (80G -> 80pcs).
+const teksMinimarket = `GARUDA MALANG
+JL. GARUDA NO., KARANGPANDAN
+09.12.26-10:01/4.6.2/TXHG-144901/AHMAD/02
+IDM ABON AYAM 80G 1 13500 13,500
+UOUCHER : (1,600)
+TOP COFF CAPPCNO 6'S 1 14700 14,700
+UOUCHER : (1,500)
+TOTAL BELANJA : 31,100`
+const barangMini = cariBarang(teksMinimarket)
+cek('minimarket: 2 item ber-harga saja', barangMini.length, 2)
+cek('minimarket: qty bukan ukuran', barangMini[0]?.qty, 1)
+cekBenar('minimarket: keterangan bersih header/voucher', !/karangpandan|ahmad|oucher/i.test(petakanKategori({ barang: barangMini }).keterangan))
+
 // ---------- laporan ----------
 console.log(`\n=== UJI PEMBACAAN STRUK: ${lulus} lulus, ${gagal} gagal ===`)
 if (gagal) {
