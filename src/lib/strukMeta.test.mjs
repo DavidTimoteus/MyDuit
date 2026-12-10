@@ -298,6 +298,21 @@ cek('minimarket: 2 item ber-harga saja', barangMini.length, 2)
 cek('minimarket: qty bukan ukuran', barangMini[0]?.qty, 1)
 cekBenar('minimarket: keterangan bersih header/voucher', !/karangpandan|ahmad|oucher/i.test(petakanKategori({ barang: barangMini }).keterangan))
 
+// Regresi stresstest 10 Des 2026 (teks kandidat browser asli): voucher
+// garble "YOUCHER", alamat KEC + kode pos, qty sisa ukuran 5X18.
+const teksStress = `GANDA MALANG
+KEC PRKISAIT arin HALANG, 63167
+09.92.26+10:01./4. 2/1 XH6- 114901 /AHHAD/B2
+IDM ABON AYAM 50g 1 13500 13,500
+VOUCHER : (1,600)
+TOP COFF CaPPENG 6S 1 14700 14,700
+: A IMDFD SK LI 518 5 1 7500 1,500
+YOUCHER : (1,500)
+TOTAL BELANJA : 31,100`
+const barangStress = cariBarang(teksStress)
+cekBenar('stress: tanpa voucher/alamat di barang', !barangStress.some((b) => /oucher|kec|halang/i.test(b.nama)))
+cek('stress: qty item ketiga 1 bukan 5', barangStress[2]?.qty, 1)
+
 // ---------- laporan ----------
 console.log(`\n=== UJI PEMBACAAN STRUK: ${lulus} lulus, ${gagal} gagal ===`)
 if (gagal) {

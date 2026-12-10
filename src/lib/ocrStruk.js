@@ -383,7 +383,22 @@ function sauvPiksel(cv) {
 }
 
 let workerCache = null
+let workerObj = null
 let progresOcr = null
+// Epoch pembatalan: matikanOcr() menaikkan epoch dan menolak janji batal,
+// supaya pipeline yang sedang menunggu recognize() worker yang sudah
+// dimatikan berhenti SEKARANG. Tanpa ini recognize() tidak pernah selesai
+// dan pipeline zombie menunggu timeout 60 detik (stresstest 10 Des 2026),
+// lalu timeout-nya mengosongkan workerCache milik scan berikutnya.
+let epochOcr = 0
+let tolakBatalOcr = null
+const PESAN_BATAL_OCR = 'Pemindaian dibatalkan.'
+function janjiBatalOcr(epoch) {
+  return new Promise((_, tolak) => {
+    if (epoch !== epochOcr) tolak(new Error(PESAN_BATAL_OCR))
+    else tolakBatalOcr = tolak
+  })
+}
 
 /** Janji dengan batas waktu: OCR tidak boleh mentok tanpa kabar selamanya. */
 export function denganBatasWaktu(janji, ms, pesan) {
@@ -427,8 +442,9 @@ async function ambilWorkerOcr() {
       }),
       45000,
       'Mesin OCR terlalu lama disiapkan.',
-    ).catch((e) => {
+    ).then((w) => { workerObj = w; return w }).catch((e) => {
       workerCache = null
+      workerObj = null
       const luring = typeof navigator !== 'undefined' && navigator.onLine === false
       throw new Error(luring
         ? 'Mesin OCR belum terunduh untuk offline. Sambungkan internet sekali, buka form ini sampai status OCR siap offline, lalu coba lagi.'
@@ -452,21 +468,30 @@ export async function siapkanOcrOffline() {
   }
 }
 
-async function ocrSatu(worker, canvas, psm) {
+async function ocrSatu(worker, canvas, psm, epoch = epochOcr) {
   try {
-    await worker.setParameters({ tessedit_pageseg_mode: psm, preserve_interword_spaces: '1' })
-    const r = await denganBatasWaktu(
-      worker.recognize(canvas),
-      60000,
-      'Pembacaan struk terlalu lama dan dihentikan. Coba foto yang lebih tegak dan terang, atau isi manual.',
-    )
+    await Promise.race([
+      worker.setParameters({ tessedit_pageseg_mode: psm, preserve_interword_spaces: '1' }),
+      janjiBatalOcr(epoch),
+    ])
+    const r = await Promise.race([
+      denganBatasWaktu(
+        worker.recognize(canvas),
+        60000,
+        'Pembacaan struk terlalu lama dan dihentikan. Coba foto yang lebih tegak dan terang, atau isi manual.',
+      ),
+      janjiBatalOcr(epoch),
+    ])
     const teks = r.data.text || ''
     return { psm, teks, conf: r.data.confidence || 0, alnum: (teks.match(/[A-Za-z0-9]/g) || []).length }
   } catch (e) {
+    if (e?.message === PESAN_BATAL_OCR) throw e
     if (/terlalu lama/.test(e?.message || '')) {
       // Worker macet: matikan supaya scan berikutnya mulai bersih,
       // dan lempar agar UI berhenti dengan pesan jelas (bukan mentok).
-      workerCache = null
+      // Hanya kosongkan cache bila worker ini masih yang terdaftar —
+      // scan baru sesudah batal tidak boleh kehilangan worker-nya.
+      if (workerObj === worker) { workerCache = null; workerObj = null }
       try { await worker.terminate() } catch { /* abaikan */ }
       throw e
     }
@@ -895,7 +920,7 @@ export function cariMerchant(teks) {
 
   // 0a) Brand minimarket dikenal (logo sering garbled: "Ind ma wl").
   for (const b of baris) {
-    if (/indomaret|indomarco|ind[a-z]{0,3}maret|ind\s*ma\b|ond\s*marel|indomare/i.test(b)) return 'Indomaret'
+    if (/indomaret|indomarco|ind[a-z]{0,3}maret|ind\s*ma\b|ind\s*mar\w*|ond\s*marel|indomare/i.test(b)) return 'Indomaret'
     if (/alfamart/i.test(b)) return 'Alfamart'
     if (/alfamidi/i.test(b)) return 'Alfamidi'
   }
@@ -1051,14 +1076,15 @@ export async function bacaStruk(file, onProgress) {
         ],
       }]
 
-  const worker = await ambilWorkerOcr()
+  const epoch = epochOcr
+  const worker = await Promise.race([ambilWorkerOcr(), janjiBatalOcr(epoch)])
   const kandidatPerGrup = grup.map(() => [])
   const canvasAsli = grup.map((g) => g.asli())
 
   // Tahap 1: citra asli, PSM 6 saja.
   for (let i = 0; i < grup.length; i++) {
     progresOcr = { cb: onProgress, ...rentangProgresOcr('tahap1', i, grup.length) }
-    kandidatPerGrup[i].push({ varian: 'asli', ...(await ocrSatu(worker, canvasAsli[i], '6')) })
+    kandidatPerGrup[i].push({ varian: 'asli', ...(await ocrSatu(worker, canvasAsli[i], '6', epoch)) })
   }
   const tahap1 = kandidatPerGrup.map((daftar) => daftar[0])
   const confTahap1 = Math.round(tahap1.reduce((s, h) => s + Math.max(0, h.conf), 0) / tahap1.length)
@@ -1082,7 +1108,7 @@ export async function bacaStruk(file, onProgress) {
   for (let n = 0; n < langkah.length; n++) {
     const [i, nama, cv, psm] = langkah[n]
     progresOcr = { cb: onProgress, ...rentangProgresOcr('eskalasi', n, langkah.length) }
-    kandidatPerGrup[i].push({ varian: nama, ...(await ocrSatu(worker, cv, psm)) })
+    kandidatPerGrup[i].push({ varian: nama, ...(await ocrSatu(worker, cv, psm, epoch)) })
     // Berhenti dini: gabungan kandidat sudah lengkap (total+tanggal+
     // merchant+keterangan) — varian sisa hanya menambah detik di HP.
     if (n >= 1) {
@@ -1126,7 +1152,7 @@ export async function bacaStruk(file, onProgress) {
       stripKepala.getContext('2d').drawImage(putar, 0, 0)
       for (const [cv, psm] of [[praProsesAdaptif(putar, 1600), '6'], [praProsesCrop(putar, 1600), '11'], [praProsesAsli(stripKepala, 1600), '6']]) {
         progresOcr = { cb: onProgress, ...rentangProgresOcr('rotasi', langkahRotasi++, 6) }
-        const r = await ocrSatu(worker, cv, psm)
+        const r = await ocrSatu(worker, cv, psm, epoch)
         teksPutar.push(r.teks)
         confPutar = Math.max(confPutar, r.conf)
       }
@@ -1137,8 +1163,24 @@ export async function bacaStruk(file, onProgress) {
       const skorKini = skorKelengkapanHasil(hasilAkhir)
       if (skorCalon > skorKini || (skorCalon === skorKini && calon.total && confPutar > confRata)) {
         hasilAkhir = { ...calon, rotasiOcr: derajat }
+        kandidatTeksSelaras.length = 0
         kandidatTeksSelaras.push({ teks: teksPutar.join('\n'), conf: confPutar })
       }
+    }
+  }
+  // Brand minimarket sering hanya ada di logo/kepala struk yang terpotong
+  // varian pra-proses (merchant jadi garble alamat). Bila belum ketemu
+  // brand, OCR strip kepala 18% sekali dan terima hanya brand dikenal.
+  if (!pakaiGundam && !/^(indomaret|alfamart|alfamidi)$/i.test(String(hasilAkhir.merchant || '').trim())) {
+    const stripKepala = document.createElement('canvas')
+    stripKepala.width = w0
+    stripKepala.height = Math.round(h0 * 0.18)
+    stripKepala.getContext('2d').drawImage(img, 0, 0)
+    const r = await ocrSatu(worker, praProsesCrop(stripKepala, 1600), '6', epoch)
+    const brand = cariMerchant(r.teks)
+    if (/^(indomaret|alfamart|alfamidi)$/i.test(brand)) {
+      hasilAkhir = { ...hasilAkhir, merchant: brand }
+      kandidatTeksSelaras.push({ teks: r.teks, conf: r.conf })
     }
   }
   progresOcr = null
@@ -1344,13 +1386,22 @@ export function susunMarkdownStruk({ merchant, tanggal, total, sumber, barang, p
 
 /** Lepas worker Tesseract (panggil saat komponen dilepas, hemat memori). */
 export async function matikanOcr() {
-  if (workerCache) {
+  // Batalkan pipeline yang sedang jalan dulu: recognize() pada worker yang
+  // dimatikan tidak pernah selesai, jadi tanpa penolakan epoch ini scan
+  // yang dibatalkan menggantung sampai timeout 60 detik.
+  epochOcr++
+  tolakBatalOcr?.(new Error(PESAN_BATAL_OCR))
+  tolakBatalOcr = null
+  progresOcr = null
+  const cache = workerCache
+  workerCache = null
+  workerObj = null
+  if (cache) {
     try {
-      const w = await workerCache
+      const w = await cache
       await w.terminate()
     } catch {
       /* abaikan */
     }
-    workerCache = null
   }
 }
