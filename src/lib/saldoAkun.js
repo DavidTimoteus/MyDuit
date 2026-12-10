@@ -8,10 +8,13 @@ export function opsiAkunSaldo(akunList, nominal, tambahanPerId = {}) {
   return (akunList || []).map((a) => {
     const tersedia = saldoTersedia(a, tambahanPerId[a.id])
     const kurang = n > 0 && tersedia < n
+    const rp = (v) => `Rp${v.toLocaleString('id-ID')}`
     return {
       value: a.id,
-      label: kurang ? `${a.nama} — saldo kurang` : a.nama,
+      label: a.nama,
       disabled: kurang,
+      // Preview hanya untuk yang bisa bayar; yang kurang cukup redup.
+      sublabel: !kurang && n > 0 ? `Saldo ${rp(tersedia)} − bayar ${rp(n)} = sisa ${rp(tersedia - n)}` : undefined,
     }
   })
 }
