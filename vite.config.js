@@ -4,6 +4,23 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 import { fileURLToPath } from 'node:url'
+import { copyFileSync, mkdirSync } from 'node:fs'
+
+// Salin aset OCR Tesseract ke dist/ocr agar same-origin (CSP script-src
+// 'self' memblokir default CDN jsdelivr; scan gagal di HP karenanya).
+const salinAsetOcr = {
+  name: 'salin-aset-ocr',
+  apply: 'build',
+  closeBundle() {
+    const salin = (dari, ke) => { mkdirSync(new URL('.', `file://${ke}`).pathname, { recursive: true }); copyFileSync(dari, ke) }
+    const dist = fileURLToPath(new URL('./dist/ocr/', import.meta.url))
+    salin(fileURLToPath(new URL('./node_modules/tesseract.js/dist/worker.min.js', import.meta.url)), `${dist}worker.min.js`)
+    for (const f of ['tesseract-core-lstm.wasm.js', 'tesseract-core-simd-lstm.wasm.js', 'tesseract-core-relaxedsimd-lstm.wasm.js'])
+      salin(fileURLToPath(new URL(`./node_modules/tesseract.js-core/${f}`, import.meta.url)), `${dist}${f}`)
+    for (const l of ['ind', 'eng'])
+      salin(fileURLToPath(new URL(`./node_modules/@tesseract.js-data/${l}/4.0.0_best_int/${l}.traineddata.gz`, import.meta.url)), `${dist}lang/${l}.traineddata.gz`)
+  },
+}
 
 // Path absolut ke stub kosong (lihat resolve.alias di bawah).
 const emptyStub = fileURLToPath(new URL('./src/lib/empty-stub.js', import.meta.url))
@@ -79,6 +96,7 @@ export default defineConfig({
     ],
   },
   plugins: [
+    salinAsetOcr,
     react(),
     tailwindcss(),
     VitePWA({
@@ -164,12 +182,12 @@ export default defineConfig({
           // Font teks Manrope + ikon Material Symbols lokal, ikut precache
           // fonts/*.woff2 di atas — tidak ada Google Fonts lagi.
           // Aset OCR (Tesseract): worker, WASM core, dan model bahasa (ind/eng)
-          // diunduh dari CDN jsdelivr. Di-cache agar pemakaian KEDUA dan
+          // same-origin di /ocr (salinAsetOcr). Di-cache agar pemakaian KEDUA dan
           // seterusnya berjalan offline — konsisten dengan janji offline-first
           // app. CacheFirst karena aset ini berversi (URL mengandung versi) dan
           // tidak akan berubah.
           {
-            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/npm\/(?:tesseract\.js|tesseract\.js-core|@tesseract\.js-data)\/.*/i,
+            urlPattern: /\/ocr\/.*/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'myduit-ocr-assets',
