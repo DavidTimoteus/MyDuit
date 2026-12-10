@@ -200,6 +200,25 @@ lulus — anon ditolak semua jalur termasuk insert/update/delete
 langsung (F-03), JWT palsu ditolak, Google OAuth aktif; JWT user
 nyata dan RLS dua JWT tetap dilewati karena token uji tidak diisi,
 dan konflik dua perangkat nyata end-to-end tetap belum terbukti.
+Verifikasi ulang 10 Des 2026 19:36 WIB di main `cd8c8bb`: migrasi 0037
+batch ops terpasang produksi dan uji platform lulus ulang (anon + JWT
+palsu ditolak, Google OAuth aktif; JWT nyata dilewati). Uji PGlite
+`uji-skema.mjs` 261/261, termasuk 8 cek baru batch 0037: batch ulang
+tidak menggandakan saldo, konflik base_version + op racun di tengah
+batch tidak menggagalkan op tetangga (hasil ok,konflik,tidak_valid,ok),
+batch >100 op dan bukan array ditolak, batch user B atas data A tidak
+ada yang ok dan tidak mengubah data A, anon ditolak memanggil batch.
+Ini bukti simulasi dua sesi di Postgres lokal, BUKAN uji dua perangkat
+nyata — yang terakhir tetap belum terbukti.
+Verifikasi ulang 10 Des 2026 20:28 WIB di main `00aeb2e` (PR #48,
+tes batch konflik 0037 ter-merge): `VITE_BACKEND=supabase npm run check`
+lulus (bundel utama `index-CgnDWe57.js` 124,93 kB),
+`node supabase/tests/uji-skema.mjs` 261/261, dan
+`npm run test:platform` lulus — anon ditolak semua jalur termasuk
+insert/update/delete langsung (F-03), JWT palsu ditolak, Google OAuth
+aktif; JWT user nyata dan RLS dua JWT tetap dilewati karena token uji
+tidak diisi, dan konflik dua perangkat nyata end-to-end tetap belum
+terbukti.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 

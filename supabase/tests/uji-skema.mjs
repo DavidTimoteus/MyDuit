@@ -1107,6 +1107,51 @@ cek('0037: batch 2 ok + 1 tidak_valid', r.rows[0].h.hasil.length===3 && r.rows[0
 r=await db.query(`select terapkan_ops_batch($1::jsonb) h`,[batchOps])
 cek('0037: batch ulang idempoten', r.rows[0].h.hasil[0].status==='duplikat' || r.rows[0].h.hasil[0].status==='ok')
 await db.exec(`reset role;`)
+r=await db.query(`select saldo_cache from akun where id='36363636-3636-3636-3636-363636363602'`)
+cek('0037: batch ulang tidak menggandakan saldo', Number(r.rows[0].saldo_cache)===103000)
+// 0037: konflik + op racun di tengah batch tidak menggagalkan tetangganya
+// (simulasi dua perangkat: edit base_version basi sesudah perangkat lain
+// menang), urutan hasil dipertahankan, cache hanya berubah untuk op ok.
+await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
+const akunAda='36363636-3636-3636-3636-363636363602'
+const batchCampur = JSON.stringify([
+  {tipe:'transaksi',op_id:'37373737-3737-3737-3737-373737373704',id:'37373737-3737-3737-3737-373737373714',base_version:0,data:{jenis:'pemasukan',jumlah:500,akun_id:akunAda,tanggal:'2026-12-09'}},
+  {tipe:'transaksi',op_id:'37373737-3737-3737-3737-373737373705',id:'37373737-3737-3737-3737-373737373711',base_version:99,data:{jenis:'pemasukan',jumlah:9999,akun_id:akunAda,tanggal:'2026-12-09'}},
+  {tipe:'transaksi',op_id:'bukan-uuid',id:'37373737-3737-3737-3737-373737373715',base_version:0,data:{jenis:'pemasukan',jumlah:1,akun_id:akunAda,tanggal:'2026-12-09'}},
+  {tipe:'transaksi',op_id:'37373737-3737-3737-3737-373737373706',id:'37373737-3737-3737-3737-373737373716',base_version:0,data:{jenis:'pemasukan',jumlah:700,akun_id:akunAda,tanggal:'2026-12-09'}},
+])
+r=await db.query(`select terapkan_ops_batch($1::jsonb) h`,[batchCampur])
+cek('0037: batch ok+konflik+racun+ok berurutan', r.rows[0].h.hasil.map(x=>x.status).join(',')==='ok,konflik,tidak_valid,ok')
+await db.exec(`reset role;`)
+r=await db.query(`select (select saldo_cache from akun where id='${akunAda}') saldo,
+  (select jumlah from transaksi where id='37373737-3737-3737-3737-373737373711') jumlah`)
+cek('0037: konflik/racun batch tidak mengubah jumlah, saldo hanya op ok', Number(r.rows[0].jumlah)===1000 && Number(r.rows[0].saldo)===104200)
+// 0037: batas ukuran + bentuk payload ditolak keras, bukan diproses sebagian.
+await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
+let batchBesar=false
+try{await db.query(`select terapkan_ops_batch($1::jsonb)`,[JSON.stringify(Array.from({length:101},()=>({tipe:'transaksi'})))])}catch(e){batchBesar=String(e.message).includes('maksimal 100')}
+cek('0037: batch 101 op ditolak', batchBesar)
+let batchBukanArray=false
+try{await db.query(`select terapkan_ops_batch('{}'::jsonb)`)}catch(e){batchBukanArray=String(e.message).includes('harus array')}
+cek('0037: batch bukan array ditolak', batchBukanArray)
+// 0037: user B tidak bisa menyentuh baris/akun A lewat batch.
+await db.exec(`reset role; update auth._sesi set uid='${B}'; set role authenticated;`)
+const batchB = JSON.stringify([
+  {tipe:'transaksi',op_id:'37373737-3737-3737-3737-373737373707',id:'37373737-3737-3737-3737-373737373711',base_version:1,data:{jenis:'pemasukan',jumlah:8888,akun_id:akunAda,tanggal:'2026-12-09'}},
+  {tipe:'transaksi',op_id:'37373737-3737-3737-3737-373737373708',id:'37373737-3737-3737-3737-373737373717',base_version:0,data:{jenis:'pemasukan',jumlah:8888,akun_id:akunAda,tanggal:'2026-12-09'}},
+])
+r=await db.query(`select terapkan_ops_batch($1::jsonb) h`,[batchB])
+cek('0037: batch user B atas data A tidak ada yang ok', r.rows[0].h.hasil.every(x=>x.status!=='ok'))
+await db.exec(`reset role;`)
+r=await db.query(`select (select saldo_cache from akun where id='${akunAda}') saldo,
+  (select jumlah from transaksi where id='37373737-3737-3737-3737-373737373711') jumlah,
+  (select count(*)::int from transaksi where id='37373737-3737-3737-3737-373737373717') sisipan_b`)
+cek('0037: batch B tidak mengubah data A', Number(r.rows[0].saldo)===104200 && Number(r.rows[0].jumlah)===1000 && r.rows[0].sisipan_b===0)
+// 0037: anon tidak bisa memanggil batch sama sekali.
+await db.exec(`set role anon;`)
+let batchAnon=false
+try{await db.query(`select terapkan_ops_batch('[]'::jsonb)`)}catch{batchAnon=true}
+cek('0037: anon ditolak memanggil batch', batchAnon)
 await db.exec(`reset role;`)
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)
