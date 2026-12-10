@@ -118,8 +118,11 @@ const renderKartuMobile = (kartu) => renderToString(
 )
 const htmlPiutangMobile = renderKartuMobile({ id: 'p1', namaPihak: 'Teman', total: 500000, sisa: 500000, status: 'Belum Lunas', tipe: 'Utang', arah: 'piutang' })
 const htmlUtangMobile = renderKartuMobile({ id: 'u1', namaPihak: 'Bank', total: 500000, sisa: 500000, status: 'Belum Lunas', tipe: 'Utang' })
-cek('kartu mobile piutang memakai Terima Pembayaran/Pelunasan', htmlPiutangMobile.includes('Terima Pembayaran') && htmlPiutangMobile.includes('Terima Pelunasan') && !htmlPiutangMobile.includes('Lunasin'))
-cek('kartu mobile utang memakai Bayar/Bayar Lunas', htmlUtangMobile.includes('Bayar Lunas') && htmlUtangMobile.includes('>Bayar<'))
+// Daftar baris padat: aksi TIDAK tampil sebelum baris diketuk (expand).
+cek('daftar satu kartu divide-y', mobile.includes('divide-y divide-slate-300/50'))
+cek('baris bisa expand aria-expanded', mobile.includes('aria-expanded={terbuka}'))
+cek('aksi piutang ada di panel expand', mobile.includes("piutang ? 'terima'") && mobile.includes("piutang ? 'terima_pelunasan'"))
+cek('default tanpa tombol Bayar per item', !htmlUtangMobile.includes('>Bayar<') && !htmlPiutangMobile.includes('Terima Pembayaran'))
 
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${total - galat.length}/${total} cek lolos`)
 if (galat.length) throw new Error(`Kontrak chip mobile gagal: ${galat.join(' | ')}`)

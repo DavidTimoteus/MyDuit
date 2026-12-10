@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import { formatRupiah, tanggalPendek } from '../../lib/format.js'
 import { useKursVersi } from '../../lib/useKurs.js'
 import { cekLunasUtang } from './UtangView.jsx'
@@ -29,7 +29,7 @@ function statusKartu(t, tr = tTerjemah) {
   if (lunas)
     return {
       label: tr('lunas'),
-      cls: 'solid-primary text-white',
+      cls: 'text-primary',
       aksen: 'bg-[#36AE7C]',
       lunas,
       terlambat,
@@ -99,46 +99,52 @@ function teksJatuhTempo(t, st, tr = tTerjemah) {
 }
 
 
-const BarisUtangMobile = memo(function BarisUtangMobile({ t, onBayar, onLunasin, onEdit, onHapus }) {
+const BarisUtangMobile = memo(function BarisUtangMobile({ t, terbuka, onToggle, onBayar, onLunasin, onEdit, onHapus }) {
   const { t: tr } = useBahasa()
   const st = statusKartu(t, tr)
   const piutang = t.arah === 'piutang'
   const terbayar = Math.max(0, (t.total || 0) - (t.sisa || 0))
   const persen = t.total > 0 ? Math.round((terbayar / t.total) * 100) : 0
   return (
-    <li className="neu-card relative overflow-hidden rounded-2xl bg-[#E5E5E5] px-3 py-2.5">
-      <span className={`absolute inset-y-0 left-0 w-1 ${st.aksen}`} aria-hidden="true" />
-      <div className="flex items-center gap-2 pl-1">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-black leading-tight text-slate-800">{t.namaPihak}</p>
-          <p className="truncate text-[11px] font-semibold text-slate-600">
+    <li>
+      <button type="button" onClick={() => onToggle(t.id)} aria-expanded={terbuka} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left active:bg-slate-900/5">
+        <span className={`h-8 w-1 shrink-0 rounded-full ${st.aksen}`} aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-black leading-tight text-slate-800">{t.namaPihak}</span>
+          <span className="block truncate text-[11px] font-semibold leading-tight text-slate-600">
             {piutang ? tr('piutang') : t.tipe}
             {t.tipe === 'Cicilan' && t.cicilanPerBulan > 0 ? ` · ${formatRupiah(t.cicilanPerBulan)}${tr('per_bulan_singkat')}` : ''}
             {' · '}{teksJatuhTempo(t, st, tr)}
-          </p>
+          </span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className={`block font-mono text-sm font-black leading-tight tabular-nums ${st.lunas ? 'text-primary' : 'text-slate-800'}`}>{formatRupiah(Math.max(0, Number(t.sisa) || 0))}</span>
+          <span className={`block text-[10px] font-extrabold leading-tight ${st.cls}`}>{st.label} · {persen}%</span>
+        </span>
+        <span className={`material-symbols-outlined icon-xs shrink-0 text-slate-500 transition-transform ${terbuka ? 'rotate-180' : ''}`} aria-hidden="true">expand_more</span>
+      </button>
+      {terbuka && (
+        <div className="px-3 pb-3 pl-[22px]">
+          <div className="h-1.5 overflow-hidden rounded-full neu-inset bg-[#E5E5E5]" role="progressbar" aria-valuenow={persen} aria-valuemin={0} aria-valuemax={100} aria-label={`${piutang ? 'Diterima' : tr('terbayar')} ${persen}%`}>
+            <div className={`progress-bar-fill h-full w-full rounded-full ${st.lunas ? 'bg-[#36AE7C]' : st.terlambat ? 'bg-[#EB5353]' : 'bg-[#187498]'}`} style={{ transform: `scaleX(${Math.max(persen > 0 ? 0.03 : 0, Math.min(1, persen / 100))})` }} />
+          </div>
+          <div className="mt-2 flex items-center gap-1.5">
+            {!st.lunas && <>
+              <button onClick={() => onBayar?.(t)} className="neu-btn-primary solid-primary h-9 flex-1 rounded-xl px-3 text-xs font-bold text-white active:scale-95">{tr(piutang ? 'terima' : t.tipe === 'Cicilan' ? 'bayar_cicilan' : 'bayar')}</button>
+              <button onClick={() => onLunasin?.(t)} className="neu-btn h-9 flex-1 rounded-xl bg-[#E5E5E5] px-3 text-xs font-bold text-slate-700 active:scale-95">{tr(piutang ? 'terima_pelunasan' : t.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin')}</button>
+            </>}
+            <button onClick={() => onEdit?.(t)} aria-label={tr('edit_utang_nama_aria', { nama: t.namaPihak })} className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 active:scale-95"><span className="material-symbols-outlined icon-xs">edit</span></button>
+            <button onClick={() => onHapus?.(t)} aria-label={tr('hapus_utang_nama_aria', { nama: t.namaPihak })} className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 hover:text-danger active:scale-95"><span className="material-symbols-outlined icon-xs">delete</span></button>
+          </div>
         </div>
-        <div className="shrink-0 text-right">
-          <p className={`font-mono text-sm font-black tabular-nums ${st.lunas ? 'text-primary' : 'text-slate-800'}`}>{formatRupiah(Math.max(0, Number(t.sisa) || 0))}</p>
-          <p className={`text-[10px] font-extrabold ${st.cls}`}>{st.label} · {persen}%</p>
-        </div>
-      </div>
-      <div className="ml-1 mt-2 h-1.5 overflow-hidden rounded-full neu-inset bg-[#E5E5E5]" role="progressbar" aria-valuenow={persen} aria-valuemin={0} aria-valuemax={100} aria-label={`${piutang ? 'Diterima' : tr('terbayar')} ${persen}%`}>
-        <div className={`progress-bar-fill h-full w-full rounded-full ${st.lunas ? 'bg-[#36AE7C]' : st.terlambat ? 'bg-[#EB5353]' : 'bg-[#187498]'}`} style={{ transform: `scaleX(${Math.max(persen > 0 ? 0.03 : 0, Math.min(1, persen / 100))})` }} />
-      </div>
-      <div className="ml-1 mt-2 flex items-center gap-1.5">
-        {!st.lunas && <>
-          <button onClick={() => onBayar?.(t)} className="neu-btn-primary solid-primary h-8 flex-1 rounded-xl px-3 text-xs font-bold text-white active:scale-95">{tr(piutang ? 'terima' : t.tipe === 'Cicilan' ? 'bayar_cicilan' : 'bayar')}</button>
-          <button onClick={() => onLunasin?.(t)} className="neu-btn h-8 flex-1 rounded-xl bg-[#E5E5E5] px-3 text-xs font-bold text-slate-700 active:scale-95">{tr(piutang ? 'terima_pelunasan' : t.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin')}</button>
-        </>}
-        <button onClick={() => onEdit?.(t)} aria-label={tr('edit_utang_nama_aria', { nama: t.namaPihak })} className="neu-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 active:scale-95"><span className="material-symbols-outlined icon-xs">edit</span></button>
-        <button onClick={() => onHapus?.(t)} aria-label={tr('hapus_utang_nama_aria', { nama: t.namaPihak })} className="neu-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 hover:text-danger active:scale-95"><span className="material-symbols-outlined icon-xs">delete</span></button>
-      </div>
+      )}
     </li>
   )
 })
 
 export default function UtangMobile({ ringkasan, terurut, filter, setFilter, onBayar, onLunasin, onEdit, onHapus }) {
   const { t: tr } = useBahasa()
+  const [terbukaId, setTerbukaId] = useState(null)
   useKursVersi()
   const ringkas = [
     { label: 'Total', nilai: formatRupiah(ringkasan.totalSisa), sub: `${ringkasan.aktifCount} aktif`, cls: 'text-danger' },
@@ -183,8 +189,8 @@ export default function UtangMobile({ ringkasan, terurut, filter, setFilter, onB
           <p className="mt-1 text-xs text-slate-600">Gunakan tombol + untuk mencatat utang, cicilan, atau piutang baru.</p>
         </div>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {terurut.map((t) => <BarisUtangMobile key={t.id} t={t} onBayar={onBayar} onLunasin={onLunasin} onEdit={onEdit} onHapus={onHapus} />)}
+        <ul className="neu-card divide-y divide-slate-300/50 overflow-hidden rounded-2xl bg-[#E5E5E5]">
+          {terurut.map((t) => <BarisUtangMobile key={t.id} t={t} terbuka={terbukaId === t.id} onToggle={(id) => setTerbukaId((kini) => (kini === id ? null : id))} onBayar={onBayar} onLunasin={onLunasin} onEdit={onEdit} onHapus={onHapus} />)}
         </ul>
       )}
     </div>
