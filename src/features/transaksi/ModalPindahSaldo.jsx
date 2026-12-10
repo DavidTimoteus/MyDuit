@@ -10,6 +10,7 @@ import { portalBody } from '../../lib/portal.js'
 import { pesanErrorSimpan } from '../../lib/pesanError.js'
 import { useBahasa } from '../../lib/i18n.js'
 import { opsiAkunSaldo } from '../../lib/saldoAkun.js'
+import PreviewSaldo from '../../components/PreviewSaldo.jsx'
 
 // Modal Pindah Saldo — markup persis GAS #modalPindahSaldo
 // (clay-sheet clay-key-blue max-w-md; Tanggal, Dari*, Ke*, Nominal*, Catatan;
@@ -169,6 +170,7 @@ export default function ModalPindahSaldo({ uid, open, onClose, akunList }) {
               {tr('dari_rekening')} <span className="text-red-700">*</span>
             </label>
             <ClaySelect value={dariId} onChange={setDariId} placeholder={tr('pilih_rekening_sumber')} options={opsiSumber} />
+            <PreviewSaldo akun={akunList.find((a) => a.id === dariId)} nominal={konversiKeBasis(parseInputTampil(jumlah))} kata="pindah" />
           </div>
 
           <div className="flex flex-col gap-1">

@@ -207,6 +207,14 @@ export function buatAdaptorSupabase({ url: urlMentah, anonKey, token, fetchFn = 
         body: JSON.stringify({ p_konfirmasi: konfirmasi }),
       })
     },
+    // Versi baris server untuk resolusi konflik "pakai versi saya".
+    // Whitelist tabel; RLS membatasi ke baris milik user sendiri.
+    async bacaVersiBaris(tabel, id) {
+      const TABEL_VERSI = ['akun', 'kategori', 'utang', 'transaksi', 'budget']
+      if (!TABEL_VERSI.includes(tabel) || !id) return null
+      const baris = await panggil(`/rest/v1/${tabel}?select=version&id=eq.${encodeURIComponent(id)}`)
+      return baris?.[0]?.version ?? null
+    },
     async hitungBaris(tabel) {
       // Whitelist + count=exact: PostgREST memotong array di 1000 baris
       // bawaan, jadi rows.length mengecilkan hitungan impor besar dan

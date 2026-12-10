@@ -147,8 +147,13 @@ export default function PeriksaData({ uid, disabled }) {
                 Konflik sinkronisasi ({op.tipe || op.tabel || 'op'}): versi server menang bila konflik
                 dibuang; saldo lokal dipulihkan dari server. Selama konflik ada, saldo belum final.
               </p>
-              <button type="button" disabled={sibuk || disabled} onClick={() => buangKonflik(op.opId)}
+              <button type="button" disabled={sibuk || disabled}
+                onClick={() => window.dispatchEvent(new CustomEvent('myduit:buka-konflik'))}
                 className="clay-btn clay-key-blue solid-blue btn-md mt-2 w-full text-xs font-extrabold text-white disabled:opacity-50">
+                Buka Halaman Konflik
+              </button>
+              <button type="button" disabled={sibuk || disabled} onClick={() => buangKonflik(op.opId)}
+                className="clay-btn clay-btn-secondary btn-md mt-2 w-full text-xs font-bold text-slate-600 disabled:opacity-50">
                 Buang Konflik, Pulihkan dari Server
               </button>
             </div>

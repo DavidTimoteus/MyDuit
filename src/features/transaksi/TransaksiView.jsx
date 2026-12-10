@@ -568,9 +568,9 @@ export default function TransaksiView({ user }) {
             </div>
           </header>
 
-          <div className="flex flex-wrap gap-2.5 lg:flex-nowrap lg:items-center">
+          <div className="flex flex-wrap gap-2.5 xl:flex-nowrap xl:items-center">
           {/* Kartu pencarian & filter */}
-          <div className="clay clay-card clay-key-neutral min-w-0 flex-1 basis-full lg:basis-auto rounded-[22px] p-2.5 sm:p-3">
+          <div className="clay clay-card clay-key-neutral min-w-0 flex-1 basis-full xl:basis-auto rounded-[22px] p-2.5 sm:p-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="relative min-w-0 flex-1">
                 <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 icon-lg text-textSecondary pointer-events-none select-none">search</span>
@@ -647,13 +647,23 @@ export default function TransaksiView({ user }) {
             aria-label={tr('catat_transaksi')}
             className="hidden h-14 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[22px] px-4 text-xs font-bold text-white transition-all hover:brightness-105 active:scale-95 md:flex xl:hidden"
             style={{
-              background: jenis === 'pemasukan' ? '#36AE7C' : '#1E293B',
+              background: jenis === 'pemasukan' ? '#36AE7C' : '#1E6B48',
               boxShadow:
                 '-4px -4px 10px rgba(255,255,255,.7), 4px 4px 10px rgba(0,0,0,.15)',
             }}
           >
             <span className="material-symbols-outlined shrink-0 icon-md">add_circle</span>
             <span className="truncate">{tr(jenis === 'pemasukan' ? 'tambah_pemasukan' : 'catat_transaksi')}</span>
+          </button>
+
+          {/* Pindah Saldo web md-xl: panel kanan (aksi cepat) hanya tampil xl+ */}
+          <button
+            onClick={() => setPindahOpen(true)}
+            aria-label={tr('pindah_saldo')}
+            className="hidden h-14 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[22px] px-3.5 text-xs font-bold clay-btn clay-btn-secondary text-slate-700 md:flex lg:max-w-[170px] lg:flex-none xl:hidden"
+          >
+            <span className="material-symbols-outlined shrink-0 icon-md text-primary">swap_horiz</span>
+            <span className="truncate">{tr('pindah_saldo')}</span>
           </button>
         </div>
 

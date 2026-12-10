@@ -1519,9 +1519,10 @@ input[type="checkbox"]:disabled {
 }
 .clay-select-option.is-empty:hover { background: transparent; }
 .clay-select-option.is-disabled {
-  color: #a8b3bf;
+  color: #94a3b8;
   cursor: not-allowed;
   font-weight: 500;
+  opacity: 0.55;
 }
 .clay-select-option.is-disabled:hover { background: transparent; }
 .clay-select-sublabel {
@@ -4239,6 +4240,18 @@ input[type="checkbox"]:disabled {
       -1.5px -1.5px 4px rgba(255, 255, 255, 0.75),
       inset 0 0 0 rgba(166, 171, 189, 0),
       inset 0 0 0 rgba(255, 255, 255, 0) !important;
+  }
+
+  [data-theme="neumorphism"] .clay-select-option.is-disabled,
+  [data-theme="neumorphism"] .clay-select-option.is-disabled.is-selected {
+    background-color: rgba(0, 0, 0, 0.03) !important;
+    color: #94A3B8 !important;
+    font-weight: 500 !important;
+    opacity: 0.55;
+    cursor: not-allowed;
+    box-shadow:
+      inset 1.5px 1.5px 3px rgba(166, 171, 189, 0.35),
+      inset -1.5px -1.5px 3px rgba(255, 255, 255, 0.70) !important;
   }
 
   /* ===== DATE PICKER & NESTED CAPSULE INPUT SEAMLESS TRANSPARENCY ===== */
