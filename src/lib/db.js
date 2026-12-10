@@ -24,7 +24,7 @@ import {
 import { getFirebase } from './firebase.js'
 import { cariDuplikatKategori, normalisasiNamaKategori } from './kategori.js'
 import { IS_DEMO_UID, MOCK_AKUN, MOCK_BUDGET, MOCK_KATEGORI, MOCK_PEMBAYARAN_UTANG, MOCK_TRANSAKSI, MOCK_UTANG } from './mockData.js' 
-import { MAX_NOMINAL, jamSekarang, jamValid, kanonikTanggal, negaraUntukMataUang, simpanNegaraManual, uangAktif } from './format.js'
+import { MAX_NOMINAL, isoHariIni, jamSekarang, jamValid, kanonikTanggal, negaraUntukMataUang, simpanNegaraManual, uangAktif } from './format.js'
 import { bacaBasisMataUang, bacaStatusBasis, buatSnapshotKurs, desimalMataUang, mataUangDidukung, segarkanKursGlobal, simpanBasisMataUang } from './kurs.js'
 import { sudahDiproses, tandaiDiproses } from './idempotensi.js'
 import { pesanErrorSimpan } from './pesanError.js'
@@ -1358,22 +1358,28 @@ export function utangRef(uid, id) {
   return doc(db, 'users', uid, 'utang', id)
 }
 
-export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, arah, cicilanPerBulan, tglJatuhTempo, sisaLama, totalLama }) {
+export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, arah, cicilanPerBulan, tglJatuhTempo, sisaLama, totalLama, sumberDanaId }) {
   const namaBersih = potongTeks(namaPihak, 150)
   if (!namaBersih) throw new Error('Nama pihak wajib diisi.')
   const totalInt = wajibAngkaPositif(total, 'Total utang')
   const tipeAman = tipe === 'Cicilan' ? 'Cicilan' : 'Utang'
   const cicilanInt = tipeAman === 'Cicilan' ? Math.max(0, angkaAman(cicilanPerBulan)) : 0
-  if (sbAktif(uid)) return facadeSupabase.simpanUtang(uid, { id, namaPihak: namaBersih, deskripsi: potongTeks(deskripsi, 500), total: totalInt, tipe: tipeAman, arah: arah === 'piutang' ? 'piutang' : 'utang', cicilanPerBulan: cicilanInt || null, tglJatuhTempo: tglJatuhTempo || null })
+  const arahAman = arah === 'piutang' ? 'piutang' : 'utang'
+  // Piutang BARU = memberi utang: wajib sumber dana, saldo dipotong tepat
+  // sekali. Edit piutang lama (id ada) tidak pernah memotong lagi.
+  const beriPiutang = !id && arahAman === 'piutang'
+  if (beriPiutang && !sumberDanaId) throw new Error('Pilih rekening sumber dana untuk piutang baru.')
+  if (sbAktif(uid)) return facadeSupabase.simpanUtang(uid, { id, namaPihak: namaBersih, deskripsi: potongTeks(deskripsi, 500), total: totalInt, tipe: tipeAman, arah: arahAman, cicilanPerBulan: cicilanInt || null, tglJatuhTempo: tglJatuhTempo || null, sumberDanaId })
   const data = {
     namaPihak: namaBersih,
     deskripsi: potongTeks(deskripsi, 500),
     total: totalInt,
     tipe: tipeAman,
-    arah: arah === 'piutang' ? 'piutang' : 'utang',
+    arah: arahAman,
     cicilanPerBulan: cicilanInt,
     tglJatuhTempo: tglJatuhTempo ? kanonikTanggal(tglJatuhTempo) : '',
   }
+  const ketBeri = potongTeks(`Beri piutang ${namaBersih}`, 500)
   if (IS_DEMO_UID(uid)) {
     if (id) {
       const idx = MOCK_UTANG.findIndex((u) => u.id === id)
@@ -1386,6 +1392,18 @@ export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, 
       return id
     }
     const newId = 'demo_ut_' + Date.now()
+    if (beriPiutang) {
+      const aIdx = MOCK_AKUN.findIndex((a) => a.id === sumberDanaId && !a.deleted)
+      if (aIdx === -1) throw new Error('Rekening sumber dana tidak ditemukan.')
+      cekSaldoCukup({ saldo: MOCK_AKUN[aIdx].saldo, jumlah: totalInt })
+      const katId = await ambilAtauBuatKategori(uid, 'Piutang', 'pengeluaran')
+      MOCK_AKUN[aIdx] = { ...MOCK_AKUN[aIdx], saldo: (Number(MOCK_AKUN[aIdx].saldo) || 0) - totalInt }
+      MOCK_TRANSAKSI.unshift({
+        id: buatTransaksiId(uid), jumlah: totalInt, jenis: 'pengeluaran',
+        kategoriId: katId, akunId: sumberDanaId, tanggal: isoHariIni(), jam: jamSekarang(),
+        catatan: ketBeri, deleted: false, createdAt: new Date().toISOString(),
+      })
+    }
     MOCK_UTANG.unshift({ id: newId, ...data, sisa: totalInt, status: 'Belum Lunas', deleted: false })
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('myduit:utang-changed'))
     return newId
@@ -1445,6 +1463,54 @@ export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, 
     return hasil
   }
   const ref = doc(userCol(uid, 'utang'))
+  if (beriPiutang) {
+    // Atomik seperti bayarUtang: piutang + transaksi pengeluaran kategori
+    // Piutang + potong saldo sumber dana dalam satu transaksi/batch.
+    const { db } = getFirebase()
+    const katId = await ambilAtauBuatKategori(uid, 'Piutang', 'pengeluaran', { tungguServer: true })
+    const txRef = doc(userCol(uid, 'transaksi'))
+    const akunDoc = akunRef(uid, sumberDanaId)
+    const tgl = isoHariIni()
+    const jam = jamSekarang()
+    const snapKurs = buatSnapshotKurs(bacaBasisMataUang() || 'IDR', tgl)
+    const dokUtang = { ...data, sisa: data.total, status: 'Belum Lunas', deleted: false, createdAt: serverTimestamp() }
+    const dokTx = {
+      jumlah: totalInt, jenis: 'pengeluaran', kategoriId: katId, akunId: sumberDanaId,
+      tanggal: tgl, jam, catatan: ketBeri, kursSnapshot: snapKurs,
+      deleted: false, createdAt: serverTimestamp(),
+    }
+    const mutasiAkun = {
+      saldo: increment(-totalInt), updatedAt: serverTimestamp(),
+      mutasiTerakhir: { delta: -totalInt, keterangan: ketBeri, at: serverTimestamp() },
+    }
+    const pending = adaAkunBaruPending(uid, [sumberDanaId])
+    const tulisBatch = async () => {
+      let akunCache = null
+      try { akunCache = await getDocFromCache(akunDoc) } catch { /* cache belum ada; server yang menjaga */ }
+      if (akunCache?.exists()) cekSaldoCukup({ saldo: akunCache.data()?.saldo, jumlah: totalInt })
+      const batch = writeBatch(db)
+      batch.set(ref, dokUtang)
+      batch.set(txRef, dokTx)
+      batch.update(akunDoc, mutasiAkun)
+      await commitBatchMungkinPending(batch, pending, 'Memberi piutang')
+      return ref.id
+    }
+    const hasil = pending ? await tulisBatch() : await denganTransaksi(
+      db,
+      async (tx) => {
+        const akunSnap = await tx.get(akunDoc)
+        if (!akunSnap.exists()) throw new Error('Rekening sumber dana tidak ditemukan.')
+        cekSaldoCukup({ saldo: akunSnap.data()?.saldo, jumlah: totalInt })
+        tx.set(ref, dokUtang)
+        tx.set(txRef, dokTx)
+        tx.update(akunDoc, mutasiAkun)
+        return ref.id
+      },
+      tulisBatch,
+    )
+    pastikanBasisTerkunciSetelahTulis(uid).catch(() => {})
+    return hasil
+  }
   void setDoc(ref, {
     ...data,
     sisa: data.total,
