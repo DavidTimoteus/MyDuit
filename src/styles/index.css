@@ -93,7 +93,7 @@
 /* Hallmark Floor: Focus-visible instan.
    C01 (audit 25 Nov 2026): outline hijau lama (#36AE7C, 2,80:1 terhadap kanvas)
    dan cincin rgba(45,106,79,0.35) (campuran ~1,6:1) praktis tak terlihat.
-   Outline biru solid #1D4ED8 = 5,32:1 terhadap kanvas, 6,70:1 terhadap putih —
+   Outline hijau tema #1E6B48 = 5,13:1 terhadap kanvas —
    lolos WCAG 2.4.11 (butuh 3:1). */
 button:focus-visible,
 a:focus-visible,
@@ -103,13 +103,13 @@ textarea:focus-visible,
 .clay-btn:focus-visible,
 .clay-chip:focus-visible,
 .clay-card:focus-visible {
-  outline: 2px solid #1D4ED8;
+  outline: 2px solid #1E6B48;
   outline-offset: 2px;
-  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(30, 107, 72, 0.55) !important;
 }
 
 /* Fase 6 (R-14): skip link — tersembunyi di luar layar sampai menerima
-   fokus keyboard, lalu muncul sebagai tombol biru di kiri atas. */
+   fokus keyboard, lalu muncul sebagai tombol hijau di kiri atas. */
 .skip-link {
   position: fixed;
   left: 1rem;
@@ -117,7 +117,7 @@ textarea:focus-visible,
   z-index: 10002;
   padding: 0.5rem 1rem;
   border-radius: 0.75rem;
-  background: #1d4ed8;
+  background: #1E6B48;
   color: #fff;
   font-size: 0.875rem;
   font-weight: 700;
@@ -126,7 +126,7 @@ textarea:focus-visible,
 }
 .skip-link:focus-visible {
   top: 1rem;
-  outline: 3px solid #1d4ed8;
+  outline: 3px solid #1E6B48;
   outline-offset: 2px;
 }
 
@@ -195,9 +195,9 @@ textarea:focus-visible,
   --clay-lip-card-raised: rgba(0, 0, 0, 0.12);
   --clay-lip-chip:        rgba(0, 0, 0, 0.10);
   /* C01: cincin fokus hijau lama praktis tak terlihat di atas kanvas.
-     Biru #1D4ED8 dipakai sebagai indikator fokus di seluruh app. */
-  --clay-focus-ring:      0 0 0 3px rgba(29, 78, 216, 0.55);
-  --clay-focus-glow:      0 0 12px rgba(29, 78, 216, 0.35);
+     Hijau #1E6B48 dipakai sebagai indikator fokus di seluruh app. */
+  --clay-focus-ring:      0 0 0 3px rgba(30, 107, 72, 0.55);
+  --clay-focus-glow:      0 0 12px rgba(30, 107, 72, 0.35);
 
   /* ===== UNIFIED MOTION PHYSICS TOKENS (Emil Kowalski + Jakub Krehel) ===== */
   --motion-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);    /* Deselerasi mulus tanpa bounce overshoot */
@@ -1289,8 +1289,16 @@ input[type="checkbox"]:active:not(:disabled) {
     inset  3px  3px 6px rgba(13, 39, 80, 0.22);
 }
 input[type="checkbox"]:focus-visible {
-  outline: 3px solid #1D4ED8;
+  outline: 2px solid #1E6B48;
   outline-offset: 2px;
+  box-shadow:
+    -3px -3px 7px rgba(255, 255, 255, 0.85),
+     3px  3px 7px rgba(13, 39, 80, 0.18) !important;
+}
+input[type="checkbox"]:checked:focus-visible {
+  box-shadow:
+    inset -3px -3px 6px rgba(255, 255, 255, 0.85),
+    inset  3px  3px 6px rgba(13, 39, 80, 0.20) !important;
 }
 input[type="checkbox"]:disabled {
   cursor: not-allowed;
@@ -1516,6 +1524,15 @@ input[type="checkbox"]:disabled {
   font-weight: 500;
 }
 .clay-select-option.is-disabled:hover { background: transparent; }
+.clay-select-sublabel {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: #64748b;
+  overflow-wrap: anywhere;
+}
+.clay-select-option.is-selected .clay-select-sublabel { color: inherit; opacity: 0.75; }
 
 /* ===== KARTU TRANSAKSI (3D Clay Elevation & Press Depth - Styleguide) ===== */
 .tx-card-item {
@@ -1579,10 +1596,10 @@ input[type="checkbox"]:disabled {
 /* ===== MODE SELEKSI HAPUS MASSAL ===== */
 .bulk-selectable { border: 2px solid transparent; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
 .bulk-selectable.bulk-selected {
-  border-color: #187498;
-  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.18);
+  border-color: #1E6B48;
+  box-shadow: 0 0 0 3px rgba(30, 107, 72, 0.18);
 }
-.bulk-selectable.bulk-selected .bulk-check { border-color: #187498; background-color: #187498; }
+.bulk-selectable.bulk-selected .bulk-check { border-color: #1E6B48; background-color: #1E6B48; }
 .bulk-check .material-symbols-outlined { display: none; }
 .bulk-selectable.bulk-selected .bulk-check .material-symbols-outlined { display: inline-block; }
 
@@ -1732,7 +1749,7 @@ input[type="checkbox"]:disabled {
   border-color: #d8f3dc;
 }
 /* C01: hari di kalender flatpickr juga butuh indikator fokus yang terlihat. */
-.flatpickr-day:focus { outline: 2px solid #1D4ED8; outline-offset: 1px; box-shadow: none; }
+.flatpickr-day:focus { outline: 2px solid #1E6B48; outline-offset: 1px; box-shadow: none; }
 .flatpickr-months .flatpickr-prev-month:hover svg,
 .flatpickr-months .flatpickr-next-month:hover svg { fill: var(--color-primary); }
 
@@ -3048,16 +3065,16 @@ input[type="checkbox"]:disabled {
     inset  3px  3px 7px rgba(13, 39, 80, 0.14) !important;
 }
 
-[data-theme="neumorphism"] input:focus:not(.flatpickr-input):not(.clay-date-picker-field):not(.bg-transparent):not(.numInput):not(.cur-year),
+[data-theme="neumorphism"] input:focus:not([type="checkbox"]):not([type="radio"]):not(.flatpickr-input):not(.clay-date-picker-field):not(.bg-transparent):not(.numInput):not(.cur-year),
 [data-theme="neumorphism"] input:focus-visible:not(.flatpickr-input):not(.clay-date-picker-field):not(.bg-transparent):not(.numInput):not(.cur-year),
 [data-theme="neumorphism"] select:focus,
 [data-theme="neumorphism"] select:focus-visible,
 [data-theme="neumorphism"] textarea:focus,
 [data-theme="neumorphism"] textarea:focus-visible {
   /* C01 (audit 25 Nov 2026): outline: none di sini mematikan indikator fokus
-     keyboard di tema default. Outline biru solid #1D4ED8 = 5,32:1 terhadap
+     keyboard di tema default. Outline hijau tema #1E6B48 = 5,13:1 terhadap
      kanvas (WCAG 2.4.11 butuh 3:1) — jangan pernah dihapus lagi. */
-  outline: 3px solid #1D4ED8 !important;
+  outline: 3px solid #1E6B48 !important;
   outline-offset: 2px;
   box-shadow:
     inset -4px -4px 8px rgba(255, 255, 255, 0.90),
@@ -3074,7 +3091,7 @@ input[type="checkbox"]:disabled {
 [data-theme="neumorphism"] input.tx-nominal-expense:focus,
 [data-theme="neumorphism"] input.tx-nominal-expense:focus-visible {
   /* C01: jangan matikan outline fokus (lihat blok input:focus di atas). */
-  outline: 3px solid #1D4ED8 !important;
+  outline: 3px solid #1E6B48 !important;
   outline-offset: 2px;
   box-shadow:
     inset -4px -4px 8px rgba(255, 255, 255, 0.90),
@@ -3090,7 +3107,7 @@ input[type="checkbox"]:disabled {
 [data-theme="neumorphism"] input.tx-nominal-income:focus,
 [data-theme="neumorphism"] input.tx-nominal-income:focus-visible {
   /* C01: jangan matikan outline fokus (lihat blok input:focus di atas). */
-  outline: 3px solid #1D4ED8 !important;
+  outline: 3px solid #1E6B48 !important;
   outline-offset: 2px;
   box-shadow:
     inset -4px -4px 8px rgba(255, 255, 255, 0.90),
@@ -4299,7 +4316,7 @@ input[type="checkbox"]:disabled {
     box-shadow: none !important;
     -webkit-box-shadow: none !important;
     /* C01: field tanggal juga butuh indikator fokus yang terlihat. */
-    outline: 3px solid #1D4ED8 !important;
+    outline: 3px solid #1E6B48 !important;
     outline-offset: 2px;
     border: none !important;
   }
