@@ -48,7 +48,8 @@ function cek(nama, ok) {
 const blokChip = mobile.match(/\{[^}]*Filter Chips[^}]*\}([\s\S]*?)<\/div>/)
 cek('blok baris chip mobile ditemukan', Boolean(blokChip))
 const chip = blokChip ? blokChip[1] : ''
-cek('baris chip mobile 1 baris geser', chip.includes('overflow-x-auto'))
+cek('filter grid 3 kolom semua terlihat', chip.includes('grid-cols-3') && !chip.includes('overflow-x-auto'))
+cek('keterangan utang tanpa ellipsis', !mobile.includes('block truncate text-[11px]'))
 cek('tanpa pager 1 kartu', !mobile.includes('dari {total}') && !mobile.includes('Kartu berikutnya'))
 cek('chip mobile memakai tr(f.id) untuk label', chip.includes('tr(f.id)'))
 cek('chip mobile tidak lagi memakai f.label', !chip.includes('f.label'))
@@ -89,12 +90,12 @@ const html = renderToString(
 // Label chip muncul sebagai teks langsung di dalam tombolnya. Periksa HANYA
 // di dalam baris chip (bukan seluruh halaman — "Lunas" juga muncul sebagai
 // judul kartu ringkasan, jadi cek global akan lolos palsu).
-const barisChip = html.match(/overflow-x-auto px-1 py-2"[^>]*>([\s\S]*?)<\/div>/)
+const barisChip = html.match(/grid-cols-3 gap-1.5 py-2"[^>]*>([\s\S]*?)<\/div>/)
 cek('baris chip ditemukan di hasil render', Boolean(barisChip))
 const isiChip = barisChip ? barisChip[1] : ''
 console.log('  --- isi baris chip (hasil render) ---')
 console.log(`  ${isiChip.replace(/\s+/g, ' ').slice(0, 400)}`)
-for (const label of ['Semua', 'Aktif', 'Lunas', 'Terlambat']) {
+for (const label of ['Semua', 'Utang', 'Piutang', 'Aktif', 'Lunas', 'Terlambat']) {
   cek(`chip mobile merender label "${label}"`, isiChip.includes(`>${label}<`))
 }
 // Kartu ringkasan ikut tampil (bukti komponen ter-render utuh, bukan kosong).

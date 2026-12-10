@@ -8,8 +8,7 @@ import { t as tTerjemah, useBahasa } from '../../lib/i18n.js'
 // ============================================================================
 // TAMPILAN UTANG & CICILAN — MOBILE
 // ----------------------------------------------------------------------------
-// Daftar padat (pola menu Rekening): 1 strip ringkasan, filter 1 baris
-// geser, semua item tampil sebagai baris ringkas — tanpa pager 1 kartu.
+// Daftar padat (pola menu Rekening): 1 strip ringkasan, filter grid 3x2, semua item tampil sebagai baris ringkas — tanpa pager 1 kartu.
 // ============================================================================
 
 const FILTERS = [
@@ -84,18 +83,18 @@ function teksJatuhTempo(t, st, tr = tTerjemah) {
       }
       return tr('bulan_ini_lunas_tempo', { hari: hariTgl, d })
     }
-    const awalan = tr('tempo_bulanan', { hari: hariTgl })
-    if (d < 0) return `${awalan} (${tr('telat_n_hari', { n: -d })})`
-    if (d === 0) return `${awalan} (${tr('hari_ini_penuh')})`
-    if (d <= 7) return `${awalan} (${tr('h_min', { n: d })})`
-    return `${awalan} (${tr('n_hari_lagi', { n: d })})`
+    const awalan = tr('tempo_tgl', { hari: hariTgl })
+    if (d < 0) return `${awalan} · ${tr('telat_n_hari', { n: -d })}`
+    if (d === 0) return `${awalan} · ${tr('hari_ini_penuh')}`
+    if (d <= 7) return `${awalan} · ${tr('h_min', { n: d })}`
+    return `${awalan} · ${tr('n_hari_lagi', { n: d })}`
   }
 
-  const awalan = tr('jatuh_tempo_tanggal', { tanggal: tanggalPendek(t.tglJatuhTempo) })
-  if (d < 0) return `${awalan} (${tr('telat_n_hari', { n: -d })})`
-  if (d === 0) return `${awalan} (${tr('hari_ini_penuh')})`
-  if (d <= 7) return `${awalan} (${tr('h_min', { n: d })})`
-  return `${awalan} (${tr('n_hari_lagi', { n: d })})`
+  const awalan = tanggalPendek(t.tglJatuhTempo)
+  if (d < 0) return `${awalan} · ${tr('telat_n_hari', { n: -d })}`
+  if (d === 0) return `${awalan} · ${tr('hari_ini_penuh')}`
+  if (d <= 7) return `${awalan} · ${tr('h_min', { n: d })}`
+  return `${awalan} · ${tr('n_hari_lagi', { n: d })}`
 }
 
 
@@ -111,7 +110,7 @@ const BarisUtangMobile = memo(function BarisUtangMobile({ t, terbuka, onToggle, 
         <span className={`h-8 w-1 shrink-0 rounded-full ${st.aksen}`} aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-black leading-tight text-slate-800">{t.namaPihak}</span>
-          <span className="block truncate text-[11px] font-semibold leading-tight text-slate-600">
+          <span className="block text-[11px] font-semibold leading-snug text-slate-600">
             {piutang ? tr('piutang') : t.tipe}
             {t.tipe === 'Cicilan' && t.cicilanPerBulan > 0 ? ` · ${formatRupiah(t.cicilanPerBulan)}${tr('per_bulan_singkat')}` : ''}
             {' · '}{teksJatuhTempo(t, st, tr)}
@@ -126,7 +125,7 @@ const BarisUtangMobile = memo(function BarisUtangMobile({ t, terbuka, onToggle, 
       {terbuka && (
         <div className="px-3 pb-3 pl-[22px]">
           <div className="h-1.5 overflow-hidden rounded-full neu-inset bg-[#E5E5E5]" role="progressbar" aria-valuenow={persen} aria-valuemin={0} aria-valuemax={100} aria-label={`${piutang ? 'Diterima' : tr('terbayar')} ${persen}%`}>
-            <div className={`progress-bar-fill h-full w-full rounded-full ${st.lunas ? 'bg-[#36AE7C]' : st.terlambat ? 'bg-[#EB5353]' : 'bg-[#187498]'}`} style={{ transform: `scaleX(${Math.max(persen > 0 ? 0.03 : 0, Math.min(1, persen / 100))})` }} />
+            <div className={`progress-bar-fill h-full w-full rounded-full ${st.lunas ? 'bg-[#36AE7C]' : st.terlambat ? 'bg-[#EB5353]' : 'bg-[#187498]'}`} style={{ transform: `scaleX(${Math.max(persen > 0 ? 0.03 : 0, Math.min(1, persen / 100))}` }} />
           </div>
           <div className="mt-2 flex items-center gap-1.5">
             {!st.lunas && <>
@@ -172,12 +171,12 @@ export default function UtangMobile({ ringkasan, terurut, filter, setFilter, onB
         ))}
       </div>
 
-      {/* Filter Chips — 1 baris geser */}
-      <div className="hide-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 py-2" role="group" aria-label="Filter utang">
+      {/* Filter Chips — grid 3x2, semua terlihat tanpa geser */}
+      <div className="grid grid-cols-3 gap-1.5 py-2" role="group" aria-label="Filter utang">
         {FILTERS.map((f) => {
           const active = filter === f.id
           return (
-            <button key={f.id} onClick={() => setFilter(f.id)} aria-pressed={active} className={`h-8 shrink-0 rounded-xl px-3 text-xs font-bold ${active ? (f.id === 'terlambat' ? 'neu-well text-danger' : 'neu-well text-primary') : 'neu-btn bg-[#E5E5E5] text-slate-600 active:scale-95'}`}>{tr(f.id)}</button>
+            <button key={f.id} onClick={() => setFilter(f.id)} aria-pressed={active} className={`h-8 whitespace-nowrap rounded-xl px-1 text-[11px] font-bold ${active ? (f.id === 'terlambat' ? 'neu-well text-danger' : 'neu-well text-primary') : 'neu-btn bg-[#E5E5E5] text-slate-600 active:scale-95'}`}>{tr(f.id)}</button>
           )
         })}
       </div>
