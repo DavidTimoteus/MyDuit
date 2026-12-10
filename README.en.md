@@ -36,7 +36,7 @@ also incomplete.
   the handle on mobile), saved on the device and applied to account pickers.
 - Receipt scanning with on-device Tesseract.js or Gemini API using the user's
   own API key.
-- Local app lock with a choice of 6-digit PIN or 3×3 pattern (minimum 4 dots),
+- Local app lock with a choice of 6-digit PIN or smooth 3×3 pattern (minimum 4 dots, line follows finger),
   stored as a salted PBKDF2 hash with a cooldown after 5 failed attempts.
 - Indonesian and English interfaces.
 - A fixed recording currency, with converted views based on each
