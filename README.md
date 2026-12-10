@@ -34,8 +34,11 @@ pengguna nyata juga belum selesai.
 - Statistik, laporan PDF, serta ekspor dan impor cadangan JSON.
 - Pemeriksaan data untuk duplikat, transaksi tanpa kategori, dan konflik
   sinkronisasi yang harus diputuskan pengguna.
-- Halaman khusus konflik sinkronisasi: penjelasan ringkas per konflik dan
-  pilihan pakai versi saya atau versi server; tidak ada penghapusan otomatis.
+- Halaman khusus konflik sinkronisasi: penjelasan ringkas per konflik
+  (termasuk alasan persis dari server) dan pilihan pakai versi saya atau
+  versi server; tidak ada penghapusan otomatis. "Pakai versi saya"
+  mengirim ulang di atas versi server terbaru dan memberi tahu bila
+  perubahan bentrok lagi, bukan diam.
 - Sinkronisasi luring ke daring mengirim antrean operasi secara batch
   (maksimal 100 operasi per permintaan) bila server mendukung.
 - Urutan kartu rekening dapat diatur pengguna (seret kartu di web, seret
