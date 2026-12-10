@@ -8,7 +8,7 @@ import ClayTimeInput from '../../components/ClayTimeInput.jsx'
 import InfoLensaKurs from '../../components/InfoLensaKurs.jsx'
 import { portalBody } from '../../lib/portal.js'
 import { pesanErrorSimpan } from '../../lib/pesanError.js'
-import { matikanOcr } from '../../lib/ocrStruk.js'
+import { matikanOcr, siapkanOcrOffline } from '../../lib/ocrStruk.js'
 import { evaluasiEkspresiNominal, formatEkspresiPreview, sisipTokenKalkulator } from './kalkulatorNominal.js'
 import { useBahasa } from '../../lib/i18n.js'
 import { opsiAkunSaldo } from '../../lib/saldoAkun.js'
@@ -101,6 +101,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
   const [duplikatInfo, setDuplikatInfo] = useState(null) // transaksi yang sudah punya refStruk sama
   const duplikatDikonfirmasiRef = useRef(false)
   const [ocrEnginePref, setOcrEnginePref] = useState(() => bacaOcrConfig().engine)
+  const [ocrSiapOffline, setOcrSiapOffline] = useState('menyiapkan') // menyiapkan|siap|belum
   const [showOcrConfig, setShowOcrConfig] = useState(false)
   const [geminiKeyInput, setGeminiKeyInput] = useState(() => bacaGeminiKey())
   const [geminiStatus, setGeminiStatus] = useState('')
@@ -187,6 +188,17 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, mode, sumber?.id, sumber?.preset])
+
+  // Panaskan mesin OCR lokal saat form dibuka: selagi online asetnya
+  // terunduh ke cache SW, jadi scan offline berikutnya siap. Indikator
+  // status ditampilkan di panel Pindai Struk.
+  useEffect(() => {
+    if (!open || ocrEnginePref !== 'local') return
+    let hidup = true
+    setOcrSiapOffline('menyiapkan')
+    siapkanOcrOffline().then((siap) => { if (hidup) setOcrSiapOffline(siap ? 'siap' : 'belum') })
+    return () => { hidup = false }
+  }, [open, ocrEnginePref])
 
   // Sinkronisasi defensif akunId jika akunList baru selesai termuat setelah modal terbuka
   useEffect(() => {
@@ -912,6 +924,12 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="material-symbols-outlined icon-sm shrink-0 text-danger">document_scanner</span>
                   <label className="truncate text-[11px] font-semibold text-textSecondary">Pindai Struk</label>
+                  {ocrEnginePref === 'local' && (
+                    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${ocrSiapOffline === 'siap' ? 'bg-emerald-100 text-emerald-800' : ocrSiapOffline === 'belum' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>
+                      <span className="material-symbols-outlined icon-2xs">{ocrSiapOffline === 'siap' ? 'check_circle' : ocrSiapOffline === 'belum' ? 'warning' : 'schedule'}</span>
+                      {ocrSiapOffline === 'siap' ? 'Siap offline' : ocrSiapOffline === 'belum' ? 'Belum siap offline' : 'Menyiapkan OCR…'}
+                    </span>
+                  )}
                   {scanHasil?.engine === 'gemini-flash' ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
                       <span className="material-symbols-outlined icon-2xs">smart_toy</span>

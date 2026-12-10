@@ -36,7 +36,9 @@ pengguna nyata juga belum selesai.
 - Urutan kartu rekening dapat diatur pengguna (seret kartu di web, seret
   pegangan di mobile), tersimpan di perangkat dan berlaku di pilihan rekening.
 - Pindai struk dengan Tesseract.js di perangkat atau Gemini API dengan kunci
-  milik pengguna sendiri.
+  milik pengguna sendiri. Mesin OCR lokal disiapkan saat form dibuka selagi
+  daring (indikator "Siap offline"), lalu pindai berikutnya berjalan luring;
+  progress jujur per tahap dan pembacaan yang macet dihentikan dengan pesan.
 - Kunci aplikasi lokal pilihan PIN 6 digit atau pola 3×3 smooth (minimal 4 titik, garis mengikuti jari),
   tersimpan sebagai hash PBKDF2 tersalt dengan masa tunggu sesudah 5 kali salah.
 - Antarmuka Bahasa Indonesia dan Bahasa Inggris.
