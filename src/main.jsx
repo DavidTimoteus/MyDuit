@@ -17,10 +17,21 @@ if (typeof document !== 'undefined' && document.documentElement) {
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   const hadController = Boolean(navigator.serviceWorker.controller)
   const MODAL_SELECTOR = '[aria-modal="true"], .modal-backdrop-wrap, .backdrop-blur-sm'
-  // Cek update service worker dan refresh aman saat tidak mengganggu pengisian form
-  navigator.serviceWorker.ready.then((reg) => {
-    reg.update().catch(() => {})
-  })
+  // Cek update SW bukan hanya saat load: PWA Android sering resume dari
+  // background tanpa reload, jadi bundle lama bisa dipakai berjam-jam.
+  // Cek lagi saat app kembali terlihat/fokus/online + berkala 15 menit.
+  let regSw = null
+  let cekTerakhir = 0
+  const cekUpdate = () => {
+    if (!regSw || Date.now() - cekTerakhir < 60_000) return
+    cekTerakhir = Date.now()
+    regSw.update().catch(() => {})
+  }
+  navigator.serviceWorker.ready.then((reg) => { regSw = reg; cekUpdate() })
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) cekUpdate() })
+  window.addEventListener('focus', cekUpdate)
+  window.addEventListener('online', cekUpdate)
+  setInterval(cekUpdate, 15 * 60_000)
   const cobaReloadAman = () => {
     if (window._swReloading) return
     if (document.querySelector(MODAL_SELECTOR)) {
