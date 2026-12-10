@@ -244,6 +244,14 @@ platform; bukti apply-nya hasil SQL Editor), dan konflik dua perangkat
 nyata end-to-end tetap belum terbukti. `npm run check` tidak diulang
 run ini (RAM tersedia ±971 MB); bukti check PR #52 ada di laporan
 merge-nya.
+Temuan 10 Des 2026 23:26 WIB (OWASP least privilege): `/auth/v1/settings`
+produksi menunjukkan provider email AKTIF dan signup tidak dimatikan
+(`disable_signup=false`, `mailer_autoconfirm=false`), padahal klien hanya
+login Google PKCE (`src/lib/supabaseAuth.js`). Akun email hasil signup API
+tetap terisolasi RLS, tetapi permukaan auth lebih lebar dari kebutuhan.
+Rekomendasi: matikan provider email di dashboard Supabase Auth bila login
+email memang tidak direncanakan — keputusan + aksi dashboard Boss.
+`npm run test:platform` run ini lulus ulang di main `2fe0de1`.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 
