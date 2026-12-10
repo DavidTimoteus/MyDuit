@@ -252,6 +252,16 @@ tetap terisolasi RLS, tetapi permukaan auth lebih lebar dari kebutuhan.
 Rekomendasi: matikan provider email di dashboard Supabase Auth bila login
 email memang tidak direncanakan — keputusan + aksi dashboard Boss.
 `npm run test:platform` run ini lulus ulang di main `2fe0de1`.
+Verifikasi ulang 11 Des 2026 00:56 WIB di main `2fe0de1`:
+`npm run test:platform` lulus — anon ditolak semua jalur termasuk
+insert/update/delete langsung (F-03), JWT palsu ditolak, Google OAuth
+aktif; JWT user nyata dan RLS dua JWT tetap dilewati karena token uji
+tidak diisi, dan konflik dua perangkat nyata end-to-end tetap belum
+terbukti. Provider email produksi masih aktif (`email=true`,
+`disable_signup=false`, `mailer_autoconfirm=false`) — rekomendasi
+mematikannya tetap menunggu keputusan + aksi dashboard Boss.
+`npm run check` tidak diulang run ini (RAM tersedia ±331 MB); bukti
+check PR #52 ada di laporan merge-nya.
 Tujuan akhir MyDuit adalah dipakai banyak orang; versi Firestore dipertahankan
 sebagai rilis unduhan pribadi/testing.
 
