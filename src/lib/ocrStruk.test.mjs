@@ -167,6 +167,13 @@ cek('dedupBarisNgram memutus loop token internal', hasilDedupLoopToken, 'TOTAL 5
 cek('merchant perusahaan SDN BHD', cariMerchant('Logo Garbled\nSTAR GROCER SDN BHD (1171881-W)\nJalan Contoh') , 'STAR GROCER SDN BHD')
 cek('total bukan cash/kembalian', cariTotal('TOTAL 41.000\nCASH 50.000\nCHANGE 9.000').total, 41000)
 
+// ---------- regresi struk Boss 10 Des 2026 ----------
+cek('total pembayaran menang atas total kuantitas+subtotal',
+  cariTotal('Subtotal Rp27.600\nTotal Kuantitas (Aktif) 1 produk\nSubtotal Pesanan Rp27.600\nTotal Pembayaran Rp15.757').total, 15757)
+cek('tanggal ddmm.yy-jam', cariTanggal('0912.26-10:01'), '2026-12-09')
+cek('merchant brand garbled', cariMerchant('Ind ma wl\nTOTAL BELANJA 31.100'), 'Indomaret')
+cek('merchant TikTok LIVE', cariMerchant("XN 'Power Shop seventwo.id LIVE sekarang\nTotal 51.400"), 'seventwo.id')
+
 // ---------- laporan ----------
 console.log(`\n=== UJI PARSER OCR: ${lulus} lulus, ${gagal} gagal ===`)
 if (gagal) {
