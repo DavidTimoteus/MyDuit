@@ -198,5 +198,9 @@ export async function jalankanRencana(uid, rencana, deps = {}) {
       }
     }
   }
+  // Kabari Shell supaya op langsung dikirim (debounce pendek di sana).
+  // Tanpa ini op hanya naik saat mount/kembali online berikutnya — akar
+  // "catat di HP tidak muncul di web" 11 Des 2026.
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('myduit:op-tertunda'))
   return op
 }

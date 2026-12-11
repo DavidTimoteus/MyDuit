@@ -158,4 +158,21 @@ assert.equal(r.baris[0].data.ref_struk, null)
   assert.equal(ditulis[0][1].delta, -5000)
 }
 
+// Mutasi mengabari Shell (myduit:op-tertunda) supaya op langsung dikirim;
+// tanpa event ini op hanya naik saat mount/kembali online (11 Des 2026).
+{
+  const terkirim = []
+  globalThis.window = { dispatchEvent: (e) => { terkirim.push(e.type); return true } }
+  try {
+    await jalankanRencana('uid-a', rencanaTransaksi(null, {
+      id: TX, jenis: 'pengeluaran', jumlah: 5000, akunId: AKUN, tanggal: '2026-12-09',
+    }), {
+      antre: async (uid, op) => ({ opId: 'op-1', ...op }),
+      tulis: async () => {},
+      daftarAkun: async () => [],
+    })
+  } finally { delete globalThis.window }
+  assert.deepEqual(terkirim, ['myduit:op-tertunda'])
+}
+
 console.log('supabaseMutasi.test: OK')
