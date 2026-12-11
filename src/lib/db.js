@@ -32,6 +32,7 @@ import { konfigurasiSupabase } from './supabaseAdapter.js'
 import { facadeSupabase } from './supabaseFacade.js'
 import { bacaProfilMataUang, bacaSesi, putuskanBasisProfil, tulisProfilMataUang } from './supabaseAuth.js'
 import { daftarBarisLokal } from './supabaseSync.js'
+import { t as tr } from './i18n.js'
 
 // Backend Supabase di belakang flag: mutasi UI dialihkan ke facade outbox.
 // Demo tetap mock; Firestore tetap default sampai cutover terverifikasi.
@@ -45,10 +46,10 @@ function bulatkanKeBasis(nilai) {
   return Math.round(n * faktor) / faktor
 }
 
-function wajibAngkaPositif(nilai, label = 'Nominal') {
+function wajibAngkaPositif(nilai, label = null) {
   const n = bulatkanKeBasis(nilai)
   if (!Number.isFinite(n) || n <= 0 || n > MAX_NOMINAL) {
-    throw new Error(`${label} tidak valid (harus lebih dari nol).`)
+    throw new Error(tr('err_nominal_tidak_valid', { label: label || tr('nominal') }))
   }
   return n
 }
@@ -169,7 +170,7 @@ export function hitungSisaUtangBaru({ totalServer, sisaServer, totalBaru }) {
   const total = angkaAman(totalBaru)
   if (total < dibayar) {
     throw new Error(
-      `Total utang baru (Rp${total.toLocaleString('id-ID')}) lebih kecil dari yang sudah dibayar (Rp${dibayar.toLocaleString('id-ID')}).`,
+      tr('err_total_utang_lebih_kecil', { total: total.toLocaleString('id-ID'), dibayar: dibayar.toLocaleString('id-ID') }),
     )
   }
   return { sisaBaru: Math.max(0, total - dibayar), dibayar }
@@ -189,7 +190,7 @@ export function cekSaldoCukup({ saldo, jumlah }) {
   const j = angkaAman(jumlah)
   if (j > s) {
     throw new Error(
-      `Saldo tidak mencukupi (saldo Rp${s.toLocaleString('id-ID')}, perlu Rp${j.toLocaleString('id-ID')}).`,
+      tr('err_saldo_tidak_cukup', { saldo: s.toLocaleString('id-ID'), perlu: j.toLocaleString('id-ID') }),
     )
   }
 }
@@ -274,7 +275,7 @@ async function commitBatchMungkinPending(batch, pending, label) {
 // ===== AKUN (minimal utk Fase 2; modul lengkap di Fase 3) =====
 export async function tambahAkun(uid, { nama, saldoAwal = 0, tipe = 'Rekening Utama' }) {
   const namaBersih = potongTeks(nama, 120)
-  if (!namaBersih) throw new Error('Nama rekening wajib diisi.')
+  if (!namaBersih) throw new Error(tr('nama_rekening_wajib'))
   const tipeAman = potongTeks(tipe || 'Rekening Utama', 60) || 'Rekening Utama'
   const saldoInt = angkaAman(saldoAwal)
   if (sbAktif(uid)) return facadeSupabase.tambahAkun(uid, { nama: namaBersih, saldoAwal: saldoInt, tipe: tipeAman })
@@ -306,7 +307,7 @@ export async function tambahAkun(uid, { nama, saldoAwal = 0, tipe = 'Rekening Ut
       console.warn('[akun-tambah] gagal:', e?.message ?? e)
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('myduit:toast', {
-          detail: { type: 'error', msg: pesanErrorSimpan('Menyimpan rekening', e) },
+          detail: { type: 'error', msg: pesanErrorSimpan(tr('aksi_menyimpan_rekening'), e) },
         }))
       }
     })
@@ -319,7 +320,7 @@ export async function tambahAkun(uid, { nama, saldoAwal = 0, tipe = 'Rekening Ut
 
 export async function updateAkun(uid, id, { nama, tipe, saldo, saldoLama }) {
   const namaBersih = potongTeks(nama, 120)
-  if (!namaBersih) throw new Error('Nama rekening wajib diisi.')
+  if (!namaBersih) throw new Error(tr('nama_rekening_wajib'))
   const tipeAman = potongTeks(tipe || 'Rekening Utama', 60) || 'Rekening Utama'
   if (sbAktif(uid)) return facadeSupabase.updateAkun(uid, id, { nama: namaBersih, tipe: tipeAman, saldo })
   if (IS_DEMO_UID(uid)) {
@@ -347,7 +348,7 @@ export async function updateAkun(uid, id, { nama, tipe, saldo, saldoLama }) {
     db,
     async (tx) => {
       const snap = await tx.get(refAkun)
-      if (!snap.exists()) throw new Error('Rekening tidak ditemukan.')
+      if (!snap.exists()) throw new Error(tr('err_rekening_tidak_ditemukan'))
       const patch = { nama: namaBersih, tipe: tipeAman, updatedAt: serverTimestamp() }
       let deltaKoreksi = 0
       if (adaSaldoBaru) {
@@ -482,11 +483,11 @@ export async function cariTransaksiByRefStruk(uid, ref, excludeId = null) {
 }
 
 export async function simpanTransaksi(uid, data) {
-  const jumlahInt = wajibAngkaPositif(data?.jumlah, 'Nominal transaksi')
+  const jumlahInt = wajibAngkaPositif(data?.jumlah, tr('nominal_transaksi'))
   if (data?.jenis !== 'pemasukan' && data?.jenis !== 'pengeluaran') {
-    throw new Error('Jenis transaksi tidak valid.')
+    throw new Error(tr('err_jenis_transaksi_tidak_valid'))
   }
-  if (!data?.akunId) throw new Error('Rekening wajib dipilih.')
+  if (!data?.akunId) throw new Error(tr('rekening_wajib'))
   const tglKanonik = kanonikTanggal(data.tanggal)
   if (sbAktif(uid)) return facadeSupabase.simpanTransaksi(uid, { ...data, jumlah: jumlahInt, tanggal: tglKanonik, jam: jamValid(data.jam) || jamSekarang(), catatan: potongTeks(data.catatan, 500) })
   const transId = data.id || buatTransaksiId(uid)
@@ -548,7 +549,7 @@ export async function simpanTransaksi(uid, data) {
           console.warn('[transaksi-simpan] gagal sinkron:', e?.message ?? e)
           if (typeof window !== 'undefined') {
             window.dispatchEvent(new CustomEvent('myduit:toast', {
-              detail: { type: 'error', msg: pesanErrorSimpan('Menyimpan transaksi', e) },
+              detail: { type: 'error', msg: pesanErrorSimpan(tr('aksi_menyimpan_transaksi'), e) },
             }))
           }
         })
@@ -565,7 +566,7 @@ export async function simpanTransaksi(uid, data) {
       const snap = await tx.get(ref)
       if (snap.exists()) return transId // dokumen sudah ada = retry; saldo sudah diterapkan
       const akunSnap = await tx.get(akunDoc)
-      if (!akunSnap.exists()) throw new Error('Rekening tidak ditemukan.')
+      if (!akunSnap.exists()) throw new Error(tr('err_rekening_tidak_ditemukan'))
       // R-07: pengeluaran tidak boleh membuat saldo negatif (baca dari server).
       if (trans.jenis === 'pengeluaran') {
         cekSaldoCukup({ saldo: akunSnap.data()?.saldo, jumlah: jumlahInt })
@@ -591,16 +592,16 @@ export async function updateTransaksi(uid, lama, data) {
   // akunId+kategori). Melewatinya ke sini akan menulis akunId salah dan
   // merusak saldo — tolak keras, jangan pernah "koreksi diam-diam".
   if (lama?.jenis === 'pindah saldo' || data?.jenis === 'pindah saldo') {
-    throw new Error('Pindah saldo tidak bisa diedit lewat form transaksi. Hapus lalu buat ulang.')
+    throw new Error(tr('err_pindah_tidak_bisa_edit_form'))
   }
   if (lama?.utangId || data?.utangId) {
-    throw new Error('Transaksi pembayaran utang tidak bisa diedit lewat form transaksi. Hapus lalu catat ulang pembayaran.')
+    throw new Error(tr('err_bayar_utang_tidak_bisa_edit_form'))
   }
-  const jumlahInt = wajibAngkaPositif(data?.jumlah, 'Nominal transaksi')
+  const jumlahInt = wajibAngkaPositif(data?.jumlah, tr('nominal_transaksi'))
   if (data?.jenis !== 'pemasukan' && data?.jenis !== 'pengeluaran') {
-    throw new Error('Jenis transaksi tidak valid.')
+    throw new Error(tr('err_jenis_transaksi_tidak_valid'))
   }
-  if (!data?.akunId) throw new Error('Rekening wajib dipilih.')
+  if (!data?.akunId) throw new Error(tr('rekening_wajib'))
   const baru = {
     jumlah: jumlahInt,
     jenis: data.jenis,
@@ -655,16 +656,16 @@ export async function updateTransaksi(uid, lama, data) {
           mutasiTerakhir: { delta: deltaSaldo(baru), keterangan: `Transaksi ${data.kategoriNama ?? ''}`.trim(), at: serverTimestamp() },
         })
       }
-      await commitBatchMungkinPending(batch, pending, 'Mengedit transaksi')
+      await commitBatchMungkinPending(batch, pending, tr('aksi_mengedit_transaksi'))
   }
   if (pending) { await tulisBatch(); return }
   await denganTransaksi(
     db,
     async (tx) => {
       const snap = await tx.get(ref)
-      if (!snap.exists()) throw new Error('Transaksi tidak ditemukan.')
+      if (!snap.exists()) throw new Error(tr('err_transaksi_tidak_ditemukan'))
       const lamaServer = { id: snap.id, ...snap.data() }
-      if (lamaServer.deleted) throw new Error('Transaksi sudah dihapus.')
+      if (lamaServer.deleted) throw new Error(tr('err_transaksi_sudah_dihapus'))
       const akunBaruSnap = await tx.get(akunRef(uid, baru.akunId))
       if (akunBaruSnap.exists()) {
         const deltaBaru = deltaSaldo(baru) - (lamaServer.akunId === baru.akunId ? deltaSaldo(lamaServer) : 0)
@@ -749,7 +750,7 @@ export async function hapusTransaksi(uid, trans) {
           deleted: true, updatedAt: serverTimestamp(),
         })
       }
-      await commitBatchMungkinPending(batch, pending, 'Menghapus transaksi')
+      await commitBatchMungkinPending(batch, pending, tr('aksi_menghapus_transaksi'))
   }
   if (pending) { await tulisBatch(); tandaiDiproses(uid, 'hapus', trans.id); return }
   await denganTransaksi(
@@ -862,7 +863,7 @@ export async function hapusTransaksiMassal(uid, targets) {
     await commitBatchMungkinPending(
       batch,
       adaAkunBaruPending(uid, slice.flatMap((t) => [t.akunId, t.dariId, t.keId])),
-      'Menghapus transaksi',
+      tr('aksi_menghapus_transaksi'),
     )
   }
 }
@@ -871,9 +872,9 @@ export async function hapusTransaksiMassal(uid, targets) {
 // 1 dokumen transaksi jenis 'pindah saldo' (tanpa +/- pada nominal) + saldo
 // sumber dikurangi & tujuan ditambah. dariId/keId disimpan utk pembatalan.
 export async function pindahSaldo(uid, { id, dariId, dariNama, keId, keNama, jumlah, tanggal, jam, catatan }) {
-  if (!dariId || !keId) throw new Error('Pilih rekening sumber & tujuan dulu.')
-  if (dariId === keId) throw new Error('Rekening sumber & tujuan tidak boleh sama.')
-  const jumlahInt = wajibAngkaPositif(jumlah, 'Nominal pindah saldo')
+  if (!dariId || !keId) throw new Error(tr('pilih_rekening_dulu'))
+  if (dariId === keId) throw new Error(tr('err_rekening_sama'))
+  const jumlahInt = wajibAngkaPositif(jumlah, tr('nominal_pindah_saldo'))
   const tglKanonik = kanonikTanggal(tanggal)
   if (sbAktif(uid)) return facadeSupabase.pindahSaldo(uid, { id, dariId, keId, jumlah: jumlahInt, tanggal: tglKanonik, jam: jamValid(jam) || jamSekarang(), catatan: potongTeks(catatan, 500) })
   const transId = id || buatTransaksiId(uid)
@@ -916,7 +917,7 @@ export async function pindahSaldo(uid, { id, dariId, dariNama, keId, keNama, jum
         mutasiTerakhir: { delta: -jumlahInt, keterangan: `Pindah saldo ke ${keNama}`, at: serverTimestamp() } })
       batch.update(keDoc, { saldo: increment(jumlahInt), updatedAt: serverTimestamp(),
         mutasiTerakhir: { delta: jumlahInt, keterangan: `Pindah saldo dari ${dariNama}`, at: serverTimestamp() } })
-      await commitBatchMungkinPending(batch, pending, 'Memindah saldo')
+      await commitBatchMungkinPending(batch, pending, tr('aksi_memindah_saldo'))
       return transId
   }
   const hasil = pending ? await tulisBatch() : await denganTransaksi(
@@ -926,7 +927,7 @@ export async function pindahSaldo(uid, { id, dariId, dariNama, keId, keNama, jum
       if (snap.exists()) return transId // retry: dokumen sudah ada
       const dariSnap = await tx.get(dariDoc)
       const keSnap = await tx.get(keDoc)
-      if (!dariSnap.exists() || !keSnap.exists()) throw new Error('Rekening tidak ditemukan.')
+      if (!dariSnap.exists() || !keSnap.exists()) throw new Error(tr('err_rekening_tidak_ditemukan'))
       // R-07: sumber tidak boleh minus (baca dari server).
       cekSaldoCukup({ saldo: dariSnap.data()?.saldo, jumlah: jumlahInt })
       tx.set(ref, trans)
@@ -986,7 +987,7 @@ export async function hapusPindahSaldo(uid, trans) {
         saldo: increment(-jml), updatedAt: serverTimestamp(),
         mutasiTerakhir: { delta: -jml, keterangan: 'Batal pindah saldo', at: serverTimestamp() },
       })
-      await commitBatchMungkinPending(batch, pending, 'Menghapus pindah saldo')
+      await commitBatchMungkinPending(batch, pending, tr('aksi_menghapus_pindah'))
   }
   if (pending) { await tulisBatch(); tandaiDiproses(uid, 'hapus', trans.id); return }
   await denganTransaksi(
@@ -1134,13 +1135,13 @@ export function enrichTransaksi(docs, akunById, kategoriById) {
           : ''
       return {
         ...t,
-        kategoriNama: t.kategoriNama || kategoriById[t.kategoriId] || 'Pindah Saldo',
+        kategoriNama: t.kategoriNama || kategoriById[t.kategoriId] || tr('pindah_saldo'),
         akunNama: t.akunNama || derived,
       }
     }
     return {
       ...t,
-      kategoriNama: t.kategoriNama ?? kategoriById[t.kategoriId] ?? '(tanpa kategori)',
+      kategoriNama: t.kategoriNama ?? kategoriById[t.kategoriId] ?? tr('tanpa_kategori_label'),
       akunNama: t.akunNama ?? akunById[t.akunId]?.nama ?? '',
     }
   })
@@ -1306,12 +1307,12 @@ export function budgetRef(uid, id) {
 }
 
 export async function simpanBudget(uid, { id, kategoriId, limitNominal, bulan, tahun }) {
-  const limitInt = wajibAngkaPositif(limitNominal, 'Limit budget')
+  const limitInt = wajibAngkaPositif(limitNominal, tr('limit_budget'))
   const bulanInt = Number(bulan)
   const tahunInt = Number(tahun)
-  if (!kategoriId) throw new Error('Pilih kategori dulu.')
-  if (!Number.isInteger(bulanInt) || bulanInt < 0 || bulanInt > 11) throw new Error('Bulan budget tidak valid.')
-  if (!Number.isInteger(tahunInt) || tahunInt < 2000 || tahunInt > 2100) throw new Error('Tahun budget tidak valid.')
+  if (!kategoriId) throw new Error(tr('pilih_kategori_dulu'))
+  if (!Number.isInteger(bulanInt) || bulanInt < 0 || bulanInt > 11) throw new Error(tr('err_bulan_budget_tidak_valid'))
+  if (!Number.isInteger(tahunInt) || tahunInt < 2000 || tahunInt > 2100) throw new Error(tr('err_tahun_budget_tidak_valid'))
   if (sbAktif(uid)) return facadeSupabase.simpanBudget(uid, { id, kategoriId, limitNominal: limitInt, bulan: bulanInt, tahun: tahunInt })
   const data = {
     kategoriId,
@@ -1360,15 +1361,15 @@ export function utangRef(uid, id) {
 
 export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, arah, cicilanPerBulan, tglJatuhTempo, sisaLama, totalLama, sumberDanaId }) {
   const namaBersih = potongTeks(namaPihak, 150)
-  if (!namaBersih) throw new Error('Nama pihak wajib diisi.')
-  const totalInt = wajibAngkaPositif(total, 'Total utang')
+  if (!namaBersih) throw new Error(tr('nama_pihak_wajib'))
+  const totalInt = wajibAngkaPositif(total, tr('total_utang'))
   const tipeAman = tipe === 'Cicilan' ? 'Cicilan' : 'Utang'
   const cicilanInt = tipeAman === 'Cicilan' ? Math.max(0, angkaAman(cicilanPerBulan)) : 0
   const arahAman = arah === 'piutang' ? 'piutang' : 'utang'
   // Piutang BARU = memberi utang: wajib sumber dana, saldo dipotong tepat
   // sekali. Edit piutang lama (id ada) tidak pernah memotong lagi.
   const beriPiutang = !id && arahAman === 'piutang'
-  if (beriPiutang && !sumberDanaId) throw new Error('Pilih rekening sumber dana untuk piutang baru.')
+  if (beriPiutang && !sumberDanaId) throw new Error(tr('err_pilih_sumber_dana_piutang'))
   if (sbAktif(uid)) return facadeSupabase.simpanUtang(uid, { id, namaPihak: namaBersih, deskripsi: potongTeks(deskripsi, 500), total: totalInt, tipe: tipeAman, arah: arahAman, cicilanPerBulan: cicilanInt || null, tglJatuhTempo: tglJatuhTempo || null, sumberDanaId })
   const data = {
     namaPihak: namaBersih,
@@ -1394,7 +1395,7 @@ export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, 
     const newId = 'demo_ut_' + Date.now()
     if (beriPiutang) {
       const aIdx = MOCK_AKUN.findIndex((a) => a.id === sumberDanaId && !a.deleted)
-      if (aIdx === -1) throw new Error('Rekening sumber dana tidak ditemukan.')
+      if (aIdx === -1) throw new Error(tr('err_sumber_dana_tidak_ditemukan'))
       cekSaldoCukup({ saldo: MOCK_AKUN[aIdx].saldo, jumlah: totalInt })
       const katId = await ambilAtauBuatKategori(uid, 'Piutang', 'pengeluaran')
       MOCK_AKUN[aIdx] = { ...MOCK_AKUN[aIdx], saldo: (Number(MOCK_AKUN[aIdx].saldo) || 0) - totalInt }
@@ -1418,7 +1419,7 @@ export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, 
       db,
       async (tx) => {
         const snap = await tx.get(utangDoc)
-        if (!snap.exists()) throw new Error('Data utang tidak ditemukan.')
+        if (!snap.exists()) throw new Error(tr('err_data_utang_tidak_ditemukan'))
         const { sisaBaru } = hitungSisaUtangBaru({
           totalServer: snap.data()?.total,
           sisaServer: snap.data()?.sisa,
@@ -1492,14 +1493,14 @@ export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, 
       batch.set(ref, dokUtang)
       batch.set(txRef, dokTx)
       batch.update(akunDoc, mutasiAkun)
-      await commitBatchMungkinPending(batch, pending, 'Memberi piutang')
+      await commitBatchMungkinPending(batch, pending, tr('aksi_memberi_piutang'))
       return ref.id
     }
     const hasil = pending ? await tulisBatch() : await denganTransaksi(
       db,
       async (tx) => {
         const akunSnap = await tx.get(akunDoc)
-        if (!akunSnap.exists()) throw new Error('Rekening sumber dana tidak ditemukan.')
+        if (!akunSnap.exists()) throw new Error(tr('err_sumber_dana_tidak_ditemukan'))
         cekSaldoCukup({ saldo: akunSnap.data()?.saldo, jumlah: totalInt })
         tx.set(ref, dokUtang)
         tx.set(txRef, dokTx)
@@ -1537,7 +1538,7 @@ export async function hapusUtang(uid, id) {
 // Membaca cache lebih dulu agar tidak memblokir antrean writeBatch offline saat membuat kategori baru.
 export async function ambilAtauBuatKategori(uid, nama, jenis = 'pengeluaran', { tungguServer = false, batch = null } = {}) {
   const namaBersih = potongTeks(nama, 100)
-  if (!namaBersih) throw new Error('Nama kategori wajib diisi.')
+  if (!namaBersih) throw new Error(tr('nama_kategori_wajib'))
   const jn = (jenis || 'pengeluaran').toLowerCase() === 'pemasukan' ? 'pemasukan' : 'pengeluaran'
   if (sbAktif(uid)) return facadeSupabase.ambilAtauBuatKategori(uid, namaBersih, jn)
   if (IS_DEMO_UID(uid)) {
@@ -1652,14 +1653,14 @@ export async function cekPemakaianKategori(uid, kategoriId) {
 // tetap boleh. Nama yang tidak berubah = no-op (tanpa tulis).
 export async function updateKategori(uid, id, { nama }) {
   const namaBersih = normalisasiNamaKategori(nama)
-  if (!namaBersih) throw new Error('Nama kategori wajib diisi.')
+  if (!namaBersih) throw new Error(tr('nama_kategori_wajib'))
   if (sbAktif(uid)) return facadeSupabase.updateKategori(uid, id, { nama: namaBersih })
   if (IS_DEMO_UID(uid)) {
     const idx = MOCK_KATEGORI.findIndex((k) => k.id === id)
-    if (idx === -1) throw new Error('Kategori tidak ditemukan.')
+    if (idx === -1) throw new Error(tr('err_kategori_tidak_ditemukan'))
     if (MOCK_KATEGORI[idx].nama === namaBersih) return
     if (cariDuplikatKategori(MOCK_KATEGORI, namaBersih, MOCK_KATEGORI[idx].jenis, id)) {
-      throw new Error('Nama kategori sudah dipakai.')
+      throw new Error(tr('nama_kategori_duplikat'))
     }
     MOCK_KATEGORI[idx] = { ...MOCK_KATEGORI[idx], nama: namaBersih }
     return
@@ -1669,10 +1670,10 @@ export async function updateKategori(uid, id, { nama }) {
   const snap = await getDocs(query(userCol(uid, 'kategori'), where('deleted', '==', false)))
   const daftar = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
   const target = daftar.find((k) => k.id === id)
-  if (!target) throw new Error('Kategori tidak ditemukan.')
+  if (!target) throw new Error(tr('err_kategori_tidak_ditemukan'))
   if (target.nama === namaBersih) return
   if (cariDuplikatKategori(daftar, namaBersih, target.jenis, id)) {
-    throw new Error('Nama kategori sudah dipakai.')
+    throw new Error(tr('nama_kategori_duplikat'))
   }
   await updateDoc(doc(userCol(uid, 'kategori'), id), { nama: namaBersih, updatedAt: serverTimestamp() })
 }
@@ -1685,14 +1686,14 @@ export async function updateKategori(uid, id, { nama }) {
 export async function hapusKategori(uid, id) {
   const pakai = await cekPemakaianKategori(uid, id)
   if (sbAktif(uid)) {
-    if (pakai.transaksi.dipakai || pakai.budget.dipakai) throw new Error('Kategori masih dipakai.')
+    if (pakai.transaksi.dipakai || pakai.budget.dipakai) throw new Error(tr('err_kategori_masih_dipakai'))
     return facadeSupabase.hapusKategori(uid, id)
   }
   if (pakai.transaksi.dipakai || pakai.budget.dipakai) {
-    throw new Error('Kategori masih dipakai.')
+    throw new Error(tr('err_kategori_masih_dipakai'))
   }
   if (pakai.transaksi.jumlah !== 0 || pakai.budget.jumlah !== 0) {
-    throw new Error('Tidak bisa memastikan kategori tidak dipakai. Coba lagi saat online.')
+    throw new Error(tr('err_kategori_tak_pasti_online'))
   }
   if (IS_DEMO_UID(uid)) {
     const idx = MOCK_KATEGORI.findIndex((k) => k.id === id)
@@ -1708,9 +1709,9 @@ export async function hapusKategori(uid, id) {
 export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, jam, akun }) {
   const jamBayar = jamValid(jam) || jamSekarang()
   const namaKat = utang?.arah === 'piutang' ? 'Piutang' : utang?.tipe === 'Cicilan' ? 'Cicilan' : 'Utang'
-  const jumlahInt = wajibAngkaPositif(jumlah, 'Nominal pembayaran')
-  if (!utang?.id) throw new Error('Data utang tidak valid.')
-  if (!akun?.id) throw new Error('Pilih rekening sumber dana.')
+  const jumlahInt = wajibAngkaPositif(jumlah, tr('nominal_pembayaran'))
+  if (!utang?.id) throw new Error(tr('err_data_utang_tidak_valid'))
+  if (!akun?.id) throw new Error(tr('err_pilih_sumber_dana'))
   const isPiutang = utang.arah === 'piutang'
   const ket = potongTeks(isPiutang ? `Terima piutang ${utang.namaPihak}` : `Bayar ${utang.tipe === 'Cicilan' ? 'cicilan' : 'utang'} ${utang.namaPihak}`, 500)
   const sisaSebelum = Math.max(0, angkaAman(utang.sisa))
@@ -1721,9 +1722,9 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, jam,
   // jumlah = kas benar-benar dibayar (memotong saldo rekening);
   // kredit = nilai tagihan yang dilunasi (mengurangi sisa). Beda keduanya
   // adalah potongan, mis. cicilan Rp229.689 dibayar Rp227.189.
-  const kreditInt = kredit === undefined ? jumlahInt : wajibAngkaPositif(kredit, 'Nominal tagihan')
+  const kreditInt = kredit === undefined ? jumlahInt : wajibAngkaPositif(kredit, tr('nominal_tagihan'))
   if (kreditInt > sisaSebelum) {
-    throw new Error(`Nominal pembayaran melebihi sisa utang (sisa Rp${sisaSebelum.toLocaleString('id-ID')}).`)
+    throw new Error(tr('err_bayar_melebihi_sisa', { sisa: sisaSebelum.toLocaleString('id-ID') }))
   }
   const sisaBaru = Math.max(0, sisaSebelum - kreditInt)
   const tglKanonik = kanonikTanggal(tanggal)
@@ -1785,7 +1786,7 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, jam,
         status: sisaBaru <= 0 ? 'Lunas' : 'Belum Lunas', terakhirBayar: tglKanonik, updatedAt: serverTimestamp() })
       batch.update(akunDoc, { saldo: increment(isPiutang ? jumlahInt : -jumlahInt), updatedAt: serverTimestamp(),
         mutasiTerakhir: { delta: isPiutang ? jumlahInt : -jumlahInt, keterangan: ket, at: serverTimestamp() } })
-      await commitBatchMungkinPending(batch, pending, 'Membayar utang')
+      await commitBatchMungkinPending(batch, pending, tr('aksi_membayar_utang'))
       return txId
   }
   const hasil = pending ? await tulisBatch() : await denganTransaksi(
@@ -1794,16 +1795,15 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, jam,
       const txSnap = await tx.get(txRef)
       if (txSnap.exists()) return txId // retry: pembayaran sudah tercatat
       const utangSnap = await tx.get(utangDoc)
-      if (!utangSnap.exists()) throw new Error('Data utang tidak ditemukan.')
+      if (!utangSnap.exists()) throw new Error(tr('err_data_utang_tidak_ditemukan'))
       const akunSnap = await tx.get(akunDoc)
-      if (!akunSnap.exists()) throw new Error('Rekening tidak ditemukan.')
+      if (!akunSnap.exists()) throw new Error(tr('err_rekening_tidak_ditemukan'))
       // Sisa dibaca dari SERVER di dalam transaksi — dua tab yang membayar
       // bersamaan tidak lagi sama-sama melihat sisa lama yang sama.
       const sisaServer = Math.max(0, angkaAman(utangSnap.data()?.sisa))
       if (kreditInt > sisaServer) {
         throw new Error(
-          `Nominal pembayaran melebihi sisa utang saat ini (sisa Rp${sisaServer.toLocaleString('id-ID')}). ` +
-            'Mungkin sudah dibayar dari perangkat lain — muat ulang lalu coba lagi.',
+          tr('err_bayar_melebihi_sisa_server', { sisa: sisaServer.toLocaleString('id-ID') }),
         )
       }
       const sisaBaruServer = sisaServer - kreditInt
@@ -1867,8 +1867,8 @@ export async function bayarUtang(uid, { id, utang, jumlah, kredit, tanggal, jam,
  */
 export async function tetapkanMataUangDasar(uid, currency, { paksa = false, sinkronLokasi = true } = {}) {
   const kode = String(currency || '').trim().toUpperCase()
-  if (!/^[A-Z]{3}$/.test(kode)) throw new Error('Kode mata uang tidak valid.')
-  if (!mataUangDidukung(kode)) throw new Error(`Mata uang ${kode} tidak didukung (tidak ada kursnya).`)
+  if (!/^[A-Z]{3}$/.test(kode)) throw new Error(tr('err_kode_mata_uang_tidak_valid'))
+  if (!mataUangDidukung(kode)) throw new Error(tr('err_mata_uang_tidak_didukung', { kode }))
   if (!uid) return 'IDR'
   if (IS_DEMO_UID(uid)) {
     simpanBasisMataUang(kode, { terkunci: true })

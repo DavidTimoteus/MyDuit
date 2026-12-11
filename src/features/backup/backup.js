@@ -4,6 +4,7 @@ import { getFirebase, googleProvider } from '../../lib/firebase.js'
 import { jamValid, kanonikTanggal, parseAngkaEksternal } from '../../lib/format.js'
 import { IS_DEMO_UID } from '../../lib/mockData.js'
 import { normalisasiDataBackup } from './normalisasiBackup.js'
+import { t as tr } from '../../lib/i18n.js'
 import { bacaBasisMataUang, bacaStatusBasis, mataUangDidukung, resetBasisMataUang, sanitasiKursSnapshot, simpanBasisMataUang } from '../../lib/kurs.js'
 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
@@ -18,8 +19,7 @@ function denganBatasWaktu(janji, timeoutMs, tahap) {
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => {
       const e = new Error(
-        `Restore berhenti menunggu pada tahap ${tahap}. Status server belum terkonfirmasi; ` +
-        'data mungkin tetap tersinkron. Periksa data dulu sebelum mengulang restore.',
+        tr('err_restore_timeout', { tahap }),
       )
       e.code = 'restore-timeout'
       reject(e)
@@ -203,8 +203,8 @@ export function bersihkanDokumenRestore(koleksi, rawData) {
 function uidAktif(uid, deps) {
   const { auth } = deps?.getFirebase ? deps.getFirebase() : getFirebase()
   const sekarang = auth.currentUser?.uid
-  if (!sekarang) throw new Error('Belum login.')
-  if (uid !== sekarang) throw new Error('UID tidak cocok dengan akun yang sedang login.')
+  if (!sekarang) throw new Error(tr('err_belum_login'))
+  if (uid !== sekarang) throw new Error(tr('err_uid_tidak_cocok'))
   return sekarang
 }
 
@@ -262,7 +262,7 @@ export async function exportData(uid, deps = {}) {
 // onProgress?: ({ done, total, koleksi }) => void
 export async function restoreData(uid, json, onProgress, deps = {}) {
   if (!json || json.app !== 'MyDuit' || !json.data) {
-    throw new Error('Berkas backup tidak valid (bukan file MyDuit).')
+    throw new Error(tr('err_backup_tidak_valid'))
   }
   uid = uidAktif(uid, deps)
   const { db } = deps.getFirebase ? deps.getFirebase() : getFirebase()
@@ -276,7 +276,7 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
   // UID baru memang beda. Data selalu ditulis ke UID yang sedang login
   // (uidAktif di atas), jadi file lama tetap bisa dipulihkan ke akun baru.
   if (json.version !== undefined && json.version !== null && json.version !== 1) {
-    throw new Error(`Versi backup tidak didukung: ${json.version}.`)
+    throw new Error(tr('err_versi_backup', { versi: json.version }))
   }
 
   const basisRaw = String(json.baseCurrency || '').trim().toUpperCase()
@@ -286,7 +286,7 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
   // dan karena rules mengunci baseCurrency, basis itu sesudahnya tidak bisa
   // diperbaiki lewat update biasa. Tolak lebih awal, sebelum menulis apa pun.
   if (!mataUangDidukung(basisPulih)) {
-    throw new Error(`Basis mata uang backup (${basisPulih}) tidak didukung — restore dibatalkan.`)
+    throw new Error(tr('err_basis_backup_tidak_didukung', { basis: basisPulih }))
   }
   // R02/P2 (re-review 25 Nov 2026): basis akun yang sah adalah yang tersimpan
   // di SERVER (meta/mataUang), bukan flag kunci lokal — di perangkat baru atau
@@ -313,8 +313,7 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
       : null
   if (basisOtoritatif && basisOtoritatif !== basisPulih) {
     throw new Error(
-      `Basis mata uang backup (${basisPulih}) berbeda dengan basis akun ini (${basisOtoritatif}). ` +
-        'Angka tidak dikonversi otomatis saat restore — restore dibatalkan supaya saldo tidak salah label.',
+      tr('err_basis_backup_beda', { basis: basisPulih, akun: basisOtoritatif }),
     )
   }
 
@@ -328,7 +327,7 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
       if (!item || item.id === undefined || item.id === null || item.id === '') continue
       const safeId = validDocId(item.id)
       if (!safeId) {
-        throw new Error(`ID dokumen pada koleksi "${c}" tidak valid atau berbahaya.`)
+        throw new Error(tr('err_id_dokumen_tidak_valid', { koleksi: c }))
       }
       const { id: _id, ...rest } = item
       const revived = hidupkanTimestamp(rest)
@@ -351,7 +350,7 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
   // hapusSemuaData hidup kembali bersama basisnya (merge tanpa field ini
   // akan mempertahankan deleted:true server).
   metaBatch.set(metaRef, { baseCurrency: basisPulih, deleted: false, updatedAt: serverTimestampFn() }, { merge: true })
-  await denganBatasWaktu(metaBatch.commit(), deps.timeoutMs, 'menulis basis mata uang')
+  await denganBatasWaktu(metaBatch.commit(), deps.timeoutMs, tr('restore_tahap_basis'))
 
   // P2: dokumen yang di backup masih hidup tapi di server sudah di-soft-delete
   // tidak bisa dipulihkan lewat set-merge — rules menolak update pada dokumen
@@ -378,7 +377,7 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
   const saldoServerPerAkun = new Map()
   for (const [c, idSet] of idBackupPerKoleksi.entries()) {
     try {
-      const snap = await denganBatasWaktu(getDocsFn(collectionFn(db, 'users', uid, c)), deps.timeoutMs, `memeriksa koleksi ${c}`)
+      const snap = await denganBatasWaktu(getDocsFn(collectionFn(db, 'users', uid, c)), deps.timeoutMs, tr('restore_tahap_periksa_koleksi', { koleksi: c }))
       for (const d of snap?.docs || []) {
         const dataServer = typeof d.data === 'function' ? d.data() : null
         if (c === 'akun' && Number.isFinite(Number(dataServer?.saldo))) {
@@ -398,7 +397,7 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
     for (const ref of pulihkanDulu.slice(i, i + BATCH_LIMIT)) {
       batch.update(ref, { deleted: false, deletedAt: deleteFieldFn(), updatedAt: serverTimestampFn() })
     }
-    await denganBatasWaktu(batch.commit(), deps.timeoutMs, 'memulihkan dokumen terhapus')
+    await denganBatasWaktu(batch.commit(), deps.timeoutMs, tr('restore_tahap_pulihkan_terhapus'))
   }
 
   const total = ops.length
@@ -425,7 +424,7 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
       }
       batch.set(op.ref, op.data, { merge: true })
     }
-    await denganBatasWaktu(batch.commit(), deps.timeoutMs, `menulis ${slice.length} dokumen`)
+    await denganBatasWaktu(batch.commit(), deps.timeoutMs, tr('restore_tahap_tulis_dokumen', { n: slice.length }))
     done += slice.length
     onProgress?.({ done: Math.min(done, totalDok), total: totalDok, koleksi: slice[slice.length - 1]?.koleksi })
   }
@@ -450,7 +449,7 @@ export async function restoreData(uid, json, onProgress, deps = {}) {
  */
 export async function hapusSemuaData(uid, onProgress, deps = {}) {
   if (IS_DEMO_UID(uid)) {
-    throw new Error('Mode demo tidak memiliki data tersimpan untuk dihapus.')
+    throw new Error(tr('err_demo_tanpa_data_hapus'))
   }
   const uidValid = uidAktif(uid, deps)
   const { db } = deps.getFirebase ? deps.getFirebase() : getFirebase()
@@ -484,7 +483,7 @@ export async function hapusSemuaData(uid, onProgress, deps = {}) {
     for (const op of slice) {
       batch.update(op.ref, { deleted: true, deletedAt: serverTimestampFn(), updatedAt: serverTimestampFn() })
     }
-    await denganBatasWaktu(batch.commit(), deps.timeoutMs, `menulis ${slice.length} dokumen`)
+    await denganBatasWaktu(batch.commit(), deps.timeoutMs, tr('restore_tahap_tulis_dokumen', { n: slice.length }))
     done += slice.length
     onProgress?.({ done, total, koleksi: slice[slice.length - 1]?.koleksi })
   }
@@ -516,7 +515,7 @@ export async function hapusAkunPermanen(uid, onProgress, deps = {}) {
   const hasilData = await hapusSemuaData(uid, onProgress, deps)
   const { auth } = deps.getFirebase ? deps.getFirebase() : getFirebase()
   const user = auth?.currentUser
-  if (!user) throw new Error('Sesi akun tidak ditemukan.')
+  if (!user) throw new Error(tr('err_sesi_akun_tidak_ditemukan'))
   const deleteUserFn = deps.deleteUser || deleteUser
   const reauthFn = deps.reauthenticateWithPopup || reauthenticateWithPopup
 

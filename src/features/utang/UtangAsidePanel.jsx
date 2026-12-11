@@ -102,7 +102,7 @@ export default function UtangAsidePanel({ uid }) {
               r.jatuhTempo.slice(0, 3).map((j) => {
                 const warna = j.hari < 0 ? 'bg-red-500' : j.hari <= 7 ? 'bg-amber-500' : 'bg-emerald-500'
                 const chipCls = j.hari < 0 ? 'bg-red-100 text-red-700' : j.hari <= 7 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
-                const label = j.hari < 0 ? tr('terlambat_hari', { n: -j.hari }) : j.hari === 0 ? tr('filter_hari') : `${j.hari}h`
+                const label = j.hari < 0 ? tr('terlambat_hari', { n: -j.hari }) : j.hari === 0 ? tr('filter_hari') : tr('n_hari_singkat', { n: j.hari })
                 return (
                   <div key={j.id} className="flex min-w-0 items-center gap-2">
                     <span className={`h-2 w-2 shrink-0 rounded-full ${warna}`}></span>
@@ -173,7 +173,7 @@ export default function UtangAsidePanel({ uid }) {
               className="clay-btn clay-key-primary solid-primary btn-md col-span-2 flex w-full items-center justify-center gap-1.5 rounded-2xl text-xs font-bold text-white"
             >
               <span className="material-symbols-outlined icon-sm text-white" style={{ fontVariationSettings: "'FILL' 1" }}>volunteer_activism</span>
-              + Tambah Piutang
+              + {tr('tambah_piutang')}
             </button>
           </div>
         </div>

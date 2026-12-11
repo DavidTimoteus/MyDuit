@@ -2,7 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
-import { bacaBahasaAktif } from './lib/i18n.js'
+import { bacaBahasaAktif, t } from './lib/i18n.js'
 import 'flatpickr/dist/flatpickr.min.css'
 import './styles/index.css'
 
@@ -39,7 +39,7 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
         new CustomEvent('myduit:toast', {
           detail: {
             type: 'info',
-            msg: 'Pembaruan aplikasi siap diterapkan setelah Anda menutup jendela ini.',
+            msg: t('pwa_pembaruan_siap'),
           },
         }),
       )

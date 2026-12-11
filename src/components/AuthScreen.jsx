@@ -3,18 +3,18 @@ import { useState } from 'react'
 import { getFirebaseApp, googleProvider } from '../lib/firebaseApp.js'
 import { konfigurasiSupabase, teksKeamananBackend } from '../lib/supabaseAdapter.js'
 import { mulaiLoginGoogle } from '../lib/supabaseAuth.js'
+import { useBahasa } from '../lib/i18n.js'
 
+// Kode error Firebase -> kunci kamus (diterjemahkan saat dipakai, bukan saat
+// modul dimuat, supaya ikut bahasa aktif).
 const PESAN_ERROR = {
-  'auth/popup-closed-by-user': 'Jendela login ditutup sebelum selesai.',
-  'auth/cancelled-popup-request': 'Jendela login ditutup sebelum selesai.',
-  'auth/popup-blocked': 'Popup diblokir browser — izinkan popup lalu coba lagi.',
-  'auth/network-request-failed': 'Koneksi internet bermasalah. Coba lagi.',
-  'auth/configuration-not-found':
-    'Metode login Google belum diaktifkan di Firebase Console (Authentication → Sign-in method).',
-  'auth/operation-not-allowed':
-    'Metode login Google belum diaktifkan di Firebase Console (Authentication → Sign-in method).',
-  'auth/unauthorized-domain':
-    'Domain ini belum diizinkan. Tambahkan di Firebase Console → Authentication → Settings → Authorized domains.',
+  'auth/popup-closed-by-user': 'auth_error_popup_ditutup',
+  'auth/cancelled-popup-request': 'auth_error_popup_ditutup',
+  'auth/popup-blocked': 'auth_error_popup_diblokir',
+  'auth/network-request-failed': 'auth_error_jaringan',
+  'auth/configuration-not-found': 'auth_error_metode_google',
+  'auth/operation-not-allowed': 'auth_error_metode_google',
+  'auth/unauthorized-domain': 'auth_error_domain',
 }
 
 function GoogleIcon() {
@@ -29,12 +29,13 @@ function GoogleIcon() {
 }
 
 export default function AuthScreen({ errorAwal = '' }) {
+  const { t: tr } = useBahasa()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(errorAwal)
 
   async function masuk() {
     if (!navigator.onLine) {
-      setError('Masuk pertama kali butuh koneksi internet. Setelah itu, aplikasi bisa dipakai tanpa internet.')
+      setError(tr('auth_butuh_internet'))
       return
     }
     setError('')
@@ -54,7 +55,7 @@ export default function AuthScreen({ errorAwal = '' }) {
       const desktop = typeof window !== 'undefined' ? window.myduitDesktop : null
       if (desktop?.hasLoopbackClient && typeof desktop.loginGoogleLoopback === 'function') {
         const res = await desktop.loginGoogleLoopback()
-        if (!res?.idToken) throw new Error(res?.error || 'Login Google melalui browser batal.')
+        if (!res?.idToken) throw new Error(res?.error || tr('auth_login_browser_batal'))
         const cred = GoogleAuthProvider.credential(res.idToken)
         await signInWithCredential(auth, cred)
       } else {
@@ -62,7 +63,7 @@ export default function AuthScreen({ errorAwal = '' }) {
       }
       // onAuthStateChanged di App akan mengambil alih.
     } catch (e) {
-      setError(PESAN_ERROR[e?.code] ?? e?.message ?? 'Gagal masuk. Coba lagi.')
+      setError(PESAN_ERROR[e?.code] ? tr(PESAN_ERROR[e.code]) : (e?.message ?? tr('auth_gagal_masuk')))
     } finally {
       setLoading(false)
     }
@@ -75,9 +76,9 @@ export default function AuthScreen({ errorAwal = '' }) {
           <img src="/favicon.svg" alt="" width="88" height="88" />
         </div>
         <h1 className="brand-title-embossed text-4xl sm:text-5xl font-black tracking-tight">MyDuit</h1>
-        <p className="mt-1 text-sm font-semibold text-slate-600">Catat. Pantau. Kendalikan.</p>
+        <p className="mt-1 text-sm font-semibold text-slate-600">{tr('tagline_kalimat')}</p>
         <p className="mt-4 text-sm leading-relaxed text-slate-600">
-          Keuanganmu tersimpan aman di akunmu sendiri dan tetap bisa dibuka tanpa internet.
+          {tr('auth_desc')}
         </p>
 
         <button
@@ -90,7 +91,7 @@ export default function AuthScreen({ errorAwal = '' }) {
           ) : (
             <GoogleIcon />
           )}
-          {loading ? 'Membuka login…' : 'Masuk dengan Google'}
+          {loading ? tr('auth_membuka_login') : tr('auth_masuk_google')}
         </button>
 
         {error && (
@@ -102,9 +103,9 @@ export default function AuthScreen({ errorAwal = '' }) {
       <p className="mt-6 text-xs font-semibold text-textSecondary">
         {teksKeamananBackend((() => { try { return konfigurasiSupabase().aktif } catch { return false } })())}
       </p>
-      <nav aria-label="Dokumen publik" className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs font-semibold">
-        <a className="min-h-6 text-emerald-800 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700" href="/privacy.html">Kebijakan Privasi</a>
-        <a className="min-h-6 text-emerald-800 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700" href="/terms.html">Ketentuan Layanan</a>
+      <nav aria-label={tr('auth_dokumen_publik')} className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs font-semibold">
+        <a className="min-h-6 text-emerald-800 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700" href="/privacy.html">{tr('auth_privasi')}</a>
+        <a className="min-h-6 text-emerald-800 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700" href="/terms.html">{tr('auth_ketentuan')}</a>
       </nav>
     </main>
   )

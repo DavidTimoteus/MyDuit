@@ -25,6 +25,7 @@
 
 import { cariBarang, petakanKategori, cariPembayar, cariTunai } from './strukMeta.js'
 import { praProsesMutakhir } from './imageFilters.js'
+import { t as tr } from './i18n.js'
 
 // ===================== PRA-PROSES GAMBAR =====================
 
@@ -97,7 +98,7 @@ function muatGambar(file) {
     }
     img.onerror = () => {
       URL.revokeObjectURL(url)
-      reject(new Error('Gambar tidak bisa dibaca.'))
+      reject(new Error(tr('ocr_gambar_tidak_terbaca')))
     }
     img.src = url
   })
@@ -441,14 +442,14 @@ async function ambilWorkerOcr() {
         },
       }),
       45000,
-      'Mesin OCR terlalu lama disiapkan.',
+      tr('ocr_mesin_terlalu_lama'),
     ).then((w) => { workerObj = w; return w }).catch((e) => {
       workerCache = null
       workerObj = null
       const luring = typeof navigator !== 'undefined' && navigator.onLine === false
       throw new Error(luring
-        ? 'Mesin OCR belum terunduh untuk offline. Sambungkan internet sekali, buka form ini sampai status OCR siap offline, lalu coba lagi.'
-        : `Mesin OCR gagal disiapkan: ${e?.message || e}`)
+        ? tr('ocr_mesin_belum_terunduh')
+        : tr('ocr_mesin_gagal_disiapkan', { error: e?.message || e }))
     })
   }
   return workerCache
@@ -478,7 +479,7 @@ async function ocrSatu(worker, canvas, psm, epoch = epochOcr) {
       denganBatasWaktu(
         worker.recognize(canvas),
         60000,
-        'Pembacaan struk terlalu lama dan dihentikan. Coba foto yang lebih tegak dan terang, atau isi manual.',
+        tr('ocr_pembacaan_terlalu_lama'),
       ),
       janjiBatalOcr(epoch),
     ])

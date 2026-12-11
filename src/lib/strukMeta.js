@@ -1,3 +1,4 @@
+import { t as tr } from './i18n.js'
 // strukMeta.js — pembacaan struk tingkat LANJUT: memetakan isi struk ke tiga
 // kolom form (kategori, keterangan, sumber/akun), bukan sekadar total+tanggal.
 //
@@ -544,7 +545,7 @@ function ringkasBarang(barang) {
   }
   const maks = 4
   if (unik.length <= maks) return unik.join('; ')
-  return `${unik.slice(0, maks).join('; ')} +${unik.length - maks} lainnya`
+  return `${unik.slice(0, maks).join('; ')} ${tr('ocr_barang_lainnya', { n: unik.length - maks })}`
 }
 
 // ===== PEMBAYARAN / SUMBER =====

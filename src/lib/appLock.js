@@ -1,3 +1,4 @@
+import { t as tr } from './i18n.js'
 // ============================================================================
 // APP LOCK LOKAL (PIN 6 DIGIT + COOLDOWN ANTI-BRUTEFORCE)
 // ----------------------------------------------------------------------------
@@ -55,7 +56,7 @@ export function buatSaltHex() {
 
 export async function hashPin(pin, salt, iterasi = PBKDF2_ITERASI) {
   if (!/^[0-9a-fA-F]+$/.test(String(salt ?? '')) || String(salt).length % 2 !== 0) {
-    throw new Error('Salt PIN tidak valid.')
+    throw new Error(tr('err_salt_pin'))
   }
   if (typeof globalThis !== 'undefined' && globalThis.crypto?.subtle) {
     const keyMaterial = await globalThis.crypto.subtle.importKey(
@@ -77,7 +78,7 @@ export async function hashPin(pin, salt, iterasi = PBKDF2_ITERASI) {
     )
     return Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, '0')).join('')
   }
-  throw new Error('Web Crypto PBKDF2 tidak tersedia pada lingkungan ini.')
+  throw new Error(tr('err_webcrypto_pbkdf2'))
 }
 
 // Skema lama (v1): SHA-256(salt:PIN) sekali jalan. Hanya dipakai untuk
@@ -89,7 +90,7 @@ export async function hashPinSha256Lama(pin, salt) {
     const digest = await globalThis.crypto.subtle.digest('SHA-256', encoded)
     return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
   }
-  throw new Error('Web Crypto SHA-256 tidak tersedia pada lingkungan ini.')
+  throw new Error(tr('err_webcrypto_sha256'))
 }
 
 function bandingKonstan(a, b) {

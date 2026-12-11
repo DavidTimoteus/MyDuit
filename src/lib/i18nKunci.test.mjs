@@ -70,4 +70,19 @@ assert.equal(t('hampir_limit_persen', { persen: 85 }), 'is nearing its limit (85
 console.log('  ok - hampir_limit_persen menerjemahkan + menginterpolasi {persen}')
 simpanBahasa('id')
 
+// String UI yang dulu hardcoded (audit 11 Des 2026) tidak boleh kembali
+// sebagai literal/JSX di luar kamus. Komentar dikecualikan per baris.
+const TERLARANG = ['Belum ada riwayat', 'Masuk dengan Google', 'Aplikasi gagal dimuat', 'Memuat modul…', 'Periksa Data', 'Tutup notifikasi', 'Menu pengguna', 'Pilih kategori dulu.', 'Nama rekening wajib diisi.', 'Gagal memeriksa data.', 'Kembali Daring']
+const kembali = []
+for (const file of jalan(SRC)) {
+  if (file.endsWith('/lib/i18n.js')) continue
+  readFileSync(file, 'utf8').split('\n').forEach((baris, i) => {
+    const t = baris.trim()
+    if (t.startsWith('//') || t.startsWith('*') || t.startsWith('{/*')) return
+    for (const frasa of TERLARANG) if (baris.includes(frasa)) kembali.push(`${file.replace(SRC + '/', '')}:${i + 1} ${frasa}`)
+  })
+}
+assert.deepEqual(kembali, [], `String hardcoded Indonesia kembali:\n${kembali.join('\n')}`)
+console.log('  ok - string UI hardcoded lama tidak kembali')
+
 console.log('i18nKunci: OK')

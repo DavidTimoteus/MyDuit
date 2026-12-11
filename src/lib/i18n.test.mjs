@@ -68,5 +68,22 @@ assert.equal(t('jatuh_tempo_tanggal', { tanggal: '12 Nov 2026' }), 'Jatuh tempo 
 assert.equal(t('lunas_badge'), '— LUNAS ✓')
 assert.equal(t('tips_1').length > 0, true)
 
+// Regresi 11 Des 2026: mode Inggris tidak boleh bocor Bahasa Indonesia.
+// Nilai identik hanya istilah yang memang sama di kedua bahasa.
+const IDENTIK_SAH = new Set(['pola_pilih_pin','surplus','tipe_ewallet','bulan_04','bulan_09','bulan_11','bulan_singkat_01','bulan_singkat_02','bulan_singkat_03','bulan_singkat_04','bulan_singkat_06','bulan_singkat_07','bulan_singkat_09','bulan_singkat_11','edit_utang_nama_aria','total_tipe','total','konflik_data','ocr_total','toast_judul_info'])
+const identik = keysId.filter((k) => KAMUS.id[k] === KAMUS.en[k] && !IDENTIK_SAH.has(k))
+assert.deepEqual(identik, [], `Nilai EN masih identik dengan ID: ${identik.join(', ')}`)
+// Kata khas Indonesia tidak boleh ada di nilai EN (placeholder, nama lembar
+// kontrak berkas, dan kata konfirmasi server dikecualikan).
+const KATA_ID = /\b(belum|sudah|tidak|silakan|rekening|utang|piutang|cicilan|pengeluaran|pemasukan|anggaran|berkas|cadangan|pulihkan|hapus|tambah|simpan|tutup|batal|pilih|wajib|harus|gagal|berhasil|memuat|luring|daring|riwayat|perubahan|terakhir|keterangan|jatuh tempo|sumber dana|mata uang|kata sandi|selamat datang|perangkat|koneksi|jaringan|unduh|pindai|struk|saldo|kategori|transaksi|nominal|tanggal|bulan|tahun|semua|kembali|sekarang|kemarin|catatan|pembayaran|lunas)\b/i
+const bocor = []
+for (const [k, v] of Object.entries(KAMUS.en)) {
+  const bersih = String(v).replace(/\{[^}]+\}/g, ' ')
+    .replace(/Akun, Kategori, Transaksi, Utang, PembayaranUtang, Budget, MutasiLog/g, '')
+    .replace(/HAPUS SEMUA|HAPUS AKUN/g, '')
+  if (KATA_ID.test(bersih)) bocor.push(`${k}: ${v}`)
+}
+assert.deepEqual(bocor, [], `Bahasa Indonesia bocor ke kamus EN:\n${bocor.join('\n')}`)
+
 console.log(`i18n.test: OK (${keysId.length} kunci terverifikasi untuk id & en)`)
 

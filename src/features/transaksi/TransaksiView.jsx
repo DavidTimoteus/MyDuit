@@ -463,7 +463,7 @@ export default function TransaksiView({ user }) {
       } catch (e) {
         console.warn('[salin-cepat] gagal:', e)
         window.dispatchEvent(new CustomEvent('myduit:transaksi-deleted', { detail: { ids: [docId] } }))
-        window.dispatchEvent(new CustomEvent('myduit:toast', { detail: { type: 'error', msg: pesanErrorSimpan('Menyalin transaksi', e) } }))
+        window.dispatchEvent(new CustomEvent('myduit:toast', { detail: { type: 'error', msg: pesanErrorSimpan(tr('aksi_menyalin_transaksi'), e) } }))
       }
     })()
   }, [uid, tr])

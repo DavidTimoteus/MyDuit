@@ -11,6 +11,7 @@
 // Modul ini memetakan tiap sheet ke bentuk dokumen yang benar-benar dibaca app.
 import { Timestamp } from 'firebase/firestore'
 import { kanonikTanggal, parseAngkaEksternal } from '../../lib/format.js'
+import { t as tr } from '../../lib/i18n.js'
 
 // Nama sheet (lowercase) -> nama koleksi Firestore PWA
 const PETA_SHEET = {
@@ -249,7 +250,7 @@ export function konversiBackupGas(wb, XLSX, uid) {
       return dok
     })
     .filter(Boolean)
-  if (pindahSaldoCount) catatan.push(`${pindahSaldoCount} transaksi pindah saldo dipetakan ke dariId/keId.`)
+  if (pindahSaldoCount) catatan.push(tr('impor_gas_pindah_dipetakan', { n: pindahSaldoCount }))
 
   // ---- Utang (hitung `sisa` dari total - pembayaran) ----
   data.utang = (sheets.utang ?? [])
@@ -278,7 +279,7 @@ export function konversiBackupGas(wb, XLSX, uid) {
     })
     .filter(Boolean)
   if (Object.keys(totalBayarPerUtang).length) {
-    catatan.push('Sisa utang dihitung dari Total − riwayat PembayaranUtang.')
+    catatan.push(tr('impor_gas_sisa_utang'))
   }
 
   // ---- Budget (Bulan GAS 0-11, sama dengan Date.getMonth() di PWA) ----

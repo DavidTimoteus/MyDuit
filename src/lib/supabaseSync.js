@@ -6,6 +6,7 @@ import { antreOp, daftarKonflik, daftarOp, hapusDbOutbox, hapusKonflik, kunciOpT
 import { opPakaiVersiSaya, pesanAlasanKonflik, targetVersiKonflik } from './konflikInfo.js'
 import { bacaSesi, uidDariSesi } from './supabaseAuth.js'
 import { KONKURENSI_PULL, bagiMenjadiBatch } from './syncAntiBurst.js'
+import { t as tr } from './i18n.js'
 
 const TABEL = ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget', 'mutasi_log']
 
@@ -25,7 +26,7 @@ export function namaDbLokal(uid) {
 // tersimpan. Tanpa sesi tidak ada tebakan: pemanggil menerima error.
 function wajibUid(uid) {
   const hasil = uid || uidDariSesi(bacaSesi())
-  if (!hasil) throw new Error('PERLU_LOGIN: sesi Supabase tidak ada untuk data lokal')
+  if (!hasil) throw new Error(tr('err_perlu_login_data_lokal'))
   return hasil
 }
 
@@ -235,10 +236,10 @@ export async function pakaiVersiSayaKonflik(adaptor, uid, opId, deps = {}) {
   await adaptor.pastikanMigrasiLengkap()
   const konflik = await (deps.daftarKonflik || daftarKonflik)(pemilik)
   const op = konflik.find((k) => k.opId === opId)
-  if (!op) throw new Error('Konflik tidak ditemukan.')
+  if (!op) throw new Error(tr('err_konflik_tidak_ditemukan'))
   const target = targetVersiKonflik(op)
   if (!target?.id || op.hasil?.status === 'tidak_valid') {
-    throw new Error('Perubahan ini tidak bisa dikirim ulang; pakai versi server.')
+    throw new Error(tr('err_perubahan_tidak_bisa_dikirim_ulang'))
   }
   let versiSegar = null
   let barisHilang = false
@@ -267,10 +268,10 @@ export async function pakaiVersiSayaKonflik(adaptor, uid, opId, deps = {}) {
     && targetVersiKonflik(k)?.id === target.id)
   if (bentrokLagi) {
     const sebab = pesanAlasanKonflik(bentrokLagi.hasil)
-    throw new Error(`Perubahan bentrok lagi di server${sebab ? `: ${sebab}` : '.'} Kartu konflik tetap tersimpan untuk diputuskan lagi.`)
+    throw new Error(tr('err_perubahan_bentrok_lagi', { sebab: sebab ? `: ${sebab}` : '.' }))
   }
   if (hasil.gagal) {
-    throw new Error(`Perubahan sudah antre ulang tetapi sinkron gagal (${hasil.gagal.message || 'jaringan'}). Ia akan terkirim otomatis saat sinkron berikutnya berhasil.`)
+    throw new Error(tr('err_sinkron_gagal_antre_ulang', { error: hasil.gagal.message || tr('err_jaringan_kecil') }))
   }
   return { opId, ...hasil }
 }

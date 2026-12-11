@@ -2,6 +2,8 @@
 // Aktif hanya bila VITE_BACKEND=supabase dan URL + anon key terisi.
 // service_role TIDAK pernah di klien (audit F-03).
 
+import { t as tr } from './i18n.js'
+
 // OWASP ASVS transport: token sesi/refresh hanya lewat https (localhost
 // dev dikecualikan), tanpa kredensial tertanam, dan URL harus origin saja
 // (path/query akan menggeser endpoint REST/auth). Fail-closed di semua
@@ -71,8 +73,8 @@ export function validasiPenandaMigrasi(penanda) {
 // F-14: copy keamanan login menyebut backend yang benar-benar aktif.
 export function teksKeamananBackend(supabaseAktif) {
   return supabaseAktif
-    ? 'Data hanya bisa diakses oleh akunmu — dijaga Row Level Security Supabase (Postgres).'
-    : 'Data hanya bisa diakses oleh akunmu — dijaga Firebase Security Rules.'
+    ? tr('keamanan_backend_supabase')
+    : tr('keamanan_backend_firebase')
 }
 
 // Cache gerbang per origin selama sesi halaman: server yang sudah terbukti
@@ -86,7 +88,7 @@ export function buatAdaptorSupabase({ url: urlMentah, anonKey, token, fetchFn = 
   async function panggilRes(path, opsi = {}) {
     // Audit V-05: semua operasi adaptor butuh login. Tanpa token, tolak di
     // klien; jangan pernah mengirim anonKey sebagai Bearer diam-diam.
-    if (!token) throw new Error('PERLU_LOGIN: token sesi Supabase kosong')
+    if (!token) throw new Error(tr('err_perlu_login_token_kosong'))
     const res = await fetchFn(`${url}${path}`, {
       ...opsi,
       headers: {
@@ -269,15 +271,15 @@ export function buatAdaptorSupabase({ url: urlMentah, anonKey, token, fetchFn = 
       for (const tabel of ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget']) {
         const diharapkan = (baris[tabel] || []).filter((r) => !r.deleted_at).length
         const tersimpan = await this.hitungBaris(tabel)
-        if (tersimpan < diharapkan) masalah.push(`${tabel}: server ${tersimpan}, diharapkan minimal ${diharapkan}`)
+        if (tersimpan < diharapkan) masalah.push(tr('impor_server_kurang', { tabel, tersimpan, diharapkan }))
       }
       // F-02: drift cache vs saldo_awal+delta di server = masalah impor.
       for (const r of (await this.rekonsiliasiSaldo()) || []) {
-        if (Number(r.selisih) !== 0) masalah.push(`saldo ${r.nama}: selisih server ${r.selisih}`)
+        if (Number(r.selisih) !== 0) masalah.push(tr('impor_selisih_saldo_server', { nama: r.nama, selisih: r.selisih }))
       }
       const rekonsiliasi = await this.rekonsiliasiUtang()
       for (const r of rekonsiliasi || []) {
-        if (Number(r.selisih) !== 0) masalah.push(`sisa ${r.nama_pihak}: selisih server ${r.selisih}`)
+        if (Number(r.selisih) !== 0) masalah.push(tr('impor_selisih_sisa_server', { nama: r.nama_pihak, selisih: r.selisih }))
       }
       return masalah
     },

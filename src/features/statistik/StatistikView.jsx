@@ -14,7 +14,7 @@ import { BATAS_DOKUMEN_QUERY, ambilDocsCacheDulu } from "../../lib/db.js";
 import { useAkunKategori } from "../../lib/useAkunKategori.js";
 import { useScrollReveal } from "../../lib/useScrollEffects.js";
 import { portalBody } from "../../lib/portal.js";
-import { useBahasa } from "../../lib/i18n.js";
+import { t as tTerjemah, useBahasa } from "../../lib/i18n.js";
 import {
   detectCurrency,
   detectLocale,
@@ -33,20 +33,6 @@ import { konfigurasiSupabase } from "../../lib/supabaseAdapter.js";
 import { statusBelumSync } from "../../lib/outbox.js";
 import { kirimRingkasanPanel } from "../../lib/ringkasanPanel.js";
 import { ClaySelect } from "../../components/clay-ui.jsx";
-const NAMA_BULAN_SINGKAT = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Agu",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
-];
 
 function fmt(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -124,7 +110,9 @@ function cariPuncakHari(harian, kunci) {
 // bisa diverifikasi user (tertanya "kenapa?" → aturan jelas) dan bisa
 // dit Says(assert) di test — sesuatu yang tidak bisa dijanjikan LLM.
 export default function StatistikView({ user }) {
-  const { t: tr } = useBahasa();
+  const { t: tr, bahasa } = useBahasa();
+  // `tr` dibuat ulang tiap render; versi stabil untuk useMemo (pola UtangView).
+  const trStabil = useMemo(() => (kunci, params) => tTerjemah(kunci, params, bahasa), [bahasa]);
   const uid = user.uid;
   const { akunList, kategoriList } = useAkunKategori(uid);
   const katById = useMemo(
@@ -269,6 +257,9 @@ export default function StatistikView({ user }) {
         t.kategoriId && katById[t.kategoriId]
           ? t.kategoriId
           : `nama:${namaFallback}`;
+      // "Lainnya" di atas kunci grup internal; yang tampil mengikuti bahasa.
+      const namaTampil =
+        (t.kategoriId && katById[t.kategoriId]) || t.kategoriNama || trStabil("lainnya");
       const bucket = j === "pemasukan" ? grupIn : grupOut;
       if (j === "pemasukan") {
         in_ += n;
@@ -279,7 +270,7 @@ export default function StatistikView({ user }) {
         if (!grupOutBasis[kKey]) {
           grupOutBasis[kKey] = {
             id: kKey,
-            nama: (t.kategoriId && katById[t.kategoriId]) || namaFallback,
+            nama: namaTampil,
             total: 0,
           };
         }
@@ -288,7 +279,7 @@ export default function StatistikView({ user }) {
       if (!bucket[kKey]) {
         bucket[kKey] = {
           id: kKey,
-          nama: (t.kategoriId && katById[t.kategoriId]) || namaFallback,
+          nama: namaTampil,
           total: 0,
         };
       }
@@ -318,7 +309,7 @@ export default function StatistikView({ user }) {
         pengeluaran: toArr(grupOutBasis),
       },
     };
-  }, [docs, katById, kursVer]);
+  }, [docs, katById, kursVer, trStabil]);
 
   // Cek pengeluaran kata kunci — total dari dokumen rentang aktif yang
   // sudah dimuat (sebulan penuh, maks 1000 dokumen), BUKAN dari daftar
@@ -338,7 +329,7 @@ export default function StatistikView({ user }) {
       if (!perAkunMap[id]) {
         perAkunMap[id] = {
           id,
-          nama: akunById[id]?.nama || id,
+          nama: akunById[id]?.nama || (id === "tanpa_rekening" ? trStabil("tanpa_rekening") : id),
           total: 0,
           jumlah: 0,
         };
@@ -354,12 +345,15 @@ export default function StatistikView({ user }) {
       rata: cocok.length ? total / cocok.length : 0,
       perAkun,
     };
-  }, [docs, kataKunci, akunKunci, akunById, kursVer]);
+  }, [docs, kataKunci, akunKunci, akunById, kursVer, trStabil]);
 
   // Tren bulanan: per-hari dalam bulan aktif (label "Tren Bulan Ini")
   // Tren tahunan: 12 bulan (label "Tren Tahun Ini")
   // Saldo per titik = pemasukan - pengeluaran pada titik tsb (BUKAN kumulatif).
   const tren = useMemo(() => {
+    const NAMA_BULAN_SINGKAT = Array.from({ length: 12 }, (_, i) =>
+      trStabil(`bulan_singkat_${String(i + 1).padStart(2, "0")}`),
+    );
     const fullD = (dd) => `${dd} ${NAMA_BULAN_SINGKAT[bulan]} ${tahun}`;
     const fullM = (mi) => `${NAMA_BULAN_SINGKAT[mi]} ${tahun}`;
     if (mode === "bulanan") {
@@ -394,7 +388,7 @@ export default function StatistikView({ user }) {
       dataSaldo.push(h.in - h.out);
     }
     return { labels, titles, dataIn, dataOut, dataSaldo };
-  }, [mode, tahun, bulan, ringkas.harian, ringkas.bulanan]);
+  }, [mode, tahun, bulan, ringkas.harian, ringkas.bulanan, trStabil]);
 
   // Rata-rata harian (bulanan) / bulanan (tahunan) untuk kartu "Rata-rata"
   const totalHari =
@@ -1384,7 +1378,7 @@ export default function StatistikView({ user }) {
                           {t.catatan || t.kategoriNama || detail.kategori}
                         </p>
                         <p className="text-[11px] font-semibold text-slate-500">
-                          {ak?.nama || "Tunai"} · {t.tanggal}
+                          {ak?.nama || tr("tunai")} · {t.tanggal}
                         </p>
                       </div>
                       <p
@@ -1511,7 +1505,7 @@ function KategoriCard({
                 onClick={() => onDblClick(jenis, it)}
                 onDoubleClick={() => onDblClick(jenis, it)}
                 className="cursor-pointer rounded-xl px-2.5 py-2 transition-all hover:bg-black/[0.03] hover:shadow-[inset_2px_2px_4px_rgba(0,0,0,0.08),inset_-2px_-2px_4px_rgba(255,255,255,0.70)] active:scale-[0.98] active:shadow-[inset_3px_3px_6px_rgba(0,0,0,0.12),inset_-3px_-3px_6px_rgba(255,255,255,0.85)] select-none touch-manipulation"
-                title="Ketuk kategori untuk melihat rincian transaksi"
+                title={tr("ketuk_kategori_rincian")}
               >
                 <div className="flex min-w-0 items-center justify-between text-[11px] font-semibold">
                   <span className="truncate text-slate-700">{it.nama}</span>

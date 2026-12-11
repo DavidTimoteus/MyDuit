@@ -6,9 +6,9 @@ import { bacaSesi } from '../../lib/supabaseAuth.js'
 import { buangKonflikPulihkanServer, pakaiVersiSayaKonflik } from '../../lib/supabaseSync.js'
 import { useBahasa } from '../../lib/i18n.js'
 
-function waktuTampil(ms) {
+function waktuTampil(ms, bahasa) {
   if (!ms) return ''
-  return new Date(ms).toLocaleString('id-ID', {
+  return new Date(ms).toLocaleString(bahasa === 'en' ? 'en-GB' : 'id-ID', {
     day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
   })
 }
@@ -17,7 +17,7 @@ function waktuTampil(ms) {
 // konflik + pilihan user (versi saya / versi server / nanti). Tidak ada
 // penghapusan otomatis; konflik persisten sampai user memutuskan.
 export default function HalamanKonflik({ uid, onKembali }) {
-  const { t: tr } = useBahasa()
+  const { bahasa, t: tr } = useBahasa()
   const [konflik, setKonflik] = useState(null)
   const [sibukId, setSibukId] = useState(null)
   const [galat, setGalat] = useState('')
@@ -33,13 +33,13 @@ export default function HalamanKonflik({ uid, onKembali }) {
     try {
       const cfg = konfigurasiSupabase()
       const sesi = bacaSesi()
-      if (!cfg.aktif || !sesi?.access_token) throw new Error('Sesi Supabase tidak aktif.')
+      if (!cfg.aktif || !sesi?.access_token) throw new Error(tr('konflik_sesi_tidak_aktif'))
       const adaptor = buatAdaptorSupabase({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token })
       if (pilihan === 'saya') await pakaiVersiSayaKonflik(adaptor, uid, op.opId)
       else await buangKonflikPulihkanServer(adaptor, uid, op.opId)
       await muat()
     } catch (e) {
-      setGalat(e?.message || 'Gagal menyelesaikan konflik.')
+      setGalat(e?.message || tr('konflik_gagal_menyelesaikan'))
       await muat()
     } finally { setSibukId(null) }
   }
@@ -90,8 +90,8 @@ export default function HalamanKonflik({ uid, onKembali }) {
                   </dl>
                 ) : <p className="mt-1 text-xs font-semibold text-slate-600">{info.judul}</p>}
                 <p className="mt-2 text-[11px] font-medium text-slate-500">
-                  {info.dibuat ? `${tr('konflik_dibuat')} ${waktuTampil(info.dibuat)}` : ''}
-                  {info.terdeteksi ? ` · ${tr('konflik_terdeteksi')} ${waktuTampil(info.terdeteksi)}` : ''}
+                  {info.dibuat ? `${tr('konflik_dibuat')} ${waktuTampil(info.dibuat, bahasa)}` : ''}
+                  {info.terdeteksi ? ` · ${tr('konflik_terdeteksi')} ${waktuTampil(info.terdeteksi, bahasa)}` : ''}
                 </p>
               </div>
               {info.alasanTidakBisa && (

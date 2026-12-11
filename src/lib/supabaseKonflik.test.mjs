@@ -65,8 +65,8 @@ console.log('supabaseKonflik: semua tes lulus')
 // dihapus otomatis (kontrak sumber PeriksaData).
 {
   const ui = readFileSync(new URL('../features/backup/PeriksaData.jsx', import.meta.url), 'utf8')
-  assert.match(ui, /Konflik sinkronisasi/)
-  assert.match(ui, /Buang Konflik, Pulihkan dari Server/)
+  assert.match(ui, /periksa_konflik_desc/) // teksnya di i18n.js (ID+EN), bukan lagi literal di JSX
+  assert.match(ui, /periksa_buang_konflik/)
   assert.match(ui, /onClick=\{\(\) => buangKonflik\(op\.opId\)\}/)
 }
 

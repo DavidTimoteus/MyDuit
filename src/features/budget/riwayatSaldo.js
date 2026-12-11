@@ -14,6 +14,16 @@
 // mutasi lebih baru dari baris yang tampil pasti ikut terbaca, jadi hasilnya
 // selalu konsisten dengan saldo tersimpan tanpa perlu saldo awal.
 
+import { t as tr } from '../../lib/i18n.js'
+
+// Tipe akun tersimpan sebagai string Indonesia ('Rekening Utama', dst.) atau
+// teks bebas pengguna — yang diterjemahkan hanya label presetnya, nilai data
+// dan tipe buatan pengguna tidak pernah diubah.
+const KUNCI_TIPE_AKUN = { 'Rekening Utama': 'tipe_rekening_utama', Tabungan: 'tipe_tabungan', 'E-Wallet': 'tipe_ewallet', Lainnya: 'lainnya' }
+export function labelTipeAkun(tipe, terjemah = tr) {
+  return KUNCI_TIPE_AKUN[tipe] ? terjemah(KUNCI_TIPE_AKUN[tipe]) : tipe
+}
+
 // Apakah transaksi menyentuh akun ini? Pindah saldo punya dua ujung
 // (dariId/keId); akun sumber juga disimpan di akunId.
 export function termasukAkun(t, akunId) {
@@ -42,14 +52,14 @@ export function deltaMutasi(t, akunId) {
 export function infoMutasi(t, akunId) {
   if (t?.jenis === 'pindah saldo') {
     if (t.dariId === akunId && t.keId === akunId) {
-      return { label: 'Pindah saldo', ikon: 'swap_horiz', kelas: 'text-info bg-[#187498]/10' }
+      return { label: tr('pindah_saldo'), ikon: 'swap_horiz', kelas: 'text-info bg-[#187498]/10' }
     }
     return t.dariId === akunId
-      ? { label: 'Transfer keluar', ikon: 'swap_horiz', kelas: 'text-info bg-[#187498]/10' }
-      : { label: 'Transfer masuk', ikon: 'swap_horiz', kelas: 'text-info bg-[#187498]/10' }
+      ? { label: tr('transfer_keluar'), ikon: 'swap_horiz', kelas: 'text-info bg-[#187498]/10' }
+      : { label: tr('transfer_masuk'), ikon: 'swap_horiz', kelas: 'text-info bg-[#187498]/10' }
   }
-  if (t?.jenis === 'pemasukan') return { label: 'Pemasukan', ikon: 'trending_up', kelas: 'text-primary bg-[#36AE7C]/10' }
-  return { label: 'Pengeluaran', ikon: 'trending_down', kelas: 'text-danger bg-[#EB5353]/10' }
+  if (t?.jenis === 'pemasukan') return { label: tr('pemasukan'), ikon: 'trending_up', kelas: 'text-primary bg-[#36AE7C]/10' }
+  return { label: tr('pengeluaran'), ikon: 'trending_down', kelas: 'text-danger bg-[#EB5353]/10' }
 }
 
 // Bangun baris riwayat mutasi untuk satu akun.
@@ -80,7 +90,7 @@ export function bangunMutasi(docs, { akunId, saldoSekarang = 0, kategoriById = {
       kategoriNama:
         t.kategoriId && kategoriById[t.kategoriId]
           ? kategoriById[t.kategoriId]
-          : t.kategoriNama ?? (t.jenis === 'pindah saldo' ? 'Pindah Saldo' : '(tanpa kategori)'),
+          : t.jenis === 'pindah saldo' ? tr('pindah_saldo') : t.kategoriNama ?? tr('tanpa_kategori_kurung'),
       catatan: t.catatan ?? '',
       // Jam yang dipilih pengguna; dokumen lama memakai createdAt sebagai fallback.
       jam: t.jam ?? '',

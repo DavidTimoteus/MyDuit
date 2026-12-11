@@ -83,7 +83,8 @@ const TRIGGER_BASE =
   'clay-input field-lg w-full text-sm focus:outline-none cursor-pointer'
 
 // ===== Dropdown clay — pengganti popup native <select> =====
-export function ClaySelect({ id, value, onChange, options, placeholder = 'Pilih', className = '', ...rest }) {
+export function ClaySelect({ id, value, onChange, options, placeholder, className = '', ...rest }) {
+  const { t: tr } = useBahasa()
   const [open, setOpen] = useState(false)
   const [hl, setHl] = useState(-1)
   const triggerRef = useRef(null)
@@ -146,7 +147,7 @@ export function ClaySelect({ id, value, onChange, options, placeholder = 'Pilih'
         className={`${TRIGGER_BASE} clay-select-trigger ${open ? 'is-open' : ''} flex items-center justify-between gap-2 text-left ${className}`}
       >
         <span className={`truncate ${selected ? 'font-medium text-slate-800' : 'text-slate-500'}`}>
-          {selected ? selected.label : placeholder}
+          {selected ? selected.label : (placeholder ?? tr('pilih'))}
         </span>
         <span className="material-symbols-outlined icon-md text-slate-500 shrink-0">expand_more</span>
       </button>
@@ -161,7 +162,7 @@ export function ClaySelect({ id, value, onChange, options, placeholder = 'Pilih'
             className="clay-select-list"
             style={pos}
           >
-            {options.length === 0 && <div className="clay-select-option is-empty">Tidak ada pilihan</div>}
+            {options.length === 0 && <div className="clay-select-option is-empty">{tr('clay_tidak_ada_pilihan')}</div>}
             {options.map((o, i) => (
               <div
                 key={o.value}
@@ -193,6 +194,7 @@ export function ClaySelect({ id, value, onChange, options, placeholder = 'Pilih'
 
 // ===== Combobox kategori — bebas ketik + saran dari daftar (popup clay) =====
 export function ClayCombobox({ id, value, onChange, options, placeholder, required, inputProps = {} }) {
+  const { t: tr } = useBahasa()
   const [open, setOpen] = useState(false)
   const [hl, setHl] = useState(-1)
   const wrapRef = useRef(null)
@@ -264,7 +266,7 @@ export function ClayCombobox({ id, value, onChange, options, placeholder, requir
           >
             {matches.length === 0 ? (
               <div className="clay-select-option is-empty">
-                {kw ? `Tekan Enter untuk memakai "${value}"` : 'Belum ada kategori'}
+                {kw ? tr('clay_tekan_enter', { nilai: value }) : tr('kategori_kosong')}
               </div>
             ) : (
               matches.map((o, i) => (
@@ -360,7 +362,7 @@ export function parseRangeInput(str) {
 
 // ===== Field tanggal (flatpickr; mendukung pemilihan kalender & pengetikan langsung) =====
 // value: 'YYYY-MM-DD' (single) atau { start, end } (range). onChange mengirim format sama.
-export function ClayDateInput({ id, value, onChange, range = false, accent = false, placeholder = 'Pilih tanggal' }) {
+export function ClayDateInput({ id, value, onChange, range = false, accent = false, placeholder }) {
   const { t: tr } = useBahasa()
   const wrapRef = useRef(null)
   const inputRef = useRef(null)
@@ -658,13 +660,13 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
         ref={btnRef}
         type="button"
         tabIndex={-1}
-        aria-label="Buka kalender"
+        aria-label={tr('clay_buka_kalender')}
         className="flex h-6 w-6 shrink-0 items-center justify-center cursor-pointer text-primary hover:opacity-80 active:scale-95 transition-all"
       >
         <span className="material-symbols-outlined icon-md">calendar_month</span>
       </button>
       {/* Input asli disembunyikan eksplisit — flatpickr membuat altInput terpisah yang tampil */}
-      <input type="text" id={id ? id + '-hidden' : undefined} ref={inputRef} autoComplete="off" placeholder={placeholder} style={{ display: 'none' }} />
+      <input type="text" id={id ? id + '-hidden' : undefined} ref={inputRef} autoComplete="off" placeholder={placeholder ?? tr('clay_pilih_tanggal')} style={{ display: 'none' }} />
     </div>
   )
 }

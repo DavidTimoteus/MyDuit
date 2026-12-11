@@ -21,14 +21,16 @@ import { initTema } from './lib/theme.js'
 import { konfigurasiSupabase } from './lib/supabaseAdapter.js'
 import { bacaSesi, logoutSupabase } from './lib/supabaseAuth.js'
 import { bersihkanLokalSaatLogout } from './lib/supabaseSync.js'
+import { t, useBahasa } from './lib/i18n.js'
 
 const KUNCI_PREF_SESI = ['myduit_gemini_api_key', 'myduit_ocr_engine', 'myduit_ocr_puter_provider', 'myduit_ocr_endpoint', 'myduit_ocr_crop_mode', 'myduit:tx_chip', 'myduit:negara', 'myduit:kurs_basis', LS_APP_LOCK]
 
 function LayarSetup({ error }) {
+  const { t: tr } = useBahasa()
   return (
     <div className="min-h-full flex items-center justify-center bg-surface p-6">
       <div className="clay-card max-w-md rounded-3xl p-8 text-center">
-        <h1 className="text-lg font-extrabold text-slate-800">Konfigurasi belum lengkap</h1>
+        <h1 className="text-lg font-extrabold text-slate-800">{tr('setup_konfigurasi_belum_lengkap')}</h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-500">{error}</p>
       </div>
     </div>
@@ -190,7 +192,7 @@ export default function App() {
       <ToastHost />
       {splashReady && (
         !fbReady ? (
-          <LayarSetup error="Salin .env.example menjadi .env.local lalu isi nilai Firebase, kemudian jalankan ulang dev server." />
+          <LayarSetup error={t('setup_salin_env')} />
         ) : status === 'error' ? (
           <LayarSetup error={error} />
         ) : !user ? (

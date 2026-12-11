@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useBahasa } from '../lib/i18n.js'
 
 /**
  * ToastHost — menampilkan notifikasi singkat (sukses / error / info).
@@ -28,29 +29,30 @@ const GAYA = {
     wrap: 'clay-card clay-key-danger',
     tile: 'clay-icon-tile clay-key-danger',
     icon: 'error',
-    judul: 'Gagal',
+    judul: 'toast_judul_gagal',
   },
   warning: {
     wrap: 'clay-card clay-key-amber',
     tile: 'clay-icon-tile clay-key-amber',
     icon: 'warning',
-    judul: 'Perhatian',
+    judul: 'toast_judul_perhatian',
   },
   success: {
     wrap: 'clay-card clay-key-primary',
     tile: 'clay-icon-tile clay-key-primary',
     icon: 'check_circle',
-    judul: 'Berhasil',
+    judul: 'toast_judul_berhasil',
   },
   info: {
     wrap: 'clay-card clay-key-blue',
     tile: 'clay-icon-tile clay-key-blue',
     icon: 'info',
-    judul: 'Info',
+    judul: 'toast_judul_info',
   },
 }
 
 export default function ToastHost() {
+  const { t: tr } = useBahasa()
   const [items, setItems] = useState([])
   const timers = useRef(new Map())
   const exitTimers = useRef(new Map())
@@ -111,7 +113,7 @@ export default function ToastHost() {
   return (
     <>
       <div role="alert" aria-live="assertive" aria-atomic="true" className="sr-only">
-        {error ? `${GAYA.error.judul}: ${error.msg}` : ''}
+        {error ? `${tr(GAYA.error.judul)}: ${error.msg}` : ''}
       </div>
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {lain.map((t) => t.msg).join('. ')}
@@ -134,7 +136,7 @@ export default function ToastHost() {
                 <span className="material-symbols-outlined icon-md">{g.icon}</span>
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">{g.judul}</p>
+                <p className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">{tr(g.judul)}</p>
                 <p className="mt-0.5 break-words text-[13px] font-semibold leading-snug text-slate-800">{t.msg}</p>
               </div>
               {t.actionLabel && t.onAction && (
@@ -155,7 +157,7 @@ export default function ToastHost() {
               <button
                 type="button"
                 onClick={() => tutup(t.id)}
-                aria-label="Tutup notifikasi"
+                aria-label={tr('toast_tutup')}
                 className="clay-chip flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
               >
                 <span className="material-symbols-outlined icon-sm">close</span>

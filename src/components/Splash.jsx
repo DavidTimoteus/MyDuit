@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { isLocalMockAllowed } from '../features/auth/useAuth.js'
+import { useBahasa } from '../lib/i18n.js'
 
 // Splash screen MyDuit — Neumorphism & Claymorphism adaptive
 export default function Splash({ ready }) {
+  const { t: tr } = useBahasa()
   const [leaving, setLeaving] = useState(false)
   const [mounted, setMounted] = useState(true)
 
@@ -41,8 +43,8 @@ export default function Splash({ ready }) {
             <span key={i} className="splash-title-letter">{ch}</span>
           ))}
         </div>
-        <div className="splash-tagline">Catat. Pantau. Kendalikan.</div>
-        <div className="splash-sub">Pemasukan dan pengeluaranmu dalam satu tempat.</div>
+        <div className="splash-tagline">{tr('tagline_kalimat')}</div>
+        <div className="splash-sub">{tr('splash_subjudul')}</div>
         <div className="splash-dots" aria-hidden="true">
           <span className="splash-dot"></span>
           <span className="splash-dot"></span>

@@ -5,6 +5,7 @@
 // Saldo/sisa lokal disesuaikan optimistis mengikuti delta yang sama dengan
 // RPC server; konflik versi dimunculkan outbox, tidak ditimpa diam-diam.
 import { antreOp } from './outbox.js'
+import { t as tr } from './i18n.js'
 import { daftarBarisLokal, tulisBarisLokal } from './supabaseSync.js'
 import { normalisasiRefStruk, opAkun, opBudget, opKategori, opTransaksi, opUtang, wajibUuid } from './supabaseDb.js'
 
@@ -94,9 +95,9 @@ export function rencanaUmum(tabel, lama, baru) {
 }
 
 export function rencanaPindahSaldo({ id, dariId, keId, jumlah, tanggal, jam, catatan }) {
-  if (dariId === keId) throw new Error('akun asal dan tujuan pindah saldo harus berbeda')
+  if (dariId === keId) throw new Error(tr('err_pindah_asal_tujuan_beda'))
   const nominal = Math.round(jumlah)
-  if (!(nominal > 0)) throw new Error('jumlah pindah saldo harus positif')
+  if (!(nominal > 0)) throw new Error(tr('err_pindah_harus_positif'))
   return {
     op: {
       tipe: 'pindah_saldo',
@@ -121,8 +122,8 @@ export function rencanaBayarUtang({ pembayaranId, transaksiId, tanggal, jam, jum
   const jamAman = /^([01]\d|2[0-3]):[0-5]\d$/.test(jam || '') ? jam : '00:00'
   const kas = Math.round(jumlah)
   const kreditBulat = Math.round(kredit ?? jumlah)
-  if (!(kas > 0) || kreditBulat < kas) throw new Error('kredit pembayaran tidak boleh di bawah kas dibayar')
-  if (kreditBulat > (utang.sisa || 0)) throw new Error('kredit melebihi sisa utang')
+  if (!(kas > 0) || kreditBulat < kas) throw new Error(tr('err_kredit_di_bawah_kas'))
+  if (kreditBulat > (utang.sisa || 0)) throw new Error(tr('err_kredit_melebihi_sisa'))
   const piutang = utang.arah === 'piutang'
   const sisa = (utang.sisa || 0) - kreditBulat
   return {

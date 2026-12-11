@@ -64,7 +64,7 @@ export default function ModalPindahSaldo({ uid, open, onClose, akunList }) {
 
     if (dari && (Number(dari.saldo) || 0) < n) {
       submittedRef.current = false
-      return setError(`Saldo ${dari.nama} tidak mencukupi. Pilih rekening sumber bersaldo cukup.`)
+      return setError(tr('saldo_sumber_tidak_cukup', { nama: dari.nama }))
     }
 
     // Snapshot agar konsisten setelah modal ditutup.
@@ -117,7 +117,7 @@ export default function ModalPindahSaldo({ uid, open, onClose, akunList }) {
       } catch (e2) {
         console.warn('[pindah-saldo] gagal:', e2?.message ?? e2)
         window.dispatchEvent(new CustomEvent('myduit:transaksi-deleted', { detail: { ids: [docId] } }))
-        window.dispatchEvent(new CustomEvent('myduit:toast', { detail: { type: 'error', msg: pesanErrorSimpan('Memindahkan saldo', e2) } }))
+        window.dispatchEvent(new CustomEvent('myduit:toast', { detail: { type: 'error', msg: pesanErrorSimpan(tr('aksi_memindahkan_saldo'), e2) } }))
       }
     })()
   }

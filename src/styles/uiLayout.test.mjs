@@ -7,7 +7,7 @@ const cek = (nama, ok) => { console.log(`${ok ? 'ok' : 'GAGAL'} - ${nama}`); if 
 
 const form = baca('../features/transaksi/FormTransaksiModal.jsx')
 cek('kalkulator nominal grid 4 kolom', form.includes('grid grid-cols-4 gap-1.5'))
-cek('tombol Terapkan kalkulator span 2', /col-span-2 flex h-9[^"]*Terapkan|Terapkan/.test(form) && form.includes('col-span-2 flex h-9'))
+cek('tombol Terapkan kalkulator span 2', form.includes("tr('terapkan')") && form.includes('col-span-2 flex h-9'))
 
 const utang = baca('../features/utang/UtangModals.jsx')
 cek('tombol pintasan pelunasan tanpa nominal duplikat', !utang.includes('({formatRupiah(utang.sisa'))

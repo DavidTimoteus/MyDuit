@@ -76,7 +76,7 @@ export default function RightPanel({ uid }) {
     const map = {}
     for (const t of bulanEnriched) {
       if (t.jenis !== 'pemasukan' && t.jenis !== 'pengeluaran') continue
-      const key = `${t.jenis}||${t.kategoriNama || 'Lainnya'}`
+      const key = `${t.jenis}||${t.kategoriNama || ''}`
       map[key] = (map[key] || 0) + konversiUntukTampil(Number(t.jumlah) || 0, t.kursSnapshot)
     }
     const terbaik = Object.entries(map).sort((a, b) => b[1] - a[1])[0]
@@ -165,7 +165,7 @@ export default function RightPanel({ uid }) {
                 )}
               </div>
               <p className="mt-1 truncate text-base font-extrabold tracking-tight text-slate-800">
-                {topKategori ? topKategori.nama : '-'}
+                {topKategori ? topKategori.nama || tr('lainnya') : '-'}
               </p>
               <p className={`font-mono text-sm font-extrabold tracking-tight ${topKategori?.jenis === 'pengeluaran' ? 'text-expenseText' : 'text-incomeText'}`}>
                 {rpSudahTampil(topKategori ? topKategori.total : 0)}

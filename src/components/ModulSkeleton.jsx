@@ -13,14 +13,17 @@
  * area konten terbaca seperti error, sedangkan skeleton memberi kesan
  * "hampir jadi".
  */
+import { useBahasa } from '../lib/i18n.js'
+
 export default function ModulSkeleton() {
+  const { t: tr } = useBahasa()
   // Tinggi baris didekati dengan modul list nyata (+-52px per baris) supaya
   // saat isi muncul tinggi halaman tidak melompat.
   const rows = [0, 1, 2, 3, 4, 5, 6, 7]
 
   return (
     <div className="mx-auto mt-6 max-w-3xl px-5" aria-busy="true" aria-live="polite">
-      <span className="sr-only">Memuat modul…</span>
+      <span className="sr-only">{tr('memuat_modul')}</span>
 
       {/* Placeholder toolbar */}
       <div className="clay-card-soft mb-4 flex items-center gap-3 px-4 py-3">

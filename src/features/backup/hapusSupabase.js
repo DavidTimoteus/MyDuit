@@ -8,21 +8,22 @@ import { buatAdaptorSupabase, konfigurasiSupabase, validasiUrlSupabase } from '.
 import { bacaSesi, hapusSesi, uidDariSesi } from '../../lib/supabaseAuth.js'
 import { hapusDbLokal, umumkanDataLokalBerubah } from '../../lib/supabaseSync.js'
 import { hapusDbOutbox } from '../../lib/outbox.js'
+import { t as tr } from '../../lib/i18n.js'
 
 export const KONFIRMASI_HAPUS = 'HAPUS SEMUA'
 
 function adaptorBawaan() {
   const { aktif, url, anonKey } = konfigurasiSupabase()
-  if (!aktif) throw new Error('Backend Supabase tidak aktif.')
+  if (!aktif) throw new Error(tr('err_backend_supabase_tidak_aktif'))
   const sesi = bacaSesi()
-  if (!sesi?.access_token) throw new Error('PERLU_LOGIN: sesi Supabase kosong')
+  if (!sesi?.access_token) throw new Error(tr('err_perlu_login_sesi_kosong'))
   return buatAdaptorSupabase({ url, anonKey, token: sesi.access_token })
 }
 
 export async function hapusSemuaDataSupabase(uid, konfirmasi, deps = {}) {
   if (!uid || !String(uid).trim()) throw new Error('uid wajib untuk hapus total Supabase')
   if (String(konfirmasi || '').trim().toUpperCase() !== KONFIRMASI_HAPUS) {
-    throw new Error(`Ketik ${KONFIRMASI_HAPUS} untuk mengonfirmasi penghapusan.`)
+    throw new Error(tr('err_ketik_konfirmasi_hapus', { kata: KONFIRMASI_HAPUS }))
   }
   const adaptor = deps.adaptor || adaptorBawaan()
   // Gerbang migrasi sebelum penghapusan destruktif: server bermigrasi
@@ -45,13 +46,13 @@ export async function hapusSemuaDataSupabase(uid, konfirmasi, deps = {}) {
 export async function hapusAkunSupabase(uid, konfirmasi, deps = {}) {
   if (!uid || !String(uid).trim()) throw new Error('uid wajib untuk hapus akun Supabase')
   if (String(konfirmasi || '').trim().toUpperCase() !== KONFIRMASI_HAPUS) {
-    throw new Error(`Ketik ${KONFIRMASI_HAPUS} untuk mengonfirmasi penghapusan.`)
+    throw new Error(tr('err_ketik_konfirmasi_hapus', { kata: KONFIRMASI_HAPUS }))
   }
   const konfigurasi = deps.konfigurasi || konfigurasiSupabase()
-  if (!konfigurasi.aktif) throw new Error('Backend Supabase tidak aktif.')
+  if (!konfigurasi.aktif) throw new Error(tr('err_backend_supabase_tidak_aktif'))
   const sesi = deps.sesi || bacaSesi()
   if (!sesi?.access_token || uidDariSesi(sesi) !== uid) {
-    throw new Error('PERLU_LOGIN: sesi Supabase tidak cocok dengan akun ini')
+    throw new Error(tr('err_perlu_login_sesi_beda_akun'))
   }
   const adaptor = deps.adaptor || buatAdaptorSupabase({
     url: konfigurasi.url, anonKey: konfigurasi.anonKey, token: sesi.access_token,
@@ -73,7 +74,7 @@ export async function hapusAkunSupabase(uid, konfirmasi, deps = {}) {
   let hasil = null
   try { hasil = await res.json() } catch { hasil = null }
   if (!res.ok || hasil?.status !== 'ok') {
-    throw new Error(`Hapus akun gagal (${res.status}). Akun belum terhapus; coba lagi.`)
+    throw new Error(tr('err_hapus_akun_gagal', { status: res.status }))
   }
   await (deps.hapusDbLokal || hapusDbLokal)(uid)
   await (deps.hapusDbOutbox || hapusDbOutbox)(uid)
