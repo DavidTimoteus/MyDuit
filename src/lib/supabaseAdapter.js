@@ -62,7 +62,7 @@ export function validasiPenandaMigrasi(penanda) {
       `MIGRASI_BELUM_LENGKAP: server versi ${Number.isFinite(versi) ? versi : 'tidak dikenal'}, ` +
       `butuh >= ${VERSI_MIGRASI_MINIMUM}` +
       (kurang.length ? `; bukti belum ada: ${kurang.join(', ')}` : '') +
-      '. Terapkan supabase/terapkan-0004-0036.sql dulu; sinkronisasi ditahan, data lokal utuh.',
+      '. Terapkan supabase/terapkan-0004-0039.sql dulu; sinkronisasi ditahan, data lokal utuh.',
     )
   }
   return penanda

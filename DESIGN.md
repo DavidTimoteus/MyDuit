@@ -136,4 +136,4 @@ Modal sheet menggunakan `@keyframes modalCardIn` dengan akselerasi transform 3D:
 
 1. **Anti-Ghost Button:** Status tombol aktif navigasi wajib memiliki kontras minimal 7:1 dengan teks dan ikon yang jelas.
 2. **Anti-Square Inset Artifact:** Tidak boleh ada elemen `<input>` bersarang yang mempertahankan background abu-abu kotak di dalam kapsul bulat.
-3. **Optimistic Modal UI:** Setiap proses simpan/update/bayar wajib menutup modal dialog secara instan dalam **0ms** sebelum proses *network commit* Firestore berjalan di background.
+3. **Optimistic Modal UI:** Setiap proses simpan/update/bayar wajib menutup modal dialog secara instan dalam **0ms** sebelum proses *network commit* Supabase berjalan di background.

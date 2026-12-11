@@ -15,10 +15,10 @@ Thank you for considering contributing to **MyDuit**!
    git checkout -b feat/your-feature-name
    ```
 3. **Follow Core Architectural Contracts**
-   - **Historical FX & Display Lens Only**: Display-currency changes must NEVER rewrite existing transaction nominals in Firestore. Any new financial record that stores historical conversion context must attach `kursSnapshot` cleanly within `firestore.rules` schema constraints.
-   - **Single Source of Truth**: Financial collections (`transaksi`, `budget`, `pembayaranUtang`) store normalized document IDs (`kategoriId`, `akunId`, `utangId`) rather than duplicated display strings.
+   - **Historical FX & Display Lens Only**: Display-currency changes must NEVER rewrite existing transaction nominals in Supabase. Any new financial record that stores historical conversion context must attach `kursSnapshot` cleanly within Supabase RLS/RPC constraints.
+   - **Single Source of Truth**: Financial tables (`transaksi`, `budget`, `pembayaranUtang`) store normalized IDs (`kategoriId`, `akunId`, `utangId`) rather than duplicated display strings.
    - **Formatting & Currency Helpers**: Never hardcode `Rp` or locale separators in UI components. Always use helpers in `src/lib/format.js` (`formatRupiah`, `formatCurrency`, `formatNominal`, `formatInputTampil`, `parseInputTampil`).
-   - **Optimistic Modals**: Close submission modals synchronously before background Firestore commits so offline-first usage stays responsive.
+   - **Optimistic Modals**: Close submission modals synchronously before background Supabase commits so offline-first usage stays responsive.
 
 ## Quality Gate (Required Before PR)
 

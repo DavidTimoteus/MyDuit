@@ -4,7 +4,6 @@
 // SSR daftar tidak ada; yang bisa dikunci di sini adalah pemicu/input);
 // (2) pemindaian sumber mengunci markup daftar (listbox + option) yang
 // hanya muncul saat terbuka.
-import React from 'react'
 import { readFileSync } from 'node:fs'
 import { renderToString } from 'react-dom/server'
 import { ClayCombobox, ClaySelect } from './clay-ui.jsx'

@@ -41,6 +41,10 @@ pengguna nyata juga belum selesai.
   perubahan bentrok lagi, bukan diam.
 - Sinkronisasi luring ke daring mengirim antrean operasi secara batch
   (maksimal 100 operasi per permintaan) bila server mendukung.
+- Sinkronisasi awal dijeda acak (0–5 detik bila ada operasi tertunda,
+  5–30 detik bila tidak) supaya banyak pengguna yang membuka bersamaan
+  tidak menabrak server sekaligus; sync yang gagal di-backoff dan sync
+  yang masih segar dilewati.
 - Urutan kartu rekening dapat diatur pengguna (seret kartu di web, seret
   pegangan di mobile), tersimpan di perangkat dan berlaku di pilihan rekening.
 - Pindai struk dengan Tesseract.js di perangkat atau Gemini API dengan kunci
@@ -82,6 +86,9 @@ public/        Ikon, font lokal, halaman privasi, dan ketentuan layanan
 src/           Kode aplikasi React
 supabase/      Migrasi PostgreSQL, RLS, RPC, dan pengujian skema
 docs/          Dokumen rancangan dan status migrasi
+scripts/       Skrip bantu (gabung migrasi, generator desain)
+services/      Layanan pendamping (mis. OCR Python)
+.github/       Workflow CI
 ```
 
 ## Pengembangan lokal
