@@ -1,6 +1,6 @@
 // Uji logika tempo cicilan: bayar di muka harus menggeser tagihan.
 // Jalankan: node src/features/utang/cicilan.test.mjs
-import { hitungJatuhTempoBulanan, selisihHari } from './cicilan.js'
+import { hitungJatuhTempoBulanan, jenisUtang, selisihHari } from './cicilan.js'
 
 let lulus = 0
 const galat = []
@@ -68,6 +68,13 @@ cek('tanpa riwayat, belum pernah bayar: terlambat', selisihHari('2026-09-15', 'C
 // Hari tempo 31 di bulan pendek ter-clamp ke akhir bulan.
 info = hitungJatuhTempoBulanan('2026-12-31', '2026-12-08', nowDes, opsi([bayar('2026-12-01'), bayar('2026-12-08')]))
 cek('tempo tgl 31 bayar 2x: Februari ter-clamp 28', iso(info.target), '2027-02-28')
+
+// Label jenis daftar Utang (11 Des 2026): tiga jenis tidak boleh tertukar.
+cek('utang biasa = utang', jenisUtang({ arah: 'utang', tipe: 'Utang' }), 'utang')
+cek('tanpa arah lama = utang', jenisUtang({ tipe: 'Utang' }), 'utang')
+cek('cicilan = cicilan', jenisUtang({ arah: 'utang', tipe: 'Cicilan' }), 'cicilan')
+cek('piutang = piutang', jenisUtang({ arah: 'piutang', tipe: 'Utang' }), 'piutang')
+cek('piutang dicicil tetap piutang', jenisUtang({ arah: 'piutang', tipe: 'Cicilan' }), 'piutang')
 
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${lulus}/${lulus + galat.length} cek lolos`)
 if (galat.length) {

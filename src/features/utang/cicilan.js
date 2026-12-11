@@ -135,3 +135,11 @@ export function selisihHari(iso, tipe, terakhirBayar, nowRef = new Date(), opsi 
   if (Number.isNaN(target.getTime())) return null
   return Math.round((target - now) / 86400000)
 }
+
+// Jenis satu baris daftar Utang untuk label yang jelas: arah piutang menang
+// (uang akan kembali), lalu cicilan, sisanya utang biasa. Piutang yang
+// dicicil tetap 'piutang' — komponen label menambahkan penanda cicilannya.
+export function jenisUtang(t) {
+  if (t?.arah === 'piutang') return 'piutang'
+  return t?.tipe === 'Cicilan' ? 'cicilan' : 'utang'
+}

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { formatCurrency, formatNominal, formatRupiah, isoHariIni, konversiUntukTampil, simbolUang, tanggalTampil, uangAktif } from '../../lib/format.js'
 import { gabungkanKoreksi, grupKoreksi, jamDariWaktu, ringkasKoreksi } from './mutasiKoreksi.js'
 import { useMutasiLog } from './useMutasiLog.js'
+import { mutasiTerakhirPerAkun } from './riwayatSaldo.js'
 import { hapusAkun } from '../../lib/db.js'
 import { useAkunKategori } from '../../lib/useAkunKategori.js'
 import { useKursVersi } from '../../lib/useKurs.js'
@@ -37,8 +38,12 @@ function logMutasi(m, tr) {
   const delta = Number(m?.delta) || 0
   const ket = m?.keterangan || tr('perubahan')
   const tanda = delta >= 0 ? '+' : '-'
-  const tglJam = tanggalJam(m?.at)
-  const teks = `${tglJam ? tglJam + ' — ' : ''}${ket}: ${tanda}${formatRupiah(Math.abs(delta))}`
+  const tglJam = m?.tanggal
+    ? `${m.tanggal.slice(8, 10)}/${m.tanggal.slice(5, 7)}/${m.tanggal.slice(0, 4)}${m.jam && m.jam !== '00:00' ? ` ${m.jam}` : ''}`
+    : tanggalJam(m?.at)
+  // Nominal di depan: kotak kartu sempit + truncate, kategori/catatan
+  // panjang tidak boleh menelan angkanya.
+  const teks = `${tanda}${formatRupiah(Math.abs(delta))}${tglJam ? ` · ${tglJam}` : ''} — ${ket}`
   let warna = 'text-slate-600'
   if (/pindah/i.test(ket)) warna = 'text-info font-bold'
   else if (delta < 0) warna = 'text-danger font-bold'
@@ -83,6 +88,19 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
     }
     return { masuk, keluar }
   }, [transBulan, kursVer])
+
+  // "Perubahan Terakhir" diturunkan dari transaksi (sumber + batas 200 yang
+  // sama dengan modal detail), BUKAN akun.mutasiTerakhir — field Firestore
+  // itu tidak ada di baris akun Supabase. mutasiTerakhir hanya fallback lama.
+  const { docs: transTerakhir } = useTransaksi(uid, { jenis: 'semua', pageSize: 200 })
+  const terakhirPerAkun = useMemo(
+    () => mutasiTerakhirPerAkun(transTerakhir, akunList, katById),
+    [transTerakhir, akunList, katById],
+  )
+  const logAkun = (a) => {
+    const m = terakhirPerAkun[a.id] || a.mutasiTerakhir
+    return m ? logMutasi(m, tr) : null
+  }
 
   const [modal, setModal] = useState({ open: false, edit: null })
 
@@ -425,7 +443,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                     }
 
             const negatif = (Number(a.saldo) || 0) < 0
-            const log = a.mutasiTerakhir ? logMutasi(a.mutasiTerakhir) : null
+            const log = logAkun(a)
 
             return (
               <div
@@ -541,7 +559,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
         )}
         {akunList.map((a) => {
           const negatif = (Number(a.saldo) || 0) < 0
-          const log = a.mutasiTerakhir ? logMutasi(a.mutasiTerakhir) : null
+          const log = logAkun(a)
           const visual = getAkunVisual(a.tipe)
           return (
             <div
