@@ -12,6 +12,7 @@ import './styles/index.css'
 // simpanBahasa() sudah menjaga lang saat bahasa diganti di tengah sesi.
 if (typeof document !== 'undefined' && document.documentElement) {
   document.documentElement.lang = bacaBahasaAktif()
+  document.title = t('judul_dokumen')
 }
 
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {

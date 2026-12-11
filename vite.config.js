@@ -108,7 +108,7 @@ export default defineConfig({
         short_name: 'MyDuit',
         description: 'Offline-first personal finance tracker for transactions, multi-account budgets, debts, historical FX & PDF reports.',
         categories: ['finance', 'productivity'],
-        lang: 'id',
+        lang: 'en', // manifest statis: nama+deskripsi Inggris, lang mengikuti isinya
         dir: 'ltr',
         theme_color: '#E5E5E5',
         background_color: '#E5E5E5',

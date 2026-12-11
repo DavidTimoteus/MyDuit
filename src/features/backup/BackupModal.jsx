@@ -80,7 +80,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
       .map((kata) => kata[0].toUpperCase())
       .join('') || 'P'
     const kini = new Date()
-    const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][kini.getMonth()]
+    const bulan = t(`bulan_singkat_${String(kini.getMonth() + 1).padStart(2, '0')}`)
     const tgl = `${kini.getDate()}${bulan}${String(kini.getFullYear()).slice(2)}`
     const jam = `${String(kini.getHours()).padStart(2, '0')}${String(kini.getMinutes()).padStart(2, '0')}`
     a.href = url

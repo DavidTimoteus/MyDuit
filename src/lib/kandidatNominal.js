@@ -10,6 +10,7 @@
  */
 
 import { parseAngkaID } from './ocrStruk.js'
+import { t as tr } from './i18n.js'
 
 // OCR sering salah baca titik pemisah ribuan sebagai "-": "Rp21-780".
 // "-" diizinkan di dalam tangkapan angka — parseAngkaID sudah membuang
@@ -43,27 +44,29 @@ const KUNCI_NEGATIF = [
   { re: /kembali(an)?/i, nilai: -30 },
 ]
 
+// `kunci` = kunci kamus (chip tampil ke pengguna, ikut bahasa aktif);
+// `label` teks tetap hanya untuk istilah yang sama di ID & EN.
 const LABEL_SINGKAT = [
-  { re: /hemat/i, label: 'Hemat' },
-  { re: /diskon|potongan/i, label: 'Diskon' },
+  { re: /hemat/i, kunci: 'ocr_label_hemat' },
+  { re: /diskon|potongan/i, kunci: 'ocr_label_diskon' },
   { re: /voucher|kupon/i, label: 'Voucher' },
   { re: /cashback|koin|poin/i, label: 'Cashback' },
   { re: /subtotal/i, label: 'Subtotal' },
-  { re: /ongkos kirim|ongkir/i, label: 'Ongkir' },
-  { re: /biaya (layanan|admin|penanganan|jasa)/i, label: 'Biaya' },
-  { re: /asuransi/i, label: 'Asuransi' },
-  { re: /saldo/i, label: 'Saldo' },
-  { re: /kembali(an)?/i, label: 'Kembalian' },
-  { re: /total bayar/i, label: 'Total Bayar' },
-  { re: /total pesanan/i, label: 'Total Pesanan' },
-  { re: /total pembayaran/i, label: 'Total Pembayaran' },
-  { re: /total tagihan/i, label: 'Total Tagihan' },
-  { re: /total belanja/i, label: 'Total Belanja' },
+  { re: /ongkos kirim|ongkir/i, kunci: 'ocr_label_ongkir' },
+  { re: /biaya (layanan|admin|penanganan|jasa)/i, kunci: 'ocr_label_biaya' },
+  { re: /asuransi/i, kunci: 'ocr_label_asuransi' },
+  { re: /saldo/i, kunci: 'saldo' },
+  { re: /kembali(an)?/i, kunci: 'ocr_label_kembalian' },
+  { re: /total bayar/i, kunci: 'ocr_label_total_bayar' },
+  { re: /total pesanan/i, kunci: 'ocr_label_total_pesanan' },
+  { re: /total pembayaran/i, kunci: 'ocr_label_total_pembayaran' },
+  { re: /total tagihan/i, kunci: 'ocr_label_total_tagihan' },
+  { re: /total belanja/i, kunci: 'ocr_label_total_belanja' },
   { re: /grand total/i, label: 'Grand Total' },
-  { re: /jumlah (yang )?dibayar/i, label: 'Dibayar' },
-  { re: /nominal/i, label: 'Nominal' },
-  { re: /\btotal\b/i, label: 'Total' },
-  { re: /\bbayar\b/i, label: 'Bayar' },
+  { re: /jumlah (yang )?dibayar/i, kunci: 'ocr_label_dibayar' },
+  { re: /nominal/i, kunci: 'nominal' },
+  { re: /\btotal\b/i, kunci: 'total' },
+  { re: /\bbayar\b/i, kunci: 'bayar' },
 ]
 
 function labelKandidat(baris) {
@@ -73,10 +76,10 @@ function labelKandidat(baris) {
   // Awalan sampah OCR di baris harga ("TA", "Nek") ikut dibuang dari
   // hitungan: sisa <= 3 huruf dianggap bukan label.
   const sisaHuruf = baris.replace(/rp\.?\s*[\d][\d.,\s-]*/gi, '').replace(/[^A-Za-z]/g, '')
-  if (sisaHuruf.length <= 3) return 'Harga barang'
+  if (sisaHuruf.length <= 3) return tr('ocr_label_harga_barang')
   // Label singkat dari kata kunci — bukan seluruh baris (chip jadi panjang).
   for (const k of LABEL_SINGKAT) {
-    if (k.re.test(baris)) return k.label
+    if (k.re.test(baris)) return k.kunci ? tr(k.kunci) : k.label
   }
   return baris.slice(0, 40).trim()
 }

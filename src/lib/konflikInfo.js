@@ -36,6 +36,14 @@ const PENJELASAN_ALASAN = {
   transaksi_sudah_terhapus: 'konflik_alasan_transaksi_sudah_terhapus',
   kategori_masih_dipakai: 'konflik_alasan_kategori_masih_dipakai',
   total_di_bawah_terbayar: 'konflik_alasan_total_di_bawah_terbayar',
+  transaksi_tertaut_utang: 'konflik_alasan_transaksi_tertaut_utang',
+  total_tidak_valid: 'konflik_alasan_total_tidak_valid',
+  pindah_tidak_valid: 'konflik_alasan_pindah_tidak_valid',
+  saldo_tidak_valid: 'konflik_alasan_saldo_tidak_valid',
+  payload_tidak_valid: 'konflik_alasan_payload_tidak_valid',
+  op_tidak_diizinkan: 'konflik_alasan_op_tidak_diizinkan',
+  tipe_tidak_didukung_batch: 'konflik_alasan_tipe_tidak_didukung_batch',
+  exception_batch: 'konflik_alasan_exception_batch',
 }
 export function pesanAlasanKonflik(hasil) {
   if (hasil?.alasan && PENJELASAN_ALASAN[hasil.alasan]) return t(PENJELASAN_ALASAN[hasil.alasan])

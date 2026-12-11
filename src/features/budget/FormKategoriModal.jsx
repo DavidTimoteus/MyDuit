@@ -144,7 +144,7 @@ export default function FormKategoriModal({ open, onClose, uid, edit, kategoriLi
       onClose()
     } catch (e2) {
       console.warn('[kategori-hapus] gagal:', e2?.message ?? e2)
-      setError(e2?.message === 'Kategori masih dipakai.' ? tr('hapus_kategori_dilarang') : tr('kategori_gagal_hapus'))
+      setError(e2?.message === tr('err_kategori_masih_dipakai') ? tr('hapus_kategori_dilarang') : tr('kategori_gagal_hapus'))
       setMenghapus(false)
     }
   }

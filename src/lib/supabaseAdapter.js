@@ -10,12 +10,12 @@ import { t as tr } from './i18n.js'
 // jalur: konfigurasi env, adaptor data, dan auth (supabaseAuth).
 export function validasiUrlSupabase(url) {
   let u
-  try { u = new URL(url) } catch { throw new Error('URL Supabase tidak sah') }
+  try { u = new URL(url) } catch { throw new Error(tr('err_url_supabase_tidak_sah')) }
   const lokal = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname)
   if ((u.protocol !== 'https:' && !(lokal && u.protocol === 'http:'))
     || u.username || u.password || (u.pathname !== '/' && u.pathname !== '')
     || u.search || u.hash) {
-    throw new Error('URL Supabase harus https origin tanpa kredensial/path/query')
+    throw new Error(tr('err_url_supabase_https', { nama: 'URL Supabase' }))
   }
   return u.origin
 }
@@ -28,18 +28,18 @@ export function konfigurasiSupabase(env = {
   VITE_SUPABASE_ANON_KEY: import.meta.env.VITE_SUPABASE_ANON_KEY,
 }) {
   if (env?.VITE_BACKEND && !['firestore', 'supabase'].includes(env.VITE_BACKEND)) {
-    throw new Error('VITE_BACKEND harus firestore atau supabase')
+    throw new Error(tr('err_backend_tidak_sah'))
   }
   const aktif = env?.VITE_BACKEND === 'supabase'
   const url = env?.VITE_SUPABASE_URL || ''
   const anonKey = env?.VITE_SUPABASE_ANON_KEY || ''
   if (aktif && (!url || !anonKey)) {
-    throw new Error('VITE_BACKEND=supabase tetapi VITE_SUPABASE_URL/ANON_KEY kosong')
+    throw new Error(tr('err_supabase_env_kosong'))
   }
   let urlSah = url.replace(/\/$/, '')
   if (aktif) {
     try { urlSah = validasiUrlSupabase(url) } catch {
-      throw new Error('VITE_SUPABASE_URL harus https origin tanpa kredensial/path/query')
+      throw new Error(tr('err_url_supabase_https', { nama: 'VITE_SUPABASE_URL' }))
     }
   }
   return { aktif, url: urlSah, anonKey }
@@ -60,12 +60,14 @@ export function validasiPenandaMigrasi(penanda) {
   const versi = Number(penanda?.versi)
   const kurang = BUKTI_MIGRASI.filter((k) => penanda?.[k] !== true)
   if (!Number.isFinite(versi) || versi < VERSI_MIGRASI_MINIMUM || kurang.length) {
-    throw new Error(
-      `MIGRASI_BELUM_LENGKAP: server versi ${Number.isFinite(versi) ? versi : 'tidak dikenal'}, ` +
-      `butuh >= ${VERSI_MIGRASI_MINIMUM}` +
-      (kurang.length ? `; bukti belum ada: ${kurang.join(', ')}` : '') +
-      '. Terapkan supabase/terapkan-0004-0039.sql dulu; sinkronisasi ditahan, data lokal utuh.',
-    )
+    // Awalan MIGRASI_BELUM_LENGKAP adalah kode yang dicek Shell; sisanya
+    // ikut bahasa aktif karena pesan ini tampil apa adanya di modal impor
+    // dan halaman konflik.
+    throw new Error(tr('err_migrasi_belum_lengkap', {
+      versi: Number.isFinite(versi) ? versi : tr('err_versi_tidak_dikenal'),
+      minimum: VERSI_MIGRASI_MINIMUM,
+      bukti: kurang.length ? tr('err_migrasi_bukti_belum_ada', { kurang: kurang.join(', ') }) : '',
+    }))
   }
   return penanda
 }
@@ -83,7 +85,7 @@ export function teksKeamananBackend(supabaseAktif) {
 const gerbangLolos = new Map()
 export function _resetGerbangMigrasiUntukUji() { gerbangLolos.clear() }
 export function buatAdaptorSupabase({ url: urlMentah, anonKey, token, fetchFn = fetch }) {
-  if (!urlMentah || !anonKey) throw new Error('konfigurasi Supabase kosong')
+  if (!urlMentah || !anonKey) throw new Error(tr('err_konfigurasi_supabase_kosong'))
   const url = validasiUrlSupabase(urlMentah)
   async function panggilRes(path, opsi = {}) {
     // Audit V-05: semua operasi adaptor butuh login. Tanpa token, tolak di

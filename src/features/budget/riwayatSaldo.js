@@ -19,7 +19,7 @@ import { t as tr } from '../../lib/i18n.js'
 // Tipe akun tersimpan sebagai string Indonesia ('Rekening Utama', dst.) atau
 // teks bebas pengguna — yang diterjemahkan hanya label presetnya, nilai data
 // dan tipe buatan pengguna tidak pernah diubah.
-const KUNCI_TIPE_AKUN = { 'Rekening Utama': 'tipe_rekening_utama', Tabungan: 'tipe_tabungan', 'E-Wallet': 'tipe_ewallet', Lainnya: 'lainnya' }
+const KUNCI_TIPE_AKUN = { 'Rekening Utama': 'tipe_rekening_utama', Tabungan: 'tipe_tabungan', 'E-Wallet': 'tipe_ewallet', 'Dompet Digital': 'tipe_dompet_digital', Lainnya: 'lainnya' }
 export function labelTipeAkun(tipe, terjemah = tr) {
   return KUNCI_TIPE_AKUN[tipe] ? terjemah(KUNCI_TIPE_AKUN[tipe]) : tipe
 }

@@ -406,7 +406,7 @@ export function denganBatasWaktu(janji, ms, pesan) {
   let timer
   return Promise.race([
     Promise.resolve(janji),
-    new Promise((_, tolak) => { timer = setTimeout(() => tolak(new Error(pesan)), ms) }),
+    new Promise((_, tolak) => { timer = setTimeout(() => { const e = new Error(pesan); e.kode = 'batas-waktu'; tolak(e) }, ms) }),
   ]).finally(() => clearTimeout(timer))
 }
 
@@ -487,7 +487,7 @@ async function ocrSatu(worker, canvas, psm, epoch = epochOcr) {
     return { psm, teks, conf: r.data.confidence || 0, alnum: (teks.match(/[A-Za-z0-9]/g) || []).length }
   } catch (e) {
     if (e?.message === PESAN_BATAL_OCR) throw e
-    if (/terlalu lama/.test(e?.message || '')) {
+    if (e?.kode === 'batas-waktu') { // kode, bukan teks: pesan ikut bahasa aktif
       // Worker macet: matikan supaya scan berikutnya mulai bersih,
       // dan lempar agar UI berhenti dengan pesan jelas (bukan mentok).
       // Hanya kosongkan cache bila worker ini masih yang terdaftar —

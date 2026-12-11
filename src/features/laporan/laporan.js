@@ -577,5 +577,5 @@ export async function buatPdfLaporan(data, pakaiAI, nama = tr('pengguna')) {
 
 export async function unduhLaporanPdf(data, pakaiAI, nama) {
   const doc = await buatPdfLaporan(data, pakaiAI, nama)
-  doc.save(`Laporan-MyDuit-${data.label.replace(/\s+/g, '-')}.pdf`)
+  doc.save(tr('pdf_nama_berkas', { label: data.label.replace(/\s+/g, '-') }))
 }

@@ -518,7 +518,7 @@ export function petakanKategori({ barang: barangMentah = [], merchant = '', jeni
   return {
     kategoriNama: 'Lainnya',
     kategoriDari: 'fallback',
-    keterangan: ringkasBarang(barang) || merchant || 'Struk',
+    keterangan: ringkasBarang(barang) || merchant || tr('ocr_struk_cadangan'),
     yakin: false,
   }
 }
@@ -590,7 +590,7 @@ export function cariPembayar(teks) {
   if (dompet) return dompet
   const bank = telusuri(BANK, 'bank')
   if (bank) return bank
-  if (/credit card|kartu kredit/.test(t)) return { nama: 'Kartu Kredit', jenis: 'bank', yakin: true }
+  if (/credit card|kartu kredit/.test(t)) return { nama: tr('ocr_kartu_kredit'), jenis: 'bank', yakin: true }
   return null
 }
 
