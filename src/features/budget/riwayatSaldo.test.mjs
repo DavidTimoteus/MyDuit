@@ -5,7 +5,7 @@
 //  4. ringkasan masuk/keluar.
 //
 // Jalankan: node src/features/budget/riwayatSaldo.test.mjs
-import { bangunMutasi, deltaMutasi, infoMutasi, ringkasMutasi, termasukAkun } from './riwayatSaldo.js'
+import { bangunMutasi, deltaMutasi, infoMutasi, mutasiTerakhirPerAkun, ringkasMutasi, termasukAkun } from './riwayatSaldo.js'
 
 let lulus = 0
 const galat = []
@@ -100,6 +100,19 @@ const kustom = bangunMutasi(docs, {
 })
 cek('kustom masa lalu: hanya mutasi dalam rentang yang tampil', kustom.map((b) => b.id), ['t2', 't1'])
 cek('kustom masa lalu: saldoSesudah tetap akurat (18.000 & 8.000, bukan 15.000)', kustom.map((b) => b.saldoSesudah), [18000, 8000])
+
+// ===== regresi 11 Des 2026: panel "Perubahan Terakhir" kosong di Supabase =====
+// Baris akun Supabase (barisKeAkun) tidak punya mutasiTerakhir; panel wajib
+// menurunkan mutasi terbaru dari transaksi yang sama dengan modal.
+const terakhir = mutasiTerakhirPerAkun(docs, [
+  { id: A, nama: 'A', saldo: 15000, version: 1 },
+  { id: 'akunKosong', nama: 'Kosong', saldo: 0, version: 1 },
+], katById)
+cek('akun tanpa mutasiTerakhir tetap dapat mutasi terbaru', terakhir[A], {
+  delta: -3000, keterangan: 'Makanan', tanggal: '2026-10-07', jam: '',
+})
+cek('mutasi panel = baris pertama modal', terakhir[A].delta, baris[0].delta)
+cek('akun tanpa transaksi tidak dikarang riwayatnya', 'akunKosong' in terakhir, false)
 
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${lulus}/${lulus + galat.length} cek lolos`)
 if (galat.length) {

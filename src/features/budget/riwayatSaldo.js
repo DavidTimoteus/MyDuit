@@ -110,3 +110,24 @@ export function ringkasMutasi(baris) {
   }
   return { jumlah: (baris ?? []).length, masuk, keluar }
 }
+
+// Mutasi terbaru tiap akun untuk kotak "Perubahan Terakhir" di kartu
+// rekening. Sengaja memakai bangunMutasi yang sama dengan modal detail:
+// panel dulu hanya membaca `akun.mutasiTerakhir` (field Firestore yang
+// tidak dibawa barisKeAkun Supabase), jadi selalu "Belum ada riwayat"
+// padahal modal menampilkan mutasi dari transaksi.
+export function mutasiTerakhirPerAkun(docs, akunList, kategoriById = {}) {
+  const hasil = {}
+  for (const a of akunList ?? []) {
+    const b = bangunMutasi(docs, { akunId: a.id, saldoSekarang: a.saldo, kategoriById })[0]
+    if (b) {
+      hasil[a.id] = {
+        delta: b.delta,
+        keterangan: b.catatan ? `${b.kategoriNama} · ${b.catatan}` : b.kategoriNama,
+        tanggal: b.tanggal,
+        jam: b.jam,
+      }
+    }
+  }
+  return hasil
+}
