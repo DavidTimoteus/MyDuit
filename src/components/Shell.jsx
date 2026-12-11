@@ -693,6 +693,8 @@ export default function Shell({ user }) {
     }
   }
   useEffect(() => {
+    // Salin ref sekali: cleanup memakai salinan, bukan ref yang bisa berubah.
+    const penunda = penundaSyncRef.current;
     mintaStoragePersisten();
     (async () => {
       try {
@@ -713,7 +715,7 @@ export default function Shell({ user }) {
         /* backend Supabase opsional; Firestore tetap jalan */
       }
     })();
-    return () => penundaSyncRef.current?.batalkan();
+    return () => penunda?.batalkan();
   }, []);
 
   // Pintasan keyboard tambah transaksi (Ctrl+Alt+I pemasukan,

@@ -48,11 +48,14 @@ export default function FormKategoriModal({ open, onClose, uid, edit, kategoriLi
 
   // Cek pemakaian saat modal edit dibuka (malas: tidak dihitung untuk semua
   // kategori di panel — hanya untuk yang sedang dibuka).
+  // editId diturunkan dulu supaya deps effect lengkap tanpa me-refetch
+  // tiap identitas objek edit berubah (perilaku sama seperti sebelumnya).
+  const editId = edit?.id
   useEffect(() => {
-    if (!open || !edit) return
+    if (!open || !editId) return
     let batal = false
     setMemeriksa(true)
-    cekPemakaianKategori(uid, edit.id)
+    cekPemakaianKategori(uid, editId)
       .then((p) => {
         if (!batal) setPemakaian(p)
       })
@@ -65,7 +68,7 @@ export default function FormKategoriModal({ open, onClose, uid, edit, kategoriLi
     return () => {
       batal = true
     }
-  }, [open, edit?.id, uid])
+  }, [open, editId, uid])
 
   if (!open) return null
 
