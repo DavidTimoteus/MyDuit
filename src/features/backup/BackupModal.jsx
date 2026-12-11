@@ -5,7 +5,7 @@ import { exportData, hapusAkunPermanen, hapusSemuaData, restoreData } from './ba
 import { bacaSesi, segarkanSesi, simpanSesi } from '../../lib/supabaseAuth.js'
 import { buatAdaptorSupabase, konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
 import { eksporBackupSupabase } from './backupSupabase.js'
-import { hapusAkunSupabase, hapusSemuaDataSupabase } from './hapusSupabase.js'
+import { KONFIRMASI_HAPUS, hapusAkunSupabase, hapusSemuaDataSupabase, konfirmasiHapusCocok } from './hapusSupabase.js'
 import { imporBackupKeSupabase, petakanBackup, terapkanPilihanImpor, verifikasiImpor } from './imporSupabase.js'
 import { normalisasiDataBackup } from './normalisasiBackup.js'
 import { portalBody } from '../../lib/portal.js'
@@ -233,7 +233,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
     }
   }
 
-  const konfirmCocok = konfirmTeks.trim().toUpperCase() === 'HAPUS SEMUA'
+  const konfirmCocok = konfirmasiHapusCocok(konfirmTeks)
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false
 
   async function eksekusiHapusTotal() {
@@ -461,14 +461,14 @@ export default function BackupModal({ open, onClose, uid, userName }) {
               </button>
 
               <label className="mt-2.5 block text-[10px] font-bold uppercase tracking-wide text-red-700">
-                {t('konfirm_label', { kata: 'HAPUS SEMUA' })}
+                {t('konfirm_label', { kata: KONFIRMASI_HAPUS })}
               </label>
               <input
                 type="text"
                 value={konfirmTeks}
                 onChange={(e) => setKonfirmTeks(e.target.value)}
                 disabled={loading}
-                placeholder="HAPUS SEMUA"
+                placeholder={KONFIRMASI_HAPUS}
                 autoComplete="off"
                 className="clay-input field-md mt-1.5 w-full rounded-xl px-3.5 text-sm font-bold tracking-wider uppercase outline-none placeholder:text-slate-400"
               />
@@ -494,7 +494,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
                 >
                   {loading && aksi === 'hapus'
                     ? progress?.total
-                      ? `Menghapus… ${progress.done}/${progress.total}`
+                      ? t('menghapus_progres', { done: progress.done, total: progress.total })
                       : t('menghapus')
                     : (hapusAkunIkut ? t('hapus_akun_submit') : t('hapus_total_submit'))}
                 </button>

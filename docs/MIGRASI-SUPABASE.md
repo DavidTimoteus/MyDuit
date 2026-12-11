@@ -57,6 +57,13 @@ celah bukti F-04: 0037/0038 tidak memperbarui `penanda_migrasi`
 keduanya terpasang. Sesudah 0039 terpasang di produksi, penanda
 versi >= 39 + `batch_ops_0037` + `hapus_khusus_tuntas_0038` wajib
 true di `npm run test:platform` bila `SUPABASE_TEST_JWT` diisi.
+Migrasi 0040 mengganti frasa konfirmasi hapus semua data ke satu frasa
+baku `DELETE ALL DATA` untuk kedua bahasa UI (penanda versi 40 +
+`konfirmasi_hapus_0040`); server masih menerima frasa lama persis
+selama transisi cache PWA lama dan Edge Function hapus-akun lama, dan
+frasa lama baru boleh dicabut sesudah keduanya wajar habis/terbukti
+ter-deploy (detail di kepala migrasi). Gerbang klien tetap 36. Urutan
+deploy: migrasi 0040 dulu, lalu Edge Function hapus-akun, lalu klien.
 Verifikasi ulang 10 Des 2026 01:01 WIB di HEAD `b6e9d7a` (sesudah
 pengerasan keamanan dan remediasi dependensi rentan):
 `VITE_BACKEND=supabase npm run check` lulus (termasuk lint + build,

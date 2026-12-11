@@ -60,6 +60,9 @@ await db.exec(readFileSync(new URL('../migrations/202612090038_hapus_khusus_tunt
 await db.exec(readFileSync(new URL('../migrations/202612090039_penanda_batch_hapus_tuntas.sql', import.meta.url), 'utf8'))
 // 0039 idempoten: dijalankan ulang tidak error dan penanda tetap versi 39.
 await db.exec(readFileSync(new URL('../migrations/202612090039_penanda_batch_hapus_tuntas.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090040_konfirmasi_hapus_baru.sql', import.meta.url), 'utf8'))
+// 0040 idempoten: dijalankan ulang tidak error, penanda tetap versi 40.
+await db.exec(readFileSync(new URL('../migrations/202612090040_konfirmasi_hapus_baru.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -1167,7 +1170,7 @@ cek('0038: hapus pindah target hilang duplikat', r.rows[0].h.status==='duplikat'
 // 0039: penanda versi 39 membuktikan batch 0037 + hapus tuntas 0038;
 // fungsi internal penanda lama tidak bisa dipanggil langsung klien.
 r=await db.query(`select penanda_migrasi() h`)
-cek('0039: penanda versi 39 batch+hapus tuntas true', r.rows[0].h.versi===39 && r.rows[0].h.batch_ops_0037===true && r.rows[0].h.hapus_khusus_tuntas_0038===true)
+cek('0039: penanda versi >=39 batch+hapus tuntas true', r.rows[0].h.versi>=39 && r.rows[0].h.batch_ops_0037===true && r.rows[0].h.hapus_khusus_tuntas_0038===true)
 let penandaInternalDitolak=false
 try{await db.query(`select penanda_migrasi_0036()`)}catch{penandaInternalDitolak=true}
 cek('0039: penanda internal ditolak untuk authenticated', penandaInternalDitolak)
@@ -1176,5 +1179,51 @@ let penanda0039AnonDitolak=false
 try{await db.query(`select penanda_migrasi()`)}catch{penanda0039AnonDitolak=true}
 cek('0039: anon ditolak memanggil penanda', penanda0039AnonDitolak)
 await db.exec(`reset role;`)
+// 0040: frasa konfirmasi hapus baku 'DELETE ALL DATA' kedua bahasa UI;
+// frasa lama persis masih diterima masa transisi cache PWA lama, sisanya
+// ditolak tanpa pelonggaran server (tanpa trim/lipat huruf), audit +
+// isolasi per-user + anon ditolak tetap seperti 0034.
+await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values
+  ('40404040-4040-4040-4040-404040404001','${A}','Dompet 0040 A',1000),
+  ('40404040-4040-4040-4040-404040404002','${B}','Dompet 0040 B',2000)
+  on conflict (id) do nothing;
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+const audit0040Awal=Number((await db.query(`select count(*)::int c from audit_keamanan where user_id='${A}' and aksi='hapus_semua_data'`)).rows[0].c)
+for (const salah of ['delete all data',' DELETE ALL DATA ','DELETE  ALL DATA','DELETE ALL','DELETE MY DATA','']) {
+  let ditolak=false
+  try{await db.query(`select hapus_semua_data($1)`,[salah])}catch{ditolak=true}
+  cek(`0040: frasa ${JSON.stringify(salah)} ditolak server`, ditolak)
+}
+let konfirmNull0040=false
+try{await db.query(`select hapus_semua_data(null)`)}catch{konfirmNull0040=true}
+cek('0040: konfirmasi null ditolak', konfirmNull0040)
+r=await db.query(`select hapus_semua_data('DELETE ALL DATA') h`)
+cek('0040: frasa baru persis menghapus data pemanggil', r.rows[0].h.status==='ok' && r.rows[0].h.total>0)
+await db.exec(`reset role;`)
+r=await db.query(`select (select count(*)::int from akun where user_id='${A}') a,
+  (select count(*)::int from akun where id='40404040-4040-4040-4040-404040404002') b,
+  (select count(*)::int from audit_keamanan where user_id='${A}' and aksi='hapus_semua_data') audit`)
+cek('0040: data A habis, data B utuh, audit bertambah satu', r.rows[0].a===0 && r.rows[0].b===1 && r.rows[0].audit===audit0040Awal+1)
+// Transisi: klien lama ter-cache yang mengirim frasa lama persis tetap bisa.
+await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('40404040-4040-4040-4040-404040404003','${A}','Dompet lama A',3000);
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+r=await db.query(`select hapus_semua_data('HAPUS SEMUA') h`)
+cek('0040: frasa lama persis masih diterima masa transisi', r.rows[0].h.status==='ok' && r.rows[0].h.total>=1)
+r=await db.query(`select penanda_migrasi() h`)
+cek('0040: penanda versi 40 + konfirmasi_hapus_0040 + bukti 0039 tetap', r.rows[0].h.versi===40 && r.rows[0].h.konfirmasi_hapus_0040===true && r.rows[0].h.batch_ops_0037===true && r.rows[0].h.hapus_khusus_tuntas_0038===true)
+let penanda0039InternalDitolak=false
+try{await db.query(`select penanda_migrasi_0039()`)}catch{penanda0039InternalDitolak=true}
+cek('0040: penanda internal 0039 ditolak untuk authenticated', penanda0039InternalDitolak)
+await db.exec(`reset role; set role anon;`)
+let hapus0040AnonDitolak=false
+try{await db.query(`select hapus_semua_data('DELETE ALL DATA')`)}catch{hapus0040AnonDitolak=true}
+cek('0040: anon ditolak walau frasa benar', hapus0040AnonDitolak)
+let penanda0040AnonDitolak=false
+try{await db.query(`select penanda_migrasi()`)}catch{penanda0040AnonDitolak=true}
+cek('0040: anon ditolak memanggil penanda', penanda0040AnonDitolak)
+await db.exec(`reset role;`)
+r=await db.query(`select (select count(*)::int from akun where id='40404040-4040-4040-4040-404040404002') b,
+  (select count(*)::int from audit_keamanan where user_id='${A}' and aksi='hapus_semua_data') audit`)
+cek('0040: data B tetap utuh, audit dua hapus tercatat', r.rows[0].b===1 && r.rows[0].audit===audit0040Awal+2)
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)
