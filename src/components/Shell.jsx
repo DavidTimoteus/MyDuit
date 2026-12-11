@@ -6,7 +6,7 @@ import UserMenuSheet from "./UserMenuSheet.jsx";
 import SyncConflictPopup from "./SyncConflictPopup.jsx";
 import { mintaStoragePersisten, statusBelumSync } from "../lib/outbox.js";
 import { bersihkanLokalSaatLogout } from "../lib/supabaseSync.js";
-import { buatPenunda, cobaDenganBackoff, hitungJedaSync, perluSync, tulisSyncTerakhir } from "../lib/syncAntiBurst.js";
+import { DEBOUNCE_MUTASI_MS, INTERVAL_SYNC_MS, buatPenunda, cobaDenganBackoff, hitungJedaSync, perluSync, tulisSyncTerakhir } from "../lib/syncAntiBurst.js";
 import { bacaSesi, logoutSupabase, pastikanProfil, pastikanSesiSegar, simpanSesi, tukarKodePkce, uidDariSesi } from "../lib/supabaseAuth.js";
 import { buatAdaptorSupabase, konfigurasiSupabase } from "../lib/supabaseAdapter.js";
 // Theme locked to Neumorphism
@@ -628,35 +628,47 @@ export default function Shell({ user }) {
   
   const [fabDial, setFabDial] = useState(false);
   useEffect(() => { setFabDial(false); }, [tab]);
-  // Sync Supabase: saat mount DAN saat kembali online (catat offline
-  // seharian tidak boleh menunggu reload). Sesi di-refresh dulu bila
-  // token kedaluwarsa/mendekati kedaluwarsa (F-09); penjaga ref mencegah
-  // dua sync bersamaan mendorong outbox yang sama. Anti-burst: sync
-  // tidak langsung menembak server — dicek segar dulu (sukses <3 menit
-  // + outbox kosong + tanpa konflik = lewati), lalu jeda acak 0-5 dtk
-  // bila ada op tertunda atau 5-30 dtk bila tidak, supaya ratusan
-  // pengguna buka bareng tidak start di detik yang sama. Gagal
-  // sementara (429/5xx/jaringan) di-backoff maks 3 percobaan; data
-  // lokal tetap aman dan sync berikutnya mencoba lagi.
+  // Sync Supabase per pemicu (kebijakan waktu di syncAntiBurst.js):
+  // mount, kembali online, aplikasi kembali fokus/terlihat, interval
+  // selagi terlihat, dan sesudah mutasi lokal (op langsung naik, tidak
+  // menunggu reload — akar keluhan "sync lama" 11 Des 2026). Sesi
+  // di-refresh dulu bila token kedaluwarsa/mendekati kedaluwarsa (F-09);
+  // penjaga ref mencegah dua sync bersamaan mendorong outbox yang sama,
+  // dan mutasi yang datang selagi sync jalan mengantre satu putaran lagi
+  // supaya tidak hilang pemicunya. Gagal sementara (429/5xx/jaringan)
+  // di-backoff maks 3 percobaan; data lokal tetap aman.
   const sinkronBerjalanRef = useRef(false);
+  const sinkronUlangRef = useRef(false);
+  // Konflik yang sudah pernah dimunculkan + toast gerbang yang sudah
+  // tampil: sync interval tidak boleh membuka ulang halaman konflik yang
+  // baru ditutup pengguna atau mengulang toast yang sama tiap menit.
+  const konflikDikenalRef = useRef(new Set());
+  const toastMigrasiRef = useRef(false);
   const penundaSyncRef = useRef(buatPenunda());
-  async function sinkronSupabaseAktif(sesiAwal = null) {
-    if (sinkronBerjalanRef.current) return;
+  async function sinkronSupabaseAktif(sesiAwal = null, pemicu = "mount") {
+    if (sinkronBerjalanRef.current) {
+      if (pemicu === "mutasi") sinkronUlangRef.current = true;
+      return;
+    }
     const penyimpanan = typeof localStorage !== "undefined" ? localStorage : null;
     const uidAwal = sesiAwal?.user?.id || uidDariSesi(bacaSesi());
     let belum = null;
     if (uidAwal) {
       try { belum = await statusBelumSync(uidAwal); } catch { belum = null; }
       if (!perluSync({
-        penyimpanan, uid: uidAwal,
+        penyimpanan, uid: uidAwal, pemicu,
         adaOpTertunda: (belum?.pending || 0) > 0,
         adaKonflik: (belum?.konflik || 0) > 0,
       })) return;
     }
     const lanjut = await penundaSyncRef.current.tunggu(
-      hitungJedaSync({ adaOpTertunda: (belum?.total || 0) > 0 }),
+      hitungJedaSync({ adaOpTertunda: (belum?.total || 0) > 0, pemicu }),
     );
-    if (!lanjut || sinkronBerjalanRef.current) return;
+    if (!lanjut) return;
+    if (sinkronBerjalanRef.current) {
+      if (pemicu === "mutasi") sinkronUlangRef.current = true;
+      return;
+    }
     sinkronBerjalanRef.current = true;
     try {
       const cfg = konfigurasiSupabase();
@@ -665,12 +677,13 @@ export default function Shell({ user }) {
         url: cfg.url, anonKey: cfg.anonKey, sesi: sesiAwal || bacaSesi(),
       });
       if (!sesi?.access_token) return;
-      // Profil cukup dipastikan sekali per sesi halaman per user; tanpa ini
-      // tiap sync (mount/online) membayar 1 RTT RPC sebelum push/pull.
+      // Profil cukup dipastikan sekali per user per perangkat (barisnya
+      // tidak hilang sesudah dibuat); penanda persisten menghemat 1 RTT
+      // berurutan sebelum push/pull di tiap buka aplikasi.
       const kunciProfil = `myduit:profil-siap:${sesi.user?.id || ""}`;
-      if (sesi.user && !sessionStorage.getItem(kunciProfil)) {
+      if (sesi.user && !penyimpanan?.getItem(kunciProfil)) {
         const siap = await pastikanProfil({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token, user: sesi.user }).then(() => true).catch(() => false);
-        if (siap) sessionStorage.setItem(kunciProfil, "1");
+        if (siap) { try { penyimpanan?.setItem(kunciProfil, "1"); } catch { /* sync tetap jalan */ } }
       }
       const { sinkronSupabase } = await import("../lib/supabaseSync.js");
       const hasil = await cobaDenganBackoff(() => sinkronSupabase(
@@ -678,18 +691,25 @@ export default function Shell({ user }) {
         uidDariSesi(sesi),
       ));
       tulisSyncTerakhir(penyimpanan, uidDariSesi(sesi));
-      if (hasil.konflikTersimpan?.length) {
+      const idKonflik = (hasil.konflikTersimpan || []).map((k) => k.opId);
+      if (idKonflik.some((id) => !konflikDikenalRef.current.has(id))) {
         setHalamanKonflik(true);
       }
+      konflikDikenalRef.current = new Set(idKonflik);
     } catch (e) {
       // Gerbang versi migrasi: user harus tahu sinkronisasi ditahan
       // karena server belum lengkap, bukan gagal diam-diam.
-      if (String(e?.message || "").startsWith("MIGRASI_BELUM_LENGKAP")) {
+      if (!toastMigrasiRef.current && String(e?.message || "").startsWith("MIGRASI_BELUM_LENGKAP")) {
+        toastMigrasiRef.current = true;
         window.dispatchEvent(new CustomEvent("myduit:toast", { detail: { type: "error", msg: tr("sinkron_migrasi_ditahan") } }));
       }
       /* backend Supabase opsional; Firestore tetap jalan */
     } finally {
       sinkronBerjalanRef.current = false;
+      if (sinkronUlangRef.current) {
+        sinkronUlangRef.current = false;
+        sinkronSupabaseAktif(null, "mutasi");
+      }
     }
   }
   useEffect(() => {
@@ -803,14 +823,38 @@ export default function Shell({ user }) {
     const on = () => {
       setOnline(true);
       segarkanKursGlobal().catch(() => {});
-      sinkronSupabaseAktif();
+      sinkronSupabaseAktif(null, "online");
     };
     const off = () => setOnline(false);
+    // Pindah perangkat = aplikasi ini kembali fokus/terlihat: tarik
+    // perubahan perangkat lain sekarang, bukan menunggu reload. Jarak
+    // minimum pemicu pasif dijaga perluSync supaya tidak jadi polling.
+    const fokus = () => { if (!document.hidden) sinkronSupabaseAktif(null, "fokus"); };
+    // Mutasi lokal: debounce pendek supaya catat beruntun naik satu batch.
+    let timerMutasi = null;
+    const opTertunda = () => {
+      clearTimeout(timerMutasi);
+      timerMutasi = setTimeout(() => sinkronSupabaseAktif(null, "mutasi"), DEBOUNCE_MUTASI_MS);
+    };
+    // Aplikasi terbuka dan terlihat terus: delta pull berkursor yang
+    // kosong hanya 7 respons kecil, jadi interval ini murah; tab
+    // tersembunyi/offline tidak menembak apa pun.
+    const interval = setInterval(() => {
+      if (!document.hidden && navigator.onLine) sinkronSupabaseAktif(null, "interval");
+    }, INTERVAL_SYNC_MS);
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
+    window.addEventListener("focus", fokus);
+    document.addEventListener("visibilitychange", fokus);
+    window.addEventListener("myduit:op-tertunda", opTertunda);
     return () => {
+      clearInterval(interval);
+      clearTimeout(timerMutasi);
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
+      window.removeEventListener("focus", fokus);
+      document.removeEventListener("visibilitychange", fokus);
+      window.removeEventListener("myduit:op-tertunda", opTertunda);
     };
   }, []);
 

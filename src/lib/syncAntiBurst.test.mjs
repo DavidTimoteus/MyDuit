@@ -1,10 +1,11 @@
-// Anti-burst sync: jitter + lewati sync segar + pull batch 3 + backoff.
-// Tes RED dulu untuk perilaku baru (modul syncAntiBurst.js belum ada).
+// Kebijakan waktu sync per pemicu + pull batch 3 + backoff + simulasi burst.
 import assert from 'node:assert/strict'
 import {
   KONKURENSI_PULL,
   MAKS_PERCOBAAN_SYNC,
-  SYNC_SEGAR_MS,
+  DEBOUNCE_MUTASI_MS,
+  INTERVAL_SYNC_MS,
+  JARAK_MIN_SYNC_MS,
   bagiMenjadiBatch,
   bacaSyncTerakhir,
   cobaDenganBackoff,
@@ -15,25 +16,38 @@ import {
   tulisSyncTerakhir,
 } from './syncAntiBurst.js'
 
-// (a) Jeda/jitter dalam rentang, deterministik lewat acak injeksi.
+// (a) Jeda per pemicu: besar hanya untuk kembali online; mount nyaris
+// langsung; perubahan sendiri tidak pernah ditahan. Regresi 11 Des 2026:
+// buka aplikasi TIDAK BOLEH lagi menunggu 5-30 detik.
 {
-  // acak 0 -> batas bawah, acak ~1 -> batas atas.
-  assert.equal(hitungJedaSync({ adaOpTertunda: true, acak: () => 0 }), 0)
-  assert.equal(hitungJedaSync({ adaOpTertunda: true, acak: () => 0.999 }), 4995)
-  assert.equal(hitungJedaSync({ adaOpTertunda: false, acak: () => 0 }), 5000)
-  assert.equal(hitungJedaSync({ adaOpTertunda: false, acak: () => 0.999 }), 29975)
-  // 100 sampel acak semu tetap di dalam rentang.
+  // Online (bisa serentak massal): op 0-5 dtk, tanpa op 5-30 dtk.
+  assert.equal(hitungJedaSync({ adaOpTertunda: true, pemicu: 'online', acak: () => 0 }), 0)
+  assert.equal(hitungJedaSync({ adaOpTertunda: true, pemicu: 'online', acak: () => 0.999 }), 4995)
+  assert.equal(hitungJedaSync({ adaOpTertunda: false, pemicu: 'online', acak: () => 0 }), 5000)
+  assert.equal(hitungJedaSync({ adaOpTertunda: false, pemicu: 'online', acak: () => 0.999 }), 29975)
+  // Mount: tanpa op jitter <=1 detik, ada op langsung 0.
+  assert.equal(hitungJedaSync({ adaOpTertunda: false, pemicu: 'mount', acak: () => 0 }), 0)
+  assert.ok(hitungJedaSync({ adaOpTertunda: false, pemicu: 'mount', acak: () => 0.999 }) <= 1000)
+  assert.equal(hitungJedaSync({ adaOpTertunda: true, pemicu: 'mount', acak: () => 0.999 }), 0)
+  // Pemicu bawaan = mount, bukan online.
+  assert.ok(hitungJedaSync({ adaOpTertunda: false, acak: () => 0.999 }) <= 1000)
+  // Fokus/interval/mutasi: tanpa jeda buatan sama sekali.
+  for (const pemicu of ['fokus', 'interval', 'mutasi']) {
+    assert.equal(hitungJedaSync({ adaOpTertunda: false, pemicu, acak: () => 0.999 }), 0, pemicu)
+    assert.equal(hitungJedaSync({ adaOpTertunda: true, pemicu, acak: () => 0.999 }), 0, pemicu)
+  }
   let bibit = 42
   const acakSemu = () => { bibit = (bibit * 1103515245 + 12345) % 2147483648; return bibit / 2147483648 }
   for (let i = 0; i < 100; i++) {
-    const jedaOp = hitungJedaSync({ adaOpTertunda: true, acak: acakSemu })
-    const jedaKosong = hitungJedaSync({ adaOpTertunda: false, acak: acakSemu })
-    assert.ok(jedaOp >= 0 && jedaOp <= 5000, `jeda op ${jedaOp} di luar 0-5000`)
-    assert.ok(jedaKosong >= 5000 && jedaKosong <= 30000, `jeda kosong ${jedaKosong} di luar 5000-30000`)
+    assert.ok(hitungJedaSync({ adaOpTertunda: false, pemicu: 'mount', acak: acakSemu }) <= 1000)
+    const jedaOnline = hitungJedaSync({ adaOpTertunda: false, pemicu: 'online', acak: acakSemu })
+    assert.ok(jedaOnline >= 5000 && jedaOnline <= 30000)
   }
 }
 
-// (b) Lewati sync bila masih segar: sukses < 3 menit lalu + outbox kosong + tanpa konflik.
+// (b) Tidak ada jendela buta antar-perangkat: mount/online/mutasi selalu
+// sync walau sync perangkat ini baru sukses; hanya pemicu pasif yang
+// dihormati jarak minimum pendeknya.
 {
   const buatSimpanan = () => {
     const isi = new Map()
@@ -44,25 +58,32 @@ import {
   }
   const simpanan = buatSimpanan()
   const sekarang = Date.now()
-  // Belum pernah sync -> perlu.
   assert.equal(perluSync({ penyimpanan: simpanan, uid: 'u1', adaOpTertunda: false, adaKonflik: false, sekarang }), true)
   tulisSyncTerakhir(simpanan, 'u1', sekarang)
   assert.equal(bacaSyncTerakhir(simpanan, 'u1'), sekarang)
-  // Baru sukses 1 menit lalu, bersih -> lewati.
-  assert.equal(perluSync({ penyimpanan: simpanan, uid: 'u1', adaOpTertunda: false, adaKonflik: false, sekarang: sekarang + 60000 }), false)
-  // Ada op tertunda -> tetap sync walau segar.
-  assert.equal(perluSync({ penyimpanan: simpanan, uid: 'u1', adaOpTertunda: true, adaKonflik: false, sekarang: sekarang + 60000 }), true)
-  // Ada konflik tertunda -> tetap sync walau segar.
-  assert.equal(perluSync({ penyimpanan: simpanan, uid: 'u1', adaOpTertunda: false, adaKonflik: true, sekarang: sekarang + 60000 }), true)
-  // Sukses 4 menit lalu (lewat SYNC_SEGAR_MS) -> perlu sync lagi.
-  assert.equal(SYNC_SEGAR_MS, 180000)
-  assert.equal(perluSync({ penyimpanan: simpanan, uid: 'u1', adaOpTertunda: false, adaKonflik: false, sekarang: sekarang + 240000 }), true)
+  // Skenario keluhan: sync sukses 1 menit lalu, perangkat lain berubah
+  // sesudahnya, aplikasi dibuka lagi -> WAJIB sync (dulu dilewati <3 menit).
+  for (const pemicu of ['mount', 'online', 'mutasi']) {
+    assert.equal(perluSync({ penyimpanan: simpanan, uid: 'u1', adaOpTertunda: false, adaKonflik: false, pemicu, sekarang: sekarang + 60000 }), true, pemicu)
+    assert.equal(perluSync({ penyimpanan: simpanan, uid: 'u1', adaOpTertunda: false, adaKonflik: false, pemicu, sekarang: sekarang + 1000 }), true, pemicu)
+  }
+  // Fokus: beruntun <10 detik dilewati, sesudahnya jalan.
+  assert.equal(JARAK_MIN_SYNC_MS.fokus, 10000)
+  assert.equal(perluSync({ penyimpanan: simpanan, uid: 'u1', adaOpTertunda: false, adaKonflik: false, pemicu: 'fokus', sekarang: sekarang + 5000 }), false)
+  assert.equal(perluSync({ penyimpanan: simpanan, uid: 'u1', adaOpTertunda: false, adaKonflik: false, pemicu: 'fokus', sekarang: sekarang + 10000 }), true)
+  // Interval 60 detik, jarak minimum 30 detik (sync fokus barusan tidak didobel).
+  assert.equal(INTERVAL_SYNC_MS, 60000)
+  assert.equal(perluSync({ penyimpanan: simpanan, uid: 'u1', adaOpTertunda: false, adaKonflik: false, pemicu: 'interval', sekarang: sekarang + 20000 }), false)
+  assert.equal(perluSync({ penyimpanan: simpanan, uid: 'u1', adaOpTertunda: false, adaKonflik: false, pemicu: 'interval', sekarang: sekarang + 60000 }), true)
+  // Op/konflik menembus jarak minimum pemicu pasif sekalipun.
+  assert.equal(perluSync({ penyimpanan: simpanan, uid: 'u1', adaOpTertunda: true, adaKonflik: false, pemicu: 'interval', sekarang: sekarang + 1000 }), true)
+  assert.equal(perluSync({ penyimpanan: simpanan, uid: 'u1', adaOpTertunda: false, adaKonflik: true, pemicu: 'fokus', sekarang: sekarang + 1000 }), true)
+  // Debounce mutasi pendek: catat beruntun satu batch, bukan menahan kirim.
+  assert.ok(DEBOUNCE_MUTASI_MS <= 1000)
   // Penyimpanan rusak/gagal baca -> fail-open: sync tetap jalan.
   const rusak = { getItem: () => { throw new Error('storage rusak') }, setItem: () => { throw new Error('storage rusak') } }
-  assert.equal(perluSync({ penyimpanan: rusak, uid: 'u1', adaOpTertunda: false, adaKonflik: false, sekarang }), true)
-  assert.equal(perluSync({ penyimpanan: null, uid: 'u1', adaOpTertunda: false, adaKonflik: false, sekarang }), true)
-  // UID lain tidak ikut-ikutan segar.
-  assert.equal(perluSync({ penyimpanan: simpanan, uid: 'u2', adaOpTertunda: false, adaKonflik: false, sekarang: sekarang + 60000 }), true)
+  assert.equal(perluSync({ penyimpanan: rusak, uid: 'u1', adaOpTertunda: false, adaKonflik: false, pemicu: 'fokus', sekarang }), true)
+  assert.equal(perluSync({ penyimpanan: null, uid: 'u1', adaOpTertunda: false, adaKonflik: false, pemicu: 'fokus', sekarang }), true)
 }
 
 // (c) Pull berjalan dalam batch terbatas (maks 3 tabel sekaligus).
@@ -171,6 +192,45 @@ import {
   )
   assert.equal(percobaan, 1)
   assert.deepEqual(jedaTercatat, [])
+}
+
+// (e) Simulasi burst deterministik 500 pengguna, RTT hangat 150ms
+// (terukur VM -> Supabase Mumbai 11 Des 2026: 129-168ms keep-alive).
+// Sync = gerbang 1 request lalu pull batch 3/3/1. Angka dikunci sebagai
+// rentang supaya perubahan kebijakan waktu kelihatan harga burst-nya.
+{
+  const rng = (bibit) => { let b = bibit; return () => { b = (b * 1103515245 + 12345) % 2147483648; return b / 2147483648 } }
+  const puncak = ({ jeda, ronde = [3, 3, 1], n = 500, rtt = 150, bibit = 42 }) => {
+    const acak = rng(bibit); const ev = []
+    for (let i = 0; i < n; i++) {
+      let t = jeda(acak)
+      ev.push([t, 1], [t + rtt, -1]); t += rtt
+      for (const r of ronde) { ev.push([t, r], [t + rtt, -r]); t += rtt }
+    }
+    ev.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    let kini = 0; let maks = 0
+    for (const [, d] of ev) { kini += d; maks = Math.max(maks, kini) }
+    return maks
+  }
+  const median = (opsi) => [42, 7, 1234, 999, 2026].map((b) => puncak({ ...opsi, bibit: b })).sort((a, b) => a - b)[2]
+  // Sebelum anti-burst: tanpa jeda + 7 paralel = 3.500 request bersamaan.
+  assert.equal(puncak({ jeda: () => 0, ronde: [7] }), 3500)
+  // Kembali online massal tetap dilindungi penuh (kebijakan tidak berubah).
+  const online = median({ jeda: (a) => hitungJedaSync({ adaOpTertunda: false, pemicu: 'online', acak: a }) })
+  assert.ok(online < 60, `puncak online massal ${online}`)
+  const onlineOp = median({ jeda: (a) => hitungJedaSync({ adaOpTertunda: true, pemicu: 'online', acak: a }) })
+  assert.ok(onlineOp < 200, `puncak online ber-op ${onlineOp}`)
+  // Mount tidak punya pemicu serentak (tidak ada notifikasi/jadwal yang
+  // membuka aplikasi semua orang di detik sama): 500 buka tersebar alami
+  // dalam semenit tetap kecil. 500 mount di detik yang PERSIS sama naik
+  // ke ratusan request bersamaan — harga jujur jitter <=1 detik, ditahan
+  // antrean PostgREST/pooler + backoff 429, bukan dibayar tiap pengguna
+  // tiap hari dengan tunggu 5-30 detik.
+  const mountAlami = median({ jeda: (a) => a() * 60000 + hitungJedaSync({ adaOpTertunda: false, pemicu: 'mount', acak: a }) })
+  assert.ok(mountAlami < 45, `puncak mount alami ${mountAlami}`)
+  const mountSerentak = median({ jeda: (a) => hitungJedaSync({ adaOpTertunda: false, pemicu: 'mount', acak: a }) })
+  assert.ok(mountSerentak > 400 && mountSerentak < 800, `puncak mount serentak ${mountSerentak}`)
+  console.log(`burst 500: online=${online} online-op=${onlineOp} mount-alami=${mountAlami} mount-serentak=${mountSerentak}`)
 }
 
 console.log('syncAntiBurst: semua tes lulus')

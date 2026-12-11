@@ -1,11 +1,22 @@
-// Anti-burst sync (client-side, tanpa biaya): ratusan pengguna buka bareng
-// tidak boleh menembak server dalam detik yang sama. Jitter menyebar start
-// sync 0-30 detik, sync segar dilewati, pull dibatasi 3 tabel sekaligus,
-// gagal di-backoff eksponensial + jitter maks 3 percobaan. Data lokal tetap
-// aman: semua ini hanya menunda/melewati sync, tidak pernah menghapus op.
-export const JEDA_SYNC_OP_MS = [0, 5000]
-export const JEDA_SYNC_TANPA_OP_MS = [5000, 30000]
-export const SYNC_SEGAR_MS = 3 * 60 * 1000
+// Kebijakan waktu sync per pemicu. Pelajaran 11 Des 2026: versi anti-burst
+// pertama membuat SEMUA pemicu membayar skenario hipotetis 500 pengguna
+// buka bareng — buka aplikasi menunggu acak 5-30 detik, dan sync sukses
+// <3 menit dilewati sehingga perubahan antar-perangkat tertahan. Ditambah
+// sync hanya jalan saat mount/online, perubahan perangkat lain bisa tidak
+// pernah muncul tanpa reload. Sekarang jeda acak besar HANYA untuk pemicu
+// yang beneran bisa serentak massal (kembali online, mis. jaringan pulih);
+// buka aplikasi nyaris langsung (jitter <=1 detik tanpa op, 0 bila ada op),
+// fokus/interval/mutasi tanpa jeda buatan. Pull tetap delta berkursor per
+// batch 3 tabel, gagal sementara di-backoff maks 3 percobaan. Data lokal
+// tetap aman: semua ini hanya mengatur kapan sync, tidak menghapus op.
+export const JEDA_ONLINE_OP_MS = [0, 5000]
+export const JEDA_ONLINE_TANPA_OP_MS = [5000, 30000]
+export const JEDA_MOUNT_TANPA_OP_MS = [0, 1000]
+// Jarak minimum antar-sync hanya untuk pemicu pasif yang bisa beruntun
+// (fokus bolak-balik, interval) — bukan jendela buta untuk mount/mutasi.
+export const JARAK_MIN_SYNC_MS = { fokus: 10000, interval: 30000 }
+export const INTERVAL_SYNC_MS = 60000
+export const DEBOUNCE_MUTASI_MS = 800
 export const KONKURENSI_PULL = 3
 export const BACKOFF_DASAR_MS = [5000, 15000, 45000]
 export const MAKS_PERCOBAAN_SYNC = 3
@@ -25,11 +36,17 @@ export function acakBawaan() {
 export function acakDalam(min, maks, acak = acakBawaan) {
   return Math.floor(min + acak() * (maks - min + 1))
 }
-// Op tertunda harus naik duluan (0-5 dtk); tanpa op, sebar 5-30 dtk supaya
-// 500 pengguna buka bareng tidak start di detik yang sama.
-export function hitungJedaSync({ adaOpTertunda, acak = acakBawaan } = {}) {
-  const [min, maks] = adaOpTertunda ? JEDA_SYNC_OP_MS : JEDA_SYNC_TANPA_OP_MS
-  return acakDalam(min, maks, acak)
+// Pemicu: 'mount' | 'online' | 'fokus' | 'interval' | 'mutasi'.
+// Hanya 'online' yang bisa menembak serentak satu wilayah (jaringan pulih),
+// jadi hanya itu yang disebar lebar. Perubahan pengguna sendiri ('mutasi',
+// atau op tertunda saat mount) tidak pernah ditahan jeda buatan.
+export function hitungJedaSync({ adaOpTertunda, pemicu = 'mount', acak = acakBawaan } = {}) {
+  if (pemicu === 'online') {
+    const [min, maks] = adaOpTertunda ? JEDA_ONLINE_OP_MS : JEDA_ONLINE_TANPA_OP_MS
+    return acakDalam(min, maks, acak)
+  }
+  if (pemicu === 'mount' && !adaOpTertunda) return acakDalam(...JEDA_MOUNT_TANPA_OP_MS, acak)
+  return 0
 }
 export function bagiMenjadiBatch(daftar, ukuran = KONKURENSI_PULL) {
   const hasil = []
@@ -49,13 +66,19 @@ export function bacaSyncTerakhir(penyimpanan, uid) {
 export function tulisSyncTerakhir(penyimpanan, uid, sekarang = Date.now()) {
   try { penyimpanan?.setItem?.(kunciSyncTerakhir(uid), String(sekarang)) } catch { /* sync tetap jalan tanpa penanda */ }
 }
-// Lewati sync hanya bila ketiganya benar: sukses terakhir masih segar,
-// outbox kosong, tanpa konflik. Gagal baca penanda = fail-open (tetap sync).
-export function perluSync({ penyimpanan, uid, adaOpTertunda, adaKonflik, sekarang = Date.now() } = {}) {
+// Op tertunda/konflik selalu sync. Mount/online/mutasi selalu sync juga:
+// membuka aplikasi adalah permintaan data segar, bukan untuk dilewati
+// karena sync 2 menit lalu sukses di perangkat INI (perangkat lain bisa
+// sudah berubah sesudahnya). Hanya pemicu pasif (fokus/interval) yang
+// dihormati jarak minimumnya supaya fokus beruntun tidak jadi polling.
+// Gagal baca penanda = fail-open (tetap sync).
+export function perluSync({ penyimpanan, uid, adaOpTertunda, adaKonflik, pemicu = 'mount', sekarang = Date.now() } = {}) {
   if (adaOpTertunda || adaKonflik) return true
+  const jarakMin = JARAK_MIN_SYNC_MS[pemicu] || 0
+  if (!jarakMin) return true
   const terakhir = bacaSyncTerakhir(penyimpanan, uid)
   if (terakhir === null) return true
-  return sekarang - terakhir >= SYNC_SEGAR_MS
+  return sekarang - terakhir >= jarakMin
 }
 // Retry hanya untuk galat sementara (429/5xx/jaringan). Auth, gerbang
 // migrasi, dan konflik deterministik tidak akan pulih dengan retry.

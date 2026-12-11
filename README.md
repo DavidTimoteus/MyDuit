@@ -41,10 +41,14 @@ pengguna nyata juga belum selesai.
   perubahan bentrok lagi, bukan diam.
 - Sinkronisasi luring ke daring mengirim antrean operasi secara batch
   (maksimal 100 operasi per permintaan) bila server mendukung.
-- Sinkronisasi awal dijeda acak (0–5 detik bila ada operasi tertunda,
-  5–30 detik bila tidak) supaya banyak pengguna yang membuka bersamaan
-  tidak menabrak server sekaligus; sync yang gagal di-backoff dan sync
-  yang masih segar dilewati.
+- Sinkronisasi jalan saat aplikasi dibuka, kembali fokus/terlihat,
+  berkala selagi terlihat, kembali daring, dan langsung sesudah mencatat
+  (operasi naik satu batch sesudah jeda pendek) — perubahan dari perangkat
+  lain tidak menunggu muat ulang. Jeda acak lebar (0–5 detik bila ada
+  operasi tertunda, 5–30 detik bila tidak) hanya untuk kembali daring,
+  satu-satunya pemicu yang bisa serentak massal; membuka aplikasi nyaris
+  langsung. Tarikan data bersifat delta berkursor per tabel dan kegagalan
+  sementara di-backoff.
 - Urutan kartu rekening dapat diatur pengguna (seret kartu di web, seret
   pegangan di mobile), tersimpan di perangkat dan berlaku di pilihan rekening.
 - Pindai struk dengan Tesseract.js di perangkat atau Gemini API dengan kunci
