@@ -4,6 +4,7 @@ import { useKursVersi } from '../../lib/useKurs.js'
 import { cekLunasUtang } from './UtangView.jsx'
 import { hitungJatuhTempoBulanan, opsiDariUtang, selisihHari } from './cicilan.js'
 import { t as tTerjemah, useBahasa } from '../../lib/i18n.js'
+import LabelJenisUtang from './LabelJenisUtang.jsx'
 
 // ============================================================================
 // TAMPILAN UTANG & CICILAN — MOBILE
@@ -110,9 +111,12 @@ const BarisUtangMobile = memo(function BarisUtangMobile({ t, terbuka, onToggle, 
         <span className={`h-8 w-1 shrink-0 rounded-full ${st.aksen}`} aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-black leading-tight text-slate-800">{t.namaPihak}</span>
-          <span className="block text-[11px] font-semibold leading-snug text-slate-600 [text-wrap:balance]">
-            {t.tipe === 'Cicilan' && t.cicilanPerBulan > 0 ? `${formatRupiah(t.cicilanPerBulan)}${tr('per_bulan_singkat')}` : (piutang ? tr('piutang') : t.tipe)}
-            {' · '}{teksJatuhTempo(t, st, tr)}
+          <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            <LabelJenisUtang t={t} />
+            <span className="text-[11px] font-semibold leading-snug text-slate-600 [text-wrap:balance]">
+              {t.tipe === 'Cicilan' && t.cicilanPerBulan > 0 ? `${formatRupiah(t.cicilanPerBulan)}${tr('per_bulan_singkat')} · ` : ''}
+              {teksJatuhTempo(t, st, tr)}
+            </span>
           </span>
         </span>
         <span className="shrink-0 text-right">

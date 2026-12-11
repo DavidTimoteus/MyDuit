@@ -15,6 +15,7 @@ import { kirimRingkasanPanel } from '../../lib/ringkasanPanel.js'
 import { t as tTerjemah, useBahasa } from '../../lib/i18n.js'
 import { BayarUtangModal, FormUtangModal } from './UtangModals.jsx'
 import UtangMobile from './UtangMobile.jsx'
+import LabelJenisUtang from './LabelJenisUtang.jsx'
 import { hitungJatuhTempoBulanan, opsiDariUtang, selisihHari } from './cicilan.js'
 
 export { hitungJatuhTempoBulanan, selisihHari } from './cicilan.js'
@@ -259,9 +260,11 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
           <span className="material-symbols-outlined icon-xs">delete</span>
         </button>
       </div>
-      <p className="mt-1 truncate text-[11px] font-semibold text-slate-500">
-        {piutang ? tr('piutang') : t.tipe}
-        {t.tipe === 'Cicilan' && t.cicilanPerBulan > 0 ? ` · ${formatRupiah(t.cicilanPerBulan)}${tr('per_bulan_singkat')}` : ''}
+      <p className="mt-1.5 flex min-w-0 items-center gap-2">
+        <LabelJenisUtang t={t} />
+        {t.tipe === 'Cicilan' && t.cicilanPerBulan > 0 && (
+          <span className="truncate text-[11px] font-semibold text-slate-600">{formatRupiah(t.cicilanPerBulan)}{tr('per_bulan_singkat')}</span>
+        )}
       </p>
 
       {/* Sisa utang */}
