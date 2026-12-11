@@ -1,5 +1,6 @@
 // Regresi performa sync: gerbang migrasi di-cache per sesi dan pull
-// 7 tabel berjalan paralel (bukan 7 RTT berurutan).
+// 7 tabel berjalan per batch 3 (anti-burst: puncak 7 -> 3 RTT bersamaan,
+// bukan 7 RTT berurutan maupun 7x30ms sekuensial).
 import assert from 'node:assert/strict'
 import { buatAdaptorSupabase, _resetGerbangMigrasiUntukUji } from './supabaseAdapter.js'
 
@@ -65,6 +66,7 @@ const adaptor = {
 const t0 = Date.now()
 assert.equal(await tarikSemua(adaptor, 'uid-perf'), 0)
 const durasi = Date.now() - t0
-assert.ok(maksAktif >= 7, `7 tabel ditarik paralel (maks aktif ${maksAktif})`)
+assert.ok(maksAktif <= 3, `pull batch maks 3 (maks aktif ${maksAktif})`)
+assert.ok(maksAktif >= 2, `pull tetap paralel dalam batch (maks aktif ${maksAktif})`)
 assert.ok(durasi < 150, `pull kosong ${durasi}ms, bukan 7x30ms berurutan`)
-console.log(`syncPerf OK: gerbang 1 RTT/sesi, pull paralel maks ${maksAktif}, ${durasi}ms`)
+console.log(`syncPerf OK: gerbang 1 RTT/sesi, pull batch-3 maks ${maksAktif}, ${durasi}ms`)

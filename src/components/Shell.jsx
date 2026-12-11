@@ -6,6 +6,7 @@ import UserMenuSheet from "./UserMenuSheet.jsx";
 import SyncConflictPopup from "./SyncConflictPopup.jsx";
 import { mintaStoragePersisten, statusBelumSync } from "../lib/outbox.js";
 import { bersihkanLokalSaatLogout } from "../lib/supabaseSync.js";
+import { buatPenunda, cobaDenganBackoff, hitungJedaSync, perluSync, tulisSyncTerakhir } from "../lib/syncAntiBurst.js";
 import { bacaSesi, logoutSupabase, pastikanProfil, pastikanSesiSegar, simpanSesi, tukarKodePkce, uidDariSesi } from "../lib/supabaseAuth.js";
 import { buatAdaptorSupabase, konfigurasiSupabase } from "../lib/supabaseAdapter.js";
 // Theme locked to Neumorphism
@@ -630,10 +631,32 @@ export default function Shell({ user }) {
   // Sync Supabase: saat mount DAN saat kembali online (catat offline
   // seharian tidak boleh menunggu reload). Sesi di-refresh dulu bila
   // token kedaluwarsa/mendekati kedaluwarsa (F-09); penjaga ref mencegah
-  // dua sync bersamaan mendorong outbox yang sama.
+  // dua sync bersamaan mendorong outbox yang sama. Anti-burst: sync
+  // tidak langsung menembak server — dicek segar dulu (sukses <3 menit
+  // + outbox kosong + tanpa konflik = lewati), lalu jeda acak 0-5 dtk
+  // bila ada op tertunda atau 5-30 dtk bila tidak, supaya ratusan
+  // pengguna buka bareng tidak start di detik yang sama. Gagal
+  // sementara (429/5xx/jaringan) di-backoff maks 3 percobaan; data
+  // lokal tetap aman dan sync berikutnya mencoba lagi.
   const sinkronBerjalanRef = useRef(false);
+  const penundaSyncRef = useRef(buatPenunda());
   async function sinkronSupabaseAktif(sesiAwal = null) {
     if (sinkronBerjalanRef.current) return;
+    const penyimpanan = typeof localStorage !== "undefined" ? localStorage : null;
+    const uidAwal = sesiAwal?.user?.id || uidDariSesi(bacaSesi());
+    let belum = null;
+    if (uidAwal) {
+      try { belum = await statusBelumSync(uidAwal); } catch { belum = null; }
+      if (!perluSync({
+        penyimpanan, uid: uidAwal,
+        adaOpTertunda: (belum?.pending || 0) > 0,
+        adaKonflik: (belum?.konflik || 0) > 0,
+      })) return;
+    }
+    const lanjut = await penundaSyncRef.current.tunggu(
+      hitungJedaSync({ adaOpTertunda: (belum?.total || 0) > 0 }),
+    );
+    if (!lanjut || sinkronBerjalanRef.current) return;
     sinkronBerjalanRef.current = true;
     try {
       const cfg = konfigurasiSupabase();
@@ -650,10 +673,11 @@ export default function Shell({ user }) {
         if (siap) sessionStorage.setItem(kunciProfil, "1");
       }
       const { sinkronSupabase } = await import("../lib/supabaseSync.js");
-      const hasil = await sinkronSupabase(
+      const hasil = await cobaDenganBackoff(() => sinkronSupabase(
         buatAdaptorSupabase({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token }),
         uidDariSesi(sesi),
-      );
+      ));
+      tulisSyncTerakhir(penyimpanan, uidDariSesi(sesi));
       if (hasil.konflikTersimpan?.length) {
         setHalamanKonflik(true);
       }
@@ -689,6 +713,7 @@ export default function Shell({ user }) {
         /* backend Supabase opsional; Firestore tetap jalan */
       }
     })();
+    return () => penundaSyncRef.current?.batalkan();
   }, []);
 
   // Pintasan keyboard tambah transaksi (Ctrl+Alt+I pemasukan,
