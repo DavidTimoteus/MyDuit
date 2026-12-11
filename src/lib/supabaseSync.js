@@ -5,6 +5,7 @@
 import { antreOp, daftarKonflik, daftarOp, hapusDbOutbox, hapusKonflik, kunciOpTertunda, sinkronOutbox } from './outbox.js'
 import { opPakaiVersiSaya, pesanAlasanKonflik, targetVersiKonflik } from './konflikInfo.js'
 import { bacaSesi, uidDariSesi } from './supabaseAuth.js'
+import { KONKURENSI_PULL, bagiMenjadiBatch } from './syncAntiBurst.js'
 
 const TABEL = ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget', 'mutasi_log']
 
@@ -167,23 +168,28 @@ export async function tarikTabelPenuh({ tarikHalaman, simpan, batas = 1000, kurs
 }
 export async function tarikSemua(adaptor, uid) {
   const pemilik = wajibUid(uid)
-  // 7 tabel independen (kursor per tabel): tarik paralel, bukan 7 RTT
-  // berurutan. Kunci op tertunda dibaca sekali untuk semua tabel.
+  // 7 tabel independen (kursor per tabel), ditarik per batch 3 sekaligus:
+  // puncak per pengguna turun 7 -> 3 RTT bersamaan, total tetap sama.
+  // Kunci op tertunda dibaca sekali untuk semua tabel.
   const kunci = kunciOpTertunda([
     ...(await daftarOp(pemilik)), ...(await daftarKonflik(pemilik)),
   ])
-  const hasil = await Promise.all(TABEL.map(async (tabel) => {
-    const kursor = await bacaKursor(tabel, pemilik)
-    return tarikTabelPenuh({
-      batas: 1000,
-      kursorAwal: kursor ? { sejak: kursor.sejak, idTerakhir: kursor.idTerakhir } : null,
-      tarikHalaman: async (k) => (await adaptor.tarikPerubahan({
-        tabel, sejak: k?.sejak || null, idTerakhir: k?.idTerakhir || null, batas: 1000,
-      }))?.baris || [],
-      simpan: (baris) => simpanBarisLokal(tabel, baris, pemilik, kunci),
-    })
-  }))
-  return hasil.reduce((a, b) => a + b, 0)
+  let total = 0
+  for (const batch of bagiMenjadiBatch(TABEL, KONKURENSI_PULL)) {
+    const hasil = await Promise.all(batch.map(async (tabel) => {
+      const kursor = await bacaKursor(tabel, pemilik)
+      return tarikTabelPenuh({
+        batas: 1000,
+        kursorAwal: kursor ? { sejak: kursor.sejak, idTerakhir: kursor.idTerakhir } : null,
+        tarikHalaman: async (k) => (await adaptor.tarikPerubahan({
+          tabel, sejak: k?.sejak || null, idTerakhir: k?.idTerakhir || null, batas: 1000,
+        }))?.baris || [],
+        simpan: (baris) => simpanBarisLokal(tabel, baris, pemilik, kunci),
+      })
+    }))
+    total += hasil.reduce((a, b) => a + b, 0)
+  }
+  return total
 }
 // F-06: resolusi konflik manual "buang & pulihkan dari server". Selama
 // konflik tersimpan, pull melewati baris terkait (termasuk akun penyesuaian
