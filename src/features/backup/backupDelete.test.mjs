@@ -22,6 +22,7 @@ const _store = {
   'myduit-migrasi-norm-uid-1': '1',
   'myduit:tx_chip': 'bulan',
   'myduit:kurs_basis': 'IDR',
+  'myduit:bahasa': 'id', // window mock + navigator Node en-US akan memilih EN
 }
 globalThis.localStorage = {
   getItem: (k) => (Object.prototype.hasOwnProperty.call(_store, k) ? _store[k] : null),

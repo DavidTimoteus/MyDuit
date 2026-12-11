@@ -1,4 +1,5 @@
 import { Component } from 'react'
+import { t } from '../lib/i18n.js'
 
 /**
  * ErrorBoundary — jaring pengaman terakhir.
@@ -24,12 +25,12 @@ const KEY_RELOAD = 'myduit-chunk-reload'
 function pesanRamah(error) {
   const m = String(error?.message ?? error ?? '')
   if (/dynamically imported module|ChunkLoadError|Loading chunk|Importing a module script failed/i.test(m)) {
-    return 'Versi aplikasi baru saja diperbarui. Muat ulang untuk melanjutkan.'
+    return t('galat_chunk')
   }
   if (/network|offline|Failed to fetch/i.test(m)) {
-    return 'Koneksi terputus. Periksa jaringan lalu coba lagi.'
+    return t('galat_koneksi')
   }
-  return 'Terjadi kesalahan tak terduga saat menampilkan halaman.'
+  return t('galat_tak_terduga')
 }
 
 export default class ErrorBoundary extends Component {
@@ -62,18 +63,18 @@ export default class ErrorBoundary extends Component {
       <div className="min-h-full flex items-center justify-center bg-surface p-6">
         <div className="clay-card w-full max-w-md rounded-[28px] p-6 text-center">
           <span className="material-symbols-outlined icon-hero text-amber-600">error</span>
-          <h1 className="mt-3 text-lg font-extrabold text-slate-800">Aplikasi gagal dimuat</h1>
+          <h1 className="mt-3 text-lg font-extrabold text-slate-800">{t('galat_gagal_dimuat')}</h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">{pesanRamah(error)}</p>
           <button
             onClick={() => window.location.reload()}
             className="clay-btn-primary btn-md mt-5 w-full"
           >
-            Muat ulang
+            {t('galat_muat_ulang')}
           </button>
           {detail && (
             <details className="mt-4 text-left">
               <summary className="cursor-pointer text-xs font-semibold text-slate-500">
-                Detail teknis
+                {t('galat_detail_teknis')}
               </summary>
               <pre className="mt-2 overflow-auto rounded-xl bg-slate-100 p-3 text-[11px] text-slate-600">
                 {detail}

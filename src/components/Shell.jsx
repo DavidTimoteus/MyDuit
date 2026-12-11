@@ -65,10 +65,10 @@ const ExportPdfModal = lazy(
 );
 
 const TABS = [
-  { id: "transaksi", key: "nav_transaksi", icon: "home", fase: "Fase 2" },
-  { id: "statistik", key: "nav_statistik", icon: "monitoring", fase: "Fase 4" },
-  { id: "budget", key: "nav_rekening", icon: "wallet", fase: "Fase 3" },
-  { id: "utang", key: "nav_utang", icon: "handshake", fase: "Fase 3" },
+  { id: "transaksi", key: "nav_transaksi", icon: "home", fase: 2 },
+  { id: "statistik", key: "nav_statistik", icon: "monitoring", fase: 4 },
+  { id: "budget", key: "nav_rekening", icon: "wallet", fase: 3 },
+  { id: "utang", key: "nav_utang", icon: "handshake", fase: 3 },
 ];
 
 function Avatar({ user, size = "h-9 w-9 text-sm" }) {
@@ -685,7 +685,7 @@ export default function Shell({ user }) {
       // Gerbang versi migrasi: user harus tahu sinkronisasi ditahan
       // karena server belum lengkap, bukan gagal diam-diam.
       if (String(e?.message || "").startsWith("MIGRASI_BELUM_LENGKAP")) {
-        window.dispatchEvent(new CustomEvent("myduit:toast", { detail: { type: "error", msg: "Sinkronisasi Supabase ditahan: migrasi server belum lengkap. Data lokal aman." } }));
+        window.dispatchEvent(new CustomEvent("myduit:toast", { detail: { type: "error", msg: tr("sinkron_migrasi_ditahan") } }));
       }
       /* backend Supabase opsional; Firestore tetap jalan */
     } finally {
@@ -748,7 +748,7 @@ export default function Shell({ user }) {
       window.removeEventListener("keydown", onShortcutTransaksi);
     };
   }, [tab]);
-  const [filterLabel, setFilterLabel] = useState("Hari Ini");
+  const [filterLabel, setFilterLabel] = useState("");
   const aktif = TABS.find((t) => t.id === tab);
   const mainScrollRef = useRef(null);
 
@@ -772,7 +772,9 @@ export default function Shell({ user }) {
     };
   }, []);
   const countryFlag = countryInfo.bendera;
-  const countryNama = countryInfo.nama;
+  // Nama dibaca ulang dari katalog (getter kamus), bukan salinan state saat
+  // mount — kalau tidak, ganti bahasa menyisakan nama negara bahasa lama.
+  const countryNama = NEGARA[countryInfo.code]?.nama ?? countryInfo.nama;
   const currencySymbol = countryInfo.symbol;
 
   // Setiap pindah tab, scroll main content kembali ke atas (smooth).
@@ -784,7 +786,7 @@ export default function Shell({ user }) {
   }, [tab]);
 
   useEffect(() => {
-    const onLabel = (e) => setFilterLabel(e.detail?.label ?? "Hari Ini");
+    const onLabel = (e) => setFilterLabel(e.detail?.label ?? "");
     const onPdf = () => setPdfOpen(true);
     const onLokasi = () => setLokasiOpen(true);
     window.addEventListener("myduit:filter-label", onLabel);
@@ -822,8 +824,7 @@ export default function Shell({ user }) {
       // bila belum, user memutuskan sadar (data tetap terisolasi per-UID).
       const belum = await statusBelumSync(user.uid).catch(() => null);
       if ((belum?.total || 0) > 0 && !window.confirm(
-        `Ada ${belum.total} perubahan belum tersinkron (${belum.pending} menunggu, ${belum.konflik} konflik). ` +
-        "Keluar sekarang? Data lokal tetap tersimpan di perangkat ini sampai kamu masuk lagi dan sinkronisasi selesai.")) {
+        tr("shell_keluar_belum_sync", { total: belum.total, pending: belum.pending, konflik: belum.konflik }))) {
         return;
       }
       await logoutSupabase({
@@ -963,7 +964,7 @@ export default function Shell({ user }) {
               </button>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-bold text-slate-800">
-                  {user.displayName ?? "Pengguna"}
+                  {user.displayName ?? tr("pengguna")}
                 </p>
                 <p className="truncate text-[10px] text-slate-500" title={user.email}>
                   {user.email}
@@ -1037,8 +1038,8 @@ export default function Shell({ user }) {
                 <button
                   type="button"
                   onClick={() => setLokasiOpen(true)}
-                  title="Ubah lokasi & mata uang"
-                  aria-label="Ubah lokasi & mata uang"
+                  title={tr("ubah_lokasi_short")}
+                  aria-label={tr("ubah_lokasi_short")}
                   className="clay-chip flex h-9 max-w-[46vw] shrink items-center gap-1.5 rounded-full border-none px-3 text-xs font-bold text-slate-700"
                   style={{ border: "none", outline: "none" }}
                 >
@@ -1062,22 +1063,22 @@ export default function Shell({ user }) {
                         new CustomEvent("myduit:buka-filter"),
                       )
                     }
-                    aria-label="Filter Transaksi"
+                    aria-label={tr("filter_transaksi")}
                     className="clay-chip flex min-w-0 h-9 shrink-0 items-center gap-1 rounded-full bg-surfaceContainerLowest px-3 text-xs font-semibold text-slate-700"
                   >
                     <span className="material-symbols-outlined icon-md text-incomeText">
                       tune
                     </span>
                     <span className="truncate max-w-[64px] min-[380px]:max-w-[96px] sm:max-w-none">
-                      {filterLabel}
+                      {filterLabel || tr("filter_hari")}
                     </span>
                   </button>
                   <button
                     onClick={() =>
                       window.dispatchEvent(new CustomEvent("myduit:export-pdf"))
                     }
-                    title="Cetak Laporan PDF"
-                    aria-label="Cetak Laporan PDF"
+                    title={tr("pdf_cetak")}
+                    aria-label={tr("pdf_cetak")}
                     className="clay-chip flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-none text-red-500"
                     style={{ border: "none", outline: "none" }}
                   >
@@ -1092,7 +1093,7 @@ export default function Shell({ user }) {
                   <button
                     type="button"
                     onClick={() => setUserMenuOpen(true)}
-                    aria-label="Menu pengguna"
+                    aria-label={tr("menu_pengguna")}
                     aria-haspopup="dialog"
                     className="clay-chip flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600"
                   >
@@ -1119,17 +1120,17 @@ export default function Shell({ user }) {
               ) : (
                 <section className="mx-auto mt-6 max-w-3xl px-5">
                   <h2 className="text-2xl font-extrabold tracking-tight text-slate-800">
-                    {aktif.label}
+                    {tr(aktif.key)}
                   </h2>
                   <div className="clay-card-soft mt-4 flex flex-col items-center justify-center px-6 py-16 text-center">
                     <span className="material-symbols-outlined mb-3 text-5xl text-primary/40">
                       {aktif.icon}
                     </span>
                     <p className="text-sm font-bold text-slate-700">
-                      Modul {aktif.label} menyusul di {aktif.fase}.
+                      {tr("modul_berikut", { label: tr(aktif.key), fase: tr("shell_fase", { n: aktif.fase }) })}
                     </p>
                     <p className="mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
-                      Fondasi luring dan sinkronisasi sudah siap — fitur dibangun bertahap sesuai rencana.
+                      {tr("modul_fondasi")}
                     </p>
                   </div>
                 </section>
@@ -1183,8 +1184,8 @@ export default function Shell({ user }) {
                     setFabDial(false);
                     dispatchAksi("pemasukan");
                   }}
-                  aria-label="Catat Pemasukan"
-                  title="Catat Pemasukan"
+                  aria-label={tr("catat_pemasukan")}
+                  title={tr("catat_pemasukan")}
                   className="clay-fab clay-key-primary solid-primary fab-dial-btn flex items-center justify-center rounded-full text-white touch-manipulation"
                   style={{
                     "--tx": "-52px",
@@ -1201,8 +1202,8 @@ export default function Shell({ user }) {
                     setFabDial(false);
                     dispatchAksi("pindah-saldo");
                   }}
-                  aria-label="Pindah Saldo"
-                  title="Pindah Saldo"
+                  aria-label={tr("pindah_saldo")}
+                  title={tr("pindah_saldo")}
                   className="clay-fab clay-key-blue solid-blue fab-dial-btn flex items-center justify-center rounded-full text-white touch-manipulation"
                   style={{
                     "--tx": "0px",
@@ -1219,8 +1220,8 @@ export default function Shell({ user }) {
                     setFabDial(false);
                     dispatchAksi("pengeluaran");
                   }}
-                  aria-label="Catat Pengeluaran"
-                  title="Catat Pengeluaran"
+                  aria-label={tr("catat_pengeluaran")}
+                  title={tr("catat_pengeluaran")}
                   className="clay-fab clay-key-danger solid-danger fab-dial-btn flex items-center justify-center rounded-full text-white touch-manipulation"
                   style={{
                     "--tx": "52px",
@@ -1242,8 +1243,8 @@ export default function Shell({ user }) {
                     setFabDial(false);
                     dispatchAksi("pengeluaran");
                   }}
-                  aria-label="Catat Transaksi"
-                  title="Catat Transaksi"
+                  aria-label={tr("catat_transaksi")}
+                  title={tr("catat_transaksi")}
                   className="clay-fab clay-key-primary solid-primary fab-dial-btn flex items-center justify-center rounded-full text-white touch-manipulation"
                   style={{
                     "--tx": "-42px",
@@ -1260,8 +1261,8 @@ export default function Shell({ user }) {
                     setFabDial(false);
                     window.dispatchEvent(new CustomEvent("myduit:export-pdf"));
                   }}
-                  aria-label="Ekspor Laporan PDF"
-                  title="Ekspor Laporan PDF"
+                  aria-label={tr("ekspor_laporan_pdf")}
+                  title={tr("ekspor_laporan_pdf")}
                   className="clay-fab clay-key-blue solid-blue fab-dial-btn flex items-center justify-center rounded-full text-white touch-manipulation"
                   style={{
                     "--tx": "42px",
@@ -1283,8 +1284,8 @@ export default function Shell({ user }) {
                     setFabDial(false);
                     window.dispatchEvent(new CustomEvent("myduit:budget-add-rekening"));
                   }}
-                  aria-label="Tambah Rekening"
-                  title="Tambah Rekening"
+                  aria-label={tr("tambah_rekening")}
+                  title={tr("tambah_rekening")}
                   className="clay-fab clay-key-blue solid-blue fab-dial-btn flex items-center justify-center rounded-full text-white touch-manipulation"
                   style={{
                     "--tx": "-42px",
@@ -1301,8 +1302,8 @@ export default function Shell({ user }) {
                     setFabDial(false);
                     window.dispatchEvent(new CustomEvent("myduit:budget-add-budget"));
                   }}
-                  aria-label="Tambah Anggaran"
-                  title="Tambah Anggaran"
+                  aria-label={tr("tambah_budget")}
+                  title={tr("tambah_budget")}
                   className="clay-fab clay-key-blue solid-blue fab-dial-btn flex items-center justify-center rounded-full text-white touch-manipulation"
                   style={{
                     "--tx": "42px",
@@ -1324,8 +1325,8 @@ export default function Shell({ user }) {
                     setFabDial(false);
                     window.dispatchEvent(new CustomEvent("myduit:utang-add", { detail: { mode: "utang" } }));
                   }}
-                  aria-label="Tambah Utang"
-                  title="Tambah Utang"
+                  aria-label={tr("tambah_utang")}
+                  title={tr("tambah_utang")}
                   className="clay-fab clay-key-danger solid-danger fab-dial-btn flex items-center justify-center rounded-full text-white touch-manipulation"
                   style={{
                     "--tx": "-42px",
@@ -1342,8 +1343,8 @@ export default function Shell({ user }) {
                     setFabDial(false);
                     window.dispatchEvent(new CustomEvent("myduit:utang-add", { detail: { mode: "cicilan" } }));
                   }}
-                  aria-label="Tambah Cicilan"
-                  title="Tambah Cicilan"
+                  aria-label={tr("tambah_cicilan")}
+                  title={tr("tambah_cicilan")}
                   className="clay-fab clay-key-danger solid-danger fab-dial-btn flex items-center justify-center rounded-full text-white touch-manipulation"
                   style={{
                     "--tx": "42px",
@@ -1360,8 +1361,8 @@ export default function Shell({ user }) {
                     setFabDial(false);
                     window.dispatchEvent(new CustomEvent("myduit:utang-add", { detail: { mode: "piutang" } }));
                   }}
-                  aria-label="Tambah Piutang"
-                  title="Tambah Piutang"
+                  aria-label={tr("tambah_piutang")}
+                  title={tr("tambah_piutang")}
                   className="clay-fab clay-key-primary solid-primary fab-dial-btn flex items-center justify-center rounded-full text-white touch-manipulation"
                   style={{
                     "--tx": "0px",
@@ -1379,12 +1380,12 @@ export default function Shell({ user }) {
               onClick={() => setFabDial((v) => !v)}
               aria-label={
                 tab === "budget"
-                  ? "Tambah Rekening / Anggaran"
+                  ? tr("tambah_rekening_budget")
                   : tab === "utang"
-                    ? "Tambah Utang / Cicilan / Piutang"
+                    ? tr("tambah_utang_cicilan_piutang")
                     : tab === "statistik"
-                      ? "Aksi Statistik & Ekspor"
-                      : "Aksi Cepat Transaksi"
+                      ? tr("aksi_statistik_ekspor")
+                      : tr("aksi_cepat_transaksi")
               }
               className={`clay-fab group relative z-10 flex h-14 w-14 items-center justify-center rounded-full text-white touch-manipulation ${
                 tab === "budget"
@@ -1437,7 +1438,7 @@ export default function Shell({ user }) {
           <BackupModal
             open={backupOpen}
             uid={user.uid}
-            userName={user.displayName ?? user.email ?? "Pengguna"}
+            userName={user.displayName ?? user.email ?? tr("pengguna")}
             onClose={() => setBackupOpen(false)}
           />
         )}
@@ -1445,7 +1446,7 @@ export default function Shell({ user }) {
           <ExportPdfModal
             open={pdfOpen}
             uid={user.uid}
-            userName={user.displayName ?? user.email ?? "Pengguna"}
+            userName={user.displayName ?? user.email ?? tr("pengguna")}
             onClose={() => setPdfOpen(false)}
           />
         )}
@@ -1468,7 +1469,7 @@ export default function Shell({ user }) {
         user={user}
         countryFlag={countryFlag}
         currencySymbol={currencySymbol}
-        negara={countryInfo.nama}
+        negara={countryNama}
       />
     </div>
   );

@@ -5,7 +5,7 @@ import { exportData, hapusAkunPermanen, hapusSemuaData, restoreData } from './ba
 import { bacaSesi, segarkanSesi, simpanSesi } from '../../lib/supabaseAuth.js'
 import { buatAdaptorSupabase, konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
 import { eksporBackupSupabase } from './backupSupabase.js'
-import { hapusAkunSupabase, hapusSemuaDataSupabase } from './hapusSupabase.js'
+import { KONFIRMASI_HAPUS, hapusAkunSupabase, hapusSemuaDataSupabase, konfirmasiHapusCocok } from './hapusSupabase.js'
 import { imporBackupKeSupabase, petakanBackup, terapkanPilihanImpor, verifikasiImpor } from './imporSupabase.js'
 import { normalisasiDataBackup } from './normalisasiBackup.js'
 import { portalBody } from '../../lib/portal.js'
@@ -80,7 +80,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
       .map((kata) => kata[0].toUpperCase())
       .join('') || 'P'
     const kini = new Date()
-    const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][kini.getMonth()]
+    const bulan = t(`bulan_singkat_${String(kini.getMonth() + 1).padStart(2, '0')}`)
     const tgl = `${kini.getDate()}${bulan}${String(kini.getFullYear()).slice(2)}`
     const jam = `${String(kini.getHours()).padStart(2, '0')}${String(kini.getMinutes()).padStart(2, '0')}`
     a.href = url
@@ -130,7 +130,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
       setMsg(null)
     } catch (e) {
       setPreview(null)
-      setMsg({ type: 'err', text: `Gagal membaca spreadsheet: ${e?.message ?? e}` })
+      setMsg({ type: 'err', text: t('gagal_baca_spreadsheet', { error: e?.message ?? e }) })
     }
   }
 
@@ -140,7 +140,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
     if (!file) return
     if (file.size > 15 * 1024 * 1024) {
       setPreview(null)
-      setMsg({ type: 'err', text: 'Ukuran berkas backup terlalu besar (maksimal 15 MB).' })
+      setMsg({ type: 'err', text: t('ukuran_berkas_besar') })
       return
     }
     const ext = file.name.split('.').pop().toLowerCase()
@@ -160,7 +160,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
           setMsg(null)
         } catch {
           setPreview(null)
-          setMsg({ type: 'err', text: 'Berkas bukan backup MyDuit yang valid.' })
+          setMsg({ type: 'err', text: t('berkas_tidak_valid') })
         }
       }
       reader.readAsText(file)
@@ -172,7 +172,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
     setLoading(true); setMsg(null)
     try {
       let sesi = bacaSesi()
-      if (!sesi?.access_token) throw new Error('Belum login Supabase. Klik link login email dulu.')
+      if (!sesi?.access_token) throw new Error(t('err_belum_login_supabase_email'))
       if (sesi.refresh_token) {
         try {
           sesi = await segarkanSesi({ url: import.meta.env.VITE_SUPABASE_URL, anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY, refreshToken: sesi.refresh_token })
@@ -188,9 +188,9 @@ export default function BackupModal({ open, onClose, uid, userName }) {
       const masalahServer = await adaptor.verifikasiServerImpor(baris)
       const semuaMasalah = [...masalah, ...masalahServer]
       if (!semuaMasalah.length) setPreview(null)
-      setMsg({ type: semuaMasalah.length ? 'err' : 'ok', text: `Impor Supabase selesai: ${baris.transaksi.length} transaksi, ${baris.budget.length} budget.${semuaMasalah.length ? ` Catatan: ${semuaMasalah.join('; ')}` : ' Verifikasi server cocok.'}` })
+      setMsg({ type: semuaMasalah.length ? 'err' : 'ok', text: `${t('impor_supabase_selesai_rincian', { transaksi: baris.transaksi.length, budget: baris.budget.length })} ${semuaMasalah.length ? t('impor_catatan', { masalah: semuaMasalah.join('; ') }) : t('impor_verifikasi_cocok')}` })
     } catch (e) {
-      setMsg({ type: 'err', text: e?.message ?? 'Impor Supabase gagal.' })
+      setMsg({ type: 'err', text: e?.message ?? t('err_impor_supabase_gagal') })
     } finally { setLoading(false) }
   }
 
@@ -217,15 +217,15 @@ export default function BackupModal({ open, onClose, uid, userName }) {
         await imporBackupKeSupabase(adaptor, baris, masalah)
         const masalahServer = await adaptor.verifikasiServerImpor(baris)
         const semuaMasalah = [...masalah, ...masalahServer]
-        tambahan = ` Impor Supabase selesai${semuaMasalah.length ? `, catatan: ${semuaMasalah.join('; ')}` : ', verifikasi server cocok'}.`
+        tambahan = ` ${semuaMasalah.length ? t('impor_supabase_selesai_catatan', { masalah: semuaMasalah.join('; ') }) : t('impor_supabase_selesai_cocok')}`
       }
       } catch (eSb) {
-        tambahan = ` Impor Supabase tidak jalan: ${eSb?.message ?? 'gagal'}. Data Firestore tetap pulih.`
+        tambahan = ` ${t('err_impor_supabase_tidak_jalan', { error: eSb?.message ?? t('err_gagal_kecil') })}`
       }
-      setMsg({ type: 'ok', text: `Pemulihan ${n} data selesai.${tambahan}` })
+      setMsg({ type: 'ok', text: `${t('pulihkan_dokumen', { n })}${tambahan}` })
       setPreview(null)
     } catch (e) {
-      setMsg({ type: 'err', text: e?.message ?? 'Gagal memulihkan.' })
+      setMsg({ type: 'err', text: e?.message ?? t('gagal_pulihkan') })
     } finally {
       setLoading(false)
       setAksi(null)
@@ -233,7 +233,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
     }
   }
 
-  const konfirmCocok = konfirmTeks.trim().toUpperCase() === 'HAPUS SEMUA'
+  const konfirmCocok = konfirmasiHapusCocok(konfirmTeks)
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false
 
   async function eksekusiHapusTotal() {
@@ -259,12 +259,12 @@ export default function BackupModal({ open, onClose, uid, userName }) {
         text: hapusAkunIkut
           ? t('hapus_akun_sukses')
           : res.deleted > 0
-            ? `Hapus semua data selesai (${res.deleted} data dihapus permanen).`
-            : 'Akun sudah bersih (tidak ada data tersimpan).',
+            ? t('hapus_total_sukses', { n: res.deleted })
+            : t('akun_bersih'),
       })
       if (res.accountDeleted) setTimeout(() => window.location.reload(), 800)
     } catch (e) {
-      setMsg({ type: 'err', text: e?.message ?? 'Gagal menghapus seluruh data.' })
+      setMsg({ type: 'err', text: e?.message ?? t('gagal_hapus_semua') })
     } finally {
       setLoading(false)
       setAksi(null)
@@ -325,30 +325,30 @@ export default function BackupModal({ open, onClose, uid, userName }) {
             {kebutuhanImpor?.perluAkunTujuan && (
               <div className="mt-2">
                 <label htmlFor="akun-tujuan-impor" className="mb-1 block text-[11px] font-bold text-slate-600">
-                  Ada transaksi/pembayaran tanpa rekening. Pilih rekening tujuannya:
+                  {t('impor_tanpa_rekening_label')}
                 </label>
                 <ClaySelect
                   id="akun-tujuan-impor"
                   value={akunTujuanId}
                   onChange={setAkunTujuanId}
-                  placeholder="Pilih rekening tujuan"
-                  options={kebutuhanImpor.akunAktif.map((a) => ({ value: a.id, label: a.nama || 'Rekening' }))}
+                  placeholder={t('pilih_rekening_tujuan')}
+                  options={kebutuhanImpor.akunAktif.map((a) => ({ value: a.id, label: a.nama || t('rekening_satu') }))}
                 />
               </div>
             )}
             {kebutuhanImpor?.perluAkunPasangan && (
               <div className="mt-2">
                 <label htmlFor="akun-pasangan-impor" className="mb-1 block text-[11px] font-bold text-slate-600">
-                  Akun pembayaran dan transaksi pasangannya beda. Ikuti akun:
+                  {t('impor_akun_pasangan_label')}
                 </label>
                 <ClaySelect
                   id="akun-pasangan-impor"
                   value={akunPasangan}
                   onChange={setAkunPasangan}
-                  placeholder="Pilih rekening pasangan"
+                  placeholder={t('impor_pilih_pasangan')}
                   options={[
-                    { value: 'transaksi', label: 'Transaksi' },
-                    { value: 'pembayaran', label: 'Pembayaran' },
+                    { value: 'transaksi', label: t('transaksi') },
+                    { value: 'pembayaran', label: t('pembayaran') },
                   ]}
                 />
               </div>
@@ -360,9 +360,9 @@ export default function BackupModal({ open, onClose, uid, userName }) {
             >
               {loading
                 ? progress?.total
-                  ? `Memulihkan… ${progress.done}/${progress.total}`
-                  : 'Memulihkan…'
-                : 'Pulihkan Data Ini'}
+                  ? t('memulihkan_progress', { done: progress.done, total: progress.total })
+                  : t('memulihkan')
+                : t('pulihkan_data')}
             </button>
             {!supabaseAktif && (
             <button
@@ -370,7 +370,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
               disabled={loading || !pilihanImporLengkap}
               className="clay-btn clay-btn-secondary btn-md mt-2 w-full text-slate-700 disabled:opacity-60"
             >
-              Impor ke Supabase Saja
+              {t('impor_supabase_saja')}
             </button>
             )}
             {loading && progress?.total > 0 && (
@@ -436,7 +436,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
 
               {supabaseAktif && (
                 <p className="mt-3 rounded-xl bg-white px-3 py-2.5 text-xs font-semibold leading-snug text-red-800">
-                  Mode Supabase: semua data server + data lokal perangkat ini dihapus permanen.
+                  {t('hapus_supabase_note')}
                 </p>
               )}
               <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl bg-white px-3 py-2.5 text-xs font-semibold leading-snug text-red-800">
@@ -457,18 +457,18 @@ export default function BackupModal({ open, onClose, uid, userName }) {
                 className="clay-btn clay-btn-secondary btn-md mt-3 w-full text-xs font-bold text-slate-700 disabled:opacity-60"
               >
                 <span className="material-symbols-outlined icon-sm">download</span>
-                {loading && aksi === 'ekspor' ? 'Mengekspor…' : t('ekspor_dulu')}
+                {loading && aksi === 'ekspor' ? t('mengekspor') : t('ekspor_dulu')}
               </button>
 
               <label className="mt-2.5 block text-[10px] font-bold uppercase tracking-wide text-red-700">
-                {t('konfirm_label', { kata: 'HAPUS SEMUA' })}
+                {t('konfirm_label', { kata: KONFIRMASI_HAPUS })}
               </label>
               <input
                 type="text"
                 value={konfirmTeks}
                 onChange={(e) => setKonfirmTeks(e.target.value)}
                 disabled={loading}
-                placeholder="HAPUS SEMUA"
+                placeholder={KONFIRMASI_HAPUS}
                 autoComplete="off"
                 className="clay-input field-md mt-1.5 w-full rounded-xl px-3.5 text-sm font-bold tracking-wider uppercase outline-none placeholder:text-slate-400"
               />
@@ -494,8 +494,8 @@ export default function BackupModal({ open, onClose, uid, userName }) {
                 >
                   {loading && aksi === 'hapus'
                     ? progress?.total
-                      ? `Menghapus… ${progress.done}/${progress.total}`
-                      : 'Menghapus…'
+                      ? t('menghapus_progres', { done: progress.done, total: progress.total })
+                      : t('menghapus')
                     : (hapusAkunIkut ? t('hapus_akun_submit') : t('hapus_total_submit'))}
                 </button>
               </div>

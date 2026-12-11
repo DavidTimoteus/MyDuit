@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useDialogAkses } from '../lib/aksesDialog.js'
 import InstallButton from './InstallButton.jsx'
 import { portalBody } from '../lib/portal.js'
+import { useBahasa } from '../lib/i18n.js'
 
 /**
  * UserMenuSheet — lembar menu pengguna untuk layar mobile.
@@ -33,6 +34,7 @@ export default function UserMenuSheet({
   currencySymbol,
   negara,
 }) {
+  const { t: tr } = useBahasa()
   const sheetRef = useRef(null)
   const btnRef = useRef(null)
   const wasOpenRef = useRef(false)
@@ -51,7 +53,7 @@ export default function UserMenuSheet({
 
   if (!open) return null
 
-  const nama = user?.displayName || user?.email || 'Pengguna'
+  const nama = user?.displayName || user?.email || tr('pengguna')
 
   const itemCls =
     'clay-btn flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-bold text-slate-700'
@@ -65,7 +67,7 @@ export default function UserMenuSheet({
         ref={sheetRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Menu pengguna"
+        aria-label={tr('menu_pengguna')}
         tabIndex={-1}
         className="clay clay-sheet clay-key-neutral modal-sheet-bottom absolute inset-x-0 bottom-0 flex flex-col gap-2 rounded-b-none rounded-t-[28px] px-4 pb-6 pt-3"
       >
@@ -89,7 +91,7 @@ export default function UserMenuSheet({
             <span className="material-symbols-outlined icon-md">public</span>
           </span>
           <span className="flex-1">
-            <span className="block">Lokasi &amp; Mata Uang</span>
+            <span className="block">{tr('menu_lokasi_mata_uang')}</span>
             <span className="block text-[11px] font-semibold text-slate-500">{negara} · {currencySymbol}</span>
           </span>
         </button>
@@ -99,8 +101,8 @@ export default function UserMenuSheet({
             <span className="material-symbols-outlined icon-md">backup</span>
           </span>
           <span className="flex-1">
-            <span className="block">Cadangan Data</span>
-            <span className="block text-[11px] font-semibold text-slate-500">Ekspor atau pulihkan data</span>
+            <span className="block">{tr('menu_cadangan_data')}</span>
+            <span className="block text-[11px] font-semibold text-slate-500">{tr('menu_cadangan_desc')}</span>
           </span>
         </button>
 
@@ -119,7 +121,7 @@ export default function UserMenuSheet({
           <span className={iconCls + ' clay-key-danger'}>
             <span className="material-symbols-outlined icon-md">logout</span>
           </span>
-          Keluar
+          {tr('keluar')}
         </button>
       </div>
     </div>,

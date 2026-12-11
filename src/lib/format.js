@@ -1,5 +1,6 @@
 // Helper format & tanggal (konvensi lokal aktif + konversi kurs Money Changer).
 import { ambilRasioKurs, bacaBasisMataUang, desimalMataUang } from './kurs.js'
+import { bacaBahasaAktif, t } from './i18n.js'
 
 // ===== DETEKSI CURRENCY dari lokasi akun Google =====
 // Firebase Auth tidak menyimpan negara pengguna secara eksplisit, jadi kita
@@ -39,23 +40,27 @@ const CURRENCY_BY_COUNTRY = {
 const CURRENCY_DEFAULT = 'IDR'
 
 // Katalog negara yang didukung (dipakai deteksi otomatis & pemilih lokasi manual).
+// Nama yang beda antar bahasa berupa getter ke kamus: dibaca ulang tiap
+// render/spread, jadi ikut bahasa aktif tanpa mengubah pemanggil. Nama yang
+// sama di ID & EN (Indonesia, Malaysia, Thailand, Vietnam, India, Australia)
+// tetap teks biasa.
 export const NEGARA = {
   ID: { nama: 'Indonesia', bendera: '🇮🇩', currency: 'IDR', symbol: 'Rp', locale: 'id-ID' },
   MY: { nama: 'Malaysia', bendera: '🇲🇾', currency: 'MYR', symbol: 'RM', locale: 'ms-MY' },
-  SG: { nama: 'Singapura', bendera: '🇸🇬', currency: 'SGD', symbol: 'S$', locale: 'en-SG' },
-  PH: { nama: 'Filipina', bendera: '🇵🇭', currency: 'PHP', symbol: '₱', locale: 'en-PH' },
+  SG: { get nama() { return t('negara_sg') }, bendera: '🇸🇬', currency: 'SGD', symbol: 'S$', locale: 'en-SG' },
+  PH: { get nama() { return t('negara_ph') }, bendera: '🇵🇭', currency: 'PHP', symbol: '₱', locale: 'en-PH' },
   TH: { nama: 'Thailand', bendera: '🇹🇭', currency: 'THB', symbol: '฿', locale: 'th-TH' },
   VN: { nama: 'Vietnam', bendera: '🇻🇳', currency: 'VND', symbol: '₫', locale: 'vi-VN' },
   IN: { nama: 'India', bendera: '🇮🇳', currency: 'INR', symbol: '₹', locale: 'en-IN' },
-  CN: { nama: 'Tiongkok', bendera: '🇨🇳', currency: 'CNY', symbol: '¥', locale: 'zh-CN' },
-  JP: { nama: 'Jepang', bendera: '🇯🇵', currency: 'JPY', symbol: '¥', locale: 'ja-JP' },
-  KR: { nama: 'Korea Selatan', bendera: '🇰🇷', currency: 'KRW', symbol: '₩', locale: 'ko-KR' },
-  US: { nama: 'Amerika Serikat', bendera: '🇺🇸', currency: 'USD', symbol: 'US$', locale: 'en-US' },
-  EU: { nama: 'Eropa (EUR)', bendera: '🇪🇺', currency: 'EUR', symbol: '€', locale: 'de-DE' },
-  GB: { nama: 'Inggris', bendera: '🇬🇧', currency: 'GBP', symbol: '£', locale: 'en-GB' },
+  CN: { get nama() { return t('negara_cn') }, bendera: '🇨🇳', currency: 'CNY', symbol: '¥', locale: 'zh-CN' },
+  JP: { get nama() { return t('negara_jp') }, bendera: '🇯🇵', currency: 'JPY', symbol: '¥', locale: 'ja-JP' },
+  KR: { get nama() { return t('negara_kr') }, bendera: '🇰🇷', currency: 'KRW', symbol: '₩', locale: 'ko-KR' },
+  US: { get nama() { return t('negara_us') }, bendera: '🇺🇸', currency: 'USD', symbol: 'US$', locale: 'en-US' },
+  EU: { get nama() { return t('negara_eu') }, bendera: '🇪🇺', currency: 'EUR', symbol: '€', locale: 'de-DE' },
+  GB: { get nama() { return t('negara_gb') }, bendera: '🇬🇧', currency: 'GBP', symbol: '£', locale: 'en-GB' },
   AU: { nama: 'Australia', bendera: '🇦🇺', currency: 'AUD', symbol: 'A$', locale: 'en-AU' },
-  NZ: { nama: 'Selandia Baru', bendera: '🇳🇿', currency: 'NZD', symbol: 'NZ$', locale: 'en-NZ' },
-  CA: { nama: 'Kanada', bendera: '🇨🇦', currency: 'CAD', symbol: 'C$', locale: 'en-CA' },
+  NZ: { get nama() { return t('negara_nz') }, bendera: '🇳🇿', currency: 'NZD', symbol: 'NZ$', locale: 'en-NZ' },
+  CA: { get nama() { return t('negara_ca') }, bendera: '🇨🇦', currency: 'CAD', symbol: 'C$', locale: 'en-CA' },
 }
 
 export function negaraUntukMataUang(currency) {
@@ -225,10 +230,11 @@ export function formatCurrency(n, currency = 'IDR', locale = 'id-ID', { compact 
   const maksDes = jumlahDesimalFormat(currency, abs)
   try {
     if (compact) {
-      // Ubah jadi format ribuan ringkas: "1rb", "2,5jt"
-      if (abs >= 1e9) return `${(v / 1e9).toLocaleString(locale, { maximumFractionDigits: 1 })}M`
-      if (abs >= 1e6) return `${(v / 1e6).toLocaleString(locale, { maximumFractionDigits: 1 })}jt`
-      if (abs >= 1e3) return `${(v / 1e3).toLocaleString(locale, { maximumFractionDigits: 1 })}rb`
+      // Ubah jadi format ribuan ringkas: ID "1rb"/"2,5jt"/"1M" (miliar),
+      // EN "1K"/"2.5M"/"1B" — akhirannya dari kamus, bukan teks tetap.
+      if (abs >= 1e9) return `${(v / 1e9).toLocaleString(locale, { maximumFractionDigits: 1 })}${t('format_singkat_miliar')}`
+      if (abs >= 1e6) return `${(v / 1e6).toLocaleString(locale, { maximumFractionDigits: 1 })}${t('format_singkat_juta')}`
+      if (abs >= 1e3) return `${(v / 1e3).toLocaleString(locale, { maximumFractionDigits: 1 })}${t('format_singkat_ribu')}`
       return v.toLocaleString(locale, { maximumFractionDigits: maksDes })
     }
     const sym = symbolForCurrency(currency)
@@ -561,13 +567,10 @@ export function kanonikTanggal(val) {
 
 function bahasaTanggalAktif(lang) {
   if (lang === 'en' || lang === 'id') return lang
-  try {
-    const tersimpan = typeof localStorage !== 'undefined' ? localStorage.getItem('myduit:bahasa') : null
-    if (tersimpan === 'en') return 'en'
-  } catch {
-    // Abaikan di mode privat
-  }
-  return 'id'
+  // Sumber yang sama dengan UI (termasuk deteksi bahasa browser saat belum
+  // ada pilihan tersimpan) — dulu hanya membaca localStorage, jadi kunjungan
+  // pertama dari browser Inggris menampilkan UI Inggris tapi tanggal Indonesia.
+  return bacaBahasaAktif()
 }
 
 // Satu-satunya format tanggal yang tampil di seluruh aplikasi: "17 Nov 2026".

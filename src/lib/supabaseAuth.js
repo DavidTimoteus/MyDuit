@@ -1,6 +1,7 @@
 // Auth Supabase tanpa SDK: Google OAuth PKCE + sesi lokal ber-expires_at.
 // Aktif hanya di belakang flag VITE_BACKEND=supabase.
 import { validasiUrlSupabase } from './supabaseAdapter.js'
+import { t as tr } from './i18n.js'
 const KUNCI_SESI = 'myduit:supabase-sesi'
 const KUNCI_VERIFIER = 'myduit:supabase-pkce-verifier'
 function base64Url(bytes) {
@@ -24,10 +25,11 @@ export function urlLoginGoogle(url, redirectTo, challenge) {
 // error=... di query atau hash. Pesan dibuat tetap per kode error yang
 // dikenal; error_description mentah dari URL TIDAK dipantulkan ke UI
 // (OWASP: reflected input) dan kode di hash tidak pernah diterima (V-03).
+// Kunci i18n, bukan teks: bahasa dibaca saat callback terjadi, bukan saat modul dimuat.
 const PESAN_CALLBACK = {
-  access_denied: 'Login Google ditolak atau dibatalkan. Coba lagi, atau pakai akun yang diizinkan.',
-  server_error: 'Server login sedang bermasalah. Coba lagi sebentar lagi.',
-  temporarily_unavailable: 'Server login sedang tidak tersedia. Coba lagi sebentar lagi.',
+  access_denied: 'err_login_google_ditolak',
+  server_error: 'err_server_login_bermasalah',
+  temporarily_unavailable: 'err_server_login_tidak_tersedia',
 }
 export function bacaCallbackAuth(search = '', hash = '') {
   const q = new URLSearchParams(String(search || '').replace(/^\?/, ''))
@@ -38,7 +40,7 @@ export function bacaCallbackAuth(search = '', hash = '') {
     return {
       code: null,
       error,
-      pesan: PESAN_CALLBACK[error] || 'Login Google gagal. Coba lagi.',
+      pesan: tr(PESAN_CALLBACK[error] || 'err_login_google_gagal'),
     }
   }
   return { code: q.get('code') || null, error: null, pesan: '' }
@@ -221,7 +223,7 @@ export async function logoutSupabase({ url, anonKey, token, fetchFn = fetch }) {
 // F-03: profil dibuat RPC pastikan_profil (migrasi 0010) yang memaksa
 // user_id dari JWT; insert langsung ke tabel profil ditutup server.
 export async function pastikanProfil({ url, anonKey, token, user, fetchFn = fetch }) {
-  if (!token) throw new Error('PERLU_LOGIN: token sesi Supabase kosong')
+  if (!token) throw new Error(tr('err_perlu_login_token_kosong'))
   if (!user?.id) throw new Error('user sesi tidak ada')
   const res = await fetchFn(`${validasiUrlSupabase(url)}/rest/v1/rpc/pastikan_profil`, {
     method: 'POST',
@@ -250,7 +252,7 @@ export function putuskanBasisProfil({ profil, adaDataLokal, provisional = 'IDR' 
   return { basis: prov, terkunci: false, perluTulis: false }
 }
 function headerProfil(anonKey, token) {
-  if (!token) throw new Error('PERLU_LOGIN: token sesi Supabase kosong')
+  if (!token) throw new Error(tr('err_perlu_login_token_kosong'))
   return { apikey: anonKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
 }
 export async function bacaProfilMataUang({ url, anonKey, token, fetchFn = fetch }) {
@@ -269,7 +271,7 @@ export async function bacaProfilMataUang({ url, anonKey, token, fetchFn = fetch 
 }
 export async function tulisProfilMataUang({ url, anonKey, token, uid, mataUang, fetchFn = fetch }) {
   const kode = String(mataUang || '').trim().toUpperCase()
-  if (!/^[A-Z]{3}$/.test(kode)) throw new Error('Kode mata uang tidak valid.')
+  if (!/^[A-Z]{3}$/.test(kode)) throw new Error(tr('err_kode_mata_uang_tidak_valid'))
   if (!uid) throw new Error('uid wajib untuk menulis profil')
   const headers = { ...headerProfil(anonKey, token), Prefer: 'return=representation' }
   const target = `${validasiUrlSupabase(url)}/rest/v1/profil?user_id=eq.${encodeURIComponent(uid)}`

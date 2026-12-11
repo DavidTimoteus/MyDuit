@@ -1,3 +1,4 @@
+import { t as tr } from '../../lib/i18n.js'
 // Ekspor backup dari data lokal Supabase (IndexedDB per-UID) dengan format
 // berkas yang sama seperti ekspor Firestore, supaya berkas bisa dipulihkan
 // lewat jalur impor Supabase maupun versi Firestore. Kolom internal server
@@ -46,7 +47,7 @@ export function buatBackupDariBarisLokal(baris, { uid, baseCurrency = 'IDR', exp
 }
 
 export async function eksporBackupSupabase(uid, deps = {}) {
-  if (!uid) throw new Error('PERLU_LOGIN: uid Supabase kosong untuk ekspor backup')
+  if (!uid) throw new Error(tr('err_perlu_login_ekspor_backup'))
   const daftar = deps.daftar || daftarBarisLokal
   const tabel = ['akun', 'kategori', 'transaksi', 'budget', 'utang', 'pembayaran_utang', 'mutasi_log']
   const baris = {}

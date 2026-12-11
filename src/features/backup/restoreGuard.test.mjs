@@ -30,7 +30,7 @@ await build({
 })
 
 // Basis akun IDR dan TERKUNCI (seperti akun sungguhan yang sudah memilih basis).
-const _store = { 'myduit:kurs_basis': 'IDR', 'myduit:kurs_terkunci': '1' }
+const _store = { 'myduit:kurs_basis': 'IDR', 'myduit:kurs_terkunci': '1', 'myduit:bahasa': 'id' } // window mock + navigator Node en-US akan memilih EN
 globalThis.localStorage = {
   getItem: (k) => (Object.prototype.hasOwnProperty.call(_store, k) ? _store[k] : null),
   setItem: (k, v) => { _store[k] = String(v) },

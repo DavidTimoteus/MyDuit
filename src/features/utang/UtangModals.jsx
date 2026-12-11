@@ -73,13 +73,13 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
     e.preventDefault()
     if (submittedRef.current) return
     const n = konversiKeBasis(parseInputTampil(total))
-    if (!namaPihak.trim()) return setError('Nama pihak wajib diisi.')
-    if (n <= 0) return setError('Total harus lebih dari nol.')
+    if (!namaPihak.trim()) return setError(tr('nama_pihak_wajib'))
+    if (n <= 0) return setError(tr('total_harus_positif'))
     const piutangBaru = !edit && arah === 'piutang'
     const akunSumber = akunList.find((a) => a.id === akunId)
-    if (piutangBaru && !akunSumber) return setError('Pilih rekening sumber dana.')
+    if (piutangBaru && !akunSumber) return setError(tr('pilih_rekening_sumber_dana'))
     if (piutangBaru && (Number(akunSumber.saldo) || 0) < n) {
-      return setError(`Saldo ${akunSumber.nama} tidak mencukupi. Pilih rekening bersaldo cukup.`)
+      return setError(tr('saldo_tidak_mencukupi', { nama: akunSumber.nama }))
     }
     submittedRef.current = true
 
@@ -115,7 +115,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
         })
       } catch (e2) {
         console.warn('[utang-simpan] gagal:', e2?.message ?? e2)
-        window.dispatchEvent(new CustomEvent('myduit:toast', { detail: { type: 'error', msg: pesanErrorSimpan('Menyimpan utang', e2) } }))
+        window.dispatchEvent(new CustomEvent('myduit:toast', { detail: { type: 'error', msg: pesanErrorSimpan(tr('menyimpan_utang'), e2) } }))
       }
     })()
   }
@@ -146,7 +146,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
               }`}
             >
               <span className="material-symbols-outlined icon-sm">receipt_long</span>
-              {arah === 'piutang' ? 'Piutang' : 'Utang'}
+              {tr(arah === 'piutang' ? 'piutang' : 'utang')}
             </button>
             <button
               type="button"
@@ -158,16 +158,16 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
               }`}
             >
               <span className="material-symbols-outlined icon-sm">calendar_month</span>
-              Cicilan
+              {tr('cicilan')}
             </button>
           </div>
-          <span className="sr-only font-medium text-slate-800">{tipe}</span>
+          <span className="sr-only font-medium text-slate-800">{tr(tipe === 'Cicilan' ? 'cicilan' : 'utang')}</span>
         </div>
 
         {/* Hero Nominal Total Display */}
         <div className="mb-3 flex flex-col gap-1">
           <label className="block text-[11px] font-bold tracking-wide uppercase text-slate-500">
-            {tr('total_tipe', { tipe: arah === 'piutang' ? (tipe === 'Cicilan' ? 'Cicilan Piutang' : 'Piutang') : tipe, symbol: simbolUang() })}
+            {tr('total_tipe', { tipe: arah === 'piutang' ? tr(tipe === 'Cicilan' ? 'cicilan_piutang' : 'piutang') : tr(tipe === 'Cicilan' ? 'cicilan' : 'utang'), symbol: simbolUang() })}
           </label>
           <div className="relative flex items-center">
             <span className={`pointer-events-none absolute left-3.5 text-base font-extrabold font-mono ${arah === 'piutang' ? 'text-primary' : 'text-danger'}`}>
@@ -322,13 +322,13 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
   async function submit(e) {
     e.preventDefault()
     if (submittedRef.current) return
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return setError('Tanggal tidak valid.')
-    if (!jamValid(jam)) return setError('Jam tidak valid.')
-    if (n <= 0) return setError('Nominal harus lebih dari nol.')
-    if (!akun) return setError(piutang ? 'Pilih rekening tujuan.' : 'Pilih rekening sumber.')
-    if (n > (utang.sisa || 0)) return setError(piutang ? 'Nominal melebihi sisa piutang.' : 'Nominal melebihi sisa utang.')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return setError(tr('tanggal_tidak_valid'))
+    if (!jamValid(jam)) return setError(tr('jam_tidak_valid'))
+    if (n <= 0) return setError(tr('nominal_harus_positif'))
+    if (!akun) return setError(tr(piutang ? 'pilih_rekening_tujuan' : 'pilih_rekening_sumber'))
+    if (n > (utang.sisa || 0)) return setError(tr(piutang ? 'nominal_melebihi_sisa_piutang' : 'nominal_melebihi_sisa'))
     if (!piutang && (Number(akun.saldo) || 0) < n) {
-      return setError(`Saldo ${akun.nama} tidak mencukupi. Pilih rekening bersaldo cukup.`)
+      return setError(tr('saldo_tidak_mencukupi', { nama: akun.nama }))
     }
     submittedRef.current = true
     // Snapshot sebelum modal ditutup
@@ -371,7 +371,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
       } catch (e2) {
         console.warn('[utang-bayar] gagal:', e2?.message ?? e2)
         window.dispatchEvent(new CustomEvent('myduit:transaksi-deleted', { detail: { ids: [docId] } }))
-        window.dispatchEvent(new CustomEvent('myduit:toast', { detail: { type: 'error', msg: pesanErrorSimpan('Mencatat pembayaran', e2) } }))
+        window.dispatchEvent(new CustomEvent('myduit:toast', { detail: { type: 'error', msg: pesanErrorSimpan(tr('menyimpan_pembayaran'), e2) } }))
       }
     })()
   }
@@ -408,7 +408,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
         {n > 0 && n < tagihan && (
           <label className="mb-3.5 flex cursor-pointer items-start gap-2.5 rounded-xl bg-white/70 px-3 py-2.5 text-xs font-semibold leading-snug text-slate-700">
             <input type="checkbox" checked={potonganPenuh} onChange={(e) => setPotonganPenuh(e.target.checked)} className="mt-0.5" />
-            <span>Ada potongan {formatRupiah(tagihan - n)} — sisa {formatRupiah(tagihan)} dianggap selesai</span>
+            <span>{tr('potongan_pelunasan', { potongan: formatRupiah(tagihan - n), sisa: formatRupiah(tagihan) })}</span>
           </label>
         )}
 
@@ -435,7 +435,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
 
         {n > 0 && (
           <div className="neu-inset mb-4 flex items-center justify-between rounded-xl bg-[#E5E5E5] px-3.5 py-2 text-xs font-bold text-primary">
-            <span>{piutang ? tr('sisa_setelah_terima') : 'Sisa setelah bayar'}: {formatRupiah(sisaBaru)}</span>
+            <span>{piutang ? `${tr('sisa_setelah_terima')}: ${formatRupiah(sisaBaru)}` : tr('sisa_setelah_bayar', { nominal: formatRupiah(sisaBaru) })}</span>
             <span>{sisaBaru === 0 ? tr('lunas_badge') : ''}</span>
           </div>
         )}

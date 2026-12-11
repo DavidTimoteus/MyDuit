@@ -1,40 +1,53 @@
 // Ringkasan konflik sinkronisasi untuk halaman penanganan: detail tapi
 // ringkas — apa yang bentrok, isi versi lokal, kapan dibuat/terdeteksi.
 // Murni (tanpa DOM) supaya bisa dites; nominal diformat pemanggil.
+// Peta di bawah berisi KUNCI kamus, diterjemahkan t() saat dipanggil supaya
+// ikut bahasa aktif (bukan bahasa saat modul dimuat).
+import { t } from './i18n.js'
+
 const LABEL_TABEL = {
-  akun: 'Rekening', kategori: 'Kategori', utang: 'Utang',
-  transaksi: 'Transaksi', budget: 'Anggaran', pembayaran_utang: 'Pembayaran utang',
+  akun: 'konflik_rekening', kategori: 'kategori', utang: 'utang',
+  transaksi: 'konflik_transaksi', budget: 'konflik_anggaran',
+  pembayaran_utang: 'konflik_pembayaran_utang',
 }
 const LABEL_TIPE = {
-  transaksi: 'Transaksi', bayar_utang: 'Pembayaran utang',
-  pindah_saldo: 'Pindah saldo', koreksi_saldo: 'Koreksi saldo',
-  hapus_pindah_saldo: 'Hapus pindah saldo',
-  hapus_pembayaran_utang: 'Hapus pembayaran utang',
+  transaksi: 'konflik_transaksi', bayar_utang: 'konflik_pembayaran_utang',
+  pindah_saldo: 'pindah_saldo', koreksi_saldo: 'konflik_koreksi_saldo',
+  hapus_pindah_saldo: 'konflik_hapus_pindah_saldo',
+  hapus_pembayaran_utang: 'konflik_hapus_pembayaran_utang',
 }
-const LABEL_AKSI = { insert: 'tambah', update: 'ubah', delete: 'hapus' }
+const LABEL_AKSI = { insert: 'konflik_aksi_tambah', update: 'konflik_aksi_ubah', delete: 'konflik_aksi_hapus' }
 
 // Penjelasan alasan server apa adanya: guard hapus khusus/bayar menolak
 // dengan alasan deterministik, mengulang op yang sama tanpa perubahan
 // server pasti bentrok lagi — user wajib tahu sebab persisnya.
 const PENJELASAN_ALASAN = {
-  pembayaran_sudah_terhapus: 'Pembayaran ini sudah terhapus di server, tetapi transaksi pasangannya masih ada.',
-  utang_sudah_terhapus: 'Utang pasangannya sudah terhapus di server.',
-  utang_tidak_aktif: 'Utang pasangannya sudah tidak aktif di server.',
-  akun_tidak_aktif: 'Rekening pasangannya sudah tidak aktif di server.',
-  kategori_tidak_aktif: 'Kategori pasangannya sudah tidak aktif di server.',
-  tautan_tidak_cocok: 'Tautan pembayaran dan transaksi pasangannya tidak cocok di server.',
-  kredit_melebihi_sisa: 'Jumlah pembayaran melebihi sisa utang di server.',
-  id_sudah_dipakai: 'Data dengan id yang sama sudah ada di server.',
-  saldo_tidak_mencukupi: 'Saldo rekening di server tidak mencukupi untuk pembayaran ini.',
-  nominal_tidak_valid: 'Nominal perubahan ini tidak sah menurut server.',
-  payload_ditolak_server: 'Isi perubahan ini ditolak server.',
-  transaksi_sudah_terhapus: 'Transaksi ini sudah terhapus di server.',
-  kategori_masih_dipakai: 'Kategori ini masih dipakai data lain di server.',
-  total_di_bawah_terbayar: 'Total utang di bawah jumlah yang sudah terbayar di server.',
+  pembayaran_sudah_terhapus: 'konflik_alasan_pembayaran_sudah_terhapus',
+  utang_sudah_terhapus: 'konflik_alasan_utang_sudah_terhapus',
+  utang_tidak_aktif: 'konflik_alasan_utang_tidak_aktif',
+  akun_tidak_aktif: 'konflik_alasan_akun_tidak_aktif',
+  kategori_tidak_aktif: 'konflik_alasan_kategori_tidak_aktif',
+  tautan_tidak_cocok: 'konflik_alasan_tautan_tidak_cocok',
+  kredit_melebihi_sisa: 'konflik_alasan_kredit_melebihi_sisa',
+  id_sudah_dipakai: 'konflik_alasan_id_sudah_dipakai',
+  saldo_tidak_mencukupi: 'konflik_alasan_saldo_tidak_mencukupi',
+  nominal_tidak_valid: 'konflik_alasan_nominal_tidak_valid',
+  payload_ditolak_server: 'konflik_alasan_payload_ditolak_server',
+  transaksi_sudah_terhapus: 'konflik_alasan_transaksi_sudah_terhapus',
+  kategori_masih_dipakai: 'konflik_alasan_kategori_masih_dipakai',
+  total_di_bawah_terbayar: 'konflik_alasan_total_di_bawah_terbayar',
+  transaksi_tertaut_utang: 'konflik_alasan_transaksi_tertaut_utang',
+  total_tidak_valid: 'konflik_alasan_total_tidak_valid',
+  pindah_tidak_valid: 'konflik_alasan_pindah_tidak_valid',
+  saldo_tidak_valid: 'konflik_alasan_saldo_tidak_valid',
+  payload_tidak_valid: 'konflik_alasan_payload_tidak_valid',
+  op_tidak_diizinkan: 'konflik_alasan_op_tidak_diizinkan',
+  tipe_tidak_didukung_batch: 'konflik_alasan_tipe_tidak_didukung_batch',
+  exception_batch: 'konflik_alasan_exception_batch',
 }
 export function pesanAlasanKonflik(hasil) {
-  if (hasil?.alasan && PENJELASAN_ALASAN[hasil.alasan]) return PENJELASAN_ALASAN[hasil.alasan]
-  if (hasil?.status === 'tidak_ditemukan') return 'Data pasangannya sudah tidak ada di server.'
+  if (hasil?.alasan && PENJELASAN_ALASAN[hasil.alasan]) return t(PENJELASAN_ALASAN[hasil.alasan])
+  if (hasil?.status === 'tidak_ditemukan') return t('konflik_alasan_tidak_ditemukan')
   return null
 }
 
@@ -54,27 +67,27 @@ export function targetVersiKonflik(op) {
 export function ringkasKonflik(op) {
   const d = op?.data || {}
   const judul = op?.tipe === 'umum'
-    ? `${LABEL_TABEL[op.tabel] || 'Data'} (${LABEL_AKSI[op.aksi] || 'ubah'})`
-    : (LABEL_TIPE[op?.tipe] || 'Perubahan data')
+    ? `${t(LABEL_TABEL[op.tabel] || 'konflik_data')} (${t(LABEL_AKSI[op.aksi] || 'konflik_aksi_ubah')})`
+    : t(LABEL_TIPE[op?.tipe] || 'konflik_perubahan_data')
   const tidakValid = op?.hasil?.status === 'tidak_valid'
   const rincian = []
   const tambah = (label, nilai) => {
     if (nilai !== null && nilai !== undefined && nilai !== '') rincian.push({ label, nilai: String(nilai) })
   }
-  tambah('Nama', d.nama || d.nama_pihak)
-  tambah('Catatan', d.catatan)
-  if (Number.isFinite(Number(d.jumlah)) && d.jumlah !== undefined) tambah('Nominal', `Rp${Number(d.jumlah).toLocaleString('id-ID')}`)
-  if (Number.isFinite(Number(d.total)) && d.total !== undefined) tambah('Total', `Rp${Number(d.total).toLocaleString('id-ID')}`)
-  if (Number.isFinite(Number(d.saldoBaru))) tambah('Saldo baru', `Rp${Number(d.saldoBaru).toLocaleString('id-ID')}`)
-  if (Number.isFinite(Number(d.batas))) tambah('Batas', `Rp${Number(d.batas).toLocaleString('id-ID')}`)
-  tambah('Tanggal', d.tanggal)
+  tambah(t('nama'), d.nama || d.nama_pihak)
+  tambah(t('catatan'), d.catatan)
+  if (Number.isFinite(Number(d.jumlah)) && d.jumlah !== undefined) tambah(t('nominal'), `Rp${Number(d.jumlah).toLocaleString('id-ID')}`)
+  if (Number.isFinite(Number(d.total)) && d.total !== undefined) tambah(t('total'), `Rp${Number(d.total).toLocaleString('id-ID')}`)
+  if (Number.isFinite(Number(d.saldoBaru))) tambah(t('konflik_saldo_baru'), `Rp${Number(d.saldoBaru).toLocaleString('id-ID')}`)
+  if (Number.isFinite(Number(d.batas))) tambah(t('konflik_batas'), `Rp${Number(d.batas).toLocaleString('id-ID')}`)
+  tambah(t('tanggal'), d.tanggal)
   const bisaPakaiSaya = !tidakValid && Boolean(targetVersiKonflik(op)?.id)
   return {
     judul,
     tidakValid,
     penjelasan: pesanAlasanKonflik(op?.hasil) || (tidakValid
-      ? 'Server menolak perubahan ini karena isinya tidak sah. Versi server tetap dipakai bila kamu memilihnya.'
-      : 'Data yang sama berubah di perangkat lain sesudah perubahan ini dibuat, jadi server menolak menimpanya.'),
+      ? t('konflik_penjelasan_tidak_valid')
+      : t('konflik_penjelasan_umum')),
     rincian: rincian.slice(0, 4),
     dibuat: op?.dibuat || null,
     terdeteksi: op?.konflikPada || null,
@@ -82,8 +95,8 @@ export function ringkasKonflik(op) {
     bisaPakaiSaya,
     // Tombol "Pakai Versi Saya" yang disabled wajib beralasan terlihat.
     alasanTidakBisa: bisaPakaiSaya ? null : (tidakValid
-      ? 'Perubahan ini ditolak server karena isinya tidak sah, jadi tidak bisa dikirim ulang.'
-      : 'Perubahan ini tidak bisa dikirim ulang di atas versi server.'),
+      ? t('konflik_tidak_bisa_tidak_valid')
+      : t('konflik_tidak_bisa_kirim_ulang')),
   }
 }
 
@@ -91,7 +104,7 @@ export function ringkasKonflik(op) {
 // menghalangi) + baseVersion versi server terbaru.
 export function opPakaiVersiSaya(op, versiServer) {
   if (versiServer === null || versiServer === undefined || !Number.isFinite(Number(versiServer))) {
-    throw new Error('Versi server tidak diketahui.')
+    throw new Error(t('konflik_versi_server_tidak_diketahui'))
   }
   const baru = { ...op, opId: undefined, hasil: undefined, konflikPada: undefined, percobaan: 0 }
   delete baru.opId; delete baru.hasil; delete baru.konflikPada

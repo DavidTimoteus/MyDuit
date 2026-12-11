@@ -10,6 +10,7 @@
  */
 
 import { parseAngkaEksternal, parseTanggalIsoAman } from './format.js'
+import { t as tr } from './i18n.js'
 
 export const STORAGE_KEY_GEMINI_KEY = 'myduit_gemini_api_key'
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash'
@@ -90,7 +91,7 @@ export async function konversiFileKeBase64(file) {
         base64Data: parts[1],
       })
     }
-    reader.onerror = () => reject(new Error('Gagal membaca file gambar.'))
+    reader.onerror = () => reject(new Error(tr('ocr_gagal_baca_gambar')))
     reader.readAsDataURL(file)
   })
 }
@@ -147,7 +148,7 @@ function daftarKandidatAwal() {
 export async function validasiKunciViaDaftarModels(apiKey) {
   const key = String(apiKey || '').trim()
   if (!key) {
-    return { ok: false, authRejected: true, status: 400, message: 'Kunci API kosong.', models: [] }
+    return { ok: false, authRejected: true, status: 400, message: tr('ocr_kunci_api_kosong'), models: [] }
   }
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 5000)
@@ -233,13 +234,13 @@ async function pingModelGemini(model, key, payload) {
 export async function ujiKoneksiGemini(apiKey) {
   const key = (apiKey || bacaGeminiKey()).trim()
   if (!key) {
-    return { ok: false, message: 'Kunci API kosong. Silakan masukkan kunci API Anda.' }
+    return { ok: false, message: tr('ocr_kunci_api_kosong_isi') }
   }
 
   // 1. Validasi kunci langsung pada listing model (kebal terhadap high-demand model tertentu)
   const infoKunci = await validasiKunciViaDaftarModels(key)
   if (infoKunci.authRejected) {
-    return { ok: false, message: `Gagal memverifikasi kunci: ${infoKunci.message}` }
+    return { ok: false, message: tr('ocr_gagal_verifikasi_kunci', { error: infoKunci.message }) }
   }
 
   const testPayload = {
@@ -255,11 +256,11 @@ export async function ujiKoneksiGemini(apiKey) {
     const r = await pingModelGemini(model, key, testPayload)
     if (r.ok) {
       _modelAktifCache = model
-      return { ok: true, model, message: `Kunci API valid! Gemini Vision (${model}) siap digunakan.` }
+      return { ok: true, model, message: tr('ocr_kunci_valid_siap', { model }) }
     }
     lastErr = r
     if (apakahErrorKunciDitolak(r.status, r.message)) {
-      return { ok: false, message: `Gagal memverifikasi kunci: ${r.message}` }
+      return { ok: false, message: tr('ocr_gagal_verifikasi_kunci', { error: r.message }) }
     }
     if (apakahErrorTransientServer(r.status, r.message)) {
       sawTransient = true
@@ -272,13 +273,13 @@ export async function ujiKoneksiGemini(apiKey) {
       ok: true,
       limitedByDemand: true,
       model: infoKunci.models[0] || DEFAULT_GEMINI_MODEL,
-      message: 'Kunci API valid & tersimpan! Server Google sedang padat sementara (high demand), silakan coba scan lagi nanti.',
+      message: tr('ocr_kunci_valid_padat'),
     }
   }
 
   return {
     ok: false,
-    message: `Gagal memverifikasi kunci: ${lastErr?.message || infoKunci.message || 'Koneksi terputus'}`,
+    message: tr('ocr_gagal_verifikasi_kunci', { error: lastErr?.message || infoKunci.message || tr('err_koneksi_terputus') }),
   }
 }
 
@@ -294,7 +295,7 @@ export async function ujiKoneksiGemini(apiKey) {
 export async function panggilGeminiVision(file, apiKey, options = {}) {
   const key = (apiKey || bacaGeminiKey()).trim()
   if (!key) {
-    throw new Error('Kunci API Gemini belum diatur. Masukkan kunci API di pengaturan scan.')
+    throw new Error(tr('ocr_kunci_gemini_belum_diatur'))
   }
 
   options.onProgress?.(0.2)
@@ -385,7 +386,7 @@ Aturan Ekstraksi:
       options.onProgress?.(0.9)
       const jsonRes = await res.json()
       const rawText = jsonRes?.candidates?.[0]?.content?.parts?.[0]?.text
-      if (!rawText) throw new Error('Respons Gemini kosong.')
+      if (!rawText) throw new Error(tr('ocr_respons_gemini_kosong'))
 
       _modelAktifCache = model
       const parsed = JSON.parse(rawText)
@@ -423,7 +424,7 @@ Aturan Ekstraksi:
     }
   }
 
-  throw new Error(`Gemini Vision gagal: ${lastError?.message || 'Koneksi terputus'}`)
+  throw new Error(tr('ocr_gemini_vision_gagal', { error: lastError?.message || tr('err_koneksi_terputus') }))
 }
 
 /**
@@ -431,7 +432,7 @@ Aturan Ekstraksi:
  */
 export function normalisasiHasilGemini(data) {
   const d = data && typeof data === 'object' ? data : {}
-  const merchant = d.merchant || 'Toko / Merchant'
+  const merchant = d.merchant || tr('ocr_merchant_cadangan')
   const tanggal = parseTanggalIsoAman(d.tanggal) ? String(d.tanggal).trim().slice(0, 10) : null
   const jamMentah = String(d.jam || '').trim()
   const jam = /^([01]\d|2[0-3]):[0-5]\d$/.test(jamMentah) ? jamMentah : null

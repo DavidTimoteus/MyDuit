@@ -6,6 +6,7 @@ import {
   bacaCallbackAuth, bacaSesi, hapusSesi, hapusVerifierPkce, penggunaDariSesi,
   segarkanSesi, sesiKedaluwarsa, simpanSesi, tukarKodePkce,
 } from '../../lib/supabaseAuth.js'
+import { t } from '../../lib/i18n.js'
 
 export function isLocalMockAllowed() {
   if (import.meta.env?.DEV) return true
@@ -45,7 +46,7 @@ function jalankanAuthSupabase(cfg, setState) {
           hapusVerifierPkce()
           history.replaceState(null, '', window.location.pathname)
           if (!batal) {
-            setState({ status: 'keluar', user: null, error: 'Login Google gagal diselesaikan. Coba lagi.' })
+            setState({ status: 'keluar', user: null, error: t('auth_login_gagal_diselesaikan') })
           }
           return
         }

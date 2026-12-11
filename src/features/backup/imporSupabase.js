@@ -2,6 +2,7 @@
 // ID deterministik UUIDv5: impor ulang tidak dobel. Verifikasi per utang
 // dan per akun; selisih apa pun menghentikan cutover (audit F-08/F-09).
 import { idImpor } from './uuidv5.js'
+import { t as tr } from '../../lib/i18n.js'
 
 // Delta saldo per akun dari transaksi aktif hasil pemetaan (F-02):
 // pemasukan +, pengeluaran -, pindah -asal/+tujuan.
@@ -178,48 +179,48 @@ export function laporanImpor(data) {
 export function verifikasiImpor(data, baris) {
   const masalah = []
   const aktif = (daftar) => (daftar || []).filter((d) => !d.deleted)
-  if (aktif(baris.akun).length !== aktif(data.akun).length) masalah.push('jumlah rekening aktif beda')
+  if (aktif(baris.akun).length !== aktif(data.akun).length) masalah.push(tr('impor_masalah_jumlah_rekening'))
   for (const u of aktif(data.utang)) {
     const kredit = aktif(data.pembayaranUtang).filter((b) => b.utangId === u.id)
       .reduce((s, b) => s + Math.round(b.kredit ?? b.jumlah ?? 0), 0)
     const sisaHitung = Math.max(0, Math.round(u.total || 0) - kredit)
     if (sisaHitung !== Math.round(u.sisa || 0)) {
-      masalah.push(`sisa ${u.namaPihak}: tercatat ${u.sisa}, hitung ulang ${sisaHitung}`)
+      masalah.push(tr('impor_masalah_sisa_utang', { nama: u.namaPihak, tercatat: u.sisa, hitung: sisaHitung }))
     }
   }
   const totalTxData = aktif(data.transaksi).reduce((s, t) => s + Math.round(t.jumlah || 0), 0)
   const totalTxBaris = baris.transaksi.filter((t) => !t.deleted_at).reduce((s, t) => s + t.jumlah, 0)
-  if (totalTxBaris !== totalTxData) masalah.push('total nominal transaksi aktif beda')
+  if (totalTxBaris !== totalTxData) masalah.push(tr('impor_masalah_total_transaksi'))
   const laporan = laporanImpor(data)
   if (laporan.transaksiTanpaAkun) {
-    masalah.push(`${laporan.transaksiTanpaAkun} transaksi aktif tanpa rekening; pilih rekening tujuan sebelum impor`)
+    masalah.push(tr('impor_masalah_tanpa_rekening', { n: laporan.transaksiTanpaAkun }))
   }
   if (laporan.pindahTidakLengkap) {
-    masalah.push(`${laporan.pindahTidakLengkap} transaksi pindah saldo tanpa rekening asal/tujuan yang berbeda`)
+    masalah.push(tr('impor_masalah_pindah_tidak_lengkap', { n: laporan.pindahTidakLengkap }))
   }
   if (laporan.transaksiNominalNol) {
-    masalah.push(`${laporan.transaksiNominalNol} transaksi nominal nol tidak diimpor`)
+    masalah.push(tr('impor_masalah_nominal_nol', { n: laporan.transaksiNominalNol }))
   }
   if (laporan.transaksiAkunMenggantung) {
-    masalah.push(`${laporan.transaksiAkunMenggantung} transaksi menunjuk rekening yang tidak ada di cadangan`)
+    masalah.push(tr('impor_masalah_akun_menggantung', { n: laporan.transaksiAkunMenggantung }))
   }
   if (laporan.pembayaranTanpaUtang) {
-    masalah.push(`${laporan.pembayaranTanpaUtang} pembayaran menunjuk utang yang tidak ada di backup`)
+    masalah.push(tr('impor_masalah_bayar_tanpa_utang', { n: laporan.pembayaranTanpaUtang }))
   }
   if (laporan.pembayaranTanpaTransaksi) {
-    masalah.push(`${laporan.pembayaranTanpaTransaksi} pembayaran aktif tanpa transaksi pasangan di backup`)
+    masalah.push(tr('impor_masalah_bayar_tanpa_transaksi', { n: laporan.pembayaranTanpaTransaksi }))
   }
   if (laporan.pembayaranAkunMenggantung) {
-    masalah.push(`${laporan.pembayaranAkunMenggantung} pembayaran aktif tanpa rekening yang ada di cadangan`)
+    masalah.push(tr('impor_masalah_bayar_akun_menggantung', { n: laporan.pembayaranAkunMenggantung }))
   }
   if (laporan.pembayaranNominalTidakValid) {
-    masalah.push(`${laporan.pembayaranNominalTidakValid} pembayaran aktif nominalnya tidak valid (jumlah <= 0 atau kredit < jumlah)`)
+    masalah.push(tr('impor_masalah_bayar_nominal', { n: laporan.pembayaranNominalTidakValid }))
   }
   if (laporan.pembayaranPasanganTidakCocok) {
-    masalah.push(`${laporan.pembayaranPasanganTidakCocok} pembayaran pasangan transaksinya tidak cocok (utang/rekening/status hapus beda)`)
+    masalah.push(tr('impor_masalah_bayar_pasangan', { n: laporan.pembayaranPasanganTidakCocok }))
   }
   if (aktif(baris.budget).length !== aktif(data.budget).length) {
-    masalah.push('sebagian budget aktif tidak valid dan tidak diimpor')
+    masalah.push(tr('impor_masalah_budget'))
   }
   return masalah
 }
@@ -235,7 +236,7 @@ export async function imporBackupKeSupabase(adaptor, baris, masalah = []) {
   // Melaporkan sesudah impor tidak cukup: transaksi tanpa akun terlanjur
   // mendarat di akun pertama oleh petakanBackup.
   if (masalah?.length) {
-    throw new Error(`Impor Supabase diblokir, perbaiki dulu: ${masalah.join('; ')}`)
+    throw new Error(tr('err_impor_diblokir_perbaiki', { masalah: masalah.join('; ') }))
   }
   // Gerbang migrasi wajib di jalur impor juga, bukan hanya sinkron:
   // server bermigrasi separuh tidak boleh menerima baris impor lewat
@@ -281,7 +282,7 @@ export async function imporBackupKeSupabase(adaptor, baris, masalah = []) {
     const diharapkan = (a.saldo_awal || 0) + (delta.get(a.id) || 0)
     if (server.get(a.id) !== diharapkan) {
       throw new Error(
-        `selisih saldo ${a.nama}: server ${server.get(a.id)}, diharapkan ${diharapkan}`,
+        tr('err_selisih_saldo_impor', { nama: a.nama, server: server.get(a.id), diharapkan }),
       )
     }
   }

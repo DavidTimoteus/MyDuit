@@ -51,7 +51,7 @@ export default function KategoriPanel({ uid, kategoriList }) {
         </button>
       </div>
 
-      <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari kategori…"
+      <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder={tr('cari_kategori')}
         className="clay-input field-md mb-3 w-full rounded-2xl px-3.5 text-sm font-semibold text-slate-800" />
       {(kategoriList || []).length === 0 && (
         <p className="rounded-2xl bg-[#E5E5E5] px-4 py-6 text-center text-sm font-semibold text-slate-500">

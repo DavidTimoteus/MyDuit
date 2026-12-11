@@ -8,8 +8,20 @@ import { konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
 import { daftarBarisLokal } from '../../lib/supabaseSync.js'
 import { barisKeAkun, barisKeBudget, barisKeKategori, barisKePembayaran, barisKeTransaksi, barisKeUtang } from '../../lib/supabaseDb.js'
 import { ringkasBelumSync, statusBelumSync } from '../../lib/outbox.js'
+import { t as tr } from '../../lib/i18n.js'
 
-const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+// Nama bulan dari kamus (bahasa aktif saat laporan dibuat), bukan daftar tetap.
+const namaBulan = (i) => tr(`bulan_${String(i + 1).padStart(2, '0')}`)
+const namaBulanSingkat = (i) => tr(`bulan_singkat_${String(i + 1).padStart(2, '0')}`)
+
+
+// Fallback kategori internal ('Lainnya'/'Tanpa kategori') tetap kunci
+// agregasi & pencocokan anggaran; hanya yang dicetak yang diterjemahkan.
+function namaKategoriTampil(nama) {
+  if (nama === 'Lainnya') return tr('lainnya')
+  if (nama === 'Tanpa kategori') return tr('pdf_tanpa_kategori')
+  return nama
+}
 
 // Font standar jsPDF (helvetica) hanya mendukung WinAnsi, jadi simbol seperti
 // ₫/₱/฿/₹ tidak terender. Untuk simbol di luar WinAnsi pakai kode mata uang.
@@ -54,7 +66,7 @@ export { selisihHari }
 export function tglSingkat(tglIso) {
   const d = new Date(`${tglIso}T00:00:00`)
   if (Number.isNaN(d.getTime())) return tglIso ?? '—'
-  return `${String(d.getDate()).padStart(2, '0')} ${BULAN[d.getMonth()].slice(0, 3)}`
+  return `${String(d.getDate()).padStart(2, '0')} ${namaBulanSingkat(d.getMonth())}`
 }
 
 export async function ambilDataLaporan(uid, bulan, tahun, deps = {}) {
@@ -94,7 +106,7 @@ export async function ambilDataLaporan(uid, bulan, tahun, deps = {}) {
       } catch {
         belumSync = {
           pending: 0, konflik: 0, total: 0, gagalPeriksa: true,
-          teks: 'Status sinkronisasi tidak bisa diperiksa. Angka laporan belum tentu final.',
+          teks: tr('sync_gagal_periksa_laporan'),
         }
       }
     } else if (!deps.daftar) {
@@ -204,7 +216,7 @@ export async function ambilDataLaporan(uid, bulan, tahun, deps = {}) {
     .sort((a, b) => b.persen - a.persen)
 
   return {
-    bulan, tahun, label: `${BULAN[bulan]} ${tahun}`,
+    bulan, tahun, label: `${namaBulan(bulan)} ${tahun}`,
     belumSync,
     transaksi, akun, kategori, budgets, anggaran,
     pemasukan, pengeluaran, saldo: pemasukan - pengeluaran,
@@ -224,10 +236,10 @@ export async function ambilDataLaporan(uid, bulan, tahun, deps = {}) {
 }
 
 export function labelJatuhTempo(hari) {
-  if (hari === null) return 'Tanpa jatuh tempo'
-  if (hari < 0) return `Terlambat ${Math.abs(hari)} hari`
-  if (hari === 0) return 'Jatuh tempo hari ini'
-  return `H-${hari}`
+  if (hari === null) return tr('tanpa_jatuh_tempo')
+  if (hari < 0) return tr('pdf_terlambat_hari', { n: Math.abs(hari) })
+  if (hari === 0) return tr('pdf_jatuh_tempo_hari_ini')
+  return tr('h_min', { n: hari })
 }
 
 // ===== Helper gambar =====
@@ -267,7 +279,7 @@ function judulSection(doc, str, x, y, lebar, { kanan = '' } = {}) {
  * kanan. Menghindari blok warna jenuh & ornamen yang membuatnya terlihat
  * seperti template, bukan dokumen.
  */
-export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
+export async function buatPdfLaporan(data, pakaiAI, nama = tr('pengguna')) {
   const [{ jsPDF }, autoTableMod] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
   const autoTable = autoTableMod.default ?? autoTableMod.autoTable
 
@@ -282,15 +294,15 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
   // ================= KOP (minimalis) =================
   // Wordmark kecil + garis aksen tipis di atas. Tanpa blok warna penuh.
   teks(doc, 'MyDuit', M, y + 4, { size: 12, bold: true, warna: C.aksen })
-  teks(doc, 'Catatan Keuangan Pribadi', M + 19, y + 4, { size: 8, warna: C.redup })
+  teks(doc, tr('pdf_kop_subjudul'), M + 19, y + 4, { size: 8, warna: C.redup })
   teks(doc, nama, W - M, y + 3, { size: 9, bold: true, warna: C.tinta, align: 'right' })
-  teks(doc, `Dicetak ${tanggalCetak}`, W - M, y + 7, { size: 7.5, warna: C.redup, align: 'right' })
+  teks(doc, tr('pdf_dicetak', { tanggal: tanggalCetak }), W - M, y + 7, { size: 7.5, warna: C.redup, align: 'right' })
   y += 9
   garis(doc, M, y, W - M, C.aksen, 0.8)
   y += 11
 
   // Judul dokumen
-  teks(doc, 'Laporan Keuangan Bulanan', M, y, { size: 16, bold: true, warna: C.tinta })
+  teks(doc, tr('pdf_judul_laporan'), M, y, { size: 16, bold: true, warna: C.tinta })
   y += 6.5
   const { currency } = uangAktif()
   const basis = bacaBasisMataUang()
@@ -300,26 +312,26 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
     const perUnitBalik = ambilRasioKurs(basis, currency)
     // Rasio NaN = kurs tidak diketahui (data lama/corrupt): jangan cetak "NaN".
     const labelKurs = !Number.isFinite(perUnit) || !Number.isFinite(perUnitBalik)
-      ? 'kurs tidak tersedia'
+      ? tr('pdf_kurs_tidak_tersedia')
       : perUnit >= 1
         ? `1 ${currency} = ${perUnit.toLocaleString('id-ID', { maximumFractionDigits: 2 })} ${basis}`
         : `1 ${basis} = ${perUnitBalik.toLocaleString('en-US', { maximumFractionDigits: 4 })} ${currency}`
     teks(
       doc,
-      `Periode ${data.label} · Mata uang ${currency} (${labelKurs}, ${kursInfo.isFallback ? 'kurs cadangan' : kursInfo.source})`,
+      tr('pdf_periode_mata_uang', { periode: data.label, mataUang: currency, kurs: labelKurs, sumber: kursInfo.isFallback ? tr('pdf_kurs_cadangan') : kursInfo.source }),
       M,
       y,
       { size: 9, warna: C.redup },
     )
   } else {
-    teks(doc, `Periode ${data.label}`, M, y, { size: 10.5, warna: C.redup })
+    teks(doc, tr('pdf_periode', { periode: data.label }), M, y, { size: 10.5, warna: C.redup })
   }
   y += 11
 
   // F-12: peringatan belum sync dicetak di PDF itu sendiri, bukan hanya di
   // modal — berkas yang diteruskan ke orang lain tetap jujur soal statusnya.
   if (data.belumSync?.teks) {
-    const baris = doc.splitTextToSize(`Peringatan: ${data.belumSync.teks}`, lebar - 6)
+    const baris = doc.splitTextToSize(tr('pdf_peringatan', { pesan: data.belumSync.teks }), lebar - 6)
     const tinggi = baris.length * 4.2 + 5
     bulatIsi(doc, M, y - 4, lebar, tinggi, 2, [255, 248, 225])
     doc.setDrawColor(217, 164, 65)
@@ -333,9 +345,9 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
   const gap = 6
   const wMetrik = (lebar - gap * 2) / 3
   const metrik = [
-    ['Pemasukan', rpTampil(data.pemasukanTampil ?? data.pemasukan), C.hijauTeks],
-    ['Pengeluaran', rpTampil(data.pengeluaranTampil ?? data.pengeluaran), C.merah],
-    ['Saldo Bersih', rpTampil(data.saldoTampil ?? data.saldo), (data.saldoTampil ?? data.saldo) >= 0 ? C.hijauTeks : C.merah],
+    [tr('pemasukan'), rpTampil(data.pemasukanTampil ?? data.pemasukan), C.hijauTeks],
+    [tr('pengeluaran'), rpTampil(data.pengeluaranTampil ?? data.pengeluaran), C.merah],
+    [tr('saldo_bersih'), rpTampil(data.saldoTampil ?? data.saldo), (data.saldoTampil ?? data.saldo) >= 0 ? C.hijauTeks : C.merah],
   ]
   metrik.forEach(([label, nilai, warna], i) => {
     const x = M + i * (wMetrik + gap)
@@ -351,25 +363,25 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
   garis(doc, M, y, W - M, C.garis)
   y += 6
   // Total kekayaan (data yang sebelumnya dihitung tapi tak pernah ditampilkan)
-  teks(doc, 'Total saldo seluruh rekening', M, y, { size: 8.5, warna: C.redup })
+  teks(doc, tr('pdf_total_saldo_rekening'), M, y, { size: 8.5, warna: C.redup })
   teks(doc, rp(data.totalSaldo), W - M, y, { size: 9, bold: true, warna: C.tinta, align: 'right' })
   y += 12
 
   // ================= RINGKASAN UTANG =================
   const u = data.utang
-  y = judulSection(doc, 'Kewajiban', M, y, lebar, { kanan: `${u.aktif.length} utang aktif` })
+  y = judulSection(doc, tr('pdf_kewajiban'), M, y, lebar, { kanan: tr('pdf_utang_aktif_count', { n: u.aktif.length }) })
 
   const hUtang = 14
   // Total utang aktif (satu angka besar, bukan blok merah penuh)
-  teks(doc, 'TOTAL UTANG AKTIF', M, y, { size: 7.5, bold: true, warna: C.redup, spasi: 0.2 })
+  teks(doc, tr('pdf_total_utang_aktif').toUpperCase(), M, y, { size: 7.5, bold: true, warna: C.redup, spasi: 0.2 })
   teks(doc, rp(u.totalAktif), M, y + 7, { size: 13, bold: true, warna: C.merah })
-  teks(doc, `Cicilan rutin ${rp(u.cicilanPerBulan)} / bulan`, M, y + 11.5, { size: 8, warna: C.redup })
+  teks(doc, tr('pdf_cicilan_rutin', { nominal: rp(u.cicilanPerBulan) }), M, y + 11.5, { size: 8, warna: C.redup })
 
   // Dua metrik kanan
   const xKan = M + lebar * 0.52
-  teks(doc, 'TERLAMBAT', xKan, y, { size: 7.5, bold: true, warna: C.redup, spasi: 0.2 })
+  teks(doc, tr('terlambat').toUpperCase(), xKan, y, { size: 7.5, bold: true, warna: C.redup, spasi: 0.2 })
   teks(doc, String(u.terlambat.length), xKan, y + 7, { size: 13, bold: true, warna: u.terlambat.length ? C.merah : C.tinta })
-  teks(doc, 'MENDEKATI (H-14)', xKan + lebar * 0.24, y, { size: 7.5, bold: true, warna: C.redup, spasi: 0.2 })
+  teks(doc, tr('pdf_mendekati_h14').toUpperCase(), xKan + lebar * 0.24, y, { size: 7.5, bold: true, warna: C.redup, spasi: 0.2 })
   teks(doc, String(u.mendekati.length), xKan + lebar * 0.24, y + 7, { size: 13, bold: true, warna: u.mendekati.length ? C.amber : C.tinta })
   y += hUtang + 3
   garis(doc, M, y, W - M, C.garis)
@@ -380,7 +392,7 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
   if (daftarUtang.length) {
     autoTable(doc, {
       startY: y,
-      head: [['Pihak', 'Jatuh Tempo', 'Sisa']],
+      head: [[tr('pdf_pihak'), tr('jatuh_tempo'), tr('sisa')]],
       body: daftarUtang.map((x) => [String(x.namaPihak ?? '—'), labelJatuhTempo(x.hari), rp(x.sisa)]),
       margin: { left: M, right: M, bottom: 20 },
       theme: 'plain',
@@ -389,14 +401,14 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
       columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 45 }, 2: { cellWidth: 32, halign: 'right', fontStyle: 'bold' } },
       didParseCell: (hook) => {
         if (hook.section === 'body' && hook.column.index === 1) {
-          const t = String(hook.cell.raw)
-          if (t.startsWith('Terlambat') || t.includes('hari ini')) hook.cell.styles.textColor = C.merah
+          const hari = daftarUtang[hook.row.index]?.hari
+          if (hari !== null && hari !== undefined && hari <= 0) hook.cell.styles.textColor = C.merah
         }
       },
     })
     y = doc.lastAutoTable.finalY + 4
   } else {
-    teks(doc, 'Tidak ada kewajiban dalam 14 hari ke depan.', M, y, { size: 8.5, warna: C.redup })
+    teks(doc, tr('pdf_tidak_ada_kewajiban_14'), M, y, { size: 8.5, warna: C.redup })
     y += 8
   }
   y += 6
@@ -410,12 +422,12 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
     doc.addPage()
     y = M
   }
-  y = judulSection(doc, 'Arus per Kategori', M, y, lebar, { kanan: `${topInShow.length + topOutShow.length} kategori` })
+  y = judulSection(doc, tr('pdf_arus_kategori'), M, y, lebar, { kanan: tr('pdf_kategori_count', { n: topInShow.length + topOutShow.length }) })
 
   const kolomKat = (lebar - 8) / 2
   const dataKat = [
-    { judul: 'Pemasukan', items: topInShow.slice(0, 7), warna: C.hijauTeks, kosong: 'Belum ada pemasukan.' },
-    { judul: 'Pengeluaran', items: topOutShow.slice(0, 7), warna: C.merah, kosong: 'Belum ada pengeluaran.' },
+    { judul: tr('pemasukan'), items: topInShow.slice(0, 7), warna: C.hijauTeks, kosong: tr('pdf_belum_ada_pemasukan') },
+    { judul: tr('pengeluaran'), items: topOutShow.slice(0, 7), warna: C.merah, kosong: tr('pdf_belum_ada_pengeluaran') },
   ]
   dataKat.forEach((kol, i) => {
     const x = M + i * (kolomKat + 8)
@@ -427,7 +439,7 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
     }
     const maks = Math.max(1, ...kol.items.map(([, n]) => Number(n) || 0))
     kol.items.forEach(([namaKat, total]) => {
-      teks(doc, String(namaKat).slice(0, 24), x, ky + 2.6, { size: 8.2 })
+      teks(doc, String(namaKategoriTampil(namaKat)).slice(0, 24), x, ky + 2.6, { size: 8.2 })
       teks(doc, rpTampil(total), x + kolomKat, ky + 2.6, { size: 8.2, warna: C.tinta, align: 'right' })
       const wTrack = kolomKat
       bulatIsi(doc, x, ky + 4, wTrack, 1.1, 0.55, C.track)
@@ -444,13 +456,13 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
       y = M
     }
     const lewat = data.anggaran.filter((a) => a.lewat).length
-    y = judulSection(doc, 'Anggaran vs Realisasi', M, y, lebar, {
-      kanan: lewat ? `${lewat} kategori melebihi` : `${data.anggaran.length} anggaran terkendali`,
+    y = judulSection(doc, tr('pdf_anggaran_realisasi'), M, y, lebar, {
+      kanan: lewat ? tr('pdf_kategori_melebihi', { n: lewat }) : tr('pdf_anggaran_terkendali', { n: data.anggaran.length }),
     })
     autoTable(doc, {
       startY: y,
-      head: [['Kategori', 'Terpakai', 'Limit', 'Capaian']],
-      body: data.anggaran.map((a) => [String(a.nama).slice(0, 26), rpTampil(a.terpakaiTampil ?? konversiUntukTampil(a.terpakai)), rp(a.limit), a.lewat ? `+${a.persen - 100}%` : `${a.persen}%`]),
+      head: [[tr('kategori'), tr('terpakai'), 'Limit', tr('pdf_capaian')]],
+      body: data.anggaran.map((a) => [String(namaKategoriTampil(a.nama)).slice(0, 26), rpTampil(a.terpakaiTampil ?? konversiUntukTampil(a.terpakai)), rp(a.limit), a.lewat ? `+${a.persen - 100}%` : `${a.persen}%`]),
       margin: { left: M, right: M, bottom: 20 },
       theme: 'plain',
       styles: { font: 'helvetica', fontSize: 9, cellPadding: { top: 1.8, right: 2, bottom: 1.8, left: 0 }, textColor: C.tinta, lineColor: C.garis, lineWidth: { top: 0, bottom: 0.1, left: 0, right: 0 } },
@@ -475,19 +487,19 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
     doc.addPage()
     y = M
   }
-  y = judulSection(doc, 'Rincian Transaksi', M, y, lebar, { kanan: `${data.transaksi.length} transaksi · ${data.label}` })
+  y = judulSection(doc, tr('pdf_rincian_transaksi'), M, y, lebar, { kanan: tr('pdf_transaksi_periode', { n: data.transaksi.length, periode: data.label }) })
 
   const body = data.transaksi.map((t) => {
     const pindah = t.jenis === 'pindah saldo'
     const tanda = t.jenis === 'pemasukan' ? '+' : t.jenis === 'pengeluaran' ? '-' : ''
-    const label = pindah ? 'Pindah Saldo' : t.jenis === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran'
-    return [tglSingkat(t.tanggal), label, t.kategoriNama, t.catatan || '—', t.akunNama, `${tanda}${rp(t.jumlah, t.kursSnapshot)}`]
+    const label = pindah ? tr('pindah_saldo') : t.jenis === 'pemasukan' ? tr('pemasukan') : tr('pengeluaran')
+    return [tglSingkat(t.tanggal), label, pindah ? tr('pindah_saldo') : namaKategoriTampil(t.kategoriNama), t.catatan || '—', t.akunNama, `${tanda}${rp(t.jumlah, t.kursSnapshot)}`]
   })
 
   autoTable(doc, {
     startY: y,
-    head: [['Tanggal', 'Jenis', 'Kategori', 'Keterangan', 'Akun', 'Nominal']],
-    body: body.length ? body : [['—', '—', '—', 'Belum ada transaksi pada periode ini.', '—', '—']],
+    head: [[tr('tanggal'), tr('kategori_jenis'), tr('kategori'), tr('keterangan'), tr('cek_kata_kunci_rekening'), tr('nominal')]],
+    body: body.length ? body : [['—', '—', '—', tr('belum_ada_data_transaksi'), '—', '—']],
     margin: { left: M, right: M, top: M, bottom: 20 },
     theme: 'plain',
     styles: {
@@ -514,11 +526,11 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
     },
     didParseCell: (hook) => {
       if (hook.section !== 'body') return
-      const jenis = String(hook.row.raw?.[1] ?? '')
+      const jenis = data.transaksi[hook.row.index]?.jenis
       if (hook.column.index === 5) {
-        if (jenis === 'Pemasukan') hook.cell.styles.textColor = C.hijauTeks
-        else if (jenis === 'Pengeluaran') hook.cell.styles.textColor = C.merah
-        else if (jenis === 'Pindah Saldo') hook.cell.styles.textColor = C.biru
+        if (jenis === 'pemasukan') hook.cell.styles.textColor = C.hijauTeks
+        else if (jenis === 'pengeluaran') hook.cell.styles.textColor = C.merah
+        else if (jenis === 'pindah saldo') hook.cell.styles.textColor = C.biru
       }
     },
   })
@@ -529,9 +541,9 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
     const rasio = data.pemasukan > 0 ? Math.round((data.saldo / data.pemasukan) * 100) : 0
     const topOutCat = (data.topOutTampil || data.topOut)[0]
     const catatan = [
-      `Rasio tabungan periode ini ${rasio}%.`,
-      topOutCat ? `Pengeluaran terbesar: ${topOutCat[0]} (${rpTampil(topOutCat[1])}).` : 'Belum cukup data pengeluaran.',
-      u.totalAktif > 0 ? `Sisa utang aktif ${rp(u.totalAktif)} diperhitungkan dalam prioritas dana.` : 'Tidak ada kewajiban utang aktif.',
+      tr('pdf_rasio_tabungan', { rasio }),
+      topOutCat ? tr('pdf_pengeluaran_terbesar', { kategori: namaKategoriTampil(topOutCat[0]), nominal: rpTampil(topOutCat[1]) }) : tr('pdf_belum_cukup_pengeluaran'),
+      u.totalAktif > 0 ? tr('pdf_sisa_utang_prioritas', { nominal: rp(u.totalAktif) }) : tr('pdf_tidak_ada_kewajiban_utang'),
     ]
     const pecahan = catatan.map((c) => doc.splitTextToSize(`• ${c}`, lebar - 2))
     const tinggi = 12 + pecahan.reduce((s, p) => s + p.length * 4.2, 0)
@@ -539,7 +551,7 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
       doc.addPage()
       y = M
     }
-    y = judulSection(doc, 'Catatan & Analisis', M, y, lebar)
+    y = judulSection(doc, tr('pdf_catatan_analisis'), M, y, lebar)
     let cy = y
     pecahan.forEach((p) => {
       doc.setFont('helvetica', 'normal')
@@ -548,7 +560,7 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
       doc.text(p, M, cy)
       cy += p.length * 4.2 + 1.5
     })
-    teks(doc, 'Catatan & analisis ini dihasilkan otomatis dari data periode, bukan nasihat keuangan.', M, cy + 1, { size: 7.5, warna: C.redup })
+    teks(doc, tr('pdf_catatan_disclaimer'), M, cy + 1, { size: 7.5, warna: C.redup })
   }
 
   // ================= FOOTER TIAP HALAMAN =================
@@ -556,8 +568,8 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
   for (let i = 1; i <= total; i++) {
     doc.setPage(i)
     garis(doc, M, H - 14, W - M, C.garis)
-    teks(doc, 'MyDuit — dokumen pribadi dan rahasia', M, H - 9.5, { size: 7.5, warna: C.redup })
-    teks(doc, `Halaman ${i} dari ${total}`, W - M, H - 9.5, { size: 7.5, warna: C.redup, align: 'right' })
+    teks(doc, tr('pdf_footer_rahasia'), M, H - 9.5, { size: 7.5, warna: C.redup })
+    teks(doc, tr('pdf_halaman', { i, total }), W - M, H - 9.5, { size: 7.5, warna: C.redup, align: 'right' })
   }
 
   return doc
@@ -565,5 +577,5 @@ export async function buatPdfLaporan(data, pakaiAI, nama = 'Pengguna') {
 
 export async function unduhLaporanPdf(data, pakaiAI, nama) {
   const doc = await buatPdfLaporan(data, pakaiAI, nama)
-  doc.save(`Laporan-MyDuit-${data.label.replace(/\s+/g, '-')}.pdf`)
+  doc.save(tr('pdf_nama_berkas', { label: data.label.replace(/\s+/g, '-') }))
 }

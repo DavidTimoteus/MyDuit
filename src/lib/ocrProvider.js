@@ -7,6 +7,7 @@
  */
 
 import { bacaStruk, parseTeksStruk } from './ocrStruk.js'
+import { t as tr } from './i18n.js'
 import { perkayaHasilStruk } from './perkayaStruk.js'
 import { saringHasilOcr } from './saringGarble.js'
 import {
@@ -119,14 +120,14 @@ export function simpanOcrConfig(config = {}) {
  * bisa mendekodenya dan pesan generik membingungkan pengguna.
  */
 export function validasiFileStruk(file) {
-  if (!file) return 'File harus berupa gambar (JPG/PNG/WebP).'
+  if (!file) return tr('ocr_file_harus_gambar')
   const nama = String(file.name || '').toLowerCase()
   if (file.type === 'image/heic' || file.type === 'image/heif' || /\.(heic|heif)$/.test(nama)) {
-    return 'Format HEIC belum didukung. Ubah ke JPG/PNG dulu, atau screenshot struknya lalu upload.'
+    return tr('ocr_heic_tidak_didukung')
   }
   const gambar = String(file.type || '').startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/.test(nama)
-  if (!gambar) return 'File harus berupa gambar (JPG/PNG/WebP).'
-  if (file.size > 15 * 1024 * 1024) return 'Gambar terlalu besar (maks 15 MB).'
+  if (!gambar) return tr('ocr_file_harus_gambar')
+  if (file.size > 15 * 1024 * 1024) return tr('ocr_gambar_terlalu_besar')
   return null
 }
 

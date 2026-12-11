@@ -1,3 +1,5 @@
+import { t as tr } from './i18n.js'
+
 // Guard saldo bersama UI + facade: rekening sumber hanya bisa dipilih
 // bila saldo (ditambah nominal lama saat edit) menutup nominal baru.
 export const saldoTersedia = (akun, tambahan = 0) =>
@@ -17,7 +19,7 @@ export function wajibSaldoCukup(akun, nominal, tambahan = 0) {
   const n = Math.round(Number(nominal) || 0)
   if (n > 0 && tersedia < n) {
     throw new Error(
-      `Saldo ${akun?.nama || 'rekening'} tidak mencukupi (saldo Rp${tersedia.toLocaleString('id-ID')}, perlu Rp${n.toLocaleString('id-ID')}). Pilih rekening lain.`,
+      tr('err_saldo_akun_tidak_cukup', { nama: akun?.nama || tr('rekening_satu').toLowerCase(), saldo: tersedia.toLocaleString('id-ID'), perlu: n.toLocaleString('id-ID') }),
     )
   }
 }

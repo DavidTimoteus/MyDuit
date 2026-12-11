@@ -51,7 +51,8 @@ Deno.serve(async (req) => {
   const hapusData = await fetch(`${url}/rest/v1/rpc/hapus_semua_data`, {
     method: 'POST',
     headers: { apikey: anon, authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ p_konfirmasi: 'HAPUS SEMUA' }),
+    // Frasa baku migrasi 0040 — deploy function ini SESUDAH migrasi 0040 terpasang.
+    body: JSON.stringify({ p_konfirmasi: 'DELETE ALL DATA' }),
   })
   if (!hapusData.ok) return jawab(req, 502, { error: 'hapus data gagal, akun tidak dihapus' })
 

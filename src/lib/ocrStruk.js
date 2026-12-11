@@ -25,6 +25,7 @@
 
 import { cariBarang, petakanKategori, cariPembayar, cariTunai } from './strukMeta.js'
 import { praProsesMutakhir } from './imageFilters.js'
+import { t as tr } from './i18n.js'
 
 // ===================== PRA-PROSES GAMBAR =====================
 
@@ -97,7 +98,7 @@ function muatGambar(file) {
     }
     img.onerror = () => {
       URL.revokeObjectURL(url)
-      reject(new Error('Gambar tidak bisa dibaca.'))
+      reject(new Error(tr('ocr_gambar_tidak_terbaca')))
     }
     img.src = url
   })
@@ -405,7 +406,7 @@ export function denganBatasWaktu(janji, ms, pesan) {
   let timer
   return Promise.race([
     Promise.resolve(janji),
-    new Promise((_, tolak) => { timer = setTimeout(() => tolak(new Error(pesan)), ms) }),
+    new Promise((_, tolak) => { timer = setTimeout(() => { const e = new Error(pesan); e.kode = 'batas-waktu'; tolak(e) }, ms) }),
   ]).finally(() => clearTimeout(timer))
 }
 
@@ -441,14 +442,14 @@ async function ambilWorkerOcr() {
         },
       }),
       45000,
-      'Mesin OCR terlalu lama disiapkan.',
+      tr('ocr_mesin_terlalu_lama'),
     ).then((w) => { workerObj = w; return w }).catch((e) => {
       workerCache = null
       workerObj = null
       const luring = typeof navigator !== 'undefined' && navigator.onLine === false
       throw new Error(luring
-        ? 'Mesin OCR belum terunduh untuk offline. Sambungkan internet sekali, buka form ini sampai status OCR siap offline, lalu coba lagi.'
-        : `Mesin OCR gagal disiapkan: ${e?.message || e}`)
+        ? tr('ocr_mesin_belum_terunduh')
+        : tr('ocr_mesin_gagal_disiapkan', { error: e?.message || e }))
     })
   }
   return workerCache
@@ -478,7 +479,7 @@ async function ocrSatu(worker, canvas, psm, epoch = epochOcr) {
       denganBatasWaktu(
         worker.recognize(canvas),
         60000,
-        'Pembacaan struk terlalu lama dan dihentikan. Coba foto yang lebih tegak dan terang, atau isi manual.',
+        tr('ocr_pembacaan_terlalu_lama'),
       ),
       janjiBatalOcr(epoch),
     ])
@@ -486,7 +487,7 @@ async function ocrSatu(worker, canvas, psm, epoch = epochOcr) {
     return { psm, teks, conf: r.data.confidence || 0, alnum: (teks.match(/[A-Za-z0-9]/g) || []).length }
   } catch (e) {
     if (e?.message === PESAN_BATAL_OCR) throw e
-    if (/terlalu lama/.test(e?.message || '')) {
+    if (e?.kode === 'batas-waktu') { // kode, bukan teks: pesan ikut bahasa aktif
       // Worker macet: matikan supaya scan berikutnya mulai bersih,
       // dan lempar agar UI berhenti dengan pesan jelas (bukan mentok).
       // Hanya kosongkan cache bila worker ini masih yang terdaftar —

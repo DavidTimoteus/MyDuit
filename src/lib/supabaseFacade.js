@@ -12,6 +12,7 @@ import { daftarBarisLokal } from './supabaseSync.js'
 import { cariDuplikatKategori, normalisasiNamaKategori } from './kategori.js'
 import { wajibSaldoCukup } from './saldoAkun.js'
 import { isoHariIni, jamSekarang } from './format.js'
+import { t as tr } from './i18n.js'
 
 const PETA = {
   akun: barisKeAkun, kategori: barisKeKategori, transaksi: barisKeTransaksi,
@@ -42,12 +43,12 @@ export function buatFacadeSupabase(deps = {}) {
   }
   async function wajibLokal(tabel, uid, id, label) {
     const hasil = await cariLokal(tabel, uid, id)
-    if (!hasil) throw new Error(`${label} tidak ditemukan di data lokal.`)
+    if (!hasil) throw new Error(tr('err_tidak_ditemukan_lokal', { label }))
     return hasil
   }
 
   async function tambahAkun(uid, { nama, saldoAwal = 0, tipe = 'Rekening Utama' }) {
-    if (Math.round(saldoAwal || 0) < 0) throw new Error('Saldo awal tidak boleh minus.')
+    if (Math.round(saldoAwal || 0) < 0) throw new Error(tr('err_saldo_awal_minus'))
     const id = buatId()
     await jalankan(uid, rencanaUmum('akun', null, {
       id, nama, tipe, saldo: Math.round(saldoAwal || 0),
@@ -56,8 +57,8 @@ export function buatFacadeSupabase(deps = {}) {
   }
 
   async function updateAkun(uid, id, { nama, tipe, saldo }) {
-    const lama = await wajibLokal('akun', uid, id, 'Rekening')
-    if (saldo !== undefined && saldo !== null && Math.round(saldo) < 0) throw new Error('Saldo rekening tidak boleh minus.')
+    const lama = await wajibLokal('akun', uid, id, tr('rekening_satu'))
+    if (saldo !== undefined && saldo !== null && Math.round(saldo) < 0) throw new Error(tr('err_saldo_rekening_minus'))
     const adaSaldo = saldo !== undefined && saldo !== null && Number.isFinite(Number(saldo))
     if (adaSaldo && Math.round(saldo) !== Math.round(lama.saldo || 0)) {
       // Koreksi saldo lewat RPC khusus; op umum akun menolak saldo_cache.
@@ -90,7 +91,7 @@ export function buatFacadeSupabase(deps = {}) {
   }
 
   async function hapusAkun(uid, id) {
-    const lama = await wajibLokal('akun', uid, id, 'Rekening')
+    const lama = await wajibLokal('akun', uid, id, tr('rekening_satu'))
     await jalankan(uid, rencanaUmum('akun', lama, null))
   }
 
@@ -128,10 +129,10 @@ export function buatFacadeSupabase(deps = {}) {
     // menolak konflik): pembayaran utang/pindah saldo dihapus lalu dibuat
     // ulang lewat menu Utang/pindah saldo agar cache tetap konsisten.
     if (lama?.pembayaranUtangId) {
-      throw new Error('Transaksi pembayaran utang tidak bisa diedit langsung. Hapus pembayaran dari menu Utang lalu bayar ulang.')
+      throw new Error(tr('err_bayar_utang_tidak_bisa_edit_langsung'))
     }
     if (lama?.jenis === 'pindah' || lama?.jenis === 'pindah saldo') {
-      throw new Error('Transaksi pindah saldo tidak bisa diedit langsung. Hapus lalu buat pindah saldo baru.')
+      throw new Error(tr('err_pindah_tidak_bisa_edit_langsung'))
     }
     await jalankan(uid, rencanaTransaksi(lama, normalTransaksi(data, lama.id)))
   }
@@ -265,8 +266,8 @@ export function buatFacadeSupabase(deps = {}) {
     const beriPiutang = !lama && data.arah === 'piutang'
     let akunSumber = null
     if (beriPiutang) {
-      if (!data.sumberDanaId) throw new Error('Pilih rekening sumber dana untuk piutang baru.')
-      akunSumber = await wajibLokal('akun', uid, data.sumberDanaId, 'Rekening sumber dana')
+      if (!data.sumberDanaId) throw new Error(tr('err_pilih_sumber_dana_piutang'))
+      akunSumber = await wajibLokal('akun', uid, data.sumberDanaId, tr('sumber_dana_label'))
       wajibSaldoCukup(akunSumber, Math.round(data.total))
     }
     await jalankan(uid, rencanaUmum('utang', lama, { ...data, id: utangId }))
@@ -289,7 +290,7 @@ export function buatFacadeSupabase(deps = {}) {
 
   async function ambilAtauBuatKategori(uid, nama, jenis = 'pengeluaran') {
     const namaBersih = normalisasiNamaKategori(nama)
-    if (!namaBersih) throw new Error('Nama kategori wajib diisi.')
+    if (!namaBersih) throw new Error(tr('nama_kategori_wajib'))
     const jn = (jenis || 'pengeluaran').toLowerCase() === 'pemasukan' ? 'pemasukan' : 'pengeluaran'
     const semua = (await daftar('kategori', uid)).map(barisKeKategori)
     const cocok = semua.find((k) => k.nama.trim().toLowerCase() === namaBersih.toLowerCase()
@@ -339,12 +340,12 @@ export function buatFacadeSupabase(deps = {}) {
 
   async function updateKategori(uid, id, { nama }) {
     const namaBersih = normalisasiNamaKategori(nama)
-    if (!namaBersih) throw new Error('Nama kategori wajib diisi.')
-    const lama = await wajibLokal('kategori', uid, id, 'Kategori')
+    if (!namaBersih) throw new Error(tr('nama_kategori_wajib'))
+    const lama = await wajibLokal('kategori', uid, id, tr('kategori'))
     if (lama.nama === namaBersih) return
     const semua = (await daftar('kategori', uid)).map(barisKeKategori)
     if (cariDuplikatKategori(semua, namaBersih, lama.jenis, id)) {
-      throw new Error('Nama kategori sudah dipakai.')
+      throw new Error(tr('nama_kategori_duplikat'))
     }
     await jalankan(uid, rencanaUmum('kategori', lama, { ...lama, nama: namaBersih }))
   }

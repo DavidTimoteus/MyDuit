@@ -3,6 +3,7 @@ import { useDialogAkses } from '../../lib/aksesDialog.js'
 import { isoHariIni, tanggalTampil } from '../../lib/format.js'
 import { ClayDateInput } from '../../components/clay-ui.jsx'
 import { portalBody } from '../../lib/portal.js'
+import { useBahasa } from '../../lib/i18n.js'
 
 const fmt = (iso) => (iso ? tanggalTampil(iso) : '')
 
@@ -16,6 +17,7 @@ function rentangNHari(n) {
 // radio .clay-radio dgn subtitle rentang, "Pilih periode" memunculkan 1 field
 // flatpickr mode range (maks hari ini), footer Batal/Terapkan.
 export default function FilterTransaksiModal({ open, chip, rentang, onClose, onApply }) {
+  const { t: tr } = useBahasa()
   // Fase 6: Escape menutup, Tab terjebak di dalam dialog (lib/aksesDialog.js).
   // Hook HARUS di atas `if (!open) return null` supaya urutan hook stabil.
   const refDialog = useRef(null)
@@ -37,11 +39,11 @@ export default function FilterTransaksiModal({ open, chip, rentang, onClose, onA
   function terapkan() {
     if (tipe === 'rentang') {
       if (!range.start || !range.end) {
-        setErrMsg('Pilih tanggal mulai dan tanggal akhir dulu.')
+        setErrMsg(tr('filter_tanggal_mulai_akhir'))
         return
       }
       if (range.start > range.end) {
-        setErrMsg('Tanggal mulai tidak boleh melebihi tanggal akhir.')
+        setErrMsg(tr('filter_tanggal_terbalik'))
         return
       }
       onApply({ chip: 'rentang', rentang: range })
@@ -75,12 +77,12 @@ export default function FilterTransaksiModal({ open, chip, rentang, onClose, onA
       className="modal-backdrop-wrap fixed inset-0 z-[10000] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
-      <div ref={refDialog} role="dialog" aria-modal="true" aria-label="Filter Transaksi" tabIndex={-1} className="clay-sheet clay-key-primary modal-sheet-bottom flex max-h-[90vh] w-full flex-col overflow-hidden sm:max-w-sm" onClick={(e) => e.stopPropagation()}>
+      <div ref={refDialog} role="dialog" aria-modal="true" aria-label={tr('filter_transaksi')} tabIndex={-1} className="clay-sheet clay-key-primary modal-sheet-bottom flex max-h-[90vh] w-full flex-col overflow-hidden sm:max-w-sm" onClick={(e) => e.stopPropagation()}>
         <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-5 pb-4 pt-5">
-          <h3 className="text-lg font-bold text-slate-800">Filter Transaksi</h3>
+          <h3 className="text-lg font-bold text-slate-800">{tr('filter_transaksi')}</h3>
           <button
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label={tr('tutup')}
             className="clay-chip clay-key-neutral flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-600"
           >
             <span className="material-symbols-outlined icon-lg">close</span>
@@ -88,14 +90,14 @@ export default function FilterTransaksiModal({ open, chip, rentang, onClose, onA
         </div>
 
         <div className="overflow-y-auto px-5 py-4">
-          <p className="mb-1 text-xs font-semibold text-slate-500">Tanggal</p>
+          <p className="mb-1 text-xs font-semibold text-slate-500">{tr('tanggal')}</p>
 
           <div className="flex flex-col">
-            <Opsi id="hari" label="Hari ini" subtitle={tanggalTampil(isoHariIni())} />
-            <Opsi id="semua" label="Semua Transaksi" />
-            <Opsi id="7hari" label="7 hari terakhir" subtitle={rentangNHari(7)} />
-            <Opsi id="30hari" label="30 hari terakhir" subtitle={rentangNHari(30)} />
-            <Opsi id="rentang" label="Pilih periode" primary />
+            <Opsi id="hari" label={tr('hari_ini')} subtitle={tanggalTampil(isoHariIni())} />
+            <Opsi id="semua" label={tr('semua_transaksi')} />
+            <Opsi id="7hari" label={tr('filter_7hari')} subtitle={rentangNHari(7)} />
+            <Opsi id="30hari" label={tr('filter_30hari')} subtitle={rentangNHari(30)} />
+            <Opsi id="rentang" label={tr('pilih_periode')} primary />
           </div>
 
           {tipe === 'rentang' && (
@@ -108,7 +110,7 @@ export default function FilterTransaksiModal({ open, chip, rentang, onClose, onA
                   setRange(r)
                   setErrMsg('')
                 }}
-                placeholder="Pilih periode"
+                placeholder={tr('pilih_periode')}
               />
             </div>
           )}
@@ -124,13 +126,13 @@ export default function FilterTransaksiModal({ open, chip, rentang, onClose, onA
             onClick={onClose}
             className="clay-btn-secondary clay-btn btn-md flex-1 text-textSecondary"
           >
-            Batal
+            {tr('batal')}
           </button>
           <button
             onClick={terapkan}
             className="clay-btn clay-key-primary solid-primary btn-md flex-1 text-white"
           >
-            Terapkan
+            {tr('terapkan')}
           </button>
         </div>
       </div>

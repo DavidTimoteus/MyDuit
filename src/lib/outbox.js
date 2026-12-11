@@ -5,6 +5,8 @@
 // atau terkirim sebagai milik akun B di perangkat yang sama. Database lama
 // bernama global tidak dimigrasikan otomatis karena pemiliknya tidak bisa
 // dibuktikan; isinya dibiarkan utuh, tidak dihapus.
+import { t as tr } from './i18n.js'
+
 const STORE = 'ops'
 const STORE_KONFLIK = 'konflik'
 
@@ -69,7 +71,7 @@ export function ringkasBelumSync(jumlahPending, jumlahKonflik) {
     total,
     teks: total === 0
       ? null
-      : `Ada ${total} perubahan lokal belum tersinkron (${pending} menunggu, ${konflik} konflik). Angka laporan belum final.`,
+      : tr('sync_belum_tersinkron', { total, pending, konflik }),
   }
 }
 // Baca outbox per-UID. Gagal baca TIDAK boleh terlihat seperti "sudah sync":
@@ -85,7 +87,7 @@ export async function statusBelumSync(uid) {
       konflik: 0,
       total: 0,
       gagalPeriksa: true,
-      teks: 'Status sinkronisasi tidak bisa diperiksa. Angka laporan belum tentu final.',
+      teks: tr('sync_gagal_periksa_laporan'),
     }
   }
 }
@@ -224,7 +226,7 @@ export async function sinkronOutbox(uid, pengirim, pengirimBatch = null) {
       const perOp = new Map((hasilBatch || []).map((h) => [h.op_id, h]))
       for (const opSegmen of segmen) {
         const hasil = perOp.get(opSegmen.opId)
-        if (!hasil) return { terkirim, konflik, gagal: new Error('hasil batch tidak lengkap'), sisa: ops.length - terkirim }
+        if (!hasil) return { terkirim, konflik, gagal: new Error(tr('err_hasil_batch_tidak_lengkap')), sisa: ops.length - terkirim }
         if (!await prosesHasil(opSegmen, hasil)) {
           return { terkirim, konflik, cobaLagi: true, sisa: ops.length - terkirim }
         }

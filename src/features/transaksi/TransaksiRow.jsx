@@ -6,6 +6,7 @@ import { useBahasa } from '../../lib/i18n.js'
 
 // Form mini "buat rekening pertama" — modul rekening lengkap di Fase 3.
 export function ChipAkunBaru({ uid }) {
+  const { t: tr } = useBahasa()
   const [nama, setNama] = useState('')
   const [saldo, setSaldo] = useState('')
   const [selesai, setSelesai] = useState(false)
@@ -23,7 +24,7 @@ export function ChipAkunBaru({ uid }) {
         console.warn('[rekening-pertama] gagal:', err?.message ?? err)
         window.dispatchEvent(
           new CustomEvent('myduit:toast', {
-            detail: { type: 'error', msg: 'Gagal membuat rekening. Periksa koneksi atau coba lagi.' },
+            detail: { type: 'error', msg: tr('rekening_pertama_gagal') },
           }),
         )
       }
@@ -34,7 +35,7 @@ export function ChipAkunBaru({ uid }) {
     return (
       <div className="clay-card p-6 text-center">
         <span className="material-symbols-outlined text-4xl text-incomeText">check_circle</span>
-        <p className="mt-2 text-sm font-bold text-slate-700">Rekening dibuat! Lanjut catat transaksi.</p>
+        <p className="mt-2 text-sm font-bold text-slate-700">{tr('rekening_dibuat')}</p>
       </div>
     )
   }
@@ -43,16 +44,16 @@ export function ChipAkunBaru({ uid }) {
     <div className="space-y-4">
       <PenawaranMataUangAwal uid={uid} />
       <div className="clay-card p-6">
-      <h3 className="text-base font-extrabold text-slate-800">Buat rekening pertama</h3>
+      <h3 className="text-base font-extrabold text-slate-800">{tr('buat_rekening_pertama')}</h3>
       <p className="mt-1 text-xs leading-relaxed text-slate-500">
-        Rekening adalah sumber dana transaksi (mis. Rekening Utama, E-Wallet, Tabungan).
+        {tr('rekening_pertama_desc')}
       </p>
       <form onSubmit={buat} className="mt-4 space-y-2">
         <input
           value={nama}
           maxLength={120}
           onChange={(e) => setNama(e.target.value)}
-          placeholder="Nama rekening"
+          placeholder={tr('nama_rekening')}
           className="clay-field w-full rounded-xl px-3 py-2.5 text-sm font-semibold"
         />
         <div className="clay-field flex items-center gap-2 rounded-xl px-3 py-2.5">
@@ -61,7 +62,7 @@ export function ChipAkunBaru({ uid }) {
             value={saldo}
             onChange={(e) => setSaldo(sanitizeKetikNominal(e.target.value))}
             inputMode="decimal"
-            placeholder="Saldo awal (opsional)"
+            placeholder={tr('saldo_awal_opsional')}
             className="w-full bg-transparent text-sm font-semibold outline-none placeholder:font-normal placeholder:text-slate-500"
           />
         </div>
@@ -69,7 +70,7 @@ export function ChipAkunBaru({ uid }) {
           disabled={!nama.trim()}
           className="clay-btn-primary btn-lg w-full disabled:opacity-60"
         >
-          Buat Rekening
+          {tr('buat_rekening')}
         </button>
       </form>
       </div>
@@ -102,7 +103,7 @@ export const TransaksiRow = memo(function TransaksiRow({
   // Penanda pembayaran utang murni dari tautan ID; data lama ditautkan
   // saat restore/backup dinormalisasi, bukan ditebak dari pola catatan.
   const isBayarUtang = Boolean(trans.pembayaranUtangId || trans.utangId)
-  const labelUtang = trans.jenis === 'pemasukan' ? 'Piutang' : /^bayar cicilan/i.test(trans.catatan || '') ? 'Cicilan' : 'Utang'
+  const labelUtang = tr(trans.jenis === 'pemasukan' ? 'piutang' : /^bayar cicilan/i.test(trans.catatan || '') ? 'cicilan' : 'utang')
   const sign = isPindahSaldo ? '' : isPemasukan ? '+' : '-'
   const color = isBayarUtang ? 'text-orange-600' : isPindahSaldo ? 'text-blue-600' : isPemasukan ? 'text-incomeText' : 'text-expenseText'
   const bg = isBayarUtang ? 'bg-orange-100' : isPindahSaldo ? 'bg-blue-50' : isPemasukan ? 'bg-emerald-100' : 'bg-red-50'
@@ -116,6 +117,7 @@ export const TransaksiRow = memo(function TransaksiRow({
     : isPemasukan
       ? 'tx-card-revealed !bg-emerald-50/70'
       : 'tx-card-revealed !bg-red-50/70'
+  const namaKategori = isPindahSaldo ? tr('pindah_saldo') : trans.kategoriNama
   const dipilih = typeof selected === 'boolean' ? selected : !!selected?.has(trans.id)
   const simbol = currencySymbol || simbolUang()
 
@@ -144,7 +146,7 @@ export const TransaksiRow = memo(function TransaksiRow({
         </div>
         <div className="flex-1 min-w-0">
           <h3 className="font-semibold text-slate-800 text-[15px] truncate mb-0.5">
-            {trans.catatan || trans.kategoriNama || tr('tanpa_keterangan')}
+            {trans.catatan || namaKategori || tr('tanpa_keterangan')}
           </h3>
           <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500">
             <span className="shrink-0 whitespace-nowrap font-medium">
@@ -155,7 +157,7 @@ export const TransaksiRow = memo(function TransaksiRow({
             ) : (
               <>
                 <span className="w-1 h-1 rounded-full bg-slate-300 shrink-0"></span>
-                <span className="min-w-0 truncate">{trans.kategoriNama || '-'}</span>
+                <span className="min-w-0 truncate">{namaKategori || '-'}</span>
               </>
             )}
           </div>
@@ -165,7 +167,7 @@ export const TransaksiRow = memo(function TransaksiRow({
         <p className={`font-bold ${color} text-[15px] mb-0.5`}>
           {sign}{simbol} {formatNominal(trans.jumlah || 0, { kursSnapshot: trans.kursSnapshot })}
         </p>
-        <p className="text-[11px] text-slate-500 max-w-[130px] sm:max-w-[200px] truncate">{isPindahSaldo ? trans.akunNama : trans.akunNama || 'Tunai'}</p>
+        <p className="text-[11px] text-slate-500 max-w-[130px] sm:max-w-[200px] truncate">{isPindahSaldo ? trans.akunNama : trans.akunNama || tr('tunai')}</p>
       </div>
       {!bulkMode && (
         <div className={deleteOpen ? 'flex items-center gap-1.5 ml-2 shrink-0' : 'hidden'}>

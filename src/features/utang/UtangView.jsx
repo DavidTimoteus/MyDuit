@@ -355,7 +355,7 @@ export default function UtangView({ user }) {
       bulanEstimasi = Math.max(1, Math.ceil(ringkasan.totalSisa / ringkasan.totalCicilanPerBulan))
       const d = new Date()
       d.setMonth(d.getMonth() + bulanEstimasi)
-      perkiraan = `≈ ${d.toLocaleString('id-ID', { month: 'long', year: 'numeric' })}`
+      perkiraan = `≈ ${d.toLocaleString(bahasa === 'en' ? 'en-US' : 'id-ID', { month: 'long', year: 'numeric' })}`
     } else {
       perkiraan = trStabil('perkiraan_butuh_cicilan')
     }
@@ -367,7 +367,7 @@ export default function UtangView({ user }) {
         terbesar: terbesar ? { nama: terbesar.namaPihak, sisa: terbesar.sisa || 0, jatuh: terbesar.tglJatuhTempo } : null,
       },
     }))
-  }, [ringkasan, trStabil, uid])
+  }, [ringkasan, trStabil, uid, bahasa])
 
   async function konfirmHapus() {
     if (!hapusTarget) return
@@ -420,10 +420,10 @@ export default function UtangView({ user }) {
           + {tr('tambah_utang')}
         </button>
         <button type="button" onClick={() => setFormModal({ open: true, edit: null, mode: 'cicilan' })} className="neu-btn min-h-11 rounded-xl bg-[#E5E5E5] px-4 text-xs font-bold text-danger">
-          + Tambah Cicilan
+          + {tr('tambah_cicilan')}
         </button>
         <button type="button" onClick={() => setFormModal({ open: true, edit: null, mode: 'piutang' })} className="neu-btn min-h-11 rounded-xl bg-[#E5E5E5] px-4 text-xs font-bold text-primary">
-          + Tambah Piutang
+          + {tr('tambah_piutang')}
         </button>
       </div>
       {/* Ringkasan 3 kartu (desktop) */}

@@ -72,7 +72,7 @@ cek(
 )
 cek(
   'gagal tulis rekening baru dimunculkan ke user, bukan hanya console',
-  src.includes("pesanErrorSimpan('Menyimpan rekening'"),
+  src.includes("pesanErrorSimpan(tr('aksi_menyimpan_rekening')"),
 )
 
 cek(

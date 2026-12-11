@@ -26,7 +26,9 @@ function cek(nama, dapat, harap) {
 
 // 1. Mocking LocalStorage di environment Node
 if (typeof globalThis.window === 'undefined') {
-  const store = {}
+  // Bahasa dikunci ID: window mock + navigator Node (en-US) akan membuat
+  // bacaBahasaAktif memilih EN dan pesan error tidak lagi berbahasa Indonesia.
+  const store = { 'myduit:bahasa': 'id' }
   globalThis.window = {
     localStorage: {
       getItem: (k) => store[k] || null,
@@ -34,6 +36,7 @@ if (typeof globalThis.window === 'undefined') {
       removeItem: (k) => { delete store[k] },
     },
   }
+  globalThis.localStorage = globalThis.window.localStorage
 }
 
 // 2. Uji manajemen kunci API di LocalStorage

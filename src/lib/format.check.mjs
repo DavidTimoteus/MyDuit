@@ -3,7 +3,7 @@
 // mata uang di format.js benar-benar direset oleh simpanNegaraManual().
 import assert from 'node:assert/strict'
 
-const store = new Map()
+const store = new Map([['myduit:bahasa', 'id']]) // tes ini menguji teks ID; browser mock en-US
 globalThis.localStorage = {
   getItem: (k) => (store.has(k) ? store.get(k) : null),
   setItem: (k, v) => store.set(k, String(v)),

@@ -127,7 +127,7 @@ const BarisUtangMobile = memo(function BarisUtangMobile({ t, terbuka, onToggle, 
       </button>
       {terbuka && (
         <div className="px-3 pb-3 pl-[22px]">
-          <div className="h-1.5 overflow-hidden rounded-full neu-inset bg-[#E5E5E5]" role="progressbar" aria-valuenow={persen} aria-valuemin={0} aria-valuemax={100} aria-label={`${piutang ? 'Diterima' : tr('terbayar')} ${persen}%`}>
+          <div className="h-1.5 overflow-hidden rounded-full neu-inset bg-[#E5E5E5]" role="progressbar" aria-valuenow={persen} aria-valuemin={0} aria-valuemax={100} aria-label={`${piutang ? tr('diterima') : tr('terbayar')} ${persen}%`}>
             <div className={`progress-bar-fill h-full w-full rounded-full ${st.lunas ? 'bg-[#36AE7C]' : st.terlambat ? 'bg-[#EB5353]' : 'bg-[#187498]'}`} style={{ transform: `scaleX(${Math.max(persen > 0 ? 0.03 : 0, Math.min(1, persen / 100))}` }} />
           </div>
           {t.tipe === 'Cicilan' && !st.lunas && <p className="mt-1 text-[11px] font-bold text-slate-600">{tr('sisa_persen_lunas', { persen: 100 - persen })}</p>}
@@ -150,18 +150,18 @@ export default function UtangMobile({ ringkasan, terurut, filter, setFilter, sem
   const [terbukaId, setTerbukaId] = useState(null)
   useKursVersi()
   const ringkas = [
-    { label: 'Total', nilai: formatRupiah(ringkasan.totalSisa), sub: `${ringkasan.aktifCount} aktif`, cls: 'text-danger' },
-    { label: 'Lunas', nilai: formatRupiah(ringkasan.totalLunasNominal), sub: `${ringkasan.lunasCount} item`, cls: 'text-primary' },
-    { label: 'Cicilan', nilai: String(ringkasan.cicilanAktif), sub: `${formatRupiah(ringkasan.totalCicilanPerBulan)}/bln`, cls: 'text-info' },
+    { label: tr('total'), nilai: formatRupiah(ringkasan.totalSisa), sub: tr('item_aktif_count', { n: ringkasan.aktifCount }), cls: 'text-danger' },
+    { label: tr('lunas'), nilai: formatRupiah(ringkasan.totalLunasNominal), sub: tr('item_count', { n: ringkasan.lunasCount }), cls: 'text-primary' },
+    { label: tr('cicilan'), nilai: String(ringkasan.cicilanAktif), sub: `${formatRupiah(ringkasan.totalCicilanPerBulan)}${tr('per_bulan_singkat')}`, cls: 'text-info' },
   ]
   return (
     <div className="view-panel-enter flex flex-col pb-28 pt-2 md:hidden">
       <header className="flex items-center justify-between pb-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="clay-icon-tile clay-key-danger solid-danger flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white"><span className="material-symbols-outlined icon-lg" style={{ fontVariationSettings: "'FILL' 1" }}>handshake</span></div>
-          <h2 className="brand-title-embossed font-display text-2xl font-extrabold leading-tight">Utang &amp; Cicilan</h2>
+          <h2 className="brand-title-embossed font-display text-2xl font-extrabold leading-tight">{tr('utang_cicilan_judul')}</h2>
         </div>
-        <span className="neu-inset shrink-0 rounded-full bg-[#E5E5E5] px-3 py-1 text-xs font-bold text-danger">{ringkasan.aktifCount} aktif</span>
+        <span className="neu-inset shrink-0 rounded-full bg-[#E5E5E5] px-3 py-1 text-xs font-bold text-danger">{tr('item_aktif_count', { n: ringkasan.aktifCount })}</span>
       </header>
 
       {/* Ringkasan 1 strip */}
@@ -176,7 +176,7 @@ export default function UtangMobile({ ringkasan, terurut, filter, setFilter, sem
       </div>
 
       {/* Filter Chips — grid 3x2, semua terlihat tanpa geser */}
-      <div className="grid grid-cols-3 gap-1.5 py-2" role="group" aria-label="Filter utang">
+      <div className="grid grid-cols-3 gap-1.5 py-2" role="group" aria-label={tr('filter_utang')}>
         {FILTERS.map((f) => {
           const active = filter === f.id
           return (
@@ -193,8 +193,8 @@ export default function UtangMobile({ ringkasan, terurut, filter, setFilter, sem
       {terurut.length === 0 ? (
         <div className="neu-card mt-1 flex flex-col items-center justify-center rounded-2xl bg-[#E5E5E5] p-6 text-center">
           <span className="material-symbols-outlined text-3xl text-slate-500">payments</span>
-          <p className="mt-1 text-sm font-extrabold text-slate-800">Belum ada utang, cicilan, atau piutang</p>
-          <p className="mt-1 text-xs text-slate-600">Gunakan tombol + untuk mencatat utang, cicilan, atau piutang baru.</p>
+          <p className="mt-1 text-sm font-extrabold text-slate-800">{tr('belum_ada_utang_cicilan_piutang')}</p>
+          <p className="mt-1 text-xs text-slate-600">{tr('utang_kosong_mobile_desc')}</p>
         </div>
       ) : (
         <ul className="neu-card divide-y divide-slate-300/50 overflow-hidden rounded-2xl bg-[#E5E5E5]">

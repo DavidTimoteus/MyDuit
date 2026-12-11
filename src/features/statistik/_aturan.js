@@ -27,7 +27,7 @@ export function aturanAnalitik({ mode, ringkas, tren, jumlahHariBulan, bulan, ta
   const periode =
     mode === 'bulanan'
       ? tr('analisis_periode_bulan', {
-          bulan: new Date(tahun, bulan, 1).toLocaleDateString('id-ID', { month: 'long' }),
+          bulan: tr(`bulan_${String(bulan + 1).padStart(2, '0')}`),
           tahun,
         })
       : tr('analisis_periode_tahun', { tahun })
