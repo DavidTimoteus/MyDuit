@@ -42,6 +42,10 @@ also incomplete.
   again instead of staying silent.
 - Offline-to-online sync sends the operation queue in batches
   (up to 100 operations per request) when the server supports it.
+- The first sync is delayed randomly (0–5 seconds with pending
+  operations, 5–30 seconds without) so many users opening the app at
+  the same time do not hit the server all at once; failed syncs back
+  off and fresh syncs are skipped.
 - Account card order can be rearranged by the user (drag cards on web, drag
   the handle on mobile), saved on the device and applied to account pickers.
 - Receipt scanning with on-device Tesseract.js or Gemini API using the user's
@@ -85,6 +89,9 @@ public/        Icons, local font, privacy page, and terms page
 src/           React application code
 supabase/      PostgreSQL migrations, RLS, RPC, and schema tests
 docs/          Design documents and migration status
+scripts/       Helper scripts (merge migrations, design generators)
+services/      Companion services (e.g. Python OCR)
+.github/       CI workflows
 ```
 
 ## Local development
