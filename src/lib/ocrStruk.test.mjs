@@ -19,6 +19,8 @@ import {
   dedupBarisNgram,
   rentangProgresOcr,
   denganBatasWaktu,
+  cariJamStruk,
+  tanggalDidukungKandidat,
 } from './ocrStruk.js'
 
 let lulus = 0
@@ -190,6 +192,36 @@ cek('batas waktu menolak janji macet', pesanTimeout, 'terlalu lama uji')
 
 cek('tanggal garble dulu, benar belakangan', cariTanggal('09.92.26-10:01\n09.12.26-10:01'), '2026-12-09')
 cek('merchant logo garble Ond Marel', cariMerchant('Ond Marel\nTOTAL 31.100'), 'Indomaret')
+
+
+// ---------- regresi tanggal+jam struk ritel (foto nyata 11 Des 2026) ----------
+// Pola saja yang diambil; nomor transaksi/nama/alamat disamarkan.
+// Baris asli "09.12.26-10:01/4.6.2/XXXX-000000/NAMA/02": di jalur HP satu
+// kandidat meleset "08.12.26-10:01", dua kandidat crop membaca yang benar
+// tetapi stripnya hilang ("09.12.2610: 01") sehingga dulu dibuang.
+cek('ritel dd.mm.yy-jam + versi + nomor', cariTanggal('09.12.26-10:01/4.6.2/XXXX-000000/NAMA/02'), '2026-12-09')
+cek('ritel jam dari baris sama', cariJamStruk('09.12.26-10:01/4.6.2/XXXX-000000/NAMA/02'), '10:01')
+cek('tahun nempel jam, strip hilang', cariTanggal('09.12.2610: 01 4.6.2'), '2026-12-09')
+cek('jam tahun nempel + spasi titik dua', cariJamStruk('09.12.2610: 01 4.6.2'), '10:01')
+cek('mayoritas benar menang atas garble tunggal',
+  cariTanggal('08.12.26-10:01\n09.12.2610: 01\n09.12.2610: 01'), '2026-12-09')
+cek('dd/mm/yy jam titik', [cariTanggal('09/12/26 10.01'), cariJamStruk('09/12/26 10.01')], ['2026-12-09', '10:01'])
+cek('dd-mm-yy jam titik koma', [cariTanggal('09-12-26 10;01'), cariJamStruk('09-12-26 10;01')], ['2026-12-09', '10:01'])
+cek('tahun 4 digit nempel jam', [cariTanggal('09.12.202610:01'), cariJamStruk('09.12.202610:01')], ['2026-12-09', '10:01'])
+cek('tahun 4 digit normal tetap', [cariTanggal('09.12.2026 10:01:30'), cariJamStruk('09.12.2026 10:01:30')], ['2026-12-09', '10:01'])
+cek('jam plus salah baca strip', cariJamStruk('09.12.26+10:01'), '10:01')
+cek('voting jam antar kandidat', cariJamStruk('09.12.26-18:01\n09.12.26-10:01\n09.12.2610: 01'), '10:01')
+cek('label pembayaran tetap menang voting',
+  cariJamStruk('Waktu Pembayaran 08-12-2026 17:11\n09.12.26-10:01\n09.12.26-10:01'), '17:11')
+cek('versi software bukan tanggal', cariTanggal('versi 4.6.2 TOTAL 31.100'), null)
+cek('harga + DPP/PPN bukan tanggal', cariTanggal('13.500 14.700 DPP= 29.482 PPN= 3.538 HARGA JUAL 32.162'), null)
+cek('potongan NPWP disamarkan bukan tanggal', cariTanggal('NPWP.000.000.0-000.000'), null)
+cek('bulan mustahil ditolak', cariTanggal('09.92.26-10:01'), null)
+cek('jam mustahil tidak dipisah', cariTanggal('09.12.2625:99'), null)
+cek('jam mustahil kosong', cariJamStruk('09.12.26-25:99'), '')
+cek('tanggal satu kandidat belum didukung', tanggalDidukungKandidat('2026-12-08', ['08.12.26-10:01', 'teks lain']), false)
+cek('tanggal dua kandidat didukung',
+  tanggalDidukungKandidat('2026-12-09', ['08.12.26-10:01', '09.12.2610: 01', '09.12.2610: 01']), true)
 
 // ---------- laporan ----------
 console.log(`\n=== UJI PARSER OCR: ${lulus} lulus, ${gagal} gagal ===`)

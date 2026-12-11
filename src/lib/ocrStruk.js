@@ -590,9 +590,24 @@ function normalisasiOcr(teks) {
     .replace(/(?<=\d)B(?=\d)/g, '8')
 }
 
+/**
+ * Pisahkan tanggal+jam yang nempel karena pemisah hilang saat OCR foto
+ * struk ritel: "09.12.2610: 01" (aslinya 09.12.26-10:01) semula terbaca
+ * tahun 2610 lalu dibuang, sehingga garble kandidat lain ("08.12.26")
+ * menang sendirian. Hanya dipisah bila jamnya masuk akal dan memakai
+ * titik dua/titik koma — pola titik ("2610.01") terlalu mirip harga.
+ */
+function pisahTanggalJamNempel(teks) {
+  const pisah = (utuh, depan, tahun, j, mn) =>
+    +j <= 23 && +mn <= 59 ? `${depan}${tahun}-${j}:${mn}` : utuh
+  return String(teks || '')
+    .replace(/\b(\d{1,2}[-/.]\d{1,2}[-/.])(20\d{2})(\d{1,2})\s*[:;]\s*(\d{2})\b/g, pisah)
+    .replace(/\b(\d{1,2}[-/.]\d{1,2}[-/.])(\d{2})(\d{1,2})\s*[:;]\s*(\d{2})\b/g, pisah)
+}
+
 /** Ekstrak tanggal dari teks → 'YYYY-MM-DD' atau null. */
 export function cariTanggal(teks) {
-  const t = normalisasiOcr(teks)
+  const t = pisahTanggalJamNempel(normalisasiOcr(teks))
 
   // 1) ISO: 2026-10-12
   let m = t.match(/(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})/)
@@ -604,7 +619,7 @@ export function cariTanggal(teks) {
   // 2) dd/mm/yyyy atau dd-mm-yy (pola Indonesia). Pindai SEMUA kandidat:
   // teks gabungan multi-kandidat sering memuat tanggal garble lebih dulu
   // ("09.92.26") dan yang benar belakangan; kandidat ber-jam menang.
-  const kandidatTanggal = [...t.matchAll(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})(\s*[- ]\s*\d{1,2}[:.]\d{2})?/g)]
+  const kandidatTanggal = [...t.matchAll(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})(\s*[- +/]\s*\d{1,2}(?:[:;]\s*|\.)\d{2})?/g)]
     .map((mm) => {
       let [, d1, d2, y, jam] = mm
       d1 = +d1; d2 = +d2
@@ -652,6 +667,16 @@ export function cariTanggal(teks) {
   }
 
   return null
+}
+
+/**
+ * Tanggal yang sama terbaca di >=2 kandidat OCR terpisah. Satu kandidat
+ * saja tidak cukup untuk berhenti dini: digit termal mudah meleset satu
+ * angka (09 terbaca 08) dan kandidat berikutnya sering membetulkannya.
+ */
+export function tanggalDidukungKandidat(tanggal, daftarTeks) {
+  if (!tanggal) return false
+  return (daftarTeks || []).filter((teks) => cariTanggal(teks) === tanggal).length >= 2
 }
 
 function pad(n) {
@@ -893,21 +918,33 @@ export function cariJenis(teks) {
  * Mengembalikan "HH:MM" atau ''.
  */
 export function cariJamStruk(teks) {
-  const t = String(teks || '')
+  const t = pisahTanggalJamNempel(teks)
+  const sah = (m) => m && +m[1] <= 23 && +m[2] <= 59
+    ? `${String(+m[1]).padStart(2, '0')}:${String(+m[2]).padStart(2, '0')}` : ''
+  // Label eksplisit menang mutlak (struk marketplace punya dua waktu).
+  for (const re of [/waktu\s*pembayaran[^\n]*?(\d{1,2})[:.](\d{2})/i,
+    /waktu\s*pemesanan[^\n]*?(\d{1,2})[:.](\d{2})/i]) {
+    const jam = sah(t.match(re))
+    if (jam) return jam
+  }
+  // Jam nempel tanggal di-voting antar kandidat OCR: kemunculan pertama
+  // bisa garble, yang terbaca sama berulang lebih bisa dipercaya.
+  // Pemisah jam titik/titik koma dan spasi sesudah titik dua ("10: 01")
+  // diterima hanya dalam konteks baris tanggal ini, bukan angka bebas.
   const pola = [
-    /waktu\s*pembayaran[^\n]*?(\d{1,2})[:.](\d{2})/i,
-    /waktu\s*pemesanan[^\n]*?(\d{1,2})[:.](\d{2})/i,
-    /\d{1,2}[-/.]\d{1,2}[-/.]20\d{2}[^\n]*?(\d{1,2})[:.](\d{2})/,
-    /\d{1,2}[-/.]\d{1,2}[-/.]\d{2}\s*[- ]\s*(\d{1,2})[:.](\d{2})/,
-    /\d{4}[-/.]\d{2}\s*[- ]\s*(\d{1,2})[:.](\d{2})/,
-    /20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}[^\n]*?(\d{1,2})[:.](\d{2})/,
-    /\d{1,2}\s+(?:jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[a-z]*\s+20\d{2}[^\n]*?(\d{1,2})[:.](\d{2})/i,
+    /\d{1,2}[-/.]\d{1,2}[-/.]20\d{2}[^\n]*?(\d{1,2})(?:[:;]\s*|\.)(\d{2})/g,
+    /\d{1,2}[-/.]\d{1,2}[-/.]\d{2}\s*[- +/]\s*(\d{1,2})(?:[:;]\s*|\.)(\d{2})/g,
+    /\d{4}[-/.]\d{2}\s*[- +/]\s*(\d{1,2})(?:[:;]\s*|\.)(\d{2})/g,
+    /20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}[^\n]*?(\d{1,2})(?:[:;]\s*|\.)(\d{2})/g,
+    /\d{1,2}\s+(?:jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[a-z]*\s+20\d{2}[^\n]*?(\d{1,2})(?:[:;]\s*|\.)(\d{2})/gi,
   ]
   for (const re of pola) {
-    const m = t.match(re)
-    if (!m) continue
-    const j = Number(m[1]); const mn = Number(m[2])
-    if (j >= 0 && j <= 23 && mn >= 0 && mn <= 59) return `${String(j).padStart(2, '0')}:${String(mn).padStart(2, '0')}`
+    const hitung = new Map()
+    for (const m of t.matchAll(re)) {
+      const jam = sah(m)
+      if (jam) hitung.set(jam, (hitung.get(jam) || 0) + 1)
+    }
+    if (hitung.size) return [...hitung.entries()].sort((a, b) => b[1] - a[1])[0][0]
   }
   return ''
 }
@@ -1111,10 +1148,15 @@ export async function bacaStruk(file, onProgress) {
     progresOcr = { cb: onProgress, ...rentangProgresOcr('eskalasi', n, langkah.length) }
     kandidatPerGrup[i].push({ varian: nama, ...(await ocrSatu(worker, cv, psm, epoch)) })
     // Berhenti dini: gabungan kandidat sudah lengkap (total+tanggal+
-    // merchant+keterangan) — varian sisa hanya menambah detik di HP.
+    // merchant+keterangan) DAN tanggalnya didukung >=2 kandidat — varian
+    // sisa hanya menambah detik di HP. Tanggal dari satu kandidat saja
+    // pernah meleset satu digit (09 terbaca 08) padahal kandidat crop
+    // berikutnya membaca yang benar dua kali.
     if (n >= 1) {
       const gabung = kandidatPerGrup.map((d) => d.map((h) => h.teks).join('\n')).join('\n')
-      if (skorKelengkapanHasil(parseTeksStruk(gabung, { confidence: 80 })) >= 90) break
+      const sementara = parseTeksStruk(gabung, { confidence: 80 })
+      if (skorKelengkapanHasil(sementara) >= 90 &&
+        tanggalDidukungKandidat(sementara.tanggal, kandidatPerGrup.flat().map((h) => h.teks))) break
     }
   }
 
