@@ -13,7 +13,7 @@ function cek(nama, fn) {
 // 12 Des 2026: sisa hari bulan ini termasuk hari ini = 20.
 const NOW = new Date(2026, 11, 12)
 
-cek('definisi dasar: saldo - kewajiban bulan ini - sisa anggaran', () => {
+cek('definisi dasar: saldo - kewajiban - cadangan anggaran di luar kewajiban', () => {
   const r = hitungSisaAman({
     now: NOW,
     akunList: [
@@ -31,16 +31,20 @@ cek('definisi dasar: saldo - kewajiban bulan ini - sisa anggaran', () => {
   assert.equal(r.totalSaldo, 10500000)
   assert.equal(r.kewajibanBulanIni, 1500000)
   assert.equal(r.kewajibanBulanDepan, 1500000) // forecast cicilan Januari
-  assert.equal(r.sisaAnggaran, 1500000)
-  assert.equal(r.sisaAman, 7500000)
+  // Sisa anggaran mentah 1,5jt tumpang tindih maks sebesar kewajiban
+  // 1,5jt, jadi cadangan di luar kewajiban 0 (anti dobel, lihat definisi).
+  assert.equal(r.sisaAnggaranMentah, 1500000)
+  assert.equal(r.anggaranTumpangTindih, 1500000)
+  assert.equal(r.sisaAnggaran, 0)
+  assert.equal(r.sisaAman, 9000000)
   assert.equal(r.sisaHari, 20)
-  assert.equal(r.jatahHarian, 375000)
+  assert.equal(r.jatahHarian, 450000)
   assert.equal(r.tagihanTerdekat[0].jenis, 'cicilan')
   assert.equal(r.tagihanTerdekat[0].hari, 3)
   assert.equal(r.tagihanTerdekat[0].nominal, 1500000)
 })
 
-cek('dobel hitung: anggaran kategori Cicilan/Utang dikecualikan', () => {
+cek('dobel hitung: anggaran kategori Cicilan tidak mengurangi dua kali', () => {
   const r = hitungSisaAman({
     now: NOW,
     akunList: [{ id: 'a1', saldo: 10000000 }],
@@ -57,10 +61,12 @@ cek('dobel hitung: anggaran kategori Cicilan/Utang dikecualikan', () => {
       { id: 'kMakan', nama: 'Makanan' },
     ],
   })
-  // Cicilan hanya dikurangi sekali (sebagai kewajiban), bukan juga anggaran.
+  // Cicilan hanya dikurangi sekali (sebagai kewajiban); cadangan yang
+  // dikurangi hanya sisa anggaran di luar tumpang tindih itu (Makanan).
   assert.equal(r.kewajibanBulanIni, 1500000)
+  assert.equal(r.sisaAnggaranMentah, 2500000)
+  assert.equal(r.anggaranTumpangTindih, 1500000)
   assert.equal(r.sisaAnggaran, 1000000)
-  assert.equal(r.anggaranDikecualikan, 1500000)
   assert.equal(r.sisaAman, 10000000 - 1500000 - 1000000)
 })
 
@@ -298,7 +304,7 @@ cek('rollover negatif (overspend lalu) mengurangi cadangan, lantai nol', () => {
   assert.equal(r.totalRollover, -1100000)
 })
 
-cek('rollover kategori utang tetap dikecualikan dari cadangan', () => {
+cek('rollover kategori cicilan tanpa kewajiban tetap dicadangkan', () => {
   const r = hitungSisaAman({
     now: NOW,
     akunList: [{ id: 'a1', saldo: 10000000 }],
@@ -307,9 +313,36 @@ cek('rollover kategori utang tetap dikecualikan dari cadangan', () => {
     transaksiBulan: [],
     kategoriList: [{ id: 'kU', nama: 'Cicilan' }],
   })
-  assert.equal(r.sisaAnggaran, 0)
-  assert.equal(r.anggaranDikecualikan, 2000000)
-  assert.equal(r.totalRollover, 0)
+  assert.equal(r.sisaAnggaranMentah, 2000000)
+  assert.equal(r.sisaAnggaran, 2000000)
+  assert.equal(r.anggaranTumpangTindih, 0)
+  assert.equal(r.totalRollover, 500000)
+})
+
+cek('dobel hitung: anggaran manual Tagihan berisi cicilan tidak dobel', () => {
+  const r = hitungSisaAman({
+    now: NOW,
+    akunList: [{ id: 'a1', saldo: 10000000 }],
+    utangList: [
+      { id: 'u1', namaPihak: 'Motor', tipe: 'Cicilan', sisa: 3000000, cicilanPerBulan: 1500000, tglJatuhTempo: '2026-12-15' },
+    ],
+    budgets: [
+      { id: 'b1', kategoriId: 'kTagihan', limitNominal: 1500000 },
+      { id: 'b2', kategoriId: 'kMakan', limitNominal: 1000000 },
+    ],
+    transaksiBulan: [],
+    kategoriList: [
+      { id: 'kTagihan', nama: 'Tagihan' },
+      { id: 'kMakan', nama: 'Makanan' },
+    ],
+  })
+  // Tagihan 1,5jt adalah alokasi cicilan yang sama: total pengurang
+  // kewajiban + cadangan = 1,5jt + 1jt, bukan 1,5 + 1,5 + 1.
+  assert.equal(r.kewajibanBulanIni, 1500000)
+  assert.equal(r.sisaAnggaranMentah, 2500000)
+  assert.equal(r.anggaranTumpangTindih, 1500000)
+  assert.equal(r.sisaAnggaran, 1000000)
+  assert.equal(r.sisaAman, 7500000)
 })
 
 console.log(`\nsisaAman: ${total} tes lulus`)

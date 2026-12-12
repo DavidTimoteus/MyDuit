@@ -4,27 +4,26 @@
 // Definisi (satu kalimat, sama dengan teks di UI): sisa aman bulan ini =
 // total saldo semua rekening aktif dikurangi kewajiban utang/cicilan yang
 // jatuh tempo sampai akhir bulan ini (termasuk yang sudah lewat tempo dan
-// yang tanpa tanggal tempo) dan dikurangi sisa anggaran bulan ini yang
-// belum terpakai (termasuk rollover dari bulan lalu, anggaranZero.js);
-// piutang tidak dihitung sebagai uang.
+// yang tanpa tanggal tempo) dan dikurangi cadangan anggaran bulan ini
+// yang belum terpakai di luar kewajiban itu (termasuk rollover dari bulan
+// lalu, anggaranZero.js); piutang tidak dihitung sebagai uang. Jatah
+// harian adalah tambahan di luar anggaran menurut definisi ini.
 //
-// Anti dobel-hitung: pembayaran utang/cicilan selalu dicatat sebagai
-// transaksi pengeluaran berkategori otomatis "Utang"/"Cicilan" (lihat
-// bayarUtang di lib/db.js), jadi anggaran pada kategori itu adalah alokasi
-// untuk kewajiban yang sama. Anggaran kategori utang/cicilan/piutang
-// DIKECUALIKAN dari sisa anggaran supaya kewajiban tidak dikurangi dua
-// kali; jumlah yang dikecualikan tetap dilaporkan agar bisa diaudit.
-// Anggaran kategori lain (mis. "Tagihan") tidak bisa dibedakan isinya,
-// jadi tetap dikurangi penuh — hasilnya konservatif (sisa aman tidak
-// pernah dilebih-lebihkan), dan komponennya tampil terpisah di UI.
+// Anti dobel-hitung: anggaran manual (mis. "Tagihan") bisa berisi cicilan
+// yang sama dengan kewajiban di atas, dan isinya tidak bisa dibedakan
+// dari data. Karena itu cadangan anggaran yang dikurangi adalah sisa
+// anggaran total dikurangi tumpang tindih maksimum sebesar kewajiban
+// bulan ini: kewajiban yang sama tidak pernah dikurangi dua kali.
+// Batas jujur definisi ini: bila anggaran itu sebenarnya bukan untuk
+// kewajiban tersebut, cadangan yang dikurangi bisa lebih kecil dari sisa
+// anggaran penuh (maks sebesar kewajiban) — komponen tumpang tindih
+// ditampilkan terpisah di UI agar bisa diaudit.
 //
 // Forecast hanya dari jadwal yang sudah ada: kewajiban bulan ini dan
 // bulan depan dari cicilan/utang terjadwal. Pemasukan masa depan dan
 // piutang tidak pernah dikarang masuk hitungan.
 
 import { hitungJatuhTempoBulanan, jenisUtang, opsiDariUtang } from '../utang/cicilan.js'
-
-const KATEGORI_UTANG_OTOMATIS = new Set(['utang', 'cicilan', 'piutang'])
 
 function angka(v) {
   const n = Math.round(Number(v) || 0)
@@ -112,7 +111,7 @@ export function hitungSisaAman({
   budgets = [],
   rolloverPerKategori = {},
   transaksiBulan = [],
-  kategoriList = [],
+  kategoriList: _kategoriList = [],
   now: nowRef = new Date(),
 } = {}) {
   const now = awalHari(nowRef)
@@ -171,17 +170,13 @@ export function hitungSisaAman({
   piutangTerdekat.sort(urutTempo)
 
   // --- Sisa anggaran bulan ini yang belum terpakai ---
-  const namaKategori = new Map(
-    (kategoriList || []).filter(Boolean).map((k) => [k.id, String(k.nama || '').trim().toLowerCase()]),
-  )
   const terpakaiPerKategori = {}
   for (const t of transaksiBulan || []) {
     if (!t || t.deleted || t.jenis !== 'pengeluaran' || !t.kategoriId) continue
     terpakaiPerKategori[t.kategoriId] =
       (terpakaiPerKategori[t.kategoriId] || 0) + Math.max(0, angka(t.jumlah))
   }
-  let sisaAnggaran = 0
-  let anggaranDikecualikan = 0
+  let sisaAnggaranMentah = 0
   let totalRollover = 0
   const seenKat = new Set()
   const budgetsUnik = []
@@ -203,13 +198,11 @@ export function hitungSisaAman({
     // Kategori yang sudah lewat tidak menyisakan cadangan negatif:
     // kelebihan belanjanya sudah memotong saldo rekening.
     const sisa = Math.max(0, limit + rollover - terpakai)
-    const nama = namaKategori.get(b.kategoriId) || String(b.kategoriNama || '').trim().toLowerCase()
-    if (KATEGORI_UTANG_OTOMATIS.has(nama)) anggaranDikecualikan += sisa
-    else {
-      sisaAnggaran += sisa
-      totalRollover += rollover
-    }
+    sisaAnggaranMentah += sisa
+    totalRollover += rollover
   }
+  const anggaranTumpangTindih = Math.min(sisaAnggaranMentah, kewajibanBulanIni)
+  const sisaAnggaran = Math.max(0, sisaAnggaranMentah - kewajibanBulanIni)
 
   const sisaAman = totalSaldo - kewajibanBulanIni - sisaAnggaran
   return {
@@ -217,8 +210,10 @@ export function hitungSisaAman({
     kewajibanBulanIni,
     kewajibanBulanDepan,
     sisaAnggaran,
+    sisaAnggaranMentah,
     totalRollover,
-    anggaranDikecualikan,
+    anggaranTumpangTindih,
+    anggaranDikecualikan: anggaranTumpangTindih,
     adaAnggaran: budgetsUnik.length > 0,
     sisaAman,
     kekurangan: Math.max(0, -sisaAman),

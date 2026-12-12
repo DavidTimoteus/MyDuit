@@ -77,6 +77,16 @@ cek('kunci i18n statistik_belum_sync ID+EN', sumberI18n,
 cek('kunci i18n statistik_sync_gagal_periksa ID+EN', sumberI18n,
   (s) => (s.match(/statistik_sync_gagal_periksa:/g) ?? []).length === 2)
 
+// Paket analisis 12 Des 2026: empat kelompok kartu + label edukasi tampil,
+// tanpa badge vonis.
+cek('panel analisis ter-render', html, 'data-analisis-keuangan="1"')
+cek('kartu Posisi tampil', html, 'data-analisis-kartu="posisi"')
+cek('kartu Arus Kas tampil', html, 'data-analisis-kartu="arus"')
+cek('kartu Ketahanan tampil', html, 'data-analisis-kartu="ketahanan"')
+cek('kartu Beban Utang tampil', html, 'data-analisis-kartu="beban"')
+cek('label edukasi bukan nasihat tampil', html, 'bukan nasihat keuangan personal')
+cek('tidak ada badge vonis Hebat/Boros', html, (s) => !s.includes('>Hebat<') && !s.includes('>Boros<'))
+
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${total - galat.length}/${total} cek lolos`)
 if (galat.length) throw new Error(`Render StatistikView gagal: ${galat.join(' | ')}`)
 console.log(`statistikRender: OK (${total} kasus lulus)`)

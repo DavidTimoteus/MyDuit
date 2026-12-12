@@ -33,6 +33,9 @@ import { konfigurasiSupabase } from "../../lib/supabaseAdapter.js";
 import { statusBelumSync } from "../../lib/outbox.js";
 import { kirimRingkasanPanel } from "../../lib/ringkasanPanel.js";
 import { ClaySelect } from "../../components/clay-ui.jsx";
+import AnalisisKeuanganPanel from "./AnalisisKeuanganPanel.jsx";
+import { kelasArus } from "./analisisKeuangan.js";
+import { useUtangList } from "../utang/useUtangList.js";
 
 function fmt(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -115,6 +118,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
   const trStabil = useMemo(() => (kunci, params) => tTerjemah(kunci, params, bahasa), [bahasa]);
   const uid = user.uid;
   const { akunList, kategoriList } = useAkunKategori(uid);
+  const utangList = useUtangList(uid);
   const katById = useMemo(
     () => Object.fromEntries(kategoriList.map((k) => [k.id, k.nama])),
     [kategoriList],
@@ -390,13 +394,25 @@ export default function StatistikView({ user, indikatorSync = null }) {
     return { labels, titles, dataIn, dataOut, dataSaldo };
   }, [mode, tahun, bulan, ringkas.harian, ringkas.bulanan, trStabil]);
 
-  // Rata-rata harian (bulanan) / bulanan (tahunan) untuk kartu "Rata-rata"
+  // Rata-rata harian: bulan/tahun BERJALAN dibagi hari yang sudah berlalu
+  // (bukan sebulan/setahun penuh), periode lampau dibagi hari penuhnya.
+  // Cakupan s.d. tanggal ditampilkan di panel samping.
   const totalHari =
     mode === "bulanan" ? new Date(tahun, bulan + 1, 0).getDate() : 12;
-  const rataHarian =
+  const kiniRata = new Date();
+  const hariBerlaluRata =
     mode === "bulanan"
-      ? ringkas.out / totalHari
-      : ringkas.out / 12;
+      ? (kiniRata.getFullYear() === tahun && kiniRata.getMonth() === bulan
+          ? Math.max(1, Math.min(kiniRata.getDate(), totalHari))
+          : totalHari)
+      : (kiniRata.getFullYear() === tahun
+          ? Math.max(1, Math.floor((kiniRata - new Date(tahun, 0, 0)) / 86400000))
+          : 365);
+  const rataHarian = ringkas.out / hariBerlaluRata;
+  const rataHarianSampai =
+    mode === "bulanan" && kiniRata.getFullYear() === tahun && kiniRata.getMonth() === bulan
+      ? fmt(kiniRata)
+      : range.end;
 
   // Trend % vs periode sebelumnya.
   // PENTING: `docs` HANYA berisi transaksi periode aktif, jadi menyaring periode
@@ -456,6 +472,48 @@ export default function StatistikView({ user, indikatorSync = null }) {
     };
   }, [uid, prevRange.start, prevRange.end]);
 
+  // Transaksi 12 bulan terakhir untuk empat kartu analisis (Posisi, Arus
+  // Kas, Ketahanan, Beban Utang). Jalur baca sama dengan periode aktif;
+  // batas dokumen yang sama, cakupan nyata ditampilkan di panel.
+  const [docs12, setDocs12] = useState([]);
+  useEffect(() => {
+    if (!uid) return;
+    const kini12 = new Date();
+    const awal12 = new Date(kini12.getFullYear(), kini12.getMonth() - 11, 1);
+    const akhir12 = new Date(kini12.getFullYear(), kini12.getMonth() + 1, 0);
+    const range12 = { start: fmt(awal12), end: fmt(akhir12) };
+    if (IS_DEMO_UID(uid)) {
+      setDocs12(MOCK_TRANSAKSI.filter(
+        (t) => !t.deleted && t.tanggal >= range12.start && t.tanggal <= range12.end,
+      ));
+      return;
+    }
+    let batal = false;
+    (async () => {
+      try {
+        const lokal = await ambilTransaksiStatistik(uid, {
+          start: range12.start, end: range12.end, batas: BATAS_DOKUMEN_QUERY,
+        });
+        if (lokal) { if (!batal) setDocs12(lokal); return; }
+        const { db } = getFirebase();
+        const snap = await getDocs(
+          query(
+            collection(db, "users", uid, "transaksi"),
+            where("deleted", "==", false),
+            where("tanggal", ">=", range12.start),
+            where("tanggal", "<=", range12.end),
+            orderBy("tanggal", "desc"),
+            fbLimit(BATAS_DOKUMEN_QUERY),
+          ),
+        );
+        if (!batal) setDocs12(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      } catch {
+        if (!batal) setDocs12([]);
+      }
+    })();
+    return () => { batal = true; };
+  }, [uid]);
+
   const { trend, trendBasis } = useMemo(() => {
     void kursVer;
     let in_ = 0, out = 0, inBasis = 0, outBasis = 0;
@@ -487,18 +545,29 @@ export default function StatistikView({ user, indikatorSync = null }) {
   // deterministik (src/features/statistik/_aturan.js), bukan LLM: angka yang
   // sama selalu menghasilkan saran yang sama, dan setiap saran bisa ditelusuri
   // ke aturan yang menghasilkannya.
+  const arusPeriode = useMemo(() => {
+    const r = { pemasukan: 0, konsumsi: 0, biaya: 0 };
+    for (const t of docs) {
+      const kelas = kelasArus(t, katById[t.kategoriId] || t.kategoriNama || "");
+      const n = Math.abs(Number(t.jumlah) || 0);
+      if (kelas === "pemasukan") r.pemasukan += n;
+      else if (kelas === "konsumsi") r.konsumsi += n;
+      else if (kelas === "biaya") r.biaya += n;
+    }
+    return r;
+  }, [docs, katById]);
   const saran = useMemo(
     () =>
       aturanAnalitik({
         mode,
-        ringkas: { ...ringkas.basis, jmlTransaksi: docs.length },
+        ringkas: { ...ringkas.basis, harian: ringkas.harian, arus: arusPeriode, jmlTransaksi: docs.length },
         tren: trendBasis,
         jumlahHariBulan: totalHari,
         bulan,
         tahun,
         tr,
       }),
-    [mode, ringkas.basis, trendBasis, totalHari, bulan, tahun, docs.length, tr],
+    [mode, ringkas.basis, ringkas.harian, arusPeriode, trendBasis, totalHari, bulan, tahun, docs.length, tr],
   );
 
   // Period navigator — batas: tidak bisa masa depan (sesuai GAS), retensi 1 tahun ke belakang
@@ -803,6 +872,8 @@ export default function StatistikView({ user, indikatorSync = null }) {
       out: ringkas.out,
       saldo: ringkas.saldo,
       rataHarian,
+      rataHarianHari: hariBerlaluRata,
+      rataHarianSampai,
       akunList: akunList.length,
       kategoriAktif: new Set([
         ...ringkas.pemasukan.map((i) => i.id),
@@ -839,6 +910,8 @@ export default function StatistikView({ user, indikatorSync = null }) {
     ringkas.out,
     ringkas.saldo,
     rataHarian,
+    hariBerlaluRata,
+    rataHarianSampai,
     akunList,
     akunById,
     ringkas.pemasukan,
@@ -1030,6 +1103,15 @@ export default function StatistikView({ user, indikatorSync = null }) {
             aksenCls="text-info"
           />
         </div>
+
+        {/* ANALISIS KEUANGAN: empat kelompok kartu deskriptif + edukasi */}
+        <AnalisisKeuanganPanel
+          uid={uid}
+          transaksi={docs12}
+          akunList={akunList}
+          utangList={utangList}
+          kategoriList={kategoriList}
+        />
 
         {/* TREND CHART (Image 2 Reference Style) */}
         <div data-reveal="" className="neu-card rounded-2xl bg-[#E5E5E5] p-5">
@@ -1296,6 +1378,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
               <p className="mt-0.5 text-xs text-textSecondary">
                 {tr(mode === "bulanan" ? "analisis_temuan" : "analisis_temuan_tahun", { n: saran.length })}
               </p>
+              <p className="mt-0.5 text-[11px] text-textSecondary">{tr("analisis_edukasi_label")}</p>
             </div>
           </div>
           <ul className="divide-y divide-slate-200/60">
@@ -1312,13 +1395,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
                           : "text-slate-500"
                   }`}
                 >
-                  {s_.level === "kritis"
-                    ? "error"
-                    : s_.level === "peringatan"
-                      ? "warning"
-                      : s_.level === "bagus"
-                        ? "check_circle"
-                        : "info"}
+                  {"info"}
                 </span>
                 <div className="min-w-0">
                   <p className="text-[13px] font-semibold leading-snug text-slate-800">

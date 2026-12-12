@@ -91,7 +91,7 @@ cek('budget view: sub-tab Kategori tersedia', htmlView, 'Kategori')
 // harus tetap jujur Rp0 + definisi + strip kosong, bukan NaN/blank.
 const htmlSisaAman = renderToString(h(SisaAmanPanel, { uid: 'u1', akunList: [] }))
 cek('sisa aman: judul tampil', htmlSisaAman, 'Sisa Aman Belanja')
-cek('sisa aman: jatah aman harian tampil', htmlSisaAman, 'Jatah aman harian')
+cek('sisa aman: jatah aman harian tampil', htmlSisaAman, 'Jatah harian tambahan di luar anggaran')
 cek('sisa aman: definisi di dalam rincian yang bisa dibuka', htmlSisaAman, 'Lihat rincian hitungan')
 cek('sisa aman: strip tagihan terdekat tampil', htmlSisaAman, 'Tagihan terdekat')
 cek('sisa aman: keadaan kosong jujur', htmlSisaAman, 'Tidak ada tagihan terjadwal.')

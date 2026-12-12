@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { formatCurrency, formatRupiah, tanggalTampil, uangAktif } from '../../lib/format.js'
+import { formatCurrency, formatRupiah, tanggalPendek, tanggalTampil, uangAktif } from '../../lib/format.js'
 import { useKursVersi } from '../../lib/useKurs.js'
 import { useBahasa } from '../../lib/i18n.js'
 import { ambilRingkasanPanel } from '../../lib/ringkasanPanel.js'
@@ -52,13 +52,6 @@ export default function StatistikAsidePanel({ uid }) {
     return Math.round((ringkas.saldo / ringkas.in) * 100)
   }, [ringkas])
 
-  const rasioBadge = useMemo(() => {
-    if (ringkas.in === 0) return '—'
-    if (rasioTabungan >= 30) return tr('badge_hebat')
-    if (rasioTabungan >= 15) return tr('badge_baik')
-    if (rasioTabungan >= 0) return tr('badge_cukup')
-    return tr('badge_boros')
-  }, [rasioTabungan, ringkas, tr])
 
   function handleCetakPdf() {
     window.dispatchEvent(new CustomEvent('myduit:export-pdf'))
@@ -108,21 +101,16 @@ export default function StatistikAsidePanel({ uid }) {
 
             {/* Bagian B: Rasio Tabungan */}
             <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{tr('rasio_tabungan')}</p>
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${rasioTabungan >= 15 ? 'bg-emerald-100 text-emerald-800' : rasioTabungan >= 0 ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'}`}>
-                  {rasioBadge}
-                </span>
-              </div>
+              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">{tr('rasio_tabungan')}</p>
               <div className="mb-2 flex items-baseline justify-between">
-                <span className={`font-mono text-xl font-extrabold ${rasioTabungan >= 0 ? 'text-incomeText' : 'text-expenseText'}`}>
+                <span className="font-mono text-xl font-extrabold text-slate-800">
                   {rasioTabungan}%
                 </span>
                 <span className="text-[11px] font-medium text-textSecondary">{tr('sisa_pemasukan_setelah_belanja')}</span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 border border-slate-200/50">
                 <div
-                  className={`progress-bar-fill h-full rounded-full ${rasioTabungan >= 0 ? 'bg-emerald-500' : 'bg-red-500'}`}
+                  className="progress-bar-fill h-full rounded-full bg-primary"
                   style={{ width: `${Math.max(0, Math.min(100, Math.abs(rasioTabungan)))}%` }}
                 ></div>
               </div>
@@ -221,6 +209,11 @@ export default function StatistikAsidePanel({ uid }) {
                 <span className="mt-1 font-mono text-[11px] font-extrabold text-slate-800 truncate w-full" title={formatRupiah(ringkas.rataHarian)}>
                   {formatRupiah(ringkas.rataHarian)}
                 </span>
+                {ringkas.rataHarianSampai && (
+                  <span className="mt-0.5 text-[9px] font-medium leading-tight text-textSecondary">
+                    {tr('rata_harian_cakupan', { tanggal: tanggalPendek(ringkas.rataHarianSampai), hari: ringkas.rataHarianHari ?? 0 })}
+                  </span>
+                )}
               </div>
               <div className="clay-card-soft flex flex-col items-center justify-center rounded-[16px] bg-surfaceContainerLowest p-2.5 text-center">
                 <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500 truncate w-full">{tr('transaksi')}</span>

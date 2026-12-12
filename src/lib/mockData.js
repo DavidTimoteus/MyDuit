@@ -46,10 +46,12 @@ export const MOCK_BUDGET = [
 ];
 
 export const MOCK_UTANG = [
-  { id: 'u1', namaPihak: 'Kredit Motor Honda', total: 18000000, sisa: 6000000, cicilanPerBulan: 1500000, tipe: 'Cicilan', tglJatuhTempo: '2026-12-15', status: 'aktif', deleted: false },
+  { id: 'u1', namaPihak: 'Kredit Motor Honda', total: 18000000, sisa: 6000000, cicilanPerBulan: 1500000, tipe: 'Cicilan', tglJatuhTempo: '2026-12-15', status: 'aktif', deleted: false, createdAt: '2026-06-15T00:00:00' },
   { id: 'p1', namaPihak: 'Teman Kantor', total: 750000, sisa: 500000, cicilanPerBulan: 0, tipe: 'Utang', arah: 'piutang', tglJatuhTempo: '2026-12-20', tglDiberikan: '2026-12-05', status: 'aktif', deleted: false },
   { id: 'u2', namaPihak: 'Spaylater', total: 1393878, sisa: 0, cicilanPerBulan: 0, tipe: 'Utang', tglJatuhTempo: '2026-10-10', status: 'Lunas', deleted: false },
 ];
 
 // Riwayat pembayaran demo: tempo cicilan dihitung dari alokasi pembayaran ini.
-export const MOCK_PEMBAYARAN_UTANG = [];
+export const MOCK_PEMBAYARAN_UTANG = [
+  { id: 'demo_bayar_nov', utangId: 'u1', jumlah: 1500000, kredit: 1500000, tanggal: '2026-11-14', deleted: false },
+];
