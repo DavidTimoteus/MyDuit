@@ -20,6 +20,17 @@ import { kenaliProfil, cariTokoEcommerce, cariReferensi, cariBarangEcommerce } f
 import { kumpulkanKandidatNominal, pilihTotal } from './kandidatNominal.js'
 import { cariBarang, petakanKategori } from './strukMeta.js'
 import { cariJamStruk } from './ocrStruk.js'
+import { validasiMatematikaStruk } from './validasiStruk.js'
+
+// Validasi matematika ditempel di ujung pengayaan: total + barang final
+// dicocokkan terhadap penyesuaian tercetak. Hanya menilai, tidak mengubah
+// nominal/keterangan; form yang menyorot field ragu saat selisih/kurang.
+function denganValidasi(keluar, teks) {
+  keluar.validasiMatematika = validasiMatematikaStruk({
+    teks, barang: keluar.barang || [], total: keluar.total,
+  })
+  return keluar
+}
 
 export function perkayaHasilStruk(hasil) {
   if (!hasil || typeof hasil.teks !== 'string' || !hasil.teks.trim()) return hasil
@@ -53,7 +64,7 @@ export function perkayaHasilStruk(hasil) {
       keluar.kategoriDari = peta.kategoriDari
       keluar.kategoriYakin = peta.yakin
     }
-    return keluar
+    return denganValidasi(keluar, bersih)
   }
 
   const toko = cariTokoEcommerce(bersih, profil)
@@ -102,5 +113,5 @@ export function perkayaHasilStruk(hasil) {
     keluar.keyakinanTotal = total.keyakinan
   }
 
-  return keluar
+  return denganValidasi(keluar, bersih)
 }

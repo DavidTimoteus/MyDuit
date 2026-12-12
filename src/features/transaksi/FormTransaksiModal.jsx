@@ -9,6 +9,7 @@ import InfoLensaKurs from '../../components/InfoLensaKurs.jsx'
 import { portalBody } from '../../lib/portal.js'
 import { pesanErrorSimpan } from '../../lib/pesanError.js'
 import { matikanOcr, siapkanOcrOffline } from '../../lib/ocrStruk.js'
+import { validasiMatematikaStruk } from '../../lib/validasiStruk.js'
 import { evaluasiEkspresiNominal, formatEkspresiPreview, sisipTokenKalkulator } from './kalkulatorNominal.js'
 import { useBahasa } from '../../lib/i18n.js'
 import { opsiAkunSaldo } from '../../lib/saldoAkun.js'
@@ -95,6 +96,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
   const [scanProses, setScanProses] = useState(false)
   const [scanProgress, setScanProgress] = useState(0)
   const [scanHasil, setScanHasil] = useState(null) // hasil bacaStruk()
+  const [validasiOcr, setValidasiOcr] = useState(null) // validasi matematika struk: cocok diam, selisih/kurang disorot
   const [scanPesan, setScanPesan] = useState('') // info/kesalahan OCR
   const [kandidatTotal, setKandidatTotal] = useState([]) // chip nominal alternatif dari struk (P4+P7)
   const [refStruk, setRefStruk] = useState('') // No. Pesanan / Invoice untuk anti-duplikat (P7)
@@ -278,6 +280,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
     }
     setScanPesan('')
     setScanHasil(null)
+    setValidasiOcr(null)
     setKandidatTotal([])
     setRefStruk('')
     setDuplikatInfo(null)
@@ -302,6 +305,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
       })
       if (!masihTerpasang.current || gen !== scanGenRef.current) return
       setScanHasil(hasil)
+      setValidasiOcr(hasil.validasiMatematika ?? null)
       // Kandidat nominal (chip) + nomor referensi (anti-duplikat) dari
       // pengayaan profil — dilampirkan scanDokumenKeuangan untuk semua tier.
       setKandidatTotal(Array.isArray(hasil.kandidat) ? hasil.kandidat : [])
@@ -379,6 +383,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
 
   function terapkanUlang() {
     if (!scanHasil) return
+    setValidasiOcr(scanHasil.validasiMatematika ?? null)
     setKandidatTotal(Array.isArray(scanHasil.kandidat) ? scanHasil.kandidat : [])
     setRefStruk(scanHasil.nomorReferensi || '')
     duplikatDikonfirmasiRef.current = false
@@ -633,6 +638,8 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
   }
 
   const isPemasukan = jenis === 'pemasukan'
+  const validasiTampil = validasiOcr && (validasiOcr.status === 'selisih' || validasiOcr.status === 'kurang')
+    ? validasiOcr : null
   const judul = tr(mode === 'edit'
     ? (isPemasukan ? 'edit_pemasukan' : 'edit_pengeluaran')
     : mode === 'salin'
@@ -733,7 +740,16 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 value={jumlah}
                 onChange={(e) => {
                   if (calcOpen) return
-                  setJumlah(sanitizeKetikNominal(e.target.value))
+                  const nilai = sanitizeKetikNominal(e.target.value)
+                  setJumlah(nilai)
+                  // Koreksi nominal oleh user dinilai ulang terhadap item
+                  // struk yang sama; sorotan hilang begitu hitungan klop.
+                  if (scanHasil && uangAktif().currency === 'IDR') {
+                    setValidasiOcr(validasiMatematikaStruk({
+                      teks: scanHasil.teks || '', barang: scanHasil.barang || [],
+                      total: parseInputTampil(nilai),
+                    }))
+                  }
                 }}
                 onKeyDown={(e) => {
                   if (['+', '-', '*', '/'].includes(e.key)) {
@@ -761,11 +777,11 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 placeholder="0"
                 required
                 autoFocus
-                aria-invalid={errorBidang === 'jumlah'}
-                aria-describedby={errorBidang === 'jumlah' ? 'tx-error' : undefined}
+                aria-invalid={errorBidang === 'jumlah' || validasiTampil?.status === 'selisih'}
+                aria-describedby={[errorBidang === 'jumlah' ? 'tx-error' : null, validasiTampil ? 'ocr-validasi-pesan' : null].filter(Boolean).join(' ') || undefined}
                 className={`clay-input field-lg w-full rounded-2xl pl-11 pr-12 text-xl font-black font-mono tracking-tight ${
                   isPemasukan ? 'tx-nominal-income !text-primary' : 'tx-nominal-expense !text-danger'
-                }`}
+                } ${validasiTampil?.status === 'selisih' ? 'ring-2 ring-amber-400' : ''}`}
               />
               <button
                 type="button"
@@ -782,6 +798,28 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 <span className="material-symbols-outlined icon-md">calculate</span>
               </button>
             </div>
+
+            {/* Validasi matematika OCR: cocok diam; selisih/kurang disorot
+                dengan ikon + teks (bukan warna saja) dan tidak memblokir
+                simpan — keputusan tetap di pengguna. */}
+            {validasiTampil && (
+              <div
+                id="ocr-validasi-pesan"
+                role={validasiTampil.status === 'selisih' ? 'alert' : 'status'}
+                className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900"
+              >
+                <span className="material-symbols-outlined icon-sm mt-px shrink-0 text-amber-600">
+                  {validasiTampil.status === 'selisih' ? 'warning' : 'info'}
+                </span>
+                <span>
+                  {tr(validasiTampil.status === 'selisih' ? 'ocr_validasi_selisih' : 'ocr_validasi_kurang', {
+                    hitung: `${simbolUang()} ${formatHasilOcrTampil(validasiTampil.hitung)}`,
+                    total: `${simbolUang()} ${formatHasilOcrTampil(validasiTampil.total)}`,
+                    selisih: `${simbolUang()} ${formatHasilOcrTampil(Math.abs(validasiTampil.selisih))}`,
+                  })}
+                </span>
+              </div>
+            )}
 
             {/* Chip kandidat nominal (P4+P7): struk sering memuat beberapa
                 angka rupiah (harga coret, hemat, total). Satu ketukan untuk
@@ -1298,7 +1336,8 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 value={catatan}
                 onChange={(e) => setCatatan(e.target.value)}
                 placeholder={tr('keterangan_opsional')}
-                className="clay-input field-lg w-full text-sm"
+                aria-describedby={validasiTampil ? 'ocr-validasi-pesan' : undefined}
+                className={`clay-input field-lg w-full text-sm ${validasiTampil ? 'ring-2 ring-amber-400' : ''}`}
               />
             </div>
 
