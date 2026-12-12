@@ -58,6 +58,39 @@ export function pesanAlasanKonflik(hasil) {
   return null
 }
 
+// Beli aset BARU yang ditolak hanya karena saldo server kurang: tidak ada
+// versi server yang ditimpa, jadi op yang sama aman diantre ulang apa
+// adanya (opId baru) sesudah saldo cukup — id barisnya belum ada di server.
+export function bisaCobaLagiSaldo(op) {
+  return op?.tipe === 'investasi_beli' && !op?.data?.baseVersion
+    && op?.hasil?.status === 'tidak_valid'
+    && op?.hasil?.alasan === 'saldo_tidak_mencukupi'
+}
+
+// Baris lokal ciptaan op yang belum tentu ada di server. Bila konflik
+// dibuang (pakai versi server), baris ini wajib dihapus lokal — pull
+// tidak pernah menghapus baris yang tidak dikenal server, jadi tanpa ini
+// tersisa "ghost" lokal yang chip-nya mengaku tersinkron. Aset lama
+// (baseVersion terisi) TIDAK termasuk: baris server-nya dipulihkan pull.
+export function barisCiptaanOpKonflik(op) {
+  const d = op?.data || {}
+  const baris = []
+  const tambah = (tabel, id) => { if (id) baris.push({ tabel, id }) }
+  if (['investasi_beli', 'investasi_jual', 'investasi_tukar'].includes(op?.tipe)) {
+    tambah('investasi_transaksi', d.investasiId)
+    for (const kunci of ['txPokokId', 'txPokokTujuanId', 'txFeeId', 'txHasilId']) {
+      tambah('transaksi', d[kunci])
+    }
+    if (!d.baseVersion) tambah('investasi_aset', d.asetId)
+    if (op.tipe === 'investasi_tukar' && !d.baseVersionTujuan) {
+      tambah('investasi_aset', d.asetTujuanId)
+    }
+  } else if ((op?.tipe === 'umum' || op?.tipe === 'transaksi') && op?.aksi === 'insert') {
+    tambah(op.tipe === 'umum' ? op.tabel : 'transaksi', op.id)
+  }
+  return baris
+}
+
 // Baris server yang versinya menentukan konflik ini (untuk "pakai versi saya").
 export function targetVersiKonflik(op) {
   const d = op?.data || {}
@@ -71,7 +104,14 @@ export function targetVersiKonflik(op) {
   if (['investasi_beli', 'investasi_jual', 'investasi_tukar', 'investasi_harga'].includes(op?.tipe)) {
     // Aset baru (baseVersion kosong) tidak bisa dikirim ulang di atas
     // versi server; beli lagi/jual/tukar/harga bisa.
-    return d.baseVersion ? { tabel: 'investasi_aset', id: d.asetId } : null
+    if (!d.baseVersion) return null
+    const target = { tabel: 'investasi_aset', id: d.asetId }
+    // Tukar menyentuh DUA aset: versi tujuan yang basi sama-sama membuat
+    // kirim ulang bentrok lagi, jadi ikut dibaca segar.
+    if (op.tipe === 'investasi_tukar' && d.asetTujuanId) {
+      target.tujuan = { tabel: 'investasi_aset', id: d.asetTujuanId }
+    }
+    return target
   }
   return null // pindah_saldo: id sudah ada di server, kirim ulang pasti bentrok lagi
 }
@@ -93,7 +133,8 @@ export function ringkasKonflik(op) {
   if (Number.isFinite(Number(d.saldoBaru))) tambah(t('konflik_saldo_baru'), `Rp${Number(d.saldoBaru).toLocaleString('id-ID')}`)
   if (Number.isFinite(Number(d.batas))) tambah(t('konflik_batas'), `Rp${Number(d.batas).toLocaleString('id-ID')}`)
   tambah(t('tanggal'), d.tanggal)
-  const bisaPakaiSaya = !tidakValid && Boolean(targetVersiKonflik(op)?.id)
+  const bisaPakaiSaya = bisaCobaLagiSaldo(op)
+    || (!tidakValid && Boolean(targetVersiKonflik(op)?.id))
   return {
     judul,
     tidakValid,
@@ -113,14 +154,24 @@ export function ringkasKonflik(op) {
 }
 
 // Op baru untuk "pakai versi saya": id op baru (idempotensi lama tidak
-// menghalangi) + baseVersion versi server terbaru.
-export function opPakaiVersiSaya(op, versiServer) {
-  if (versiServer === null || versiServer === undefined || !Number.isFinite(Number(versiServer))) {
+// menghalangi) + baseVersion versi server terbaru. Tukar juga menulis
+// baseVersionTujuan segar (null bila aset tujuan memang belum ada di
+// server). Beli-baru ditolak saldo: antre ulang tanpa target versi.
+export function opPakaiVersiSaya(op, versiServer, versiTujuan) {
+  const cobaLagiSaldo = bisaCobaLagiSaldo(op)
+    && (versiServer === null || versiServer === undefined)
+  if (!cobaLagiSaldo
+    && (versiServer === null || versiServer === undefined || !Number.isFinite(Number(versiServer)))) {
     throw new Error(t('konflik_versi_server_tidak_diketahui'))
   }
   const baru = { ...op, opId: undefined, hasil: undefined, konflikPada: undefined, percobaan: 0 }
   delete baru.opId; delete baru.hasil; delete baru.konflikPada
   if (op.tipe === 'transaksi' || op.tipe === 'umum') baru.baseVersion = Number(versiServer)
-  else baru.data = { ...op.data, baseVersion: Number(versiServer) }
+  else {
+    baru.data = { ...op.data, baseVersion: cobaLagiSaldo ? null : Number(versiServer) }
+    if (op.tipe === 'investasi_tukar' && versiTujuan !== undefined) {
+      baru.data.baseVersionTujuan = versiTujuan === null ? null : Number(versiTujuan)
+    }
+  }
   return baru
 }

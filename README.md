@@ -147,7 +147,11 @@ keterangan, dan tanggal untuk ditinjau sebelum simpan.
   serentak massal. Tarikan data delta berkursor; kegagalan di-backoff.
   Antrean dikirim batch maks 100 operasi per permintaan.
 - Konflik tidak pernah dihapus otomatis. Halaman khusus menjelaskan alasan
-  server dan menyediakan pilihan versi saya atau versi server.
+  server dan menyediakan pilihan versi saya atau versi server. Memilih
+  versi server juga menghapus baris lokal ciptaan operasi yang ditolak
+  (mis. aset/transaksi investasi baru) supaya tidak tersisa data hantu;
+  beli aset baru yang ditolak karena saldo kurang bisa dicoba lagi dari
+  halaman konflik sesudah saldo cukup.
 - Pemeriksaan data: duplikat, transaksi tanpa kategori, konflik sinkronisasi.
 
 </details>

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { opPakaiVersiSaya, ringkasKonflik, targetVersiKonflik } from './konflikInfo.js'
+import { barisCiptaanOpKonflik, bisaCobaLagiSaldo, opPakaiVersiSaya, ringkasKonflik, targetVersiKonflik } from './konflikInfo.js'
 
 const op = { opId: 'x', tipe: 'transaksi', aksi: 'update', id: 't1', baseVersion: 2, dibuat: 1000, konflikPada: 2000, hasil: { status: 'konflik' }, data: { jumlah: 15000, catatan: 'Kopi', tanggal: '2026-12-10' } }
 const r = ringkasKonflik(op)
@@ -35,3 +35,51 @@ assert.equal(ringkasKonflik(saldoKurang).bisaPakaiSaya, false)
 assert.ok(ringkasKonflik(pindah).alasanTidakBisa)
 assert.ok(ringkasKonflik(racun).alasanTidakBisa)
 console.log('konflikInfo alasan: lulus')
+
+// Beli aset BARU ditolak saldo: tombol pakai versi saya aktif untuk coba
+// lagi tanpa target versi; alasan tidak_valid lain tetap buntu.
+const beliBaruSaldo = { tipe: 'investasi_beli', data: { asetId: 'a-baru', investasiId: 'inv-1', txPokokId: 'tx-1', txFeeId: 'tx-2', baseVersion: null }, hasil: { status: 'tidak_valid', alasan: 'saldo_tidak_mencukupi' } }
+assert.equal(bisaCobaLagiSaldo(beliBaruSaldo), true)
+assert.equal(ringkasKonflik(beliBaruSaldo).bisaPakaiSaya, true)
+assert.equal(ringkasKonflik(beliBaruSaldo).alasanTidakBisa, null)
+assert.equal(targetVersiKonflik(beliBaruSaldo), null)
+const antreUlang = opPakaiVersiSaya(beliBaruSaldo, null)
+assert.equal(antreUlang.opId, undefined)
+assert.equal(antreUlang.data.baseVersion, null)
+assert.equal(antreUlang.data.investasiId, 'inv-1')
+const beliBaruLain = { ...beliBaruSaldo, hasil: { status: 'tidak_valid', alasan: 'investasi_tidak_valid' } }
+assert.equal(ringkasKonflik(beliBaruLain).bisaPakaiSaya, false)
+assert.throws(() => opPakaiVersiSaya(beliBaruLain, null))
+console.log('konflikInfo beli-baru saldo: lulus')
+
+// Ghost pasca-buang: baris ciptaan op dibuang, aset lama jangan dihapus.
+assert.deepEqual(barisCiptaanOpKonflik(beliBaruSaldo), [
+  { tabel: 'investasi_transaksi', id: 'inv-1' },
+  { tabel: 'transaksi', id: 'tx-1' },
+  { tabel: 'transaksi', id: 'tx-2' },
+  { tabel: 'investasi_aset', id: 'a-baru' },
+])
+const jualLama = { tipe: 'investasi_jual', data: { asetId: 'a-lama', investasiId: 'inv-2', txPokokId: 'tx-3', txFeeId: 'tx-4', txHasilId: 'tx-5', baseVersion: 3 } }
+assert.deepEqual(barisCiptaanOpKonflik(jualLama).map((r) => r.id), ['inv-2', 'tx-3', 'tx-4', 'tx-5'])
+const tukarTujuanBaru = { tipe: 'investasi_tukar', data: { asetId: 'a-lama', asetTujuanId: 'a-tujuan', investasiId: 'inv-3', txPokokTujuanId: 'tx-6', baseVersion: 2, baseVersionTujuan: null } }
+assert.ok(barisCiptaanOpKonflik(tukarTujuanBaru).some((r) => r.tabel === 'investasi_aset' && r.id === 'a-tujuan'))
+assert.ok(!barisCiptaanOpKonflik(tukarTujuanBaru).some((r) => r.id === 'a-lama'))
+const tukarTujuanLama = { ...tukarTujuanBaru, data: { ...tukarTujuanBaru.data, baseVersionTujuan: 5 } }
+assert.ok(!barisCiptaanOpKonflik(tukarTujuanLama).some((r) => r.tabel === 'investasi_aset'))
+assert.deepEqual(barisCiptaanOpKonflik({ tipe: 'umum', tabel: 'kategori', aksi: 'insert', id: 'k-1' }), [{ tabel: 'kategori', id: 'k-1' }])
+assert.deepEqual(barisCiptaanOpKonflik({ tipe: 'transaksi', aksi: 'insert', id: 't-1' }), [{ tabel: 'transaksi', id: 't-1' }])
+assert.deepEqual(barisCiptaanOpKonflik({ tipe: 'umum', tabel: 'akun', aksi: 'update', id: 'a-1' }), [])
+assert.deepEqual(barisCiptaanOpKonflik({ tipe: 'investasi_harga', data: { asetId: 'a-lama', baseVersion: 2 } }), [])
+console.log('konflikInfo baris ciptaan: lulus')
+
+// Tukar: target versi mencakup aset asal DAN tujuan; op antre ulang
+// menulis kedua baseVersion segar.
+assert.deepEqual(targetVersiKonflik(tukarTujuanLama), {
+  tabel: 'investasi_aset', id: 'a-lama',
+  tujuan: { tabel: 'investasi_aset', id: 'a-tujuan' },
+})
+const tukarBaru = opPakaiVersiSaya({ ...tukarTujuanLama, hasil: { status: 'konflik' } }, 9, 4)
+assert.equal(tukarBaru.data.baseVersion, 9)
+assert.equal(tukarBaru.data.baseVersionTujuan, 4)
+assert.equal(opPakaiVersiSaya(tukarTujuanBaru, 9, null).data.baseVersionTujuan, null)
+console.log('konflikInfo tukar dua versi: lulus')

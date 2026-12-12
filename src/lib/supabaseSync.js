@@ -3,7 +3,7 @@
 // Database lokal per-UID (audit V-04) dan pull melewati baris yang masih
 // punya op tertunda (audit V-10).
 import { antreOp, daftarKonflik, daftarOp, hapusDbOutbox, hapusKonflik, kunciOpTertunda, sinkronOutbox } from './outbox.js'
-import { opPakaiVersiSaya, pesanAlasanKonflik, targetVersiKonflik } from './konflikInfo.js'
+import { barisCiptaanOpKonflik, bisaCobaLagiSaldo, opPakaiVersiSaya, pesanAlasanKonflik, targetVersiKonflik } from './konflikInfo.js'
 import { bacaSesi, uidDariSesi } from './supabaseAuth.js'
 import { KONKURENSI_PULL, bagiMenjadiBatch } from './syncAntiBurst.js'
 import { t as tr } from './i18n.js'
@@ -105,6 +105,18 @@ export async function tulisBarisLokal(tabel, data, uid) {
   umumkanDataLokalBerubah()
 }
 
+// Hapus baris lokal ciptaan op konflik yang dibuang: baris itu tidak ada
+// di server, pull tidak akan pernah menghapusnya (ghost permanen).
+export async function hapusBarisLokal(baris, uid) {
+  if (!baris?.length) return 0
+  const pemilik = wajibUid(uid)
+  await transaksi(pemilik, ['baris'], 'readwrite', (tx) => {
+    const store = tx.objectStore('baris')
+    for (const r of baris) store.delete(`${r.tabel}:${r.id}`)
+  })
+  umumkanDataLokalBerubah()
+  return baris.length
+}
 export async function daftarBarisLokal(tabel, uid) {
   const db = await bukaDb(wajibUid(uid))
   const semua = await new Promise((resolve, reject) => {
@@ -205,7 +217,7 @@ export async function tarikSemua(adaptor, uid) {
 // punya op tertunda tetap dilindungi saringBarisTertunda. Bila pull gagal,
 // konflik sudah terbuang tetapi kursor ter-reset membuat pull berikutnya
 // tetap memulihkan cache; error diteruskan ke pemanggil (tidak ditelan).
-export async function resetKursorCache(uid, tabelList = ['akun', 'utang', 'investasi_aset', 'investasi_transaksi']) {
+export async function resetKursorCache(uid, tabelList = ['akun', 'utang', 'transaksi', 'investasi_aset', 'investasi_transaksi']) {
   const pemilik = wajibUid(uid)
   await transaksi(pemilik, ['kursor'], 'readwrite', (tx) => {
     const store = tx.objectStore('kursor')
@@ -222,8 +234,21 @@ export async function buangKonflikPulihkanServer(adaptor, uid, opId, deps = {}) 
     throw new Error('Pemulihan konflik diblokir: adaptor tanpa pastikanMigrasiLengkap (gerbang migrasi)')
   }
   await adaptor.pastikanMigrasiLengkap()
+  // Baca op SEBELUM dibuang: baris ciptaannya (aset/transaksi investasi
+  // baru, insert umum/transaksi) tidak ada di server dan pull tidak
+  // menghapusnya — tanpa dibersihkan di sini tersisa ghost lokal.
+  const op = (await (deps.daftarKonflik || daftarKonflik)(pemilik))
+    .find((k) => k.opId === opId)
+  const ghost = barisCiptaanOpKonflik(op)
   await (deps.hapusKonflik || hapusKonflik)(pemilik, opId)
-  await (deps.resetKursorCache || resetKursorCache)(pemilik)
+  if (ghost.length) await (deps.hapusBarisLokal || hapusBarisLokal)(ghost, pemilik)
+  // Kursor tabel ghost ikut direset: bila barisnya ternyata ada di server
+  // (mis. insert id_sudah_dipakai), pull penuh membawanya kembali.
+  const tabelReset = [...new Set([
+    'akun', 'utang', 'transaksi', 'investasi_aset', 'investasi_transaksi',
+    ...ghost.map((r) => r.tabel),
+  ])]
+  await (deps.resetKursorCache || resetKursorCache)(pemilik, tabelReset)
   const ditarik = await (deps.tarikSemua || tarikSemua)(adaptor, pemilik)
   return { opId, ditarik, konflikTersimpan: await (deps.daftarKonflik || daftarKonflik)(pemilik) }
 }
@@ -242,15 +267,24 @@ export async function pakaiVersiSayaKonflik(adaptor, uid, opId, deps = {}) {
   const op = konflik.find((k) => k.opId === opId)
   if (!op) throw new Error(tr('err_konflik_tidak_ditemukan'))
   const target = targetVersiKonflik(op)
-  if (!target?.id || op.hasil?.status === 'tidak_valid') {
+  // Beli aset baru ditolak saldo: tidak ada versi server untuk ditimpa,
+  // antre ulang op yang sama (opId baru) sesudah saldo cukup.
+  const cobaLagiSaldo = bisaCobaLagiSaldo(op)
+  if (!cobaLagiSaldo && (!target?.id || op.hasil?.status === 'tidak_valid')) {
     throw new Error(tr('err_perubahan_tidak_bisa_dikirim_ulang'))
   }
   let versiSegar = null
+  let versiTujuanSegar
   let barisHilang = false
-  if (typeof adaptor.bacaVersiBaris === 'function') {
+  if (!cobaLagiSaldo && typeof adaptor.bacaVersiBaris === 'function') {
     try {
       versiSegar = await adaptor.bacaVersiBaris(target.tabel, target.id)
       barisHilang = versiSegar === null || versiSegar === undefined
+      // Tukar: versi aset tujuan juga dibaca segar (null = tujuan baru,
+      // memang belum ada di server), bukan baseVersionTujuan basi.
+      if (target.tujuan) {
+        versiTujuanSegar = await adaptor.bacaVersiBaris(target.tujuan.tabel, target.tujuan.id)
+      }
     } catch (e) {
       if (op.hasil?.version_server === undefined) throw e
     }
@@ -263,13 +297,15 @@ export async function pakaiVersiSayaKonflik(adaptor, uid, opId, deps = {}) {
     const pulih = await buangKonflikPulihkanServer(adaptor, pemilik, opId, deps)
     return { ...pulih, sudahTercapai: true }
   }
-  const versi = versiSegar ?? op.hasil?.version_server
-  const baru = opPakaiVersiSaya(op, versi)
+  const versi = cobaLagiSaldo ? null : (versiSegar ?? op.hasil?.version_server)
+  const baru = opPakaiVersiSaya(op, versi, versiTujuanSegar)
   await (deps.antreOp || antreOp)(pemilik, baru)
   await (deps.hapusKonflik || hapusKonflik)(pemilik, opId)
   const hasil = await (deps.sinkronSupabase || sinkronSupabase)(adaptor, pemilik)
   const bentrokLagi = (hasil.konflik || []).find((k) => k.tipe === op.tipe
-    && targetVersiKonflik(k)?.id === target.id)
+    && (target?.id
+      ? targetVersiKonflik(k)?.id === target.id
+      : Boolean(op.data?.investasiId) && k.data?.investasiId === op.data.investasiId))
   if (bentrokLagi) {
     const sebab = pesanAlasanKonflik(bentrokLagi.hasil)
     throw new Error(tr('err_perubahan_bentrok_lagi', { sebab: sebab ? `: ${sebab}` : '.' }))
