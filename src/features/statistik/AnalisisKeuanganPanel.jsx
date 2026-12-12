@@ -223,14 +223,22 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
           detail={(
             <>
               <p className="mb-2 text-[11px] italic leading-relaxed font-medium text-slate-500">{tr('beban_rumus')}</p>
-              {beban.rasio === null ? (
-                <p className="text-xs font-semibold text-slate-700">{tr('rasio_belum_cukup')}</p>
-              ) : (
-                <dl className="space-y-1.5 text-xs font-medium text-slate-600">
-                  <BarisKomponen label={tr('cicilan_per_bulan_label')} nilai={formatRupiah(beban.cicilanBulanan)} kelasNilai="text-expenseText" />
-                  <BarisKomponen label={tr('penghasilan_tercatat_rata')} nilai={formatRupiah(beban.penghasilanRata)} kelasNilai="text-incomeText" />
-                  <BarisKomponen label={beban.periodePenghasilan.map(labelBulan).join(', ')} nilai={persen(beban.rasio)} />
-                </dl>
+              <dl className="space-y-1.5 text-xs font-medium text-slate-600">
+                <BarisKomponen label={tr('cicilan_bulan_ini_label')} nilai={formatRupiah(beban.cicilanBulanIni)} kelasNilai="text-expenseText" />
+                <BarisKomponen label={tr('utang_jatuh_tempo_bulan_ini_label')} nilai={formatRupiah(beban.utangBulanIni)} kelasNilai="text-expenseText" />
+                <BarisKomponen label={tr('beban_bulan_ini_label')} nilai={formatRupiah(beban.bebanBulanIni)} kelasNilai="text-expenseText" />
+                {beban.rasio !== null && (
+                  <>
+                    <BarisKomponen label={tr('penghasilan_tercatat_rata')} nilai={formatRupiah(beban.penghasilanRata)} kelasNilai="text-incomeText" />
+                    <BarisKomponen label={beban.periodePenghasilan.map(labelBulan).join(', ')} nilai={persen(beban.rasio)} />
+                  </>
+                )}
+                <BarisKomponen label={tr('cicilan_bulan_depan_label')} nilai={formatRupiah(beban.cicilanBulanDepan)} kelasNilai="text-expenseText" />
+                <BarisKomponen label={tr('utang_jatuh_tempo_bulan_depan_label')} nilai={formatRupiah(beban.utangBulanDepan)} kelasNilai="text-expenseText" />
+                <BarisKomponen label={tr('beban_bulan_depan_label')} nilai={formatRupiah(beban.bebanBulanDepan)} kelasNilai="text-expenseText" />
+              </dl>
+              {beban.rasio === null && (
+                <p className="mt-2 text-xs font-semibold text-slate-700">{tr('rasio_belum_cukup')}</p>
               )}
               <p className="mt-2 text-[11px] italic leading-relaxed font-medium text-slate-500">{tr('batas_atas_ojk')}</p>
               <p className="mt-1.5 text-[11px] italic leading-relaxed font-medium text-slate-500">
@@ -241,11 +249,11 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
                     })
                   : tr('konsumtif_tidak_terdeteksi')}
               </p>
-              {beban.utangTanpaCicilanJumlah > 0 && (
+              {beban.belumTerjadwalJumlah > 0 && (
                 <p className="mt-1.5 text-[11px] italic leading-relaxed font-medium text-slate-500">
-                  {tr('utang_tanpa_cicilan_detail', {
-                    n: beban.utangTanpaCicilanJumlah,
-                    nominal: formatRupiah(beban.utangTanpaCicilanSisa),
+                  {tr('utang_belum_terjadwal_detail', {
+                    n: beban.belumTerjadwalJumlah,
+                    nominal: formatRupiah(beban.belumTerjadwalSisa),
                   })}
                 </p>
               )}
@@ -273,7 +281,14 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
               </ul>
             </>
           )}
-        />
+        >
+          <p className="mt-1 text-xs font-bold text-slate-600">
+            {tr('beban_bulan_depan_label')}:{' '}
+            <span className="font-mono font-extrabold tabular-nums text-expenseText">
+              {formatRupiah(beban.bebanBulanDepan)}
+            </span>
+          </p>
+        </Kartu>
       </div>
     </section>
   )

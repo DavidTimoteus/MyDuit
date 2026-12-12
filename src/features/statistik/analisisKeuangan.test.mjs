@@ -118,7 +118,7 @@ cek('default wajib dari kategori bawaan, penanda lokal per user', () => {
   assert.deepEqual(muatWajib('u2', storage), {})
 })
 
-cek('rasio cicilan vs penghasilan tercatat rata-rata 3 bulan penuh', () => {
+cek('beban bulan ini = cicilan terjadwal + utang jatuh tempo/lewat, vs rata-rata 3 bulan penuh', () => {
   const transaksi = ['2026-09', '2026-10', '2026-11'].map((mk) => (
     { jenis: 'pemasukan', kategoriId: 'kGaji', jumlah: 10000000, tanggal: `${mk}-01` }
   ))
@@ -130,13 +130,81 @@ cek('rasio cicilan vs penghasilan tercatat rata-rata 3 bulan penuh', () => {
       { id: 'u3', namaPihak: 'Utang Teman', sisa: 2000000, tipe: 'Utang', tglJatuhTempo: '2026-12-10' },
     ],
   })
-  assert.equal(r.beban.cicilanBulanan, 1800000)
+  assert.equal(r.beban.cicilanBulanIni, 1800000)
+  assert.equal(r.beban.utangBulanIni, 2000000)
+  assert.equal(r.beban.bebanBulanIni, 3800000)
   assert.equal(r.beban.penghasilanRata, 10000000)
-  assert.equal(r.beban.rasio, 0.18)
+  assert.equal(r.beban.rasio, 0.38)
+  assert.equal(r.beban.cicilanBulanDepan, 1800000)
+  assert.equal(r.beban.utangBulanDepan, 0)
+  assert.equal(r.beban.bebanBulanDepan, 1800000)
   assert.equal(r.beban.cicilanKonsumtif, 300000)
   assert.deepEqual(r.beban.konsumtifTerdeteksi, ['Paylater Belanja'])
-  assert.equal(r.beban.utangTanpaCicilanJumlah, 1)
+  assert.equal(r.beban.belumTerjadwalJumlah, 0)
   assert.equal(r.kendali.lewatTempo, 1)
+})
+
+const GAJI_1JT = ['2026-09', '2026-10', '2026-11'].map((mk) => (
+  { jenis: 'pemasukan', kategoriId: 'kGaji', jumlah: 1000000, tanggal: `${mk}-01` }
+))
+
+cek('contoh: cicilan bulan depan 230rb + utang jatuh tempo bulan depan 70rb = beban bulan depan 300rb, persen bulan ini bersih', () => {
+  const r = hitungAnalisis({
+    now: NOW, kategoriList: KAT, transaksi: GAJI_1JT,
+    utangList: [
+      // Sudah bayar bulan ini -> cicilan berikutnya terjadwal bulan depan.
+      { id: 'u1', namaPihak: 'Cicilan Barang', sisa: 460000, tipe: 'Cicilan', cicilanPerBulan: 230000, tglJatuhTempo: '2026-12-15', terakhirBayar: '2026-12-08' },
+      { id: 'u2', namaPihak: 'Utang Teman', sisa: 70000, tipe: 'Utang', tglJatuhTempo: '2027-01-10' },
+    ],
+  })
+  assert.equal(r.beban.cicilanBulanDepan, 230000)
+  assert.equal(r.beban.utangBulanDepan, 70000)
+  assert.equal(r.beban.bebanBulanDepan, 300000)
+  assert.equal(r.beban.bebanBulanIni, 0)
+  assert.equal(r.beban.rasio, 0)
+})
+
+cek('utang jatuh tempo bulan ini masuk persen, lewat tempo dihitung sekali di bulan berjalan', () => {
+  const r = hitungAnalisis({
+    now: NOW, kategoriList: KAT, transaksi: GAJI_1JT,
+    utangList: [
+      { id: 'u1', namaPihak: 'Tempo Bulan Ini', sisa: 500000, tipe: 'Utang', tglJatuhTempo: '2026-12-20' },
+      { id: 'u2', namaPihak: 'Sudah Lewat', sisa: 300000, tipe: 'Utang', tglJatuhTempo: '2026-11-20' },
+    ],
+  })
+  assert.equal(r.beban.utangBulanIni, 800000)
+  assert.equal(r.beban.bebanBulanIni, 800000)
+  assert.equal(r.beban.rasio, 0.8)
+  assert.equal(r.beban.bebanBulanDepan, 0)
+})
+
+cek('tanpa tanggal jatuh tempo belum terjadwal tidak masuk persen, piutang tidak pernah masuk', () => {
+  const r = hitungAnalisis({
+    now: NOW, kategoriList: KAT, transaksi: GAJI_1JT,
+    utangList: [
+      { id: 'u1', namaPihak: 'Tanpa Tanggal', sisa: 400000, tipe: 'Utang' },
+      { id: 'p1', namaPihak: 'Piutang Teman', sisa: 900000, tipe: 'Utang', arah: 'piutang', tglJatuhTempo: '2026-12-20' },
+      { id: 'p2', namaPihak: 'Piutang Dicicil', sisa: 300000, tipe: 'Cicilan', cicilanPerBulan: 100000, arah: 'piutang', tglJatuhTempo: '2026-12-15' },
+    ],
+  })
+  assert.equal(r.beban.bebanBulanIni, 0)
+  assert.equal(r.beban.bebanBulanDepan, 0)
+  assert.equal(r.beban.rasio, 0)
+  assert.equal(r.beban.belumTerjadwalJumlah, 1)
+  assert.equal(r.beban.belumTerjadwalSisa, 400000)
+})
+
+cek('cicilan sisa lebih kecil dari cicilan per bulan dibatasi sisa, tidak dobel', () => {
+  const r = hitungAnalisis({
+    now: NOW, kategoriList: KAT, transaksi: GAJI_1JT,
+    utangList: [
+      { id: 'u1', namaPihak: 'Hampir Lunas', sisa: 100000, tipe: 'Cicilan', cicilanPerBulan: 230000, tglJatuhTempo: '2026-12-15' },
+    ],
+  })
+  assert.equal(r.beban.cicilanBulanIni, 100000)
+  assert.equal(r.beban.bebanBulanIni, 100000)
+  assert.equal(r.beban.cicilanBulanDepan, 0)
+  assert.equal(r.beban.rasio, 0.1)
 })
 
 cek('baseline penghasilan persentil rendah, bukan rata-rata', () => {

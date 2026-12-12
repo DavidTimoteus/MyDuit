@@ -58,7 +58,9 @@ function lunas(t) {
 // Jadwal bayaran berikutnya satu utang/cicilan/piutang aktif, berurutan,
 // sampai akhir bulan depan (cukup untuk kewajiban bulan ini + forecast).
 // Setiap entri: { tanggal: Date, nominal, tanpaTempo }.
-function jadwalBayaran(t, now, akhirBulanDepan) {
+// Diekspor agar Beban Utang (analisisKeuangan.js) memakai jadwal yang
+// sama persis, bukan salinan logika kedua.
+export function jadwalBayaran(t, now, akhirBulanDepan) {
   const sisa = Math.max(0, angka(t.sisa))
   const perBulan = Math.max(0, angka(t.cicilanPerBulan))
   const cicilan = t.tipe === 'Cicilan'
