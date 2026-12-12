@@ -210,9 +210,12 @@ export async function jalankanRencana(uid, rencana, deps = {}) {
 // lokal optimistis sama persis dengan yang ditulis RPC server (aset,
 // investasi_transaksi, baris transaksi pokok/fee/hasil) supaya pull
 // menimpanya tanpa dobel dan saldo lokal bergerak tepat sekali.
-import { beliInvestasi, jualInvestasi, tukarInvestasi } from '../features/investasi/investasi.js'
+import {
+  barisTunaiInvestasi, beliInvestasi, jualInvestasi, koreksiAsetInvestasi,
+  koreksiInvestasi, peranKeIdTunai, tukarInvestasi,
+} from '../features/investasi/investasi.js'
 
-const fmtJumlahInv = (n) => String(Number(n)).replace('.', ',')
+const fmtJumlahInv = (n) => Number(n).toFixed(8).replace(/\.?0+$/, '').replace('.', ',')
 function barisAsetInv(aset, lama) {
   return {
     tabel: 'investasi_aset',
@@ -254,7 +257,8 @@ function barisInvTransaksi(t, extra = {}) {
       transaksi_pokok_tujuan_id: extra.txPokokTujuanId || null,
       transaksi_fee_id: extra.txFeeId || null,
       transaksi_hasil_id: extra.txHasilId || null,
-      version: 1, updated_at: sekarang(), deleted_at: null,
+      version: 1, created_at: t.createdAt || sekarang(),
+      updated_at: sekarang(), deleted_at: null,
     },
   }
 }
@@ -432,5 +436,240 @@ export function rencanaInvestasiHarga({ aset, harga }) {
     },
     baris: [barisAsetInv({ ...aset, hargaSekarang: Math.round(harga) }, aset)],
     penyesuaianAkun: [],
+  }
+}
+
+// --- Koreksi investasi (0044): rencana optimistis = cermin RPC
+// investasi_koreksi / investasi_aset_koreksi. Replay murni dari
+// investasi.js menentukan aset akhir, transaksi berubah, dan baris
+// tunai yang seharusnya ada; di sini baris tunai lama dibandingkan
+// satu-satu (update / muncul dengan id baru dari klien / hilang
+// soft-delete) supaya lokal persis hasil server sesudah pull.
+function kategoriTunaiKoreksi(kategori, tunai) {
+  if (!kategori) return null
+  if (tunai.peran === 'pokok') {
+    return tunai.jenis === 'pemasukan' ? kategori.pokokMasuk : kategori.pokokKeluar
+  }
+  if (tunai.peran === 'pokok_tujuan') return kategori.tujuan
+  if (tunai.peran === 'fee') return kategori.fee
+  return tunai.jenis === 'pemasukan' ? kategori.hasilMasuk : kategori.hasilKeluar
+}
+
+function barisTxKoreksi(tunai, id, kategoriId, lama) {
+  const dasar = barisTxInv({
+    id, jenis: tunai.jenis, jumlah: tunai.jumlah, akunId: tunai.akunId,
+    kategoriId, tanggal: tunai.tanggal, jam: tunai.jam, catatan: tunai.catatan,
+    investasiId: tunai.investasiId, tipe: tunai.tipe, peran: tunai.peran,
+  })
+  return {
+    tabel: 'transaksi',
+    data: {
+      ...dasar.data,
+      version: lama ? (lama.version || 0) + 1 : 1,
+      created_at: lama?.createdAt || sekarang(),
+      updated_at: sekarang(), deleted_at: null,
+    },
+  }
+}
+
+function barisTxHapusKoreksi(lama) {
+  return {
+    tabel: 'transaksi',
+    data: {
+      id: lama.id, jenis: lama.jenis, jumlah: Math.round(lama.jumlah),
+      akun_id: lama.akunId, dari_id: null, ke_id: null,
+      kategori_id: lama.kategoriId || null, utang_id: null,
+      pembayaran_utang_id: null,
+      investasi_transaksi_id: lama.investasiTransaksiId,
+      investasi_tipe: lama.investasiTipe || null,
+      investasi_peran: lama.investasiPeran || null,
+      tanggal: lama.tanggal, jam: lama.jam || '00:00',
+      catatan: lama.catatan || '', ref_struk: null,
+      version: (lama.version || 0) + 1,
+      created_at: lama.createdAt || sekarang(),
+      updated_at: sekarang(), deleted_at: sekarang(),
+    },
+  }
+}
+
+const samaTunai = (lama, tunai, kategoriId) => lama
+  && lama.jenis === tunai.jenis && Math.round(lama.jumlah) === tunai.jumlah
+  && lama.akunId === tunai.akunId && (lama.kategoriId || null) === (kategoriId || null)
+  && lama.tanggal === tunai.tanggal && (lama.jam || '00:00') === (tunai.jam || '00:00')
+  && (lama.catatan || '') === tunai.catatan
+
+export function rencanaInvestasiKoreksi({
+  asetList, transaksiList, tunaiList, targetId, aksi, perubahan = {},
+  kategori = null, idBaruTunai = {}, buatId = null,
+}) {
+  const hasil = koreksiInvestasi({ asetList, transaksiList, targetId, aksi, perubahan })
+  const lamaPeta = new Map((transaksiList || []).map((t) => [t.id, t]))
+  const tunaiPeta = new Map((tunaiList || []).filter((t) => t && !t.deleted).map((t) => [t.id, t]))
+  const baris = []
+  const txBaruIds = {}
+  const pointerBaru = new Map() // investasiId -> {peran: id|null}
+  const diinginkan = new Set()
+  for (const tunai of hasil.tunai) {
+    const kunci = `${tunai.investasiId}:${tunai.peran}`
+    diinginkan.add(kunci)
+    const lamaTx = lamaPeta.get(tunai.investasiId)
+    const idLama = lamaTx?.[peranKeIdTunai(tunai.peran)] || null
+    const lama = idLama ? tunaiPeta.get(idLama) : null
+    const kategoriId = kategoriTunaiKoreksi(kategori, tunai) || lama?.kategoriId || null
+    let id = idLama
+    if (!lama) {
+      id = idBaruTunai[kunci] || (buatId ? buatId() : globalThis.crypto.randomUUID())
+      txBaruIds[kunci] = wajibUuid(id, 'txBaruId')
+      baris.push(barisTxKoreksi(tunai, id, kategoriId, null))
+    } else if (!samaTunai(lama, tunai, kategoriId)) {
+      baris.push(barisTxKoreksi(tunai, id, kategoriId, lama))
+    }
+    if (!pointerBaru.has(tunai.investasiId)) pointerBaru.set(tunai.investasiId, {})
+    pointerBaru.get(tunai.investasiId)[tunai.peran] = id
+  }
+  // Baris tunai replay/target yang tidak lagi diinginkan: soft-delete.
+  const idReplay = new Set([...hasil.transaksiReplay.map((t) => t.id), targetId])
+  for (const lama of tunaiList || []) {
+    if (!lama || lama.deleted || !idReplay.has(lama.investasiTransaksiId)) continue
+    if (diinginkan.has(`${lama.investasiTransaksiId}:${lama.investasiPeran}`)) continue
+    baris.push(barisTxHapusKoreksi(lama))
+  }
+  // Transaksi investasi berubah (target selalu) + yang pointer tunainya
+  // berubah; version naik sekali.
+  const berubahId = new Set(hasil.transaksiBerubah.map((t) => t.id))
+  for (const t of hasil.transaksiReplay) {
+    const pointer = pointerBaru.get(t.id) || {}
+    const pointerBeda = ['pokok', 'pokok_tujuan', 'fee', 'hasil'].some((peran) =>
+      (pointer[peran] || null) !== (lamaPeta.get(t.id)?.[peranKeIdTunai(peran)] || null))
+    if (!berubahId.has(t.id) && !pointerBeda) continue
+    const dasar = barisInvTransaksi(
+      { ...t, rekeningId: t.akunId },
+      {
+        txPokokId: pointer.pokok || null,
+        txPokokTujuanId: pointer.pokok_tujuan || null,
+        txFeeId: pointer.fee || null,
+        txHasilId: pointer.hasil || null,
+      },
+    )
+    baris.push({
+      tabel: 'investasi_transaksi',
+      data: {
+        ...dasar.data,
+        version: (lamaPeta.get(t.id)?.version || 0) + 1,
+        created_at: t.createdAt || lamaPeta.get(t.id)?.createdAt || sekarang(),
+        updated_at: sekarang(), deleted_at: null,
+      },
+    })
+  }
+  if (hasil.transaksiDihapus) {
+    const t = hasil.transaksiDihapus
+    const dasar = barisInvTransaksi({ ...t, rekeningId: t.akunId }, {
+      txPokokId: t.transaksiPokokId, txPokokTujuanId: t.transaksiPokokTujuanId,
+      txFeeId: t.transaksiFeeId, txHasilId: t.transaksiHasilId,
+    })
+    baris.push({
+      tabel: 'investasi_transaksi',
+      data: {
+        ...dasar.data, version: (t.version || 0) + 1,
+        created_at: t.createdAt || sekarang(),
+        updated_at: sekarang(), deleted_at: sekarang(),
+      },
+    })
+  }
+  for (const aset of hasil.asetTerdampak) {
+    baris.push(barisAsetInv(aset, { version: aset.version - 1 }))
+  }
+  const asetLama = (asetList || []).find((a) => a.id === hasil.targetLama.asetId)
+  const tujuanLama = hasil.targetLama.asetTujuanId
+    ? (asetList || []).find((a) => a.id === hasil.targetLama.asetTujuanId) : null
+  const target = hasil.target
+  return {
+    op: {
+      tipe: 'investasi_koreksi',
+      data: {
+        aksi, investasiId: wajibUuid(targetId),
+        asetId: wajibUuid(hasil.targetLama.asetId),
+        asetTujuanId: hasil.targetLama.asetTujuanId || null,
+        namaAset: asetLama?.nama || '',
+        jumlah: target ? target.jumlahSatuan : null,
+        harga: target ? Math.round(target.hargaPerSatuan) : null,
+        fee: target ? target.fee : null,
+        akunId: target ? wajibUuid(target.akunId) : null,
+        akunLamaId: hasil.targetLama.akunId || null,
+        tanggal: target ? target.tanggal : null,
+        jumlahTujuan: target?.jumlahTujuan ?? null,
+        hargaTujuan: target?.hargaTujuan == null ? null : Math.round(target.hargaTujuan),
+        kategoriPokokMasukId: kategori?.pokokMasuk || null,
+        kategoriPokokKeluarId: kategori?.pokokKeluar || null,
+        kategoriTujuanId: kategori?.tujuan || null,
+        kategoriFeeId: kategori?.fee || null,
+        kategoriHasilMasukId: kategori?.hasilMasuk || null,
+        kategoriHasilKeluarId: kategori?.hasilKeluar || null,
+        txBaruIds,
+        baseVersion: asetLama?.version ?? null,
+        baseVersionTujuan: tujuanLama?.version ?? null,
+        terdampakInvestasiIds: baris.filter((b) => b.tabel === 'investasi_transaksi')
+          .map((b) => b.data.id),
+        terdampakTxIds: baris.filter((b) => b.tabel === 'transaksi').map((b) => b.data.id),
+        terdampakAkunIds: [...new Set([
+          hasil.targetLama.akunId, target?.akunId,
+          ...hasil.penyesuaianAkun.map((p) => p.akunId),
+        ].filter(Boolean))],
+      },
+    },
+    baris,
+    penyesuaianAkun: hasil.penyesuaianAkun,
+    hasilKoreksi: hasil,
+  }
+}
+
+export function rencanaInvestasiAsetKoreksi({
+  asetList, transaksiList, tunaiList, asetId, aksi, perubahan = {},
+}) {
+  const hasil = koreksiAsetInvestasi({ asetList, transaksiList, asetId, aksi, perubahan })
+  const baris = []
+  if (aksi === 'hapus') {
+    const dasar = barisAsetInv(hasil.asetLama, hasil.asetLama)
+    baris.push({
+      tabel: 'investasi_aset',
+      data: { ...dasar.data, updated_at: sekarang(), deleted_at: sekarang() },
+    })
+  } else {
+    baris.push(barisAsetInv(hasil.aset, { version: hasil.aset.version - 1 }))
+    // Nama/satuan baru mengubah catatan baris tunai terkait; hitung
+    // ulang formula catatan, hanya baris yang benar-benar berubah.
+    const asetPeta = new Map((asetList || []).map((a) =>
+      [a.id, a.id === asetId ? hasil.aset : a]))
+    const tunaiPeta = new Map((tunaiList || []).filter((t) => t && !t.deleted).map((t) => [t.id, t]))
+    for (const t of transaksiList || []) {
+      if (!t || t.deleted || (t.asetId !== asetId && t.asetTujuanId !== asetId)) continue
+      const diinginkan = barisTunaiInvestasi(
+        t, asetPeta.get(t.asetId), asetPeta.get(t.asetTujuanId))
+      for (const tunai of diinginkan) {
+        const id = t[peranKeIdTunai(tunai.peran)]
+        const lama = id ? tunaiPeta.get(id) : null
+        if (lama && (lama.catatan || '') !== tunai.catatan) {
+          baris.push(barisTxKoreksi(
+            { ...tunai, jenis: lama.jenis, jumlah: lama.jumlah, akunId: lama.akunId, tanggal: lama.tanggal, jam: lama.jam },
+            id, lama.kategoriId || null, lama))
+        }
+      }
+    }
+  }
+  return {
+    op: {
+      tipe: 'investasi_aset_koreksi',
+      data: {
+        aksi, asetId: wajibUuid(asetId),
+        nama: hasil.aset?.nama || hasil.asetLama.nama,
+        jenis: hasil.aset?.jenis || hasil.asetLama.jenis,
+        satuan: hasil.aset?.satuan || hasil.asetLama.satuan,
+        baseVersion: hasil.asetLama.version ?? null,
+        terdampakTxIds: baris.filter((b) => b.tabel === 'transaksi').map((b) => b.data.id),
+      },
+    },
+    baris,
+    penyesuaianAkun: [],
+    hasilKoreksi: hasil,
   }
 }

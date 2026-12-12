@@ -3,8 +3,9 @@
 // nilai untuk delta saldo) dibaca dari IndexedDB lokal; tulisan menjadi op
 // outbox idempoten + baris optimistis lewat supabaseMutasi.
 import {
-  jalankanRencana, namaKategoriBayar, rencanaBayarUtang, rencanaInvestasiBeli,
-  rencanaInvestasiHarga, rencanaInvestasiJual, rencanaInvestasiTukar,
+  jalankanRencana, namaKategoriBayar, rencanaBayarUtang, rencanaInvestasiAsetKoreksi,
+  rencanaInvestasiBeli, rencanaInvestasiHarga, rencanaInvestasiJual,
+  rencanaInvestasiKoreksi, rencanaInvestasiTukar,
   rencanaPindahSaldo, rencanaTransaksi, rencanaUmum,
 } from './supabaseMutasi.js'
 import {
@@ -16,6 +17,7 @@ import { cariDuplikatKategori, normalisasiNamaKategori } from './kategori.js'
 import { wajibSaldoCukup } from './saldoAkun.js'
 import { isoHariIni, jamSekarang } from './format.js'
 import { t as tr } from './i18n.js'
+import { koreksiAsetInvestasi, koreksiInvestasi } from '../features/investasi/investasi.js'
 
 const PETA = {
   akun: barisKeAkun, kategori: barisKeKategori, transaksi: barisKeTransaksi,
@@ -499,9 +501,98 @@ export function buatFacadeSupabase(deps = {}) {
     return aset.id
   }
 
+  // --- Koreksi investasi (0044): replay riwayat aset terdampak.
+  async function konteksInvestasi(uid) {
+    const [aset, transaksi, tunai] = await Promise.all([
+      daftar('investasi_aset', uid), daftar('investasi_transaksi', uid),
+      daftar('transaksi', uid),
+    ])
+    return {
+      asetList: aset.map(barisKeInvestasiAset),
+      transaksiList: transaksi.map(barisKeInvestasiTransaksi),
+      tunaiList: tunai.map(barisKeTransaksi).filter((t) => t.investasiTransaksiId),
+    }
+  }
+  function galatKoreksiInvestasi(err) {
+    const pesan = String(err?.message || '')
+    if (pesan === 'koreksi-merusak-riwayat') return new Error(tr('investasi_koreksi_merusak'))
+    if (pesan === 'aset-masih-punya-transaksi') return new Error(tr('investasi_aset_masih_riwayat'))
+    if (pesan === 'tidak-ditemukan') {
+      return new Error(tr('err_tidak_ditemukan_lokal', { label: tr('investasi_judul') }))
+    }
+    if (pesan === 'transaksi-terhapus' || pesan === 'sudah-terhapus') {
+      return new Error(tr('konflik_alasan_investasi_sudah_terhapus'))
+    }
+    return err
+  }
+  async function koreksiTransaksiInvestasi(uid, aksi, { investasiId, ...perubahan }) {
+    const konteks = await konteksInvestasi(uid)
+    const perubahanPenuh = aksi === 'edit' ? {
+      jumlahSatuan: perubahan.jumlah, hargaPerSatuan: perubahan.harga,
+      fee: perubahan.fee ?? 0, akunId: perubahan.akunId,
+      tanggal: perubahan.tanggal,
+      jumlahTujuan: perubahan.jumlahTujuan, hargaTujuan: perubahan.hargaTujuan,
+    } : {}
+    // Validasi replay DULU: koreksi yang merusak riwayat ditolak lokal
+    // sebelum kategori/op apa pun dibuat.
+    try {
+      koreksiInvestasi({ ...konteks, targetId: investasiId, aksi, perubahan: perubahanPenuh })
+    } catch (err) { throw galatKoreksiInvestasi(err) }
+    if (aksi === 'edit') {
+      await wajibLokal('akun', uid, perubahan.akunId, tr('rekening_satu'))
+    }
+    const [pokokMasuk, pokokKeluar, fee, hasilMasuk, hasilKeluar] = await Promise.all([
+      ambilAtauBuatKategori(uid, 'Investasi', 'pemasukan').catch(() => null),
+      ambilAtauBuatKategori(uid, 'Investasi', 'pengeluaran').catch(() => null),
+      ambilAtauBuatKategori(uid, 'Biaya investasi', 'pengeluaran').catch(() => null),
+      ambilAtauBuatKategori(uid, 'Hasil investasi', 'pemasukan').catch(() => null),
+      ambilAtauBuatKategori(uid, 'Hasil investasi', 'pengeluaran').catch(() => null),
+    ])
+    let rencana
+    try {
+      rencana = rencanaInvestasiKoreksi({
+        ...konteks, targetId: investasiId, aksi, perubahan: perubahanPenuh,
+        kategori: {
+          pokokMasuk, pokokKeluar, tujuan: pokokKeluar, fee, hasilMasuk, hasilKeluar,
+        },
+        buatId,
+      })
+    } catch (err) { throw galatKoreksiInvestasi(err) }
+    // Guard saldo akhir tidak minus ada di jalankan() (delta negatif
+    // per rekening) + RPC server; di sini cukup antre rencananya.
+    await jalankan(uid, rencana)
+    return investasiId
+  }
+  async function editInvestasiTransaksi(uid, data) {
+    return koreksiTransaksiInvestasi(uid, 'edit', data)
+  }
+  async function hapusInvestasiTransaksi(uid, { investasiId }) {
+    return koreksiTransaksiInvestasi(uid, 'hapus', { investasiId })
+  }
+  async function koreksiAset(uid, aksi, { asetId, nama, jenis, satuan }) {
+    const konteks = await konteksInvestasi(uid)
+    try {
+      koreksiAsetInvestasi({
+        ...konteks, asetId, aksi, perubahan: { nama, jenis, satuan },
+      })
+    } catch (err) { throw galatKoreksiInvestasi(err) }
+    await jalankan(uid, rencanaInvestasiAsetKoreksi({
+      ...konteks, asetId, aksi, perubahan: { nama, jenis, satuan },
+    }))
+    return asetId
+  }
+  async function editInvestasiAset(uid, data) {
+    return koreksiAset(uid, 'edit', data)
+  }
+  async function hapusInvestasiAset(uid, { asetId }) {
+    return koreksiAset(uid, 'hapus', { asetId })
+  }
+
   return {
     tambahAkun, updateAkun, hapusAkun, simpanTransaksi, updateTransaksi, cariTransaksiByRefStruk,
     beliInvestasi, jualInvestasi, tukarInvestasi, perbaruiHargaInvestasi,
+    editInvestasiTransaksi, hapusInvestasiTransaksi,
+    editInvestasiAset, hapusInvestasiAset,
     hapusTransaksi, hapusTransaksiMassal, pindahSaldo, hapusPindahSaldo,
     simpanBudget, hapusBudget, simpanUtang, hapusUtang, ambilAtauBuatKategori,
     cekPemakaianKategori, updateKategori, hapusKategori, bayarUtang, seedKategori,

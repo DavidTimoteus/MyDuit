@@ -50,11 +50,11 @@ export function konfigurasiSupabase(env = {
 // migrasi 0014-0033 memeriksa katalog). Tanpa gerbang ini, deploy
 // VITE_BACKEND=supabase sebelum migrasi terpasang menulis lewat RPC lama
 // yang belum tertutup insert/update langsungnya.
-export const VERSI_MIGRASI_MINIMUM = 43
+export const VERSI_MIGRASI_MINIMUM = 44
 const BUKTI_MIGRASI = [
   'guard_multi_tabel', 'status_utang_turunan', 'update_langsung_tertutup',
   'rebuild_tanpa_bump_palsu', 'kunci_basis_mata_uang', 'grant_berbahaya_tertutup',
-  'fungsi_internal_tertutup', 'delete_langsung_tertutup', 'guard_kategori_terpakai', 'guard_baris_aktif', 'guard_transaksi_aktif', 'guard_pembayaran_aktif', 'guard_utang_tertaut', 'guard_total_utang', 'guard_op_racun', 'guard_hapus_khusus', 'guard_tautkan_impor', 'guard_op_racun_umum', 'guard_op_tidak_diizinkan', 'impor_ulang_rekening', 'impor_ulang_pindah', 'jam_bayar_cicilan', 'guard_saldo_tidak_minus', 'investasi_0043',
+  'fungsi_internal_tertutup', 'delete_langsung_tertutup', 'guard_kategori_terpakai', 'guard_baris_aktif', 'guard_transaksi_aktif', 'guard_pembayaran_aktif', 'guard_utang_tertaut', 'guard_total_utang', 'guard_op_racun', 'guard_hapus_khusus', 'guard_tautkan_impor', 'guard_op_racun_umum', 'guard_op_tidak_diizinkan', 'impor_ulang_rekening', 'impor_ulang_pindah', 'jam_bayar_cicilan', 'guard_saldo_tidak_minus', 'investasi_0043', 'investasi_0044',
 ]
 export function validasiPenandaMigrasi(penanda) {
   const versi = Number(penanda?.versi)
@@ -282,6 +282,38 @@ export function buatAdaptorSupabase({ url: urlMentah, anonKey, token, fetchFn = 
         body: JSON.stringify({
           p_op_id: p.opId, p_aset_id: p.asetId, p_harga: p.harga,
           p_base_version: p.baseVersion ?? null,
+        }),
+      })
+    },
+    async investasiKoreksi(p) {
+      return panggil('/rest/v1/rpc/investasi_koreksi', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_op_id: p.opId, p_aksi: p.aksi, p_investasi_id: p.investasiId,
+          p_jumlah: p.jumlah ?? null, p_harga: p.harga ?? null,
+          p_fee: p.fee ?? null, p_akun_id: p.akunId || null,
+          p_tanggal: p.tanggal || null,
+          p_jumlah_tujuan: p.jumlahTujuan ?? null,
+          p_harga_tujuan: p.hargaTujuan ?? null,
+          p_kategori_pokok_masuk_id: p.kategoriPokokMasukId || null,
+          p_kategori_pokok_keluar_id: p.kategoriPokokKeluarId || null,
+          p_kategori_tujuan_id: p.kategoriTujuanId || null,
+          p_kategori_fee_id: p.kategoriFeeId || null,
+          p_kategori_hasil_masuk_id: p.kategoriHasilMasukId || null,
+          p_kategori_hasil_keluar_id: p.kategoriHasilKeluarId || null,
+          p_tx_baru_ids: p.txBaruIds || {},
+          p_base_version: p.baseVersion ?? null,
+          p_base_version_tujuan: p.baseVersionTujuan ?? null,
+        }),
+      })
+    },
+    async investasiAsetKoreksi(p) {
+      return panggil('/rest/v1/rpc/investasi_aset_koreksi', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_op_id: p.opId, p_aksi: p.aksi, p_aset_id: p.asetId,
+          p_nama: p.nama || null, p_jenis: p.jenis || null,
+          p_satuan: p.satuan || null, p_base_version: p.baseVersion ?? null,
         }),
       })
     },

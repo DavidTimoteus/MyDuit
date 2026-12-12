@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import {
   rencanaTransaksi, rencanaUmum, rencanaPindahSaldo, rencanaBayarUtang, jalankanRencana,
+  rencanaInvestasiKoreksi, rencanaInvestasiAsetKoreksi,
 } from './supabaseMutasi.js'
+import { kunciOpTertunda } from './outbox.js'
 
 const AKUN = '11111111-1111-4111-8111-111111111111'
 const AKUN2 = '22222222-2222-4222-8222-222222222222'
@@ -173,6 +175,121 @@ assert.equal(r.baris[0].data.ref_struk, null)
     })
   } finally { delete globalThis.window }
   assert.deepEqual(terkirim, ['myduit:op-tertunda'])
+}
+
+// --- Koreksi investasi (0044): baris optimistis persis server ---
+{
+  const ASET = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  const T1 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+  const T2 = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+  const C1 = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+  const C2 = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+  const C3 = 'ffffffff-ffff-4fff-8fff-ffffffffffff'
+  const BARU = '99999999-9999-4999-8999-999999999999'
+  const asetList = [{
+    id: ASET, nama: 'Emas', jenis: 'emas', satuan: 'gram',
+    jumlah: 5, modalTotal: 500, hargaSekarang: 999, version: 2,
+  }]
+  const transaksiList = [
+    {
+      id: T1, asetId: ASET, tipe: 'beli', tanggal: '2026-12-01', jam: '10:00',
+      createdAt: '2026-12-01T03:00:00.000Z', jumlahSatuan: 10, hargaPerSatuan: 100,
+      nilaiTransaksi: 1000, fee: 0, akunId: AKUN, transaksiPokokId: C1, version: 1,
+    },
+    {
+      id: T2, asetId: ASET, tipe: 'jual', tanggal: '2026-12-02', jam: '10:00',
+      createdAt: '2026-12-02T03:00:00.000Z', jumlahSatuan: 5, hargaPerSatuan: 150,
+      nilaiTransaksi: 750, fee: 0, modalTerlepas: 500, untungRugiTerealisasi: 250,
+      akunId: AKUN, transaksiPokokId: C2, transaksiHasilId: C3, version: 1,
+    },
+  ]
+  const tunaiList = [
+    {
+      id: C1, jenis: 'pengeluaran', jumlah: 1000, akunId: AKUN, kategoriId: KAT,
+      tanggal: '2026-12-01', jam: '10:00', catatan: 'Emas · 10 gram',
+      investasiTransaksiId: T1, investasiTipe: 'beli', investasiPeran: 'pokok', version: 1,
+    },
+    {
+      id: C2, jenis: 'pemasukan', jumlah: 500, akunId: AKUN, kategoriId: KAT,
+      tanggal: '2026-12-02', jam: '10:00', catatan: 'Emas · 5 gram (modal kembali)',
+      investasiTransaksiId: T2, investasiTipe: 'jual', investasiPeran: 'pokok', version: 1,
+    },
+    {
+      id: C3, jenis: 'pemasukan', jumlah: 250, akunId: AKUN, kategoriId: KAT,
+      tanggal: '2026-12-02', jam: '10:00', catatan: 'Untung jual Emas',
+      investasiTransaksiId: T2, investasiTipe: 'jual', investasiPeran: 'hasil', version: 1,
+    },
+  ]
+  const kategori = {
+    pokokMasuk: KAT, pokokKeluar: KAT, tujuan: KAT, fee: KAT,
+    hasilMasuk: KAT, hasilKeluar: KAT,
+  }
+  const konteks = { asetList, transaksiList, tunaiList, kategori, buatId: () => BARU }
+
+  // Edit harga beli: replay mengubah pokok jual + flip hasil.
+  r = rencanaInvestasiKoreksi({
+    ...konteks, targetId: T1, aksi: 'edit', perubahan: { hargaPerSatuan: 200 },
+  })
+  assert.equal(r.op.tipe, 'investasi_koreksi')
+  assert.equal(r.op.data.baseVersion, 2)
+  assert.deepEqual(r.penyesuaianAkun, [{ akunId: AKUN, delta: -1000 }])
+  const barisTx = Object.fromEntries(
+    r.baris.filter((b) => b.tabel === 'transaksi').map((b) => [b.data.id, b.data]))
+  assert.equal(barisTx[C1].jumlah, 2000)
+  assert.equal(barisTx[C1].version, 2)
+  assert.equal(barisTx[C2].jumlah, 1000)
+  assert.equal(barisTx[C3].jenis, 'pengeluaran')
+  assert.equal(barisTx[C3].catatan, 'Rugi jual Emas')
+  const barisAset = r.baris.find((b) => b.tabel === 'investasi_aset')
+  assert.equal(barisAset.data.modal_total, 1000)
+  assert.equal(barisAset.data.harga_sekarang, 999)
+  assert.equal(barisAset.data.version, 3)
+  const kunci = kunciOpTertunda([r.op])
+  for (const k of [`investasi_aset:${ASET}`, `investasi_transaksi:${T1}`,
+    `investasi_transaksi:${T2}`, `transaksi:${C1}`, `transaksi:${C3}`, `akun:${AKUN}`]) {
+    assert.ok(kunci.has(k), `kunci tertunda ${k}`)
+  }
+
+  // Fee 0 -> 50: baris fee baru id dari klien + pointer transaksi.
+  r = rencanaInvestasiKoreksi({
+    ...konteks, targetId: T1, aksi: 'edit', perubahan: { fee: 50 },
+  })
+  assert.equal(r.op.data.txBaruIds[`${T1}:fee`], BARU)
+  const feeBaru = r.baris.find((b) => b.tabel === 'transaksi' && b.data.id === BARU)
+  assert.equal(feeBaru.data.jumlah, 50)
+  assert.equal(feeBaru.data.version, 1)
+  const txT1 = r.baris.find((b) => b.tabel === 'investasi_transaksi' && b.data.id === T1)
+  assert.equal(txT1.data.transaksi_fee_id, BARU)
+  assert.ok(kunciOpTertunda([r.op]).has(`transaksi:${BARU}`))
+
+  // Hapus jual: soft-delete transaksi investasi + baris tunainya.
+  r = rencanaInvestasiKoreksi({ ...konteks, targetId: T2, aksi: 'hapus' })
+  const hapusInv = r.baris.find((b) => b.tabel === 'investasi_transaksi')
+  assert.ok(hapusInv.data.deleted_at)
+  assert.equal(hapusInv.data.version, 2)
+  assert.ok(r.baris.filter((b) => b.tabel === 'transaksi')
+    .every((b) => b.data.deleted_at))
+  assert.deepEqual(r.penyesuaianAkun, [{ akunId: AKUN, delta: -750 }])
+
+  // Rename aset: catatan baris tunai terkait ikut berubah.
+  r = rencanaInvestasiAsetKoreksi({
+    asetList, transaksiList, tunaiList, asetId: ASET, aksi: 'edit',
+    perubahan: { nama: 'Emas Antam', jenis: 'emas', satuan: 'gram' },
+  })
+  assert.equal(r.op.tipe, 'investasi_aset_koreksi')
+  const catatanBaru = r.baris.filter((b) => b.tabel === 'transaksi')
+    .map((b) => b.data.catatan)
+  assert.ok(catatanBaru.includes('Emas Antam · 10 gram'))
+  assert.ok(catatanBaru.includes('Untung jual Emas Antam'))
+  assert.ok(kunciOpTertunda([r.op]).has(`transaksi:${C1}`))
+
+  // Hapus aset riwayat kosong: soft-delete aset saja.
+  r = rencanaInvestasiAsetKoreksi({
+    asetList: [{ ...asetList[0], jumlah: 0, modalTotal: 0 }],
+    transaksiList: [], tunaiList: [], asetId: ASET, aksi: 'hapus',
+  })
+  assert.equal(r.baris.length, 1)
+  assert.ok(r.baris[0].data.deleted_at)
 }
 
 console.log('supabaseMutasi.test: OK')

@@ -159,6 +159,8 @@ export function buatPengirim(adaptor) {
     if (op.tipe === 'investasi_jual') return adaptor.investasiJual({ opId: op.opId, ...op.data })
     if (op.tipe === 'investasi_tukar') return adaptor.investasiTukar({ opId: op.opId, ...op.data })
     if (op.tipe === 'investasi_harga') return adaptor.investasiHarga({ opId: op.opId, ...op.data })
+    if (op.tipe === 'investasi_koreksi') return adaptor.investasiKoreksi({ opId: op.opId, ...op.data })
+    if (op.tipe === 'investasi_aset_koreksi') return adaptor.investasiAsetKoreksi({ opId: op.opId, ...op.data })
     return { status: 'tidak_valid' }
   }
 }

@@ -17,6 +17,8 @@ const LABEL_TIPE = {
   hapus_pembayaran_utang: 'konflik_hapus_pembayaran_utang',
   investasi_beli: 'investasi_beli_label_judul', investasi_jual: 'investasi_jual_label_judul',
   investasi_tukar: 'investasi_tukar_label_judul', investasi_harga: 'investasi_perbarui_harga',
+  investasi_koreksi: 'investasi_koreksi_label_judul',
+  investasi_aset_koreksi: 'investasi_aset_koreksi_label_judul',
 }
 const LABEL_AKSI = { insert: 'konflik_aksi_tambah', update: 'konflik_aksi_ubah', delete: 'konflik_aksi_hapus' }
 
@@ -51,6 +53,10 @@ const PENJELASAN_ALASAN = {
   aset_tidak_aktif: 'konflik_alasan_aset_tidak_aktif',
   investasi_tidak_valid: 'konflik_alasan_investasi_tidak_valid',
   transaksi_tertaut_investasi: 'konflik_alasan_transaksi_tertaut_investasi',
+  koreksi_merusak_riwayat: 'konflik_alasan_koreksi_merusak_riwayat',
+  aset_masih_punya_transaksi: 'konflik_alasan_aset_masih_punya_transaksi',
+  rekening_tidak_aktif: 'konflik_alasan_akun_tidak_aktif',
+  investasi_sudah_terhapus: 'konflik_alasan_investasi_sudah_terhapus',
 }
 export function pesanAlasanKonflik(hasil) {
   if (hasil?.alasan && PENJELASAN_ALASAN[hasil.alasan]) return t(PENJELASAN_ALASAN[hasil.alasan])
@@ -85,6 +91,10 @@ export function barisCiptaanOpKonflik(op) {
     if (op.tipe === 'investasi_tukar' && !d.baseVersionTujuan) {
       tambah('investasi_aset', d.asetTujuanId)
     }
+  } else if (op?.tipe === 'investasi_koreksi') {
+    // Baris tunai yang baru muncul karena koreksi hanya ada lokal bila
+    // server menolak; baris lama dipulihkan pull.
+    for (const id of Object.values(d.txBaruIds || {})) tambah('transaksi', id)
   } else if ((op?.tipe === 'umum' || op?.tipe === 'transaksi') && op?.aksi === 'insert') {
     tambah(op.tipe === 'umum' ? op.tabel : 'transaksi', op.id)
   }
@@ -100,6 +110,15 @@ export function targetVersiKonflik(op) {
   if (op?.tipe === 'koreksi_saldo') return { tabel: 'akun', id: d.akunId }
   if (op?.tipe === 'hapus_pindah_saldo' || op?.tipe === 'hapus_pembayaran_utang') {
     return { tabel: 'transaksi', id: d.transaksiId }
+  }
+  if (op?.tipe === 'investasi_aset_koreksi') {
+    return d.baseVersion ? { tabel: 'investasi_aset', id: d.asetId } : null
+  }
+  if (op?.tipe === 'investasi_koreksi') {
+    if (!d.baseVersion) return null
+    const target = { tabel: 'investasi_aset', id: d.asetId }
+    if (d.asetTujuanId) target.tujuan = { tabel: 'investasi_aset', id: d.asetTujuanId }
+    return target
   }
   if (['investasi_beli', 'investasi_jual', 'investasi_tukar', 'investasi_harga'].includes(op?.tipe)) {
     // Aset baru (baseVersion kosong) tidak bisa dikirim ulang di atas
@@ -126,9 +145,11 @@ export function ringkasKonflik(op) {
   const tambah = (label, nilai) => {
     if (nilai !== null && nilai !== undefined && nilai !== '') rincian.push({ label, nilai: String(nilai) })
   }
-  tambah(t('nama'), d.nama || d.nama_pihak)
+  tambah(t('nama'), d.nama || d.nama_pihak || d.namaAset)
   tambah(t('catatan'), d.catatan)
-  if (Number.isFinite(Number(d.jumlah)) && d.jumlah !== undefined) tambah(t('nominal'), `Rp${Number(d.jumlah).toLocaleString('id-ID')}`)
+  if (op?.tipe === 'investasi_koreksi') {
+    if (d.aksi) tambah(t('konflik_aksi_label'), t(d.aksi === 'hapus' ? 'konflik_aksi_hapus' : 'konflik_aksi_ubah'))
+  } else if (Number.isFinite(Number(d.jumlah)) && d.jumlah !== undefined) tambah(t('nominal'), `Rp${Number(d.jumlah).toLocaleString('id-ID')}`)
   if (Number.isFinite(Number(d.total)) && d.total !== undefined) tambah(t('total'), `Rp${Number(d.total).toLocaleString('id-ID')}`)
   if (Number.isFinite(Number(d.saldoBaru))) tambah(t('konflik_saldo_baru'), `Rp${Number(d.saldoBaru).toLocaleString('id-ID')}`)
   if (Number.isFinite(Number(d.batas))) tambah(t('konflik_batas'), `Rp${Number(d.batas).toLocaleString('id-ID')}`)
@@ -169,7 +190,7 @@ export function opPakaiVersiSaya(op, versiServer, versiTujuan) {
   if (op.tipe === 'transaksi' || op.tipe === 'umum') baru.baseVersion = Number(versiServer)
   else {
     baru.data = { ...op.data, baseVersion: cobaLagiSaldo ? null : Number(versiServer) }
-    if (op.tipe === 'investasi_tukar' && versiTujuan !== undefined) {
+    if ((op.tipe === 'investasi_tukar' || op.tipe === 'investasi_koreksi') && versiTujuan !== undefined) {
       baru.data.baseVersionTujuan = versiTujuan === null ? null : Number(versiTujuan)
     }
   }

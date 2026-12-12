@@ -83,3 +83,37 @@ assert.equal(tukarBaru.data.baseVersion, 9)
 assert.equal(tukarBaru.data.baseVersionTujuan, 4)
 assert.equal(opPakaiVersiSaya(tukarTujuanBaru, 9, null).data.baseVersionTujuan, null)
 console.log('konflikInfo tukar dua versi: lulus')
+
+// Koreksi investasi (0044): label, alasan, target dua aset, ghost tunai baru.
+const koreksi = {
+  tipe: 'investasi_koreksi',
+  data: {
+    aksi: 'edit', asetId: 'a-1', asetTujuanId: 'a-2', investasiId: 'inv-9',
+    namaAset: 'Emas', jumlah: 10, tanggal: '2026-12-01',
+    baseVersion: 2, baseVersionTujuan: 3, txBaruIds: { 'inv-9:fee': 'tx-baru' },
+  },
+  hasil: { status: 'tidak_valid', alasan: 'koreksi_merusak_riwayat' },
+}
+const ringkasKoreksi = ringkasKonflik(koreksi)
+assert.equal(ringkasKoreksi.judul, 'KOREKSI INVESTASI')
+assert.match(ringkasKoreksi.penjelasan, /tidak sah/)
+assert.equal(ringkasKoreksi.bisaPakaiSaya, false) // tidak_valid: jangan kirim ulang
+assert.ok(!ringkasKoreksi.rincian.some((x) => x.nilai === 'Rp10'))
+assert.deepEqual(targetVersiKonflik(koreksi), {
+  tabel: 'investasi_aset', id: 'a-1', tujuan: { tabel: 'investasi_aset', id: 'a-2' },
+})
+assert.deepEqual(barisCiptaanOpKonflik(koreksi), [{ tabel: 'transaksi', id: 'tx-baru' }])
+const koreksiKonflik = { ...koreksi, hasil: { status: 'konflik', version_server: 5 } }
+assert.equal(ringkasKonflik(koreksiKonflik).bisaPakaiSaya, true)
+const koreksiBaru = opPakaiVersiSaya(koreksiKonflik, 5, 7)
+assert.equal(koreksiBaru.data.baseVersion, 5)
+assert.equal(koreksiBaru.data.baseVersionTujuan, 7)
+const asetKoreksi = {
+  tipe: 'investasi_aset_koreksi',
+  data: { aksi: 'hapus', asetId: 'a-1', nama: 'Emas', baseVersion: 2 },
+  hasil: { status: 'tidak_valid', alasan: 'aset_masih_punya_transaksi' },
+}
+assert.equal(ringkasKonflik(asetKoreksi).judul, 'ASET INVESTASI')
+assert.match(ringkasKonflik(asetKoreksi).penjelasan, /masih punya transaksi/)
+assert.deepEqual(targetVersiKonflik(asetKoreksi), { tabel: 'investasi_aset', id: 'a-1' })
+console.log('konflikInfo koreksi investasi: lulus')

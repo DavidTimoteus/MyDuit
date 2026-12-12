@@ -3,6 +3,7 @@ import { IS_DEMO_UID } from '../../lib/mockData.js'
 import { konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
 import { barisKeInvestasiAset, barisKeInvestasiTransaksi } from '../../lib/supabaseDb.js'
 import { daftarBarisLokal } from '../../lib/supabaseSync.js'
+import { urutInvestasiTransaksi } from './investasi.js'
 
 // Aset + riwayat investasi: demo dari contoh panel (localStorage),
 // Supabase dari baris lokal hasil pull/optimistis. Firestore lama tidak
@@ -20,19 +21,19 @@ export const DATA_DEMO_INVESTASI = {
   ],
   transaksi: [
     {
-      id: 'inv-tx-1', asetId: 'inv-emas-contoh', tipe: 'beli', tanggal: '2026-12-10', jam: '10:00',
+      id: 'inv-tx-1', asetId: 'inv-emas-contoh', tipe: 'beli', tanggal: '2026-12-10', jam: '10:00', createdAt: '2026-12-10T03:00:00.000Z',
       jumlahSatuan: 0.8, hargaPerSatuan: 1000000, nilaiTransaksi: 800000, fee: 5000,
       akunId: 'a1', rekeningNama: 'BCA Utama',
     },
     {
-      id: 'inv-tx-2', asetId: 'inv-emas-contoh', tipe: 'jual', tanggal: '2026-12-11', jam: '11:00',
+      id: 'inv-tx-2', asetId: 'inv-emas-contoh', tipe: 'jual', tanggal: '2026-12-11', jam: '11:00', createdAt: '2026-12-11T04:00:00.000Z',
       jumlahSatuan: 0.2, hargaPerSatuan: 1200000, nilaiTransaksi: 240000, fee: 2000,
       modalTerlepas: 200000, untungRugiTerealisasi: 40000,
       akunId: 'a1', rekeningNama: 'BCA Utama',
     },
     {
       id: 'inv-tx-3', asetId: 'inv-emas-contoh', asetTujuanId: 'inv-reksa-contoh', tipe: 'tukar',
-      tanggal: '2026-12-12', jam: '12:00',
+      tanggal: '2026-12-12', jam: '12:00', createdAt: '2026-12-12T05:00:00.000Z',
       jumlahSatuan: 0.3, hargaPerSatuan: 1100000, nilaiTransaksi: 330000,
       jumlahTujuan: 300, hargaTujuan: 1000, nilaiTujuan: 300000, fee: 1000,
       modalTerlepas: 300000, untungRugiTerealisasi: 30000,
@@ -61,8 +62,8 @@ export function useInvestasiList(uid) {
       if (!hidup) return
       setData({
         aset: aset.map(barisKeInvestasiAset),
-        transaksi: transaksi.map(barisKeInvestasiTransaksi)
-          .sort((a, b) => `${a.tanggal}${a.jam}`.localeCompare(`${b.tanggal}${b.jam}`)),
+        // Urutan sama dengan replay koreksi: tanggal, jam, created_at, id.
+        transaksi: transaksi.map(barisKeInvestasiTransaksi).sort(urutInvestasiTransaksi),
       })
     }).catch(() => { if (hidup) setData({ aset: [], transaksi: [] }) })
     muat()

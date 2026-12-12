@@ -150,3 +150,259 @@ export function tukarInvestasi(aset, asetTujuan, {
     pengeluaranArus: jual.pengeluaranArus + feeRp,
   }
 }
+
+// --- Koreksi edit/hapus (0044): REPLAY riwayat aset terdampak secara
+// kronologis (tanggal, jam, created_at, id), bukan delta naif. Mengedit
+// harga beli lama mengubah modal rata-rata sehingga modal_terlepas +
+// untung/rugi jual/tukar sesudahnya ikut dihitung ulang; baris tunai
+// pokok/hasil mengikuti (termasuk flip pemasukan/pengeluaran dan
+// muncul/hilang saat nominal 0). Saldo rekening hanya bergerak sebesar
+// perubahan dampak tunai transaksi target itu sendiri, karena pokok+
+// hasil transaksi sesudahnya selalu berjumlah nilai yang sama.
+// harga_sekarang tidak disentuh koreksi. Cermin persis RPC
+// investasi_koreksi di migrasi 0044 — ubah satu, ubah keduanya.
+
+const bulat8 = (n) => Math.round(angka(n) * 1e8) / 1e8
+const EPS_JUMLAH = 1e-9
+
+export function urutInvestasiTransaksi(a, b) {
+  const kunci = (t) => [
+    t?.tanggal || '', String(t?.jam || '00:00').slice(0, 8).padEnd(8, ':00').slice(0, 8),
+    t?.createdAt || t?.created_at || '', t?.id || '',
+  ].join('|')
+  return kunci(a).localeCompare(kunci(b))
+}
+
+export function tunaiDeltaInvestasi(t) {
+  const nilai = rupiah(t?.nilaiTransaksi)
+  const fee = rupiah(t?.fee)
+  if (t?.tipe === 'beli') return -(nilai + fee)
+  if (t?.tipe === 'jual') return nilai - fee
+  if (t?.tipe === 'tukar') return nilai - rupiah(t?.nilaiTujuan) - fee
+  return 0
+}
+
+// Sama trim_scale Postgres: tanpa notasi eksponen untuk jumlah kecil.
+const fmtJumlahCatatan = (n) => Number(n).toFixed(8).replace(/\.?0+$/, '').replace('.', ',')
+
+// Catatan baris tunai: formula sama persis dengan RPC 0043/0044.
+export function catatanTunaiInvestasi(t, aset, asetTujuan, peran) {
+  const nama = aset?.nama || ''
+  if (peran === 'fee') return `Fee ${t.tipe} ${nama}`
+  if (peran === 'hasil') {
+    return `${angka(t.untungRugiTerealisasi) > 0 ? 'Untung' : 'Rugi'} ${t.tipe} ${nama}`
+  }
+  if (peran === 'pokok_tujuan') {
+    return `${nama} → ${asetTujuan?.nama || ''} · ${fmtJumlahCatatan(t.jumlahTujuan)} ${asetTujuan?.satuan || ''}`
+  }
+  if (t.tipe === 'beli') return `${nama} · ${fmtJumlahCatatan(t.jumlahSatuan)} ${aset?.satuan || ''}`
+  if (t.tipe === 'tukar') {
+    return `${nama} · ${fmtJumlahCatatan(t.jumlahSatuan)} ${aset?.satuan || ''} → ${asetTujuan?.nama || ''} (modal kembali)`
+  }
+  return `${nama} · ${fmtJumlahCatatan(t.jumlahSatuan)} ${aset?.satuan || ''} (modal kembali)`
+}
+
+// Baris tunai yang SEHARUSNYA ada untuk satu transaksi investasi aktif.
+export function barisTunaiInvestasi(t, aset, asetTujuan) {
+  const dasar = {
+    investasiId: t.id, tipe: t.tipe, akunId: t.akunId, tanggal: t.tanggal,
+    jam: t.jam || '00:00',
+  }
+  const buat = (peran, jenis, jumlah) => ({
+    ...dasar, peran, jenis, jumlah: rupiah(jumlah),
+    catatan: catatanTunaiInvestasi(t, aset, asetTujuan, peran),
+  })
+  const baris = []
+  if (t.tipe === 'beli') {
+    baris.push(buat('pokok', 'pengeluaran', t.nilaiTransaksi))
+  } else {
+    if (rupiah(t.modalTerlepas) > 0) baris.push(buat('pokok', 'pemasukan', t.modalTerlepas))
+    if (t.tipe === 'tukar') baris.push(buat('pokok_tujuan', 'pengeluaran', t.nilaiTujuan))
+    if (rupiah(t.untungRugiTerealisasi) !== 0) {
+      baris.push(buat('hasil',
+        t.untungRugiTerealisasi > 0 ? 'pemasukan' : 'pengeluaran',
+        Math.abs(t.untungRugiTerealisasi)))
+    }
+  }
+  if (rupiah(t.fee) > 0) baris.push(buat('fee', 'pengeluaran', t.fee))
+  return baris
+}
+
+const PERAN_ID = {
+  pokok: 'transaksiPokokId', pokok_tujuan: 'transaksiPokokTujuanId',
+  fee: 'transaksiFeeId', hasil: 'transaksiHasilId',
+}
+export const peranKeIdTunai = (peran) => PERAN_ID[peran]
+
+function tanggalSah(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return false
+  const d = new Date(`${s}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s
+}
+
+// Replay satu koreksi. asetList/transaksiList = baris aktif (camelCase).
+// aksi 'edit' memakai perubahan {jumlahSatuan,hargaPerSatuan,fee,akunId,
+// tanggal,jumlahTujuan,hargaTujuan}; tipe + aset tujuan tukar terkunci,
+// jam lama dipertahankan. Melempar Error berkode: 'tidak-ditemukan',
+// 'transaksi-terhapus', validasi dasar, atau 'koreksi-merusak-riwayat'
+// bila replay tidak sah di titik mana pun (tanpa hasil sebagian).
+export function koreksiInvestasi({ asetList, transaksiList, targetId, aksi, perubahan = {} }) {
+  const asetPeta = new Map((asetList || []).filter((a) => a && !a.deleted).map((a) => [a.id, a]))
+  const targetLama = (transaksiList || []).find((t) => t.id === targetId)
+  if (!targetLama) throw new Error('tidak-ditemukan')
+  if (targetLama.deleted) throw new Error(aksi === 'hapus' ? 'sudah-terhapus' : 'transaksi-terhapus')
+  const aset = asetPeta.get(targetLama.asetId)
+  if (!aset) throw new Error('tidak-ditemukan')
+  const asetTujuan = targetLama.asetTujuanId ? asetPeta.get(targetLama.asetTujuanId) : null
+  if (targetLama.tipe === 'tukar' && !asetTujuan) throw new Error('tidak-ditemukan')
+
+  let target = { ...targetLama }
+  if (aksi === 'edit') {
+    const gabung = {
+      jumlahSatuan: perubahan.jumlahSatuan ?? target.jumlahSatuan,
+      hargaPerSatuan: perubahan.hargaPerSatuan ?? target.hargaPerSatuan,
+      fee: perubahan.fee ?? target.fee ?? 0,
+      rekeningId: perubahan.akunId ?? target.akunId,
+    }
+    validasiDasar(gabung)
+    const tanggal = perubahan.tanggal ?? target.tanggal
+    if (!tanggalSah(tanggal)) throw new Error('tanggal-tidak-valid')
+    target = {
+      ...target,
+      jumlahSatuan: angka(gabung.jumlahSatuan),
+      hargaPerSatuan: angka(gabung.hargaPerSatuan),
+      fee: rupiah(gabung.fee), akunId: gabung.rekeningId, tanggal,
+      // jam lama dipertahankan: hanya tanggal yang boleh geser.
+      jam: target.jam || '00:00',
+    }
+    if (target.tipe === 'tukar') {
+      const jumlahTujuan = perubahan.jumlahTujuan ?? target.jumlahTujuan
+      const hargaTujuan = perubahan.hargaTujuan ?? target.hargaTujuan
+      if (!(angka(jumlahTujuan) > 0)) throw new Error('jumlah-tidak-valid')
+      if (!(angka(hargaTujuan) > 0)) throw new Error('harga-tidak-valid')
+      target.jumlahTujuan = angka(jumlahTujuan)
+      target.hargaTujuan = angka(hargaTujuan)
+    }
+  } else if (aksi !== 'hapus') {
+    throw new Error('aksi-tidak-valid')
+  }
+
+  const terdampak = new Set([target.asetId, ...(target.asetTujuanId ? [target.asetTujuanId] : [])])
+  const riwayat = (transaksiList || [])
+    .filter((t) => t && !t.deleted && (terdampak.has(t.asetId) || terdampak.has(t.asetTujuanId)))
+    .map((t) => (t.id === targetId ? target : { ...t }))
+    .filter((t) => !(aksi === 'hapus' && t.id === targetId))
+    .sort(urutInvestasiTransaksi)
+
+  const keadaan = new Map([...terdampak].map((id) => [id, { jumlah: 0, modalTotal: 0 }]))
+  const rusak = () => { throw new Error('koreksi-merusak-riwayat') }
+  const hasilTx = []
+  for (const t of riwayat) {
+    const jumlah = angka(t.jumlahSatuan)
+    const harga = angka(t.hargaPerSatuan)
+    const fee = rupiah(t.fee)
+    if (!(jumlah > 0) || !(harga > 0) || fee < 0) rusak()
+    t.nilaiTransaksi = rupiah(jumlah * harga)
+    if (t.nilaiTransaksi <= 0) rusak()
+    if (t.tipe === 'beli') {
+      const k = keadaan.get(t.asetId)
+      if (k) { k.jumlah = bulat8(k.jumlah + jumlah); k.modalTotal += t.nilaiTransaksi }
+      t.modalTerlepas = null; t.untungRugiTerealisasi = null
+    } else if (t.tipe === 'jual' || t.tipe === 'tukar') {
+      if (t.tipe === 'jual' && fee > t.nilaiTransaksi) rusak()
+      const k = keadaan.get(t.asetId)
+      if (k) {
+        if (jumlah > k.jumlah + EPS_JUMLAH) rusak()
+        const semua = jumlah >= k.jumlah - EPS_JUMLAH
+        t.modalTerlepas = semua ? k.modalTotal
+          : rupiah((k.modalTotal * jumlah) / k.jumlah)
+        t.untungRugiTerealisasi = t.nilaiTransaksi - t.modalTerlepas
+        k.jumlah = semua ? 0 : bulat8(k.jumlah - jumlah)
+        k.modalTotal = semua ? 0 : k.modalTotal - t.modalTerlepas
+      }
+      // Kaki asal bukan aset terdampak (tukar masuk): modal/untung
+      // tersimpan tetap, hanya kaki tujuan yang di-replay di bawah.
+      if (t.tipe === 'tukar') {
+        if (!(angka(t.jumlahTujuan) > 0) || !(angka(t.hargaTujuan) > 0)) rusak()
+        t.nilaiTujuan = rupiah(angka(t.jumlahTujuan) * angka(t.hargaTujuan))
+        if (t.nilaiTujuan <= 0) rusak()
+        const kt = keadaan.get(t.asetTujuanId)
+        if (kt) {
+          kt.jumlah = bulat8(kt.jumlah + angka(t.jumlahTujuan))
+          kt.modalTotal += t.nilaiTujuan
+        }
+      }
+    } else {
+      rusak()
+    }
+    hasilTx.push(t)
+  }
+
+  const asetHasil = [...terdampak].map((id) => {
+    const lama = asetPeta.get(id)
+    const k = keadaan.get(id)
+    return {
+      ...lama, jumlah: k.jumlah, modalTotal: k.jumlah > 0 ? k.modalTotal : 0,
+      hargaSekarang: lama.hargaSekarang, version: (lama.version || 0) + 1,
+    }
+  })
+  const samaTx = (a, b) => [
+    'jumlahSatuan', 'hargaPerSatuan', 'nilaiTransaksi', 'jumlahTujuan',
+    'hargaTujuan', 'nilaiTujuan', 'fee', 'modalTerlepas',
+    'untungRugiTerealisasi', 'akunId', 'tanggal',
+  ].every((f) => (a[f] ?? null) === (b[f] ?? null))
+  const lamaPeta = new Map((transaksiList || []).map((t) => [t.id, t]))
+  const transaksiBerubah = hasilTx.filter((t) =>
+    t.id === targetId || !samaTx(t, lamaPeta.get(t.id) || {}))
+
+  const tunai = []
+  for (const t of hasilTx) {
+    tunai.push(...barisTunaiInvestasi(
+      t, asetPeta.get(t.asetId) || aset, asetPeta.get(t.asetTujuanId) || asetTujuan))
+  }
+
+  // Saldo hanya bergerak perubahan dampak tunai target (lihat kepala).
+  const deltaLama = tunaiDeltaInvestasi(targetLama)
+  const deltaBaru = aksi === 'hapus' ? 0 : tunaiDeltaInvestasi(target)
+  const penyesuaian = new Map()
+  const tambahDelta = (akunId, delta) => {
+    if (akunId && delta) penyesuaian.set(akunId, (penyesuaian.get(akunId) || 0) + delta)
+  }
+  tambahDelta(targetLama.akunId, -deltaLama)
+  if (aksi === 'edit') tambahDelta(target.akunId, deltaBaru)
+
+  return {
+    aksi, targetLama, target: aksi === 'edit' ? target : null,
+    asetTerdampak: asetHasil,
+    transaksiReplay: hasilTx,
+    transaksiBerubah,
+    transaksiDihapus: aksi === 'hapus' ? targetLama : null,
+    tunai,
+    penyesuaianAkun: [...penyesuaian].filter(([, d]) => d)
+      .map(([akunId, delta]) => ({ akunId, delta })),
+  }
+}
+
+// Edit metadata aset (nama/jenis/satuan) / hapus aset. Hapus hanya bila
+// tidak ada transaksi aktif yang menyentuh aset (sebagai asal/tujuan).
+export function koreksiAsetInvestasi({ asetList, transaksiList, asetId, aksi, perubahan = {} }) {
+  const aset = (asetList || []).find((a) => a.id === asetId && !a.deleted)
+  if (!aset) throw new Error('tidak-ditemukan')
+  if (aksi === 'hapus') {
+    const ada = (transaksiList || []).some((t) =>
+      t && !t.deleted && (t.asetId === asetId || t.asetTujuanId === asetId))
+    if (ada) throw new Error('aset-masih-punya-transaksi')
+    return { aksi, asetLama: aset, aset: null }
+  }
+  if (aksi !== 'edit') throw new Error('aksi-tidak-valid')
+  const nama = String(perubahan.nama ?? aset.nama).trim()
+  const jenis = perubahan.jenis ?? aset.jenis
+  const satuan = perubahan.satuan ?? aset.satuan
+  if (nama.length < 1 || nama.length > 60) throw new Error('nama-tidak-valid')
+  if (!JENIS_INVESTASI.includes(jenis)) throw new Error('jenis-tidak-valid')
+  if (!SATUAN_INVESTASI.includes(satuan)) throw new Error('satuan-tidak-valid')
+  return {
+    aksi, asetLama: aset,
+    aset: { ...aset, nama, jenis, satuan, version: (aset.version || 0) + 1 },
+  }
+}
