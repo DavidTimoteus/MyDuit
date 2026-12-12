@@ -254,7 +254,7 @@ await cek('FormTransaksiModal: error terikat ke bidang via aria-invalid', () => 
   assert.match(isi, /gagalSubmit\(tr\('nominal_harus_positif'\), 'jumlah'\)/)
   assert.match(isi, /gagalSubmit\(tr\('rekening_wajib'\), 'akun'\)/)
   assert.match(isi, /gagalSubmit\(tr\('isi_kategori_dulu'\), 'kategori'\)/)
-  assert.match(isi, /aria-invalid=\{errorBidang === 'jumlah'\}/)
+  assert.match(isi, /aria-invalid=\{errorBidang === 'jumlah'/) // boleh digabung sorotan validasi OCR
   assert.match(isi, /aria-invalid=\{errorBidang === 'akun'\}/)
   assert.match(isi, /'aria-invalid': errorBidang === 'kategori'/)
   assert.match(isi, /<p id="tx-error" role="alert"/)

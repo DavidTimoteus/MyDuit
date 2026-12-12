@@ -73,6 +73,13 @@ pengguna nyata juga belum selesai.
   Merchant/keterangan hasil pindai melewati gerbang anti huruf liar
   (kamus, struktur kata, voting kandidat): teks yang tidak terbaca yakin
   dikosongkan dengan peringatan, bukan diisi garble ke form.
+  Hasil pindai juga divalidasi matematikanya: jumlah item ber-harga
+  ditambah pajak/layanan lalu dikurangi diskon/voucher dicocokkan ke total
+  tercetak (toleransi pembulatan Rp100). Cocok berarti diam; selisih
+  menyorot nominal dan keterangan dengan pesan berisi selisihnya, dan item
+  yang belum menjumlah ke total ditandai sebagai kemungkinan item tidak
+  terbaca — nominal tidak pernah diubah diam-diam dan simpan tidak
+  diblokir.
 - Kunci aplikasi lokal pilihan PIN 6 digit atau pola 3×3 smooth (minimal 4 titik, garis mengikuti jari),
   tersimpan sebagai hash PBKDF2 tersalt dengan masa tunggu sesudah 5 kali salah.
 - Antarmuka Bahasa Indonesia dan Bahasa Inggris.
