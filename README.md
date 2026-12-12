@@ -30,7 +30,20 @@ pengguna nyata juga belum selesai.
   aplikasi lain bisa dibagikan ke MyDuit (share-target) dan mendarat di
   kolom yang sama untuk ditinjau. Sesudah tersimpan, sisa anggaran
   kategori itu bulan ini langsung dibalas bila anggarannya ada, dan toast
-  menyediakan tombol Urungkan.
+  menyediakan tombol Urungkan. Teks yang sering dipakai bisa disimpan
+  jadi favorit (maks 12) dan muncul sebagai chip sekali ketuk yang hanya
+  mengisi kolom + pratinjau untuk ditinjau — tidak pernah menyimpan
+  sendiri. Favorit tersimpan lokal di perangkat per pengguna
+  (localStorage), tidak masuk sinkronisasi/server, tidak ikut pindah
+  antar perangkat, dan terhapus saat keluar akun.
+- Pesan kepercayaan eksplisit di layar masuk dan menu Cadangan Data:
+  gratis tanpa batas jumlah rekening, tanpa login bank (pencatatan
+  manual), data bisa diekspor/dicadangkan JSON, data tidak dijual, dan
+  hapus data/akun tersedia — sesuai fitur dan kebijakan privasi yang
+  berlaku. Di modal edit rekening, memasukkan saldo nyata menampilkan
+  selisih rekonsiliasi terhadap saldo tercatat tanpa mengubah data;
+  koreksi hanya diterapkan lewat tombol Simpan (jalur koreksi saldo
+  yang sudah ada).
 - Rekening, kategori, anggaran bulanan, utang, cicilan, dan piutang, dengan
   opsi menyembunyikan yang sudah lunas dari daftar utama.
 - Pembayaran utang dan penerimaan piutang, termasuk pembayaran sebagian,

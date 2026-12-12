@@ -90,3 +90,14 @@ export function grupKoreksi(rows = []) {
   }
   return [...grup.values()]
 }
+
+// Rekonsiliasi ringan: selisih saldo tercatat vs saldo nyata yang
+// dimasukkan pengguna. Murni tampilan — tidak mengubah data; koreksi
+// tetap lewat jalur updateAkun yang sudah ada bila pengguna menyimpan.
+// null = salah satu bukan angka; selisih 0 = sudah cocok.
+export function selisihRekonsiliasi(tercatat, nyata) {
+  const a = Number(tercatat)
+  const b = Number(nyata)
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null
+  return { tercatat: a, nyata: b, selisih: b - a }
+}

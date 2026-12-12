@@ -7,6 +7,7 @@ import {
   grupKoreksi,
   jamDariWaktu,
   ringkasKoreksi,
+  selisihRekonsiliasi,
   waktuMillis,
 } from './mutasiKoreksi.js'
 
@@ -70,6 +71,13 @@ cek('grup tanggal lokal', grup[0].key, isoHariIni())
 cek('grup kedua = kemarin', grup[1].label, 'Kemarin')
 cek('grup kedua benar', grup[1].key, isoDari(new Date(t3)))
 cek('total item semua grup', grup.reduce((s, g) => s + g.items.length, 0), 5)
+
+// ===== rekonsiliasi ringan =====
+cek('selisih kurang tercatat', selisihRekonsiliasi(850000, 800000), { tercatat: 850000, nyata: 800000, selisih: -50000 })
+cek('selisih lebih nyata', selisihRekonsiliasi(100, 150).selisih, 50)
+cek('cocok nol', selisihRekonsiliasi(100, 100).selisih, 0)
+cek('bukan angka null', selisihRekonsiliasi('x', 100), null)
+cek('nyata kosong bukan nol diam-diam', selisihRekonsiliasi(100, undefined), null)
 
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${lulus}/${lulus + galat.length} cek lolos`)
 if (galat.length) {

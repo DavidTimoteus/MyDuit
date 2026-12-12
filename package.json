@@ -67,7 +67,7 @@
     "deploy:hapus-akun": "npx --yes supabase@3.5.0 functions deploy hapus-akun --project-ref lgziykrwsvzsaplspuvw",
     "test:konflik-urutan": "node src/lib/konflikInfo.test.mjs && node src/lib/urutanRekening.test.mjs",
     "test:garble": "node src/lib/saringGarble.test.mjs",
-    "test:catat-cepat": "node src/lib/catatCepat.test.mjs",
+    "test:catat-cepat": "node src/lib/catatCepat.test.mjs && node src/lib/favoritCatat.test.mjs",
     "test:sisa-aman": "node src/features/budget/sisaAman.test.mjs",
     "test:anggaran-zero": "node src/features/budget/anggaranZero.test.mjs"
   },

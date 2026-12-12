@@ -80,6 +80,9 @@ export default function AuthScreen({ errorAwal = '' }) {
         <p className="mt-4 text-sm leading-relaxed text-slate-600">
           {tr('auth_desc')}
         </p>
+        <p className="mt-3 text-xs leading-relaxed text-slate-500">
+          {tr('kepercayaan_judul')}
+        </p>
 
         <button
           onClick={masuk}
