@@ -26,7 +26,11 @@ pengguna nyata juga belum selesai.
   parser lokal (tanpa AI, jalan luring) mengisi pratinjau jenis, nominal,
   rekening, kategori, keterangan, dan tanggal untuk ditinjau/dikoreksi
   sebelum simpan — tidak ada simpan otomatis, dan yang ragu (dua nominal,
-  rekening tidak disebut) dikosongkan dengan peringatan. Teks dari
+  rekening tidak disebut) dikosongkan dengan peringatan. Kategori yang
+  ditulis eksplisit menang atas tebakan kata kunci (mis. `bakpao dompet
+  jajan 5000` masuk kategori Jajan bila ada); bila kategori persis itu
+  tidak ada, kamus sinonim Indonesia+Inggris mencari kategori pengguna
+  yang paling mendekati, dan yang sama dekatnya dikosongkan. Teks dari
   aplikasi lain bisa dibagikan ke MyDuit (share-target) dan mendarat di
   kolom yang sama untuk ditinjau. Sesudah tersimpan, sisa anggaran
   kategori itu bulan ini langsung dibalas bila anggarannya ada, dan toast

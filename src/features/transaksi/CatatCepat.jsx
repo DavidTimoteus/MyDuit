@@ -9,6 +9,7 @@ import { IS_DEMO_UID, MOCK_TRANSAKSI } from '../../lib/mockData.js'
 import { formatRupiah, tanggalTampil } from '../../lib/format.js'
 import { pesanErrorSimpan } from '../../lib/pesanError.js'
 import { useBahasa } from '../../lib/i18n.js'
+import { ClaySelect } from '../../components/clay-ui.jsx'
 
 // Catat cepat satu baris di atas daftar transaksi (tab bawaan, tanpa
 // mengubah navigasi). Parser lokal; pratinjau WAJIB ditinjau sebelum
@@ -255,43 +256,48 @@ export default function CatatCepat({ uid, akunList, kategoriList }) {
           </p>
 
           <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <label className="min-w-0 text-xs font-semibold text-textSecondary">
-              {tr('pemasukan')} / {tr('pengeluaran')}
-              <select
+            <div className="min-w-0">
+              <label htmlFor="catat-cepat-jenis" className="mb-1 block text-xs font-semibold text-textSecondary">
+                {tr('pemasukan')} / {tr('pengeluaran')}
+              </label>
+              <ClaySelect
+                id="catat-cepat-jenis"
                 value={jenis}
-                onChange={(e) => setKoreksi((k) => ({ ...k, jenis: e.target.value, kategoriId: '' }))}
-                className="clay-input mt-1 w-full border-none px-3 py-2.5 text-sm rounded-[14px] touch-manipulation"
-              >
-                <option value="pengeluaran">{tr('pengeluaran')}</option>
-                <option value="pemasukan">{tr('pemasukan')}</option>
-              </select>
-            </label>
-            <label className="min-w-0 text-xs font-semibold text-textSecondary">
-              {tr('rekening')}
-              <select
+                onChange={(v) => setKoreksi((k) => ({ ...k, jenis: v, kategoriId: '' }))}
+                options={[
+                  { value: 'pengeluaran', label: tr('pengeluaran'), sublabel: `↘ ${tr('pengeluaran')}` },
+                  { value: 'pemasukan', label: tr('pemasukan'), sublabel: `↗ ${tr('pemasukan')}` },
+                ]}
+              />
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="catat-cepat-rekening" className="mb-1 block text-xs font-semibold text-textSecondary">
+                {tr('rekening')}
+              </label>
+              <ClaySelect
+                id="catat-cepat-rekening"
                 value={akunId}
-                onChange={(e) => setKoreksi((k) => ({ ...k, akunId: e.target.value }))}
-                className="clay-input mt-1 w-full border-none px-3 py-2.5 text-sm rounded-[14px] touch-manipulation"
-              >
-                <option value="">{tr('catat_cepat_pilih_rekening')}</option>
-                {akunList.map((a) => (
-                  <option key={a.id} value={a.id}>{a.nama} · {formatRupiah(Number(a.saldo) || 0)}</option>
-                ))}
-              </select>
-            </label>
-            <label className="min-w-0 text-xs font-semibold text-textSecondary">
-              {tr('kategori')}
-              <select
+                onChange={(v) => setKoreksi((k) => ({ ...k, akunId: v }))}
+                placeholder={tr('catat_cepat_pilih_rekening')}
+                options={akunList.map((a) => ({
+                  value: a.id,
+                  label: a.nama,
+                  sublabel: formatRupiah(Number(a.saldo) || 0),
+                }))}
+              />
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="catat-cepat-kategori" className="mb-1 block text-xs font-semibold text-textSecondary">
+                {tr('kategori')}
+              </label>
+              <ClaySelect
+                id="catat-cepat-kategori"
                 value={kategoriId}
-                onChange={(e) => setKoreksi((k) => ({ ...k, kategoriId: e.target.value }))}
-                className="clay-input mt-1 w-full border-none px-3 py-2.5 text-sm rounded-[14px] touch-manipulation"
-              >
-                <option value="">{tr('catat_cepat_pilih_kategori')}</option>
-                {kategoriPilihan.map((k) => (
-                  <option key={k.id} value={k.id}>{k.nama}</option>
-                ))}
-              </select>
-            </label>
+                onChange={(v) => setKoreksi((k) => ({ ...k, kategoriId: v }))}
+                placeholder={tr('catat_cepat_pilih_kategori')}
+                options={kategoriPilihan.map((k) => ({ value: k.id, label: k.nama, sublabel: `${k.jenis === 'pemasukan' ? '↗' : '↘'} ${tr(k.jenis === 'pemasukan' ? 'pemasukan' : 'pengeluaran')}` }))}
+              />
+            </div>
           </div>
 
           {hasil.ragu.length > 0 && (
