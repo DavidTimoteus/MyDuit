@@ -47,10 +47,14 @@ export default function StatistikAsidePanel({ uid }) {
   const { currency, locale } = uangAktif()
   const rpStat = (n) => (ringkas.sudahTampil ? formatCurrency(n || 0, currency, locale) : formatRupiah(n || 0))
 
+  // Tanpa pemasukan tercatat rasio tidak terdefinisi (bukan 0%).
+  // Negatif = pengeluaran tercatat melebihi pemasukan tercatat periode
+  // ini; bar-nya merah, bukan hijau penuh dari nilai mutlak.
   const rasioTabungan = useMemo(() => {
-    if (ringkas.in === 0) return 0
+    if (!ringkas.in) return null
     return Math.round((ringkas.saldo / ringkas.in) * 100)
   }, [ringkas])
+  const rasioNegatif = rasioTabungan !== null && rasioTabungan < 0
 
 
   function handleCetakPdf() {
@@ -102,18 +106,37 @@ export default function StatistikAsidePanel({ uid }) {
             {/* Bagian B: Rasio Tabungan */}
             <div>
               <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">{tr('rasio_tabungan')}</p>
-              <div className="mb-2 flex items-baseline justify-between">
-                <span className="font-mono text-xl font-extrabold text-slate-800">
-                  {rasioTabungan}%
+              <div className="mb-2 flex items-baseline justify-between gap-2">
+                <span className={`font-mono text-2xl font-black tabular-nums ${rasioNegatif ? 'text-expenseText' : 'text-incomeText'}`}>
+                  {rasioTabungan === null ? '—' : `${rasioTabungan}%`}
                 </span>
-                <span className="text-[11px] font-medium text-textSecondary">{tr('sisa_pemasukan_setelah_belanja')}</span>
+                <span className="text-right text-[11px] font-semibold text-textSecondary">{tr('sisa_pemasukan_setelah_belanja')}</span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 border border-slate-200/50">
+              <div
+                className="h-2 w-full overflow-hidden rounded-full bg-slate-100 border border-slate-200/50"
+                role="img"
+                aria-label={rasioTabungan === null
+                  ? tr('rasio_tabungan_tanpa_pemasukan')
+                  : `${tr('rasio_tabungan')} ${rasioTabungan}%`}
+              >
                 <div
-                  className="progress-bar-fill h-full rounded-full bg-primary"
-                  style={{ width: `${Math.max(0, Math.min(100, Math.abs(rasioTabungan)))}%` }}
+                  className={`progress-bar-fill h-full rounded-full ${rasioNegatif ? 'bg-danger' : 'bg-primary'}`}
+                  style={{ width: `${Math.min(100, Math.abs(rasioTabungan ?? 0))}%` }}
                 ></div>
               </div>
+              <p className="mt-2 text-[11px] font-semibold leading-snug text-slate-600">
+                {tr('rasio_tabungan_konteks', { masuk: rpStat(ringkas.in), keluar: rpStat(ringkas.out) })}
+              </p>
+              {rasioNegatif && (
+                <p className="mt-1 text-[11px] italic leading-snug text-expenseText">
+                  {tr('rasio_tabungan_negatif')}
+                </p>
+              )}
+              {rasioTabungan === null && (
+                <p className="mt-1 text-[11px] italic leading-snug text-textSecondary">
+                  {tr('rasio_tabungan_tanpa_pemasukan')}
+                </p>
+              )}
             </div>
           </div>
 

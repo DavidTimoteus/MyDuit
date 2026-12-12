@@ -2561,8 +2561,11 @@ input[type="checkbox"]:disabled {
    - header boleh wrap; navigator turun ke baris kedua bila perlu.
    - label periode dibatasi lebar dan boleh truncate.
    ============================================================ */
+/* JANGAN beri display di sini: aturan tanpa @layer menimpa utility
+   Tailwind berlayer (md:hidden), sehingga header mobile + chip sync
+   ikut tampil di desktop dan dobel dengan chip sidebar (12 Des 2026).
+   Flex-nya sudah dari kelas JSX (flex items-center). */
 .stat-header-mobile {
-  display: flex;
   align-items: center;
 }
 .stat-periode-label {

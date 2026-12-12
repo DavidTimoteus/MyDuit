@@ -67,5 +67,25 @@ cek('nama rekening wrap, bukan truncate B...', rekeningPanel.includes('break-wor
 cek('chip filter header mobile tidak kepotong 52px', shell.includes('min-[380px]:max-w-[96px]'))
 const transaksiView = baca('../features/transaksi/TransaksiView.jsx')
 cek('tombol toolbar tablet min-width agar wrap, bukan truncate', transaksiView.includes('min-w-[150px]'))
+// Regresi 12 Des 2026: chip sync dobel desktop + kartu sidebar menimpa menu.
+// .stat-header-mobile tanpa display: aturan CSS tanpa @layer menimpa
+// md:hidden Tailwind berlayer, header mobile ikut tampil di desktop.
+const blokHeaderStat = css.match(/\.stat-header-mobile \{([^}]*)\}/)?.[1] || ''
+cek('header statistik mobile tidak memaksa display (chip tidak dobel desktop)',
+  !/display\s*:/.test(blokHeaderStat))
+const statistikView = baca('../features/statistik/StatistikView.jsx')
+cek('header statistik tetap md:hidden', statistikView.includes('stat-header-mobile flex items-center justify-between gap-2 pb-2 md:hidden'))
+// Sidebar mengalir normal: nav tidak menyusut di bawah isi (tombol
+// meluber menimpa kartu insight di layar pendek), wadah bisa gulir.
+cek('nav sidebar tidak menyusut menimpa kartu insight',
+  shell.includes('flex shrink-0 flex-col gap-2 px-1') && !shell.includes('flex min-h-0 flex-1 flex-col gap-2'))
+cek('kartu insight sidebar shrink-0', shell.includes('shrink-0 flex-col gap-2 rounded-[18px]'))
+// Rasio tabungan negatif: bar merah + konteks, bukan hijau nilai mutlak.
+const asideStat = baca('../features/statistik/StatistikAsidePanel.jsx')
+cek('rasio negatif bar merah bukan hijau penuh',
+  asideStat.includes("rasioNegatif ? 'bg-danger' : 'bg-primary'")
+  && !asideStat.includes('Math.abs(rasioTabungan)'))
+cek('rasio tanpa pemasukan tampil strip, bukan 0%',
+  asideStat.includes("rasioTabungan === null ? '—'"))
 if (gagal) { console.error(`${gagal} cek gagal`); process.exit(1) }
 console.log('uiLayout: semua lulus')
