@@ -28,7 +28,7 @@ import { EVENT_BASIS_MATA_UANG, EVENT_KURS } from "../../lib/kurs.js";
 
 import { aturanAnalitik, hitungPersenPerubahan } from "./_aturan.js";
 import { filterKataKunci } from "./kataKunci.js";
-import { ambilTransaksiStatistik } from "./dataStatistik.js";
+import { ambilTransaksiStatistik, rentangBandingSetara, ringkasStatistik } from "./dataStatistik.js";
 import { konfigurasiSupabase } from "../../lib/supabaseAdapter.js";
 import { statusBelumSync } from "../../lib/outbox.js";
 import { kirimRingkasanPanel } from "../../lib/ringkasanPanel.js";
@@ -254,82 +254,14 @@ export default function StatistikView({ user, indikatorSync = null }) {
   // (historical FX lens), sambil menyimpan `basis` untuk mesin aturan deterministik.
   const ringkas = useMemo(() => {
     void kursVer;
-    let in_ = 0,
-      out = 0,
-      inBasis = 0,
-      outBasis = 0;
-    const grupIn = {},
-      grupOut = {},
-      grupOutBasis = {};
-    const harian = {}; // untuk tren bulanan: {yyyy-mm-dd: {in,out,saldo}}
-    const bulanan = {}; // untuk tren tahunan: {yyyy-mm: {in,out,saldo}}
-    for (const t of docs) {
-      const j =
-        t.jenis === "pemasukan"
-          ? "pemasukan"
-          : t.jenis === "pengeluaran"
-            ? "pengeluaran"
-            : null;
-      if (!j) continue;
-      const nBasis = Number(t.jumlah) || 0;
-      const n = konversiUntukTampil(nBasis, t.kursSnapshot);
-      const namaFallback = t.kategoriNama || "Lainnya";
-      const kKey =
-        t.kategoriId && katById[t.kategoriId]
-          ? t.kategoriId
-          : `nama:${namaFallback}`;
-      // "Lainnya" di atas kunci grup internal; yang tampil mengikuti bahasa.
-      const namaTampil =
-        (t.kategoriId && katById[t.kategoriId]) || t.kategoriNama || trStabil("lainnya");
-      const bucket = j === "pemasukan" ? grupIn : grupOut;
-      if (j === "pemasukan") {
-        in_ += n;
-        inBasis += nBasis;
-      } else {
-        out += n;
-        outBasis += nBasis;
-        if (!grupOutBasis[kKey]) {
-          grupOutBasis[kKey] = {
-            id: kKey,
-            nama: namaTampil,
-            total: 0,
-          };
-        }
-        grupOutBasis[kKey].total += nBasis;
-      }
-      if (!bucket[kKey]) {
-        bucket[kKey] = {
-          id: kKey,
-          nama: namaTampil,
-          total: 0,
-        };
-      }
-      bucket[kKey].total += n;
-      const tgl = (t.tanggal || "").slice(0, 10);
-      if (tgl) {
-        const bulanKey = tgl.slice(0, 7);
-        harian[tgl] = harian[tgl] || { in: 0, out: 0 };
-        harian[tgl][j === "pemasukan" ? "in" : "out"] += n;
-        bulanan[bulanKey] = bulanan[bulanKey] || { in: 0, out: 0 };
-        bulanan[bulanKey][j === "pemasukan" ? "in" : "out"] += n;
-      }
-    }
-    const toArr = (m) => Object.values(m).sort((a, b) => b.total - a.total);
-    return {
-      in_,
-      out,
-      saldo: in_ - out,
-      pemasukan: toArr(grupIn),
-      pengeluaran: toArr(grupOut),
-      harian,
-      bulanan,
-      basis: {
-        in_: inBasis,
-        out: outBasis,
-        saldo: inBasis - outBasis,
-        pengeluaran: toArr(grupOutBasis),
-      },
-    };
+    // Definisi sama dengan Analisis: pemasukan sejati saja, pengeluaran
+    // = konsumsi + biaya; arus neraca (bayar utang, piutang, pinjaman,
+    // pindah rekening) terpisah di ringkas.neracaMasuk/neracaKeluar.
+    return ringkasStatistik(docs, {
+      katById,
+      namaLainnya: trStabil("lainnya"),
+      konversi: (t, nBasis) => konversiUntukTampil(nBasis, t.kursSnapshot),
+    });
   }, [docs, katById, kursVer, trStabil]);
 
   // Cek pengeluaran kata kunci — total dari dokumen rentang aktif yang
@@ -435,14 +367,13 @@ export default function StatistikView({ user, indikatorSync = null }) {
   // PENTING: `docs` HANYA berisi transaksi periode aktif, jadi menyaring periode
   // sebelumnya dari `docs` selalu menghasilkan 0 → persentase selalu "+100%".
   // Karena itu data periode sebelumnya di-fetch terpisah.
-  const prevRange = useMemo(() => {
-    if (mode === "bulanan") {
-      const prev =
-        bulan === 0 ? { y: tahun - 1, m: 11 } : { y: tahun, m: bulan - 1 };
-      return rangeBulan(prev.y, prev.m);
-    }
-    return rangeTahun(tahun - 1);
-  }, [mode, bulan, tahun]);
+  // Banding setara hari-ke-hari: periode berjalan vs tgl 1..hari sama
+  // periode lalu (bukan bulan belum penuh vs bulan lalu penuh).
+  const banding = useMemo(
+    () => rentangBandingSetara({ mode, bulan, tahun, now: new Date() }),
+    [mode, bulan, tahun],
+  );
+  const prevRange = banding;
 
   const [prevDocs, setPrevDocs] = useState([]);
   useEffect(() => {
@@ -533,58 +464,62 @@ export default function StatistikView({ user, indikatorSync = null }) {
 
   const { trend, trendBasis } = useMemo(() => {
     void kursVer;
-    let in_ = 0, out = 0, inBasis = 0, outBasis = 0;
-    for (const t of prevDocs) {
-      const nBasis = Number(t.jumlah) || 0;
-      const nTampil = konversiUntukTampil(nBasis, t.kursSnapshot);
-      if (t.jenis === "pemasukan") {
-        in_ += nTampil;
-        inBasis += nBasis;
-      } else if (t.jenis === "pengeluaran") {
-        out += nTampil;
-        outBasis += nBasis;
-      }
-    }
+    const r = ringkasStatistik(prevDocs, {
+      katById,
+      namaLainnya: trStabil("lainnya"),
+      konversi: (t, nBasis) => konversiUntukTampil(nBasis, t.kursSnapshot),
+    });
     const ada = prevDocs.length > 0;
     return {
-      trend: { in_, out, saldo: in_ - out, ada },
-      trendBasis: { in_: inBasis, out: outBasis, saldo: inBasis - outBasis, ada },
+      trend: { in_: r.in_, out: r.out, saldo: r.saldo, ada },
+      trendBasis: { ...r.basis, ada },
     };
-  }, [prevDocs, kursVer]);
+  }, [prevDocs, katById, kursVer, trStabil]);
+
+  // Periode aktif dibatasi s.d. hari ini bila berjalan, supaya setara
+  // dengan rentang pembanding hari-ke-hari di atas.
+  const ringkasSetara = useMemo(() => {
+    void kursVer;
+    if (!banding.batasKini) return ringkas;
+    return ringkasStatistik(
+      docs.filter((t) => String(t.tanggal || "").slice(0, 10) <= banding.batasKini),
+      {
+        katById,
+        namaLainnya: trStabil("lainnya"),
+        konversi: (t, nBasis) => konversiUntukTampil(nBasis, t.kursSnapshot),
+      },
+    );
+  }, [docs, banding.batasKini, katById, kursVer, trStabil, ringkas]);
 
   // null = tidak ada pembanding (periode sebelumnya kosong) → jangan tampilkan persen palsu.
-  const pctIn = hitungPersenPerubahan(ringkas.in_, trend.in_, trend.ada);
-  const pctOut = hitungPersenPerubahan(ringkas.out, trend.out, trend.ada);
-  const pctSaldo = hitungPersenPerubahan(ringkas.saldo, trend.saldo, trend.ada);
-  const labelBanding =
-    tr(mode === "bulanan" ? "vs_bulan_sebelumnya" : "vs_tahun_sebelumnya");
+  const pctIn = hitungPersenPerubahan(ringkasSetara.in_, trend.in_, trend.ada);
+  const pctOut = hitungPersenPerubahan(ringkasSetara.out, trend.out, trend.ada);
+  const pctSaldo = hitungPersenPerubahan(ringkasSetara.saldo, trend.saldo, trend.ada);
+  const labelBanding = banding.batasKini
+    ? tr(mode === "bulanan" ? "vs_bulan_sebelumnya_setara" : "vs_tahun_sebelumnya_setara", { hari: banding.hari })
+    : tr(mode === "bulanan" ? "vs_bulan_sebelumnya" : "vs_tahun_sebelumnya");
   // Temuan analitik untuk kartu "Analisis Keuangan". Memakai mesin aturan
   // deterministik (src/features/statistik/_aturan.js), bukan LLM: angka yang
   // sama selalu menghasilkan saran yang sama, dan setiap saran bisa ditelusuri
   // ke aturan yang menghasilkannya.
-  const arusPeriode = useMemo(() => {
-    const r = { pemasukan: 0, konsumsi: 0, biaya: 0 };
-    for (const t of docs) {
-      const kelas = kelasArus(t, katById[t.kategoriId] || t.kategoriNama || "");
-      const n = Math.abs(Number(t.jumlah) || 0);
-      if (kelas === "pemasukan") r.pemasukan += n;
-      else if (kelas === "konsumsi") r.konsumsi += n;
-      else if (kelas === "biaya") r.biaya += n;
-    }
-    return r;
-  }, [docs, katById]);
   const saran = useMemo(
     () =>
       aturanAnalitik({
         mode,
-        ringkas: { ...ringkas.basis, harian: ringkas.harian, arus: arusPeriode, jmlTransaksi: docs.length },
+        ringkas: {
+          ...ringkas.basis,
+          outSetara: ringkasSetara.basis.out,
+          harian: ringkas.harian,
+          arus: ringkas.arus,
+          jmlTransaksi: docs.length,
+        },
         tren: trendBasis,
         jumlahHariBulan: totalHari,
         bulan,
         tahun,
         tr,
       }),
-    [mode, ringkas.basis, ringkas.harian, arusPeriode, trendBasis, totalHari, bulan, tahun, docs.length, tr],
+    [mode, ringkas.basis, ringkas.harian, ringkas.arus, ringkasSetara.basis.out, trendBasis, totalHari, bulan, tahun, docs.length, tr],
   );
 
   // Period navigator — batas: tidak bisa masa depan (sesuai GAS), retensi 1 tahun ke belakang
@@ -855,6 +790,8 @@ export default function StatistikView({ user, indikatorSync = null }) {
     const items = docs
       .filter((t) => {
         if (t.jenis !== targetJenis) return false;
+        const kelas = kelasArus(t, katById[t.kategoriId] || t.kategoriNama || "");
+        if (jenis === "in" ? kelas !== "pemasukan" : kelas !== "konsumsi" && kelas !== "biaya") return false;
         const namaFallback = t.kategoriNama || "Lainnya";
         const kKey =
           t.kategoriId && katById[t.kategoriId]
@@ -1119,6 +1056,19 @@ export default function StatistikView({ user, indikatorSync = null }) {
             cls="hero-blue"
             aksenCls="text-info"
           />
+        </div>
+
+        {/* Definisi sejati + arus neraca terpisah */}
+        <div className="px-1">
+          <p className="text-[11px] italic font-medium text-slate-500">{tr("statistik_definisi_sejati")}</p>
+          {(ringkas.neracaMasuk > 0 || ringkas.neracaKeluar > 0) && (
+            <p className="mt-1 text-xs font-semibold text-slate-600">
+              {tr("statistik_neraca_baris", {
+                masuk: formatCurrency(ringkas.neracaMasuk, currency, locale),
+                keluar: formatCurrency(ringkas.neracaKeluar, currency, locale),
+              })}
+            </p>
+          )}
         </div>
 
         {/* ANALISIS KEUANGAN: empat kelompok kartu deskriptif + edukasi */}

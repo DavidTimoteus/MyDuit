@@ -31,14 +31,14 @@ cek('definisi dasar: saldo - kewajiban - cadangan anggaran di luar kewajiban', (
   assert.equal(r.totalSaldo, 10500000)
   assert.equal(r.kewajibanBulanIni, 1500000)
   assert.equal(r.kewajibanBulanDepan, 1500000) // forecast cicilan Januari
-  // Sisa anggaran mentah 1,5jt tumpang tindih maks sebesar kewajiban
-  // 1,5jt, jadi cadangan di luar kewajiban 0 (anti dobel, lihat definisi).
+  // Anggaran Makanan bukan kategori kewajiban: dicadangkan penuh,
+  // tidak dianggap tumpang tindih dengan cicilan (audit 12 Des 2026).
   assert.equal(r.sisaAnggaranMentah, 1500000)
-  assert.equal(r.anggaranTumpangTindih, 1500000)
-  assert.equal(r.sisaAnggaran, 0)
-  assert.equal(r.sisaAman, 9000000)
+  assert.equal(r.anggaranTumpangTindih, 0)
+  assert.equal(r.sisaAnggaran, 1500000)
+  assert.equal(r.sisaAman, 7500000)
   assert.equal(r.sisaHari, 20)
-  assert.equal(r.jatahHarian, 450000)
+  assert.equal(r.jatahHarian, 375000)
   assert.equal(r.tagihanTerdekat[0].jenis, 'cicilan')
   assert.equal(r.tagihanTerdekat[0].hari, 3)
   assert.equal(r.tagihanTerdekat[0].nominal, 1500000)
@@ -343,6 +343,24 @@ cek('dobel hitung: anggaran manual Tagihan berisi cicilan tidak dobel', () => {
   assert.equal(r.anggaranTumpangTindih, 1500000)
   assert.equal(r.sisaAnggaran, 1000000)
   assert.equal(r.sisaAman, 7500000)
+})
+
+cek('audit: saldo 1jt kewajiban 400rb anggaran Makanan 400rb -> sisa aman 200rb', () => {
+  const r = hitungSisaAman({
+    now: NOW,
+    akunList: [{ id: 'a1', saldo: 1000000 }],
+    utangList: [
+      { id: 'u1', namaPihak: 'Paylater', tipe: 'Utang', sisa: 400000, tglJatuhTempo: '2026-12-20' },
+    ],
+    budgets: [{ id: 'b1', kategoriId: 'kMakan', limitNominal: 400000 }],
+    transaksiBulan: [],
+    kategoriList: [{ id: 'kMakan', nama: 'Makanan' }],
+  })
+  assert.equal(r.kewajibanBulanIni, 400000)
+  assert.equal(r.sisaAnggaran, 400000)
+  assert.equal(r.sisaAman, 200000)
+  // Jatah harian dari sisa aman di luar anggaran+kewajiban: tidak dobel.
+  assert.equal(r.jatahHarian, Math.floor(200000 / 20))
 })
 
 console.log(`\nsisaAman: ${total} tes lulus`)

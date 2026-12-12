@@ -1,7 +1,7 @@
 // Tes jalur Supabase Statistik: saring baris lokal per rentang, buang
 // soft-delete, urut terbaru dulu, hormati batas (setara query Firestore lama).
 import assert from 'node:assert/strict'
-import { ambilTransaksiStatistik, saringTransaksiStatistik } from './dataStatistik.js'
+import { ambilTransaksiStatistik, rentangBandingSetara, ringkasStatistik, saringTransaksiStatistik } from './dataStatistik.js'
 
 const baris = (id, tanggal, extra = {}) => ({
   id, jenis: 'pengeluaran', jumlah: 1000, akun_id: 'a1', kategori_id: 'k1',
@@ -49,6 +49,34 @@ await cek('ambilTransaksiStatistik memakai daftar suntikan (jalur Supabase)', as
 await cek('daftar kosong menghasilkan array kosong, bukan error', async () => {
   assert.deepEqual(await ambilTransaksiStatistik('uid-x', {}, { daftar: async () => [] }), [])
   assert.deepEqual(saringTransaksiStatistik(null), [])
+})
+
+await cek('audit statistik: bayar cicilan 1,5jt bukan pengeluaran, neraca terpisah', () => {
+  const r = ringkasStatistik([
+    { jenis: 'pemasukan', kategoriId: 'kGaji', kategoriNama: 'Gaji', jumlah: 10000000, tanggal: '2026-12-01' },
+    { jenis: 'pengeluaran', kategoriId: 'kMakan', kategoriNama: 'Makanan', jumlah: 2000000, tanggal: '2026-12-02' },
+    { jenis: 'pengeluaran', kategoriId: 'kCicilan', kategoriNama: 'Cicilan', jumlah: 1500000, tanggal: '2026-12-03', utangId: 'u1' },
+    { jenis: 'pemasukan', kategoriId: 'kPiutang', kategoriNama: 'Piutang', jumlah: 500000, tanggal: '2026-12-04', catatan: 'Terima piutang Teman' },
+    { jenis: 'pengeluaran', kategoriId: 'kBunga', kategoriNama: 'Bunga', jumlah: 100000, tanggal: '2026-12-05' },
+  ], { katById: { kGaji: 'Gaji', kMakan: 'Makanan', kCicilan: 'Cicilan', kPiutang: 'Piutang', kBunga: 'Bunga' } })
+  assert.equal(r.in_, 10000000)
+  assert.equal(r.out, 2100000)
+  assert.equal(r.neracaKeluar, 1500000)
+  assert.equal(r.neracaMasuk, 500000)
+  assert.equal(r.arus.konsumsi, 2000000)
+  assert.equal(r.arus.biaya, 100000)
+  assert.equal(r.pengeluaran.some((k) => k.nama === 'Cicilan'), false)
+  assert.equal(r.harian['2026-12-03'], undefined)
+})
+
+await cek('audit tren: banding setara hari-ke-hari bulan berjalan', () => {
+  const r = rentangBandingSetara({ mode: 'bulanan', bulan: 11, tahun: 2026, now: new Date(2026, 11, 12) })
+  assert.deepEqual(r, { start: '2026-11-01', end: '2026-11-12', batasKini: '2026-12-12', hari: 12 })
+  const lampau = rentangBandingSetara({ mode: 'bulanan', bulan: 10, tahun: 2026, now: new Date(2026, 11, 12) })
+  assert.deepEqual(lampau, { start: '2026-10-01', end: '2026-10-31', batasKini: null, hari: null })
+  const tahunan = rentangBandingSetara({ mode: 'tahunan', bulan: 11, tahun: 2026, now: new Date(2026, 11, 12) })
+  assert.equal(tahunan.end, '2025-12-12')
+  assert.equal(tahunan.batasKini, '2026-12-12')
 })
 
 console.log(`dataStatistik: ${lulus} tes lulus`)

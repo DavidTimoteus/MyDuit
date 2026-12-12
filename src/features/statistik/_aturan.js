@@ -64,13 +64,15 @@ export function aturanAnalitik({ mode, ringkas, tren, jumlahHariBulan, bulan, ta
       { jenis: 'rasio', angka: `${rasio}%`, nada: rasio < 0 ? 'negatif' : 'positif' })
   }
 
-  // 3) Pengeluaran dibanding periode sebelumnya.
+  // 3) Pengeluaran dibanding periode sebelumnya, setara hari-ke-hari
+  // bila periode berjalan belum penuh (outSetara dari pemanggil).
+  const outBanding = ringkas.outSetara ?? ringkas.out
   if (tren.ada && tren.out > 0) {
-    const delta = Math.round(((ringkas.out - tren.out) / tren.out) * 100)
+    const delta = Math.round(((outBanding - tren.out) / tren.out) * 100)
     if (delta !== 0) {
       R('info',
         tr(delta > 0 ? 'analisis_pengeluaran_naik' : 'analisis_pengeluaran_turun', { delta: Math.abs(delta) }),
-        tr('analisis_pengeluaran_banding_detail', { sekarang: rp(ringkas.out), sebelumnya: rp(tren.out) }),
+        tr('analisis_pengeluaran_banding_detail', { sekarang: rp(outBanding), sebelumnya: rp(tren.out) }),
         { jenis: 'tren', angka: `${delta > 0 ? '+' : '−'}${Math.abs(delta)}%`, nada: delta > 0 ? 'negatif' : 'positif' })
     }
   }

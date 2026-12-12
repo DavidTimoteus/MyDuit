@@ -111,7 +111,7 @@ description, and date for review before saving.
 
 ### Budgets and safe-to-spend
 
-- **Unallocated** = recorded income this month − total budget limits.
+- **Unallocated** = recorded real income this month (loans/receivable repayments excluded) − total budget limits.
   Rollover is excluded here; the result can be negative and is never
   invented from balances.
 - **Rollover**: each category's remaining availability shifts to next month,
@@ -171,14 +171,14 @@ descriptive insights. Data coverage is always shown. No healthy/wasteful verdict
 | --- | --- | --- |
 | Net worth | Active account balances + receivables − debts/instalments | — |
 | 6-month position trend | Estimate rolled back from today's position using true flows each month | — |
-| Savings rate | (True recorded income − consumption − costs) / true recorded income; 3/6/12-month trend | No verdict |
+| Savings rate | (True recorded income − consumption − costs) / true recorded income; 3/6/12 full-month trend, current month separate | No verdict |
 | Income baseline | 25th percentile of true income over the last 6 full months | Irregular income practice |
 | Certain obligations | Scheduled instalments/debts due this month + next month | Recorded schedule |
-| Emergency fund | Recorded balances / average essential spending per month (3 full months); essential markers editable, local per device | OJK education range 3–6x single, 6–12x with dependants |
+| Emergency fund | (Balances − this month's obligations) / (average essential spending over 3 full months + routine instalments/obligations per month); essential markers editable, local per device | OJK education range 3–6x single, 6–12x with dependants |
 | Instalment ratio | Monthly instalments / average true income over 3 full months; consumptive split when detected | OJK education ceiling 30% — not a target |
-| On-time bills | Payments on/before due date, last 6 months | Recorded data |
+| On-time bills | Payment date vs the due date of the period it pays, own debts only, last 6 months | Recorded data |
 | Days without new debt | Days since the last recorded new debt | Recorded data |
-| Daily average | Spending / days elapsed, with coverage marker | — |
+| Daily average | True spending (consumption + costs) / days elapsed; debt/receivable flows separate | — |
 | Safe-to-spend | Balances − obligations to month end − budget reserve outside those obligations; daily allowance = safe-to-spend / days left, on top of budgets | — |
 
 Definition notes:
@@ -187,10 +187,14 @@ Definition notes:
 - Interest merged into an instalment without a separate record cannot be
   split; recorded instalment payments enter the balance sheet as-is.
 - Assets outside accounts and unrecorded debts enter no figure.
-- Anti-double-count safe-to-spend: the budget reserve is reduced by the
-  maximum overlap equal to this month's obligations, so the same obligation —
-  e.g. a manual "Bills" budget containing instalments — is never subtracted
-  twice. Components show in the panel breakdown.
+- Anti-double-count safe-to-spend: only obligation-category budgets
+  (bills/instalments/debt/rent) count as overlapping this month's
+  obligations; other budgets are reserved in full. Components show in the
+  panel breakdown.
+- Statistics and zero-based use the same true-flow definition: loans and
+  receivable repayments are not free income; debt payments are not spending.
+- Past-due receivables are shown separately in Position with no invented
+  deduction; paying more than the billed debt amount counts as a financial cost.
 
 </details>
 

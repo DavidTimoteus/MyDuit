@@ -16,8 +16,13 @@
 //   pembayaran cicilan tercatat masuk neraca apa adanya.
 //
 // Savings rate = (pemasukan tercatat sejati - konsumsi - biaya keuangan)
-// / pemasukan tercatat sejati. Disebut "pemasukan tercatat" karena data
+// / pemasukan tercatat sejati, jendela 3/6/12 bulan PENUH saja; bulan
+// berjalan yang belum penuh ditampilkan terpisah berlabel, tidak masuk
+// jendela (audit 12 Des 2026). Disebut "pemasukan tercatat" karena data
 // transaksi tidak tahu penghasilan kotor/bersih pengguna.
+// Bayar utang/cicilan lebih dari kreditnya (jumlah > kredit di riwayat
+// pembayaran): selisihnya biaya keuangan pada bulan pembayaran, dihitung
+// dari data pembayaran yang ada tanpa migrasi. Pokoknya tetap neraca.
 
 import { hitungSisaAman, jadwalBayaran } from '../budget/sisaAman.js'
 
@@ -55,8 +60,8 @@ function ringkasKosong() {
   return { pemasukan: 0, konsumsi: 0, biaya: 0, neracaMasuk: 0, neracaKeluar: 0, jumlah: 0 }
 }
 
-function tambahRingkas(r, t, kelas) {
-  const n = Math.abs(angka(t.jumlah))
+function tambahRingkas(r, t, kelas, nominal = null) {
+  const n = Math.abs(angka(nominal ?? t.jumlah))
   r.jumlah += 1
   if (kelas === 'pemasukan') r.pemasukan += n
   else if (kelas === 'konsumsi') r.konsumsi += n
@@ -131,8 +136,17 @@ export function hitungAnalisis({
   utangList = [],
   kategoriList = [],
   wajibOverrides = {},
+  // Konversi nominal transaksi ke basis aktif memakai snapshot kursnya
+  // (panel menyuntik helper kurs yang sama dengan Statistik); tanpa ini
+  // nominal dipakai apa adanya. Saldo/utang sudah dalam basis aktif.
+  konversiNominal = null,
   now: nowRef = new Date(),
 } = {}) {
+  const nominalTx = (t) => {
+    if (!konversiNominal) return angka(t.jumlah)
+    const n = Number(konversiNominal(t))
+    return Number.isFinite(n) ? Math.round(n) : angka(t.jumlah)
+  }
   const now = new Date(nowRef.getFullYear(), nowRef.getMonth(), nowRef.getDate())
   const katById = new Map((kategoriList || []).filter(Boolean).map((k) => [k.id, k]))
   const namaKat = (t) => katById.get(t.kategoriId)?.nama || t.kategoriNama || ''
@@ -160,12 +174,12 @@ export function hitungAnalisis({
     if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl)) continue
     const mk = tgl.slice(0, 7)
     if (!perBulan.has(mk)) perBulan.set(mk, ringkasKosong())
-    tambahRingkas(perBulan.get(mk), t, kelas)
+    tambahRingkas(perBulan.get(mk), t, kelas, nominalTx(t))
     jumlahTransaksi += 1
     if (!bulanPertamaData || mk < bulanPertamaData) bulanPertamaData = mk
     if (!tanggalTerakhirData || tgl > tanggalTerakhirData) tanggalTerakhirData = tgl
     if (kelas === 'konsumsi' && wajibIds.has(t.kategoriId)) {
-      wajibPerBulan.set(mk, (wajibPerBulan.get(mk) || 0) + Math.abs(angka(t.jumlah)))
+      wajibPerBulan.set(mk, (wajibPerBulan.get(mk) || 0) + Math.abs(nominalTx(t)))
     }
   }
   const ringkasBulan = (mk) => perBulan.get(mk) || ringkasKosong()
@@ -193,6 +207,43 @@ export function hitungAnalisis({
     else utang += sisa
   }
   const kekayaanBersih = saldo + piutang - utang
+  // Piutang lewat tempo ditampilkan terpisah di komponen Posisi, tanpa
+  // potongan karangan: kekayaan bersih tetap menghitungnya penuh, tapi
+  // pembaca melihat berapa yang sudah lewat tempo (dan yang >90 hari).
+  const akhirBulanDepanPosisi = new Date(now.getFullYear(), now.getMonth() + 2, 0)
+  let piutangLewatTempo = 0
+  let piutangLewat90 = 0
+  let piutangLewatJumlah = 0
+  const biayaLebihPerBulan = new Map()
+  for (const u of utangList || []) {
+    if (!u || u.deleted) continue
+    const sisa = Math.max(0, angka(u.sisa))
+    if (u.arah === 'piutang' && sisa > 0) {
+      const jadwal = jadwalBayaran(u, now, akhirBulanDepanPosisi)
+      const pertama = jadwal[0]
+      if (pertama && !pertama.tanpaTempo && pertama.tanggal < now) {
+        piutangLewatTempo += sisa
+        piutangLewatJumlah += 1
+        if ((now - pertama.tanggal) / 86400000 > 90) piutangLewat90 += sisa
+      }
+    }
+    if (u.arah !== 'piutang') {
+      for (const b of u._pembayaran || []) {
+        if (!b || b.deleted) continue
+        const jumlah = Number(b.jumlah)
+        const kredit = Number(b.kredit)
+        const tgl = String(b.tanggal || '').slice(0, 10)
+        if (!Number.isFinite(jumlah) || !Number.isFinite(kredit) || kredit <= 0) continue
+        if (jumlah <= kredit || !/^\d{4}-\d{2}-\d{2}$/.test(tgl)) continue
+        const mk = tgl.slice(0, 7)
+        biayaLebihPerBulan.set(mk, (biayaLebihPerBulan.get(mk) || 0) + Math.round(jumlah - kredit))
+      }
+    }
+  }
+  for (const [mk, selisih] of biayaLebihPerBulan) {
+    if (!perBulan.has(mk)) perBulan.set(mk, ringkasKosong())
+    perBulan.get(mk).biaya += selisih
+  }
   // Perubahan kekayaan bersih per bulan = pemasukan sejati - konsumsi -
   // biaya (arus neraca saling meniadakan). Tren ditarik mundur dari posisi
   // sekarang; utang/piutang baru tanpa transaksi dan koreksi saldo manual
@@ -216,10 +267,14 @@ export function hitungAnalisis({
   for (const n of [3, 6, 12]) {
     const total = ringkasKosong()
     let bulanAda = 0
-    for (let i = 0; i < n; i++) {
+    const periode = []
+    // Bulan penuh saja (i mulai 1): bulan berjalan belum penuh tidak
+    // menyeret rate; ia tampil terpisah sebagai bulanBerjalan.
+    for (let i = 1; i <= n; i++) {
       const mk = kunciBulan(geserBulan(now, -i))
       if (!adaCakupan(mk)) continue
       bulanAda += 1
+      periode.push(mk)
       const r = ringkasBulan(mk)
       total.pemasukan += r.pemasukan
       total.konsumsi += r.konsumsi
@@ -228,7 +283,7 @@ export function hitungAnalisis({
       total.neracaKeluar += r.neracaKeluar
       total.jumlah += r.jumlah
     }
-    trenArus[n] = { ...total, bulanAda, rate: savingsRate(total) }
+    trenArus[n] = { ...total, bulanAda, periode, rate: savingsRate(total) }
   }
   const bulanBaseline = bulanPenuh(6)
   const pemasukanBulanPenuh = bulanBaseline.map((mk) => ringkasBulan(mk).pemasukan)
@@ -240,13 +295,6 @@ export function hitungAnalisis({
     baseline = urut[Math.max(0, Math.ceil(0.25 * urut.length) - 1)]
   }
   const sisaAman = hitungSisaAman({ akunList, utangList, now })
-
-  // --- Ketahanan: dana darurat dalam bulan pengeluaran wajib ---
-  const bulanWajib = bulanPenuh(3)
-  const wajibBulanan = bulanWajib.length
-    ? Math.round(bulanWajib.reduce((s, mk) => s + (wajibPerBulan.get(mk) || 0), 0) / bulanWajib.length)
-    : null
-  const danaDaruratBulan = wajibBulanan && wajibBulanan > 0 ? saldo / wajibBulanan : null
 
   // --- Beban utang: beban bulan berjalan vs batas atas OJK 30% ---
   // Beban bulan berjalan = cicilan terjadwal bulan ini (termasuk
@@ -302,30 +350,91 @@ export function hitungAnalisis({
     ? bebanBulanIni / penghasilanRata
     : null
 
+  // --- Ketahanan: dana darurat dalam bulan biaya yang tidak bisa berhenti ---
+  // Penyebut = rata-rata kategori wajib 3 bulan penuh + kewajiban rutin
+  // bulanan (cicilan per bulan terjadwal; utang non-cicilan yang jatuh
+  // tempo bulan ini/depan atau lewat tempo). Pembilang = saldo dikurangi
+  // kewajiban bulan ini (uang yang sudah dijanjikan, definisi sisaAman),
+  // lantai 0 dengan komponen tampil apa adanya. Contoh audit: wajib
+  // 1jt + cicilan 800rb, saldo 6jt -> pembilang 5,2jt, penyebut 1,8jt
+  // = 2,9 bulan (bukan 6 bulan lama; 3,3 bulan bila pembilang saldo
+  // penuh tanpa mengurangi kewajiban bulan ini).
+  const bulanWajib = bulanPenuh(3)
+  const wajibBulanan = bulanWajib.length
+    ? Math.round(bulanWajib.reduce((s, mk) => s + (wajibPerBulan.get(mk) || 0), 0) / bulanWajib.length)
+    : null
+  let kewajibanRutin = 0
+  for (const u of utangList || []) {
+    if (!u || u.deleted || u.arah === 'piutang') continue
+    const sisa = Math.max(0, angka(u.sisa))
+    if (sisa <= 0) continue
+    if (u.tipe === 'Cicilan' && angka(u.cicilanPerBulan) > 0) {
+      kewajibanRutin += Math.min(sisa, angka(u.cicilanPerBulan))
+    } else {
+      const pertama = jadwalBayaran(u, now, akhirBulanDepan)[0]
+      if (pertama && (pertama.tanpaTempo || pertama.tanggal <= akhirBulanDepan)) {
+        kewajibanRutin += pertama.nominal
+      }
+    }
+  }
+  const kewajibanBulanIniKetahanan = sisaAman.kewajibanBulanIni
+  const tunaiBebas = Math.max(0, saldo - kewajibanBulanIniKetahanan)
+  const penyebutKetahanan = wajibBulanan === null ? null : wajibBulanan + kewajibanRutin
+  const danaDaruratBulan = penyebutKetahanan && penyebutKetahanan > 0
+    ? tunaiBebas / penyebutKetahanan
+    : null
+
   // --- Kendali deskriptif: tagihan tepat waktu + hari tanpa utang baru ---
+  // Hanya utang Boss (arah piutang = perilaku orang lain, tidak masuk).
+  // Tepat waktu membandingkan TANGGAL bayar dengan tanggal jatuh tempo
+  // periode yang dibayar: cicilan dialokasikan berurutan per periode
+  // (pola cicilan.js, mulai bulan pembayaran pertama), non-cicilan
+  // terhadap tanggal jatuh temponya. Bayar tgl 5 untuk tempo tgl 10
+  // bulan sebelumnya = telat, bukan tepat seperti banding hari lama.
+  // Lewat tempo ikut menghitung cicilan yang periodenya belum lunas.
   let tepat = 0
   let totalBayar = 0
   let lewatTempo = 0
   let utangBaruTerakhir = null
   const enamBulanLalu = isoHari(geserBulan(now, -6))
+  const tempoPeriode = (ym, hari) => {
+    const tahun = Math.floor(ym / 12)
+    const bulan = ((ym % 12) + 12) % 12
+    const tgl = new Date(tahun, bulan, hari)
+    return tgl.getMonth() === bulan ? tgl : new Date(tahun, bulan + 1, 0)
+  }
   for (const u of utangList || []) {
-    if (!u || u.deleted) continue
-    if (u.arah !== 'piutang') {
-      const dibuat = tanggalDariNilai(u.createdAt)
-      if (dibuat && dibuat <= now && (!utangBaruTerakhir || dibuat > utangBaruTerakhir)) {
-        utangBaruTerakhir = dibuat
-      }
-      if (Math.max(0, angka(u.sisa)) > 0 && u.tglJatuhTempo && String(u.tglJatuhTempo) < isoHari(now)
-        && u.tipe !== 'Cicilan') lewatTempo += 1
+    if (!u || u.deleted || u.arah === 'piutang') continue
+    const dibuat = tanggalDariNilai(u.createdAt)
+    if (dibuat && dibuat <= now && (!utangBaruTerakhir || dibuat > utangBaruTerakhir)) {
+      utangBaruTerakhir = dibuat
     }
-    const hariTempo = u.tglJatuhTempo ? Number(String(u.tglJatuhTempo).slice(8, 10)) : null
-    if (!hariTempo) continue
-    for (const b of u._pembayaran || []) {
-      const tgl = String(b?.tanggal || '').slice(0, 10)
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl) || tgl < enamBulanLalu || tgl > isoHari(now)) continue
+    if (Math.max(0, angka(u.sisa)) > 0) {
+      const pertama = jadwalBayaran(u, now, akhirBulanDepan)[0]
+      if (pertama && !pertama.tanpaTempo && pertama.tanggal < now) lewatTempo += 1
+    }
+    if (!u.tglJatuhTempo) continue
+    const tglTempo = new Date(`${String(u.tglJatuhTempo).slice(0, 10)}T00:00:00`)
+    if (Number.isNaN(tglTempo.getTime())) continue
+    const pembayaran = (u._pembayaran || [])
+      .filter((b) => b && !b.deleted && /^\d{4}-\d{2}-\d{2}$/.test(String(b.tanggal || '').slice(0, 10)))
+      .map((b) => ({ tgl: String(b.tanggal).slice(0, 10), kredit: Math.max(0, angka(b.kredit ?? b.jumlah)) }))
+      .sort((a, b) => a.tgl.localeCompare(b.tgl))
+    if (!pembayaran.length) continue
+    const cicilan = u.tipe === 'Cicilan'
+    const perBulan = angka(u.cicilanPerBulan)
+    const ymAwal = Number(pembayaran[0].tgl.slice(0, 4)) * 12 + Number(pembayaran[0].tgl.slice(5, 7)) - 1
+    let kreditSebelum = 0
+    pembayaran.forEach((b, idx) => {
+      let jatuhTempo
+      if (!cicilan) jatuhTempo = tglTempo
+      else if (perBulan > 0) jatuhTempo = tempoPeriode(ymAwal + Math.floor(kreditSebelum / perBulan), tglTempo.getDate())
+      else jatuhTempo = tempoPeriode(ymAwal + idx, tglTempo.getDate())
+      kreditSebelum += b.kredit
+      if (b.tgl < enamBulanLalu || b.tgl > isoHari(now)) return
       totalBayar += 1
-      if (Number(tgl.slice(8, 10)) <= hariTempo) tepat += 1
-    }
+      if (b.tgl <= isoHari(jatuhTempo)) tepat += 1
+    })
   }
   const hariTanpaUtangBaru = utangBaruTerakhir
     ? Math.floor((now - new Date(utangBaruTerakhir.getFullYear(), utangBaruTerakhir.getMonth(), utangBaruTerakhir.getDate())) / 86400000)
@@ -337,9 +446,20 @@ export function hitungAnalisis({
       sampai: tanggalTerakhirData,
       jumlahTransaksi,
     },
-    posisi: { saldo, piutang, utang, kekayaanBersih, tren: trenPosisi },
+    posisi: {
+      saldo, piutang, utang, kekayaanBersih, tren: trenPosisi,
+      piutangLewatTempo, piutangLewat90, piutangLewatJumlah,
+    },
     arus: {
       bulanIni: ringkasBulan(kunciBulan(now)),
+      bulanBerjalan: {
+        ...ringkasBulan(kunciBulan(now)),
+        bulan: kunciBulan(now),
+        rate: savingsRate(ringkasBulan(kunciBulan(now))),
+        biayaBayarLebih: biayaLebihPerBulan.get(kunciBulan(now)) || 0,
+      },
+      biayaBayarLebih3Bulan: trenArus[3].periode
+        .reduce((sum, mk) => sum + (biayaLebihPerBulan.get(mk) || 0), 0),
       tren: trenArus,
       baseline,
       baselineBulan: bulanBaseline,
@@ -348,7 +468,11 @@ export function hitungAnalisis({
     },
     ketahanan: {
       tunai: saldo,
+      kewajibanBulanIni: kewajibanBulanIniKetahanan,
+      tunaiBebas,
       wajibBulanan,
+      kewajibanRutin,
+      penyebut: penyebutKetahanan,
       bulan: danaDaruratBulan,
       periodeWajib: bulanWajib,
       kategoriWajib: wajibKategori,

@@ -109,7 +109,7 @@ export default function SisaAmanPanel({ uid, akunList: akunProp }) {
   const { akunList: akunHook, kategoriList } = useAkunKategori(uid)
   const akunList = akunProp || akunHook
   const budgets = useBudgetBulan(uid, now.getMonth(), now.getFullYear())
-  const rolloverPerKategori = useRolloverMasuk(uid, now.getMonth(), now.getFullYear())
+  const { perKategori: rolloverPerKategori, gagal: rolloverGagal } = useRolloverMasuk(uid, now.getMonth(), now.getFullYear())
   const transaksiBulan = useTransaksiBulanIni(uid, range)
   const utangList = useUtangList(uid)
   const [rincianBuka, setRincianBuka] = useState(false)
@@ -154,6 +154,11 @@ export default function SisaAmanPanel({ uid, akunList: akunProp }) {
         </div>
       </div>
 
+      {rolloverGagal && (
+        <p role="alert" className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+          {tr('rollover_gagal_muat')}
+        </p>
+      )}
       {minus && (
         <p className="mt-2 flex items-start gap-1.5 text-xs font-bold text-expenseText">
           <span className="material-symbols-outlined icon-xs shrink-0" aria-hidden="true">warning</span>

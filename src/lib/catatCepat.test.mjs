@@ -148,5 +148,24 @@ cek('lewat anggaran negatif', sisaAnggaranSetelah({ budgets, transaksiBulan: bul
 cek('sisa termasuk rollover', sisaAnggaranSetelah({ budgets, transaksiBulan: bulanTx, kategoriId: 'k1', jumlah: 15000, idBaru: 'baru', rollover: 1925000 }), 3835000)
 cek('rollover negatif mengurangi sisa', sisaAnggaranSetelah({ budgets, transaksiBulan: bulanTx, kategoriId: 'k1', jumlah: 15000, idBaru: 'baru', rollover: -300000 }), 1610000)
 
+// Audit: transaksi bertanggal bulan lalu memakai anggaran bulan lalu,
+// bukan anggaran bulan aktif yang masih ter-load.
+const budgetsDuaBulan = [
+  { kategoriId: 'k1', limitNominal: 2000000, bulan: 11, tahun: 2026, deleted: false },
+  { kategoriId: 'k1', limitNominal: 1000000, bulan: 10, tahun: 2026, deleted: false },
+]
+const txDuaBulan = [
+  { id: 'nov', jenis: 'pengeluaran', kategoriId: 'k1', jumlah: 100000, tanggal: '2026-11-10' },
+  { id: 'des', jenis: 'pengeluaran', kategoriId: 'k1', jumlah: 900000, tanggal: '2026-12-10' },
+]
+cek('sisa anggaran bulan tanggal transaksi (Nov)', sisaAnggaranSetelah({
+  budgets: budgetsDuaBulan, transaksiBulan: txDuaBulan, kategoriId: 'k1',
+  jumlah: 50000, idBaru: 'baru', bulan: 10, tahun: 2026,
+}), 850000)
+cek('anggaran bulan lain saja tidak dipakai', sisaAnggaranSetelah({
+  budgets: [budgetsDuaBulan[0]], transaksiBulan: txDuaBulan, kategoriId: 'k1',
+  jumlah: 50000, idBaru: 'baru', bulan: 10, tahun: 2026,
+}), null)
+
 console.log(`catatCepat: ${lulus} lulus, ${gagal} gagal`)
 if (gagal) process.exit(1)

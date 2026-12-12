@@ -363,12 +363,23 @@ export function teksBerbagiDariUrl(search) {
 // Sisa anggaran kategori sesudah transaksi baru, HANYA bila anggaran
 // kategori itu memang ada bulan tersebut — selain itu null (jangan
 // mengarang angka). Transaksi baru dihitung sekali walau sudah ikut
-// terbaca di daftar bulan.
-export function sisaAnggaranSetelah({ budgets = [], transaksiBulan = [], kategoriId, jumlah, idBaru, rollover = 0 }) {
-  const budget = budgets.find((b) => b.kategoriId === kategoriId && !b.deleted)
+// terbaca di daftar bulan. Bulan/tahun = bulan TANGGAL transaksi
+// (audit 12 Des 2026): anggaran/transaksi bulan lain yang masih
+// ter-load (mis. bulan aktif) tidak ikut, jadi transaksi bertanggal
+// bulan lalu memakai amplop bulan lalu.
+export function sisaAnggaranSetelah({ budgets = [], transaksiBulan = [], kategoriId, jumlah, idBaru, rollover = 0, bulan = null, tahun = null }) {
+  const cocokBulanBudget = (b) => bulan === null || tahun === null
+    || b.bulan === undefined || b.tahun === undefined
+    || (Number(b.bulan) === bulan && Number(b.tahun) === tahun)
+  const budget = budgets.find((b) => b.kategoriId === kategoriId && !b.deleted && cocokBulanBudget(b))
   if (!budget || (!(Number(budget.limitNominal) > 0) && !(Number(rollover) > 0))) return null
+  const cocokBulanTx = (t) => {
+    if (bulan === null || tahun === null || !t.tanggal) return true
+    const [th, bl] = String(t.tanggal).slice(0, 7).split('-').map(Number)
+    return th === tahun && bl === bulan + 1
+  }
   const terpakaiLain = (transaksiBulan || [])
-    .filter((t) => t && !t.deleted && t.jenis === 'pengeluaran' && t.kategoriId === kategoriId && t.id !== idBaru)
+    .filter((t) => t && !t.deleted && t.jenis === 'pengeluaran' && t.kategoriId === kategoriId && t.id !== idBaru && cocokBulanTx(t))
     .reduce((s, t) => s + (Number(t.jumlah) || 0), 0)
   // Tersedia yang sama dengan kartu Anggaran: batas + rollover - terpakai.
   return Number(budget.limitNominal) + (Number(rollover) || 0) - terpakaiLain - (Number(jumlah) || 0)
