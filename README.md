@@ -43,12 +43,25 @@ pengguna nyata juga belum selesai.
 - Panel Sisa Aman Belanja di layar Rekening: satu angka aman belanja
   bulan ini (total saldo dikurangi kewajiban utang/cicilan yang jatuh
   tempo sampai akhir bulan ini dan sisa anggaran bulan ini yang belum
-  terpakai; piutang tidak dihitung sebagai uang), jatah aman harian
+  terpakai termasuk rollover dari bulan lalu; piutang tidak dihitung
+  sebagai uang), jatah aman harian
   (dibagi sisa hari bulan ini termasuk hari ini, dibulatkan ke bawah),
   rincian komponen yang bisa dibuka untuk audit, perkiraan kewajiban
   bulan depan dari jadwal yang ada, dan strip tagihan/cicilan terdekat
   (piutang tampil terpisah). Anggaran kategori utang/cicilan tidak
   dikurangi dua kali.
+- Anggaran zero-based + rollover di sub-tab Anggaran, diturunkan dari data
+  yang sudah ada tanpa format/migrasi baru: "Belum dialokasikan bulan ini"
+  = pemasukan tercatat bulan ini dikurangi total batas anggaran bulan ini
+  (rollover tidak dihitung di sini karena sudah dialokasikan bulan lalu;
+  bila pemasukan belum tercatat hasilnya bisa minus dan tidak pernah
+  dikarang dari saldo). Sisa tersedia tiap kategori di akhir bulan lalu
+  (batas + rollover − terpakai) bergeser ke bulan ini, berantai selama
+  anggarannya ada tiap bulan (maks 12 bulan); kelebihan belanja bulan lalu
+  ikut mengurangi jatah bulan ini, dan jeda sebulan tanpa anggaran berarti
+  mulai bersih. Kartu kategori menampilkan tersedia bertanda minus bila
+  lewat, dan sisa aman belanja mencadangkan tersedia yang sama termasuk
+  rollover agar tidak dobel hitung.
 - Indikator status sinkronisasi yang terlihat (sidebar desktop dan di atas
   konten mobile): tersinkron, menyinkronkan, menunggu N perubahan, luring,
   gagal dengan tombol coba lagi, atau konflik yang perlu ditinjau — diketuk

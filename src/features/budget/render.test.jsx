@@ -14,6 +14,9 @@ import RekeningPanel from './RekeningPanel.jsx'
 import KategoriPanel from './KategoriPanel.jsx'
 import BudgetView from './BudgetView.jsx'
 import SisaAmanPanel from './SisaAmanPanel.jsx'
+import ZeroBasedPanel from './ZeroBasedPanel.jsx'
+import BudgetPanel from './BudgetPanel.jsx'
+import { hitungZeroBased } from './anggaranZero.js'
 
 const galat = []
 let total = 0
@@ -95,6 +98,43 @@ cek('sisa aman: keadaan kosong jujur', htmlSisaAman, 'Tidak ada tagihan terjadwa
 cek('sisa aman: tombol rincian aria-expanded', htmlSisaAman, 'aria-expanded="false"')
 cek('sisa aman: tidak ada NaN', htmlSisaAman, (s) => !s.includes('NaN'))
 cek('panel rekening: sisa aman ikut terpasang', htmlPanel, 'Sisa Aman Belanja')
+
+// ===== 3c. Panel Zero-Based + kartu tersedia/rollover (roadmap #5) =====
+const zeroDemo = hitungZeroBased({
+  pemasukan: 12500000,
+  list: [
+    { limitNominal: 2000000, rollover: 1925000, terpakai: 450000 },
+    { limitNominal: 4500000, rollover: 2465000, terpakai: 1750000 },
+  ],
+})
+const htmlZero = renderToString(h(ZeroBasedPanel, { zero: zeroDemo }))
+cek('zero-based: judul tampil', htmlZero, 'Anggaran Zero-Based')
+cek('zero-based: belum dialokasikan 6.000.000', htmlZero, (s) => /6[.,]000[.,]000/.test(s))
+cek('zero-based: rumus pemasukan - batas tampil', htmlZero, 'Rollover tidak dihitung di sini')
+cek('zero-based: rollover total bertanda +', htmlZero, (s) => /\+ \S*4[.,]390[.,]000/.test(s))
+cek('zero-based: jatah efektif tampil', htmlZero, (s) => /10[.,]890[.,]000/.test(s))
+cek('zero-based: aturan overspend/jeda tampil', htmlZero, 'jeda sebulan tanpa anggaran berarti mulai bersih')
+cek('zero-based: data atribut untuk e2e', htmlZero, 'data-belum-dialokasikan="6000000"')
+const htmlZeroMinus = renderToString(h(ZeroBasedPanel, {
+  zero: hitungZeroBased({ pemasukan: 0, list: [{ limitNominal: 2000000, rollover: 0, terpakai: 0 }] }),
+}))
+cek('zero-based minus: angka minus jelas', htmlZeroMinus, (s) => /\u2212 \S*2[.,]000[.,]000/.test(s))
+cek('zero-based minus: peringatan kelebihan alokasi', htmlZeroMinus, 'melebihi pemasukan tercatat')
+cek('zero-based minus: pemasukan belum tercatat jujur', htmlZeroMinus, 'tidak dihitung dari saldo rekening')
+
+const htmlKartu = renderToString(h(BudgetPanel, {
+  uid: 'u1',
+  kategoriList: [{ id: 'k4', nama: 'Tagihan & Utilitas' }, { id: 'k1', nama: 'Makanan & Minuman' }],
+  budgets: [
+    { id: 'b7', kategoriId: 'k4', kategoriNama: 'Tagihan & Utilitas', limitNominal: 500000, rollover: 0, terpakai: 1750000, tersedia: -1250000, persen: 350, lewat: true },
+    { id: 'b4', kategoriId: 'k1', kategoriNama: 'Makanan & Minuman', limitNominal: 2000000, rollover: 1925000, terpakai: 450000, tersedia: 3475000, persen: 11, lewat: false },
+  ],
+  setModal: () => {}, hapusTarget: null, setHapusTarget: () => {},
+}))
+cek('kartu: tersedia minus tampil bertanda', htmlKartu, (s) => /\u2212 \S*1[.,]250[.,]000/.test(s))
+cek('kartu: label melebihi jatah efektif', htmlKartu, 'melebihi jatah efektif')
+cek('kartu: chip rollover kategori', htmlKartu, (s) => /Rollover \+ \S*1[.,]925[.,]000/.test(s))
+cek('kartu: tersedia positif dari jatah efektif', htmlKartu, (s) => /3[.,]475[.,]000/.test(s))
 
 // ===== 4. Panel Kategori (kelola kategori, audit 7 Des 2026) =====
 const kategoriList = [

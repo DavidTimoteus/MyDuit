@@ -5,7 +5,8 @@
 // total saldo semua rekening aktif dikurangi kewajiban utang/cicilan yang
 // jatuh tempo sampai akhir bulan ini (termasuk yang sudah lewat tempo dan
 // yang tanpa tanggal tempo) dan dikurangi sisa anggaran bulan ini yang
-// belum terpakai; piutang tidak dihitung sebagai uang.
+// belum terpakai (termasuk rollover dari bulan lalu, anggaranZero.js);
+// piutang tidak dihitung sebagai uang.
 //
 // Anti dobel-hitung: pembayaran utang/cicilan selalu dicatat sebagai
 // transaksi pengeluaran berkategori otomatis "Utang"/"Cicilan" (lihat
@@ -109,6 +110,7 @@ export function hitungSisaAman({
   akunList = [],
   utangList = [],
   budgets = [],
+  rolloverPerKategori = {},
   transaksiBulan = [],
   kategoriList = [],
   now: nowRef = new Date(),
@@ -180,6 +182,7 @@ export function hitungSisaAman({
   }
   let sisaAnggaran = 0
   let anggaranDikecualikan = 0
+  let totalRollover = 0
   const seenKat = new Set()
   const budgetsUnik = []
   for (const b of budgets || []) {
@@ -191,13 +194,21 @@ export function hitungSisaAman({
   }
   for (const b of budgetsUnik) {
     const limit = Math.max(0, angka(b.limitNominal))
+    const rollover = angka(rolloverPerKategori?.[b.kategoriId])
     const terpakai = terpakaiPerKategori[b.kategoriId] || 0
-    // Kategori yang sudah lewat limit tidak menyisakan cadangan negatif:
+    // Cadangan = tersedia kategori (batas + rollover - terpakai), sama
+    // dengan kartu Anggaran: rollover positif adalah uang yang sudah
+    // dialokasikan, jadi tidak boleh ikut terhitung aman dibelanjakan;
+    // overspend bulan lalu (rollover negatif) mengurangi cadangan.
+    // Kategori yang sudah lewat tidak menyisakan cadangan negatif:
     // kelebihan belanjanya sudah memotong saldo rekening.
-    const sisa = Math.max(0, limit - terpakai)
+    const sisa = Math.max(0, limit + rollover - terpakai)
     const nama = namaKategori.get(b.kategoriId) || String(b.kategoriNama || '').trim().toLowerCase()
     if (KATEGORI_UTANG_OTOMATIS.has(nama)) anggaranDikecualikan += sisa
-    else sisaAnggaran += sisa
+    else {
+      sisaAnggaran += sisa
+      totalRollover += rollover
+    }
   }
 
   const sisaAman = totalSaldo - kewajibanBulanIni - sisaAnggaran
@@ -206,6 +217,7 @@ export function hitungSisaAman({
     kewajibanBulanIni,
     kewajibanBulanDepan,
     sisaAnggaran,
+    totalRollover,
     anggaranDikecualikan,
     adaAnggaran: budgetsUnik.length > 0,
     sisaAman,

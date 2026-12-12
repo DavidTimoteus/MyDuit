@@ -8,6 +8,7 @@ import { useBahasa } from '../../lib/i18n.js'
 import { useAkunKategori } from '../../lib/useAkunKategori.js'
 import { ambilTransaksiBudgetBulan } from './dataBudget.js'
 import { useBudgetBulan } from './useBudgetBulan.js'
+import { useRolloverMasuk } from './useRollover.js'
 import { hitungSisaAman } from './sisaAman.js'
 import { useUtangList } from '../utang/useUtangList.js'
 import LabelJenisUtang from '../utang/LabelJenisUtang.jsx'
@@ -108,13 +109,14 @@ export default function SisaAmanPanel({ uid, akunList: akunProp }) {
   const { akunList: akunHook, kategoriList } = useAkunKategori(uid)
   const akunList = akunProp || akunHook
   const budgets = useBudgetBulan(uid, now.getMonth(), now.getFullYear())
+  const rolloverPerKategori = useRolloverMasuk(uid, now.getMonth(), now.getFullYear())
   const transaksiBulan = useTransaksiBulanIni(uid, range)
   const utangList = useUtangList(uid)
   const [rincianBuka, setRincianBuka] = useState(false)
 
   const hasil = useMemo(
-    () => hitungSisaAman({ akunList, utangList, budgets, transaksiBulan, kategoriList, now }),
-    [akunList, utangList, budgets, transaksiBulan, kategoriList, now],
+    () => hitungSisaAman({ akunList, utangList, budgets, rolloverPerKategori, transaksiBulan, kategoriList, now }),
+    [akunList, utangList, budgets, rolloverPerKategori, transaksiBulan, kategoriList, now],
   )
   const minus = hasil.sisaAman < 0
 
@@ -196,6 +198,11 @@ export default function SisaAmanPanel({ uid, akunList: akunProp }) {
               </dd>
             </div>
           </dl>
+          {hasil.totalRollover !== 0 && (
+            <p className="mt-2 text-[11px] leading-relaxed font-medium text-slate-500">
+              {tr('sisa_termasuk_rollover', { nominal: formatRupiah(hasil.totalRollover, { tanda: true }) })}
+            </p>
+          )}
           {hasil.anggaranDikecualikan > 0 && (
             <p className="mt-2 text-[11px] leading-relaxed font-medium text-slate-500">
               {tr('anggaran_utang_dikecualikan', { nominal: formatRupiah(hasil.anggaranDikecualikan) })}

@@ -74,6 +74,8 @@ cek('sisa anggaran', sisaAnggaranSetelah({ budgets, transaksiBulan: bulanTx, kat
 cek('tanpa anggaran null', sisaAnggaranSetelah({ budgets: [], transaksiBulan: bulanTx, kategoriId: 'k1', jumlah: 15000, idBaru: 'baru' }), null)
 cek('anggaran kategori lain null', sisaAnggaranSetelah({ budgets, transaksiBulan: bulanTx, kategoriId: 'k2', jumlah: 15000, idBaru: 'baru' }), null)
 cek('lewat anggaran negatif', sisaAnggaranSetelah({ budgets, transaksiBulan: bulanTx, kategoriId: 'k1', jumlah: 3000000, idBaru: 'baru' }), -1075000)
+cek('sisa termasuk rollover', sisaAnggaranSetelah({ budgets, transaksiBulan: bulanTx, kategoriId: 'k1', jumlah: 15000, idBaru: 'baru', rollover: 1925000 }), 3835000)
+cek('rollover negatif mengurangi sisa', sisaAnggaranSetelah({ budgets, transaksiBulan: bulanTx, kategoriId: 'k1', jumlah: 15000, idBaru: 'baru', rollover: -300000 }), 1610000)
 
 console.log(`catatCepat: ${lulus} lulus, ${gagal} gagal`)
 if (gagal) process.exit(1)

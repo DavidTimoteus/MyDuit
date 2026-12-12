@@ -197,11 +197,12 @@ export function teksBerbagiDariUrl(search) {
 // kategori itu memang ada bulan tersebut — selain itu null (jangan
 // mengarang angka). Transaksi baru dihitung sekali walau sudah ikut
 // terbaca di daftar bulan.
-export function sisaAnggaranSetelah({ budgets = [], transaksiBulan = [], kategoriId, jumlah, idBaru }) {
+export function sisaAnggaranSetelah({ budgets = [], transaksiBulan = [], kategoriId, jumlah, idBaru, rollover = 0 }) {
   const budget = budgets.find((b) => b.kategoriId === kategoriId && !b.deleted)
-  if (!budget || !(Number(budget.limitNominal) > 0)) return null
+  if (!budget || (!(Number(budget.limitNominal) > 0) && !(Number(rollover) > 0))) return null
   const terpakaiLain = (transaksiBulan || [])
     .filter((t) => t && !t.deleted && t.jenis === 'pengeluaran' && t.kategoriId === kategoriId && t.id !== idBaru)
     .reduce((s, t) => s + (Number(t.jumlah) || 0), 0)
-  return Number(budget.limitNominal) - terpakaiLain - (Number(jumlah) || 0)
+  // Tersedia yang sama dengan kartu Anggaran: batas + rollover - terpakai.
+  return Number(budget.limitNominal) + (Number(rollover) || 0) - terpakaiLain - (Number(jumlah) || 0)
 }

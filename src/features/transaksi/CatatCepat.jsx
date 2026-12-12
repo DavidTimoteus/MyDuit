@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { buatTransaksiId, hapusTransaksi, simpanTransaksi } from '../../lib/db.js'
 import { parseCatatCepat, sisaAnggaranSetelah, teksBerbagiDariUrl } from '../../lib/catatCepat.js'
 import { useBudgetBulan } from '../budget/useBudgetBulan.js'
+import { useRolloverMasuk } from '../budget/useRollover.js'
 import { ambilTransaksiBudgetBulan } from '../budget/dataBudget.js'
 import { IS_DEMO_UID, MOCK_TRANSAKSI } from '../../lib/mockData.js'
 import { formatRupiah, tanggalTampil } from '../../lib/format.js'
@@ -45,6 +46,7 @@ export default function CatatCepat({ uid, akunList, kategoriList }) {
   const kategoriPilihan = kategoriList.filter((k) => k.jenis === jenis)
   const [tahunTx, bulanTx] = (hasil?.tanggal || new Date().toISOString().slice(0, 10)).split('-').map(Number)
   const budgets = useBudgetBulan(uid, bulanTx - 1, tahunTx)
+  const rolloverPerKategori = useRolloverMasuk(uid, bulanTx - 1, tahunTx)
 
   function ubahTeks(v) {
     setTeks(v)
@@ -93,6 +95,7 @@ export default function CatatCepat({ uid, akunList, kategoriList }) {
             : await ambilTransaksiBudgetBulan(uid, { start: awal, end: akhir, batas: 1000 })
           const sisa = transaksiBulan && sisaAnggaranSetelah({
             budgets, transaksiBulan, kategoriId, jumlah: hasil.jumlah, idBaru: docId,
+            rollover: rolloverPerKategori[kategoriId] || 0,
           })
           if (sisa != null) {
             pesan += ` ${tr(sisa >= 0 ? 'catat_cepat_sisa_anggaran' : 'catat_cepat_lewat_anggaran', {

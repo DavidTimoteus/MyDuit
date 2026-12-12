@@ -20,6 +20,8 @@ export const MOCK_KATEGORI = [
 ];
 
 export const MOCK_TRANSAKSI = [
+  { id: 'tx9', jumlah: 12500000, jenis: 'pemasukan', kategoriId: 'k5', akunId: 'a1', tanggal: '2026-12-01', catatan: 'Gaji bulan Desember', deleted: false },
+  { id: 'tx10', jumlah: 450000, jenis: 'pengeluaran', kategoriId: 'k1', akunId: 'a1', tanggal: '2026-12-05', catatan: 'Belanja dapur mingguan', deleted: false },
   { id: 'tx7', jumlah: 1500000, jenis: 'pengeluaran', kategoriId: 'k4', akunId: 'a1', utangId: 'u1', pembayaranUtangId: 'demo_bayar_tx7', tanggal: '2026-12-08', catatan: 'Bayar cicilan Kredit Motor Honda', deleted: false },
   { id: 'tx8', jumlah: 250000, jenis: 'pengeluaran', kategoriId: 'k4', akunId: 'a2', tanggal: '2026-12-08', catatan: 'Bayar utang Spaylater', deleted: false },
   { id: 'tx1', jumlah: 75000, jenis: 'pengeluaran', kategoriId: 'k1', akunId: 'a1', tanggal: '2026-11-08', catatan: 'Makan siang ayam geprek', deleted: false },
@@ -30,10 +32,17 @@ export const MOCK_TRANSAKSI = [
   { id: 'tx6', jumlah: 250000, jenis: 'pengeluaran', kategoriId: 'k4', akunId: 'a1', tanggal: '2026-11-06', catatan: 'Listrik & Internet', deleted: false },
 ];
 
+// Anggaran demo dua bulan berurutan agar rollover zero-based terlihat:
+// sisa November (k1 Rp1.925.000, k2 Rp965.000, k3 Rp1.500.000) bergeser
+// ke Desember; k4 kategori baru Desember tanpa rollover dan sudah lewat.
 export const MOCK_BUDGET = [
   { id: 'b1', kategoriId: 'k1', limitNominal: 2000000, bulan: 10, tahun: 2026, deleted: false },
   { id: 'b2', kategoriId: 'k2', limitNominal: 1000000, bulan: 10, tahun: 2026, deleted: false },
   { id: 'b3', kategoriId: 'k3', limitNominal: 3000000, bulan: 10, tahun: 2026, deleted: false },
+  { id: 'b4', kategoriId: 'k1', limitNominal: 2000000, bulan: 11, tahun: 2026, deleted: false },
+  { id: 'b5', kategoriId: 'k2', limitNominal: 1000000, bulan: 11, tahun: 2026, deleted: false },
+  { id: 'b6', kategoriId: 'k3', limitNominal: 3000000, bulan: 11, tahun: 2026, deleted: false },
+  { id: 'b7', kategoriId: 'k4', limitNominal: 500000, bulan: 11, tahun: 2026, deleted: false },
 ];
 
 export const MOCK_UTANG = [
