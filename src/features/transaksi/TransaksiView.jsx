@@ -36,7 +36,7 @@ function filterLabel(chip, rentang, tr) {
   }
 }
 
-export default function TransaksiView({ user }) {
+export default function TransaksiView({ user, indikatorSync = null }) {
   const { t: tr } = useBahasa()
   const uid = user.uid
   const [chip, setChip] = useState(() => {
@@ -558,15 +558,16 @@ export default function TransaksiView({ user }) {
                         pt-2.5 pb-2.5 mb-0
                         relative">
           {/* Header mobile (md:hidden) — logo transaksi + judul embossed */}
-          <header className="pb-2.5 md:hidden">
+          <header className="flex items-center justify-between gap-2 pb-2.5 md:hidden">
             <div className="flex min-w-0 items-center gap-2.5">
               <div className="clay-icon-tile clay-key-primary solid-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white">
                 <span className="material-symbols-outlined icon-lg" style={{ fontVariationSettings: "'FILL' 1" }}>
                   receipt_long
                 </span>
               </div>
-              <h2 className="brand-title-embossed font-display text-2xl font-extrabold leading-tight">{tr('nav_transaksi')}</h2>
+              <h2 className="brand-title-embossed truncate font-display text-2xl font-extrabold leading-tight">{tr('nav_transaksi')}</h2>
             </div>
+            {indikatorSync}
           </header>
 
           <div className="flex flex-wrap gap-2.5 xl:flex-nowrap xl:items-center">
