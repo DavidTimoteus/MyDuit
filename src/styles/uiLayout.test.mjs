@@ -19,7 +19,7 @@ for (const f of ['FormBudgetModal', 'FormKategoriModal', 'FormRekeningModal']) {
 }
 
 const css = baca('./index.css')
-cek('segmented kecil tidak meluber di 320px', /@media \(max-width: 380px\)[^}]*\.clay-segment-item/.test(css))
+cek('segmented kecil tidak meluber di 320px', css.includes('@media (max-width: 560px)') && css.includes('.clay-segmented-track.subtab-4 .clay-segment-item'))
 
 const clay = baca('../components/clay-ui.jsx')
 cek('tombol kalender target sentuh >=24px', clay.includes('h-6 w-6 shrink-0'))

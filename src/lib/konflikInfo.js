@@ -8,13 +8,15 @@ import { t } from './i18n.js'
 const LABEL_TABEL = {
   akun: 'konflik_rekening', kategori: 'kategori', utang: 'utang',
   transaksi: 'konflik_transaksi', budget: 'konflik_anggaran',
-  pembayaran_utang: 'konflik_pembayaran_utang',
+  pembayaran_utang: 'konflik_pembayaran_utang', investasi_aset: 'investasi_judul',
 }
 const LABEL_TIPE = {
   transaksi: 'konflik_transaksi', bayar_utang: 'konflik_pembayaran_utang',
   pindah_saldo: 'pindah_saldo', koreksi_saldo: 'konflik_koreksi_saldo',
   hapus_pindah_saldo: 'konflik_hapus_pindah_saldo',
   hapus_pembayaran_utang: 'konflik_hapus_pembayaran_utang',
+  investasi_beli: 'investasi_beli_label_judul', investasi_jual: 'investasi_jual_label_judul',
+  investasi_tukar: 'investasi_tukar_label_judul', investasi_harga: 'investasi_perbarui_harga',
 }
 const LABEL_AKSI = { insert: 'konflik_aksi_tambah', update: 'konflik_aksi_ubah', delete: 'konflik_aksi_hapus' }
 
@@ -44,6 +46,11 @@ const PENJELASAN_ALASAN = {
   op_tidak_diizinkan: 'konflik_alasan_op_tidak_diizinkan',
   tipe_tidak_didukung_batch: 'konflik_alasan_tipe_tidak_didukung_batch',
   exception_batch: 'konflik_alasan_exception_batch',
+  jual_melebihi_milik: 'konflik_alasan_jual_melebihi_milik',
+  fee_melebihi_hasil: 'konflik_alasan_fee_melebihi_hasil',
+  aset_tidak_aktif: 'konflik_alasan_aset_tidak_aktif',
+  investasi_tidak_valid: 'konflik_alasan_investasi_tidak_valid',
+  transaksi_tertaut_investasi: 'konflik_alasan_transaksi_tertaut_investasi',
 }
 export function pesanAlasanKonflik(hasil) {
   if (hasil?.alasan && PENJELASAN_ALASAN[hasil.alasan]) return t(PENJELASAN_ALASAN[hasil.alasan])
@@ -60,6 +67,11 @@ export function targetVersiKonflik(op) {
   if (op?.tipe === 'koreksi_saldo') return { tabel: 'akun', id: d.akunId }
   if (op?.tipe === 'hapus_pindah_saldo' || op?.tipe === 'hapus_pembayaran_utang') {
     return { tabel: 'transaksi', id: d.transaksiId }
+  }
+  if (['investasi_beli', 'investasi_jual', 'investasi_tukar', 'investasi_harga'].includes(op?.tipe)) {
+    // Aset baru (baseVersion kosong) tidak bisa dikirim ulang di atas
+    // versi server; beli lagi/jual/tukar/harga bisa.
+    return d.baseVersion ? { tabel: 'investasi_aset', id: d.asetId } : null
   }
   return null // pindah_saldo: id sudah ada di server, kirim ulang pasti bentrok lagi
 }

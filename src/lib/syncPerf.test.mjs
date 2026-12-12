@@ -4,8 +4,8 @@
 import assert from 'node:assert/strict'
 import { buatAdaptorSupabase, _resetGerbangMigrasiUntukUji } from './supabaseAdapter.js'
 
-const penanda = { versi: 36 }
-for (const k of ['guard_multi_tabel','status_utang_turunan','update_langsung_tertutup','rebuild_tanpa_bump_palsu','kunci_basis_mata_uang','grant_berbahaya_tertutup','fungsi_internal_tertutup','delete_langsung_tertutup','guard_kategori_terpakai','guard_baris_aktif','guard_transaksi_aktif','guard_pembayaran_aktif','guard_utang_tertaut','guard_total_utang','guard_op_racun','guard_hapus_khusus','guard_tautkan_impor','guard_op_racun_umum','guard_op_tidak_diizinkan','impor_ulang_rekening','impor_ulang_pindah','jam_bayar_cicilan','guard_saldo_tidak_minus']) penanda[k] = true
+const penanda = { versi: 43 }
+for (const k of ['guard_multi_tabel','status_utang_turunan','update_langsung_tertutup','rebuild_tanpa_bump_palsu','kunci_basis_mata_uang','grant_berbahaya_tertutup','fungsi_internal_tertutup','delete_langsung_tertutup','guard_kategori_terpakai','guard_baris_aktif','guard_transaksi_aktif','guard_pembayaran_aktif','guard_utang_tertaut','guard_total_utang','guard_op_racun','guard_hapus_khusus','guard_tautkan_impor','guard_op_racun_umum','guard_op_tidak_diizinkan','impor_ulang_rekening','impor_ulang_pindah','jam_bayar_cicilan','guard_saldo_tidak_minus','investasi_0043']) penanda[k] = true
 
 _resetGerbangMigrasiUntukUji()
 let fetchGerbang = 0

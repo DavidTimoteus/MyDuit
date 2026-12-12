@@ -3,10 +3,13 @@
 // nilai untuk delta saldo) dibaca dari IndexedDB lokal; tulisan menjadi op
 // outbox idempoten + baris optimistis lewat supabaseMutasi.
 import {
-  jalankanRencana, namaKategoriBayar, rencanaBayarUtang, rencanaPindahSaldo, rencanaTransaksi, rencanaUmum,
+  jalankanRencana, namaKategoriBayar, rencanaBayarUtang, rencanaInvestasiBeli,
+  rencanaInvestasiHarga, rencanaInvestasiJual, rencanaInvestasiTukar,
+  rencanaPindahSaldo, rencanaTransaksi, rencanaUmum,
 } from './supabaseMutasi.js'
 import {
-  barisKeAkun, barisKeBudget, barisKeKategori, barisKePembayaran, barisKeTransaksi, barisKeUtang,
+  barisKeAkun, barisKeBudget, barisKeInvestasiAset, barisKeInvestasiTransaksi,
+  barisKeKategori, barisKePembayaran, barisKeTransaksi, barisKeUtang,
 } from './supabaseDb.js'
 import { daftarBarisLokal } from './supabaseSync.js'
 import { cariDuplikatKategori, normalisasiNamaKategori } from './kategori.js'
@@ -17,6 +20,7 @@ import { t as tr } from './i18n.js'
 const PETA = {
   akun: barisKeAkun, kategori: barisKeKategori, transaksi: barisKeTransaksi,
   utang: barisKeUtang, pembayaran_utang: barisKePembayaran, budget: barisKeBudget,
+  investasi_aset: barisKeInvestasiAset, investasi_transaksi: barisKeInvestasiTransaksi,
 }
 const sekarang = () => new Date().toISOString()
 const uuidBaru = () => globalThis.crypto.randomUUID()
@@ -134,6 +138,9 @@ export function buatFacadeSupabase(deps = {}) {
     if (lama?.jenis === 'pindah' || lama?.jenis === 'pindah saldo') {
       throw new Error(tr('err_pindah_tidak_bisa_edit_langsung'))
     }
+    if (lama?.investasiTransaksiId) {
+      throw new Error(tr('err_investasi_tidak_bisa_edit_langsung'))
+    }
     await jalankan(uid, rencanaTransaksi(lama, normalTransaksi(data, lama.id)))
   }
 
@@ -168,6 +175,9 @@ export function buatFacadeSupabase(deps = {}) {
   async function hapusTransaksi(uid, trans) {
     if (!trans?.id) return
     const lama = (await cariLokal('transaksi', uid, trans.id)) || trans
+    if (lama.investasiTransaksiId) {
+      throw new Error(tr('err_investasi_tidak_bisa_edit_langsung'))
+    }
     if (lama.jenis === 'pindah' || lama.jenis === 'pindah saldo') return hapusPindahSaldo(uid, lama)
     if (lama.pembayaranUtangId) {
       const bayar = await cariLokal('pembayaran_utang', uid, lama.pembayaranUtangId)
@@ -230,6 +240,14 @@ export function buatFacadeSupabase(deps = {}) {
   }
 
   async function hapusTransaksiMassal(uid, targets) {
+    // Pra-validasi semua target dulu: baris investasi di tengah daftar
+    // tidak boleh menghentikan hapus sesudah sebagian terlanjur terhapus.
+    for (const t of targets || []) {
+      const lama = (await cariLokal('transaksi', uid, t?.id)) || t
+      if (lama?.investasiTransaksiId) {
+        throw new Error(tr('err_investasi_tidak_bisa_edit_langsung'))
+      }
+    }
     for (const t of targets || []) await hapusTransaksi(uid, t)
   }
 
@@ -392,8 +410,98 @@ export function buatFacadeSupabase(deps = {}) {
     return transaksiId
   }
 
+  // --- Investasi: kategori pokok/fee/hasil dibuat sekali pola bayar
+  // utang; pokok kategori Investasi, fee Biaya investasi, hasil Hasil
+  // investasi. Kelas arus ditentukan investasi_peran, bukan nama ini.
+  async function kategoriInvestasi(uid, jenisPokok, jenisHasil) {
+    const [pokok, fee, hasil] = await Promise.all([
+      ambilAtauBuatKategori(uid, 'Investasi', jenisPokok).catch(() => null),
+      ambilAtauBuatKategori(uid, 'Biaya investasi', 'pengeluaran').catch(() => null),
+      jenisHasil
+        ? ambilAtauBuatKategori(uid, 'Hasil investasi', jenisHasil).catch(() => null)
+        : Promise.resolve(null),
+    ])
+    return { pokok, fee, hasil }
+  }
+
+  async function beliInvestasi(uid, { asetId, nama, jenis, satuan, jumlah, harga, fee = 0, akunId, tanggal, jam }) {
+    const lama = asetId ? await cariLokal('investasi_aset', uid, asetId) : null
+    const aset = lama || { id: asetId || buatId(), nama, jenis, satuan }
+    const akun = await wajibLokal('akun', uid, akunId, tr('rekening_satu'))
+    // Saldo cukup dicek sebelum op optimistis (aturan Boss + guard server
+    // 0043): beli tidak boleh membuat tunai minus lalu jadi konflik.
+    if ((akun.saldo || 0) < Math.round(jumlah * harga) + Math.round(fee || 0)) {
+      throw new Error(tr('investasi_saldo_kurang'))
+    }
+    const kat = await kategoriInvestasi(uid, 'pengeluaran', null)
+    const investasiId = buatId()
+    await jalankan(uid, rencanaInvestasiBeli({
+      aset, lama, investasiId, txPokokId: buatId(), txFeeId: buatId(),
+      jumlah, harga, fee, akunId: akun.id,
+      kategoriPokokId: kat.pokok, kategoriFeeId: kat.fee,
+      tanggal: tanggal || isoHariIni(), jam: jam || jamSekarang(),
+    }))
+    return aset.id
+  }
+
+  async function jualInvestasi(uid, { asetId, jumlah, harga, fee = 0, akunId, tanggal, jam }) {
+    const aset = await wajibLokal('investasi_aset', uid, asetId, tr('investasi_judul'))
+    const akun = await wajibLokal('akun', uid, akunId, tr('rekening_satu'))
+    // Jenis kategori hasil mengikuti tanda untung/rugi terealisasi.
+    const nilai = Math.round(jumlah * harga)
+    const modal = jumlah >= aset.jumlah ? aset.modalTotal
+      : Math.round((aset.modalTotal * jumlah) / aset.jumlah)
+    const kat = await kategoriInvestasi(uid, 'pemasukan', nilai - modal >= 0 ? 'pemasukan' : 'pengeluaran')
+    await jalankan(uid, rencanaInvestasiJual({
+      aset, investasiId: buatId(), txPokokId: buatId(), txFeeId: buatId(), txHasilId: buatId(),
+      jumlah, harga, fee, akunId: akun.id,
+      kategoriPokokId: kat.pokok, kategoriFeeId: kat.fee, kategoriHasilId: kat.hasil,
+      tanggal: tanggal || isoHariIni(), jam: jam || jamSekarang(),
+    }))
+    return aset.id
+  }
+
+  async function tukarInvestasi(uid, {
+    asetId, asetTujuanId, namaTujuan, jenisTujuan, satuanTujuan,
+    jumlah, harga, jumlahTujuan, hargaTujuan, fee = 0, akunId, tanggal, jam,
+  }) {
+    const aset = await wajibLokal('investasi_aset', uid, asetId, tr('investasi_judul'))
+    const lamaTujuan = asetTujuanId ? await cariLokal('investasi_aset', uid, asetTujuanId) : null
+    const asetTujuan = lamaTujuan || {
+      id: asetTujuanId || buatId(), nama: namaTujuan, jenis: jenisTujuan, satuan: satuanTujuan,
+    }
+    const akun = await wajibLokal('akun', uid, akunId, tr('rekening_satu'))
+    const nilai = Math.round(jumlah * harga)
+    const keluarBersih = Math.round(jumlahTujuan * hargaTujuan) + Math.round(fee || 0) - nilai
+    if (keluarBersih > 0 && (akun.saldo || 0) < keluarBersih) {
+      throw new Error(tr('investasi_saldo_kurang'))
+    }
+    const modal = jumlah >= aset.jumlah ? aset.modalTotal
+      : Math.round((aset.modalTotal * jumlah) / aset.jumlah)
+    const [katPokok, katTujuan] = await Promise.all([
+      kategoriInvestasi(uid, 'pemasukan', nilai - modal >= 0 ? 'pemasukan' : 'pengeluaran'),
+      ambilAtauBuatKategori(uid, 'Investasi', 'pengeluaran').catch(() => null),
+    ])
+    await jalankan(uid, rencanaInvestasiTukar({
+      aset, asetTujuan, lamaTujuan, investasiId: buatId(),
+      txPokokId: buatId(), txPokokTujuanId: buatId(), txFeeId: buatId(), txHasilId: buatId(),
+      jumlah, harga, jumlahTujuan, hargaTujuan, fee, akunId: akun.id,
+      kategoriPokokId: katPokok.pokok, kategoriTujuanId: katTujuan,
+      kategoriFeeId: katPokok.fee, kategoriHasilId: katPokok.hasil,
+      tanggal: tanggal || isoHariIni(), jam: jam || jamSekarang(),
+    }))
+    return asetTujuan.id
+  }
+
+  async function perbaruiHargaInvestasi(uid, { asetId, harga }) {
+    const aset = await wajibLokal('investasi_aset', uid, asetId, tr('investasi_judul'))
+    await jalankan(uid, rencanaInvestasiHarga({ aset, harga }))
+    return aset.id
+  }
+
   return {
     tambahAkun, updateAkun, hapusAkun, simpanTransaksi, updateTransaksi, cariTransaksiByRefStruk,
+    beliInvestasi, jualInvestasi, tukarInvestasi, perbaruiHargaInvestasi,
     hapusTransaksi, hapusTransaksiMassal, pindahSaldo, hapusPindahSaldo,
     simpanBudget, hapusBudget, simpanUtang, hapusUtang, ambilAtauBuatKategori,
     cekPemakaianKategori, updateKategori, hapusKategori, bayarUtang, seedKategori,

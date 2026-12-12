@@ -11,6 +11,8 @@ import { useTransaksi } from '../transaksi/useTransaksi.js'
 import PenawaranMataUangAwal from '../../components/PenawaranMataUangAwal.jsx'
 import FormRekeningModal from './FormRekeningModal.jsx'
 import SisaAmanPanel from './SisaAmanPanel.jsx'
+import { useInvestasiList } from '../investasi/useInvestasiList.js'
+import { ringkasInvestasi } from '../investasi/investasi.js'
 import RiwayatMutasiModal from './RiwayatMutasiModal.jsx'
 import { portalBody } from '../../lib/portal.js'
 import { geserUrutan, pindahUrutan, simpanUrutanRekening } from '../../lib/urutanRekening.js'
@@ -64,6 +66,31 @@ function getAkunVisual(tipe) {
     return { icon: 'trending_up', bgCls: 'text-info' }
   }
   return { icon: 'account_balance', bgCls: 'text-info' }
+}
+
+// Ringkasan kecil investasi di Rekening: nilai saja + tautan ke
+// sub-menu Investasi (halaman penuhnya di tab keempat, tidak dobel).
+function RingkasanInvestasi({ uid }) {
+  const { t: tr } = useBahasa()
+  const { aset } = useInvestasiList(uid)
+  const ringkas = ringkasInvestasi(aset)
+  return (
+    <button type="button" data-ringkasan-investasi={ringkas.totalNilai}
+      onClick={() => window.dispatchEvent(new CustomEvent('myduit:buka-investasi'))}
+      className="neu-card mt-2.5 flex w-full items-center gap-2.5 rounded-2xl bg-[#E5E5E5] p-3 text-left">
+      <span className="inv-ringkasan-ikon clay-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
+        <span className="material-symbols-outlined icon-md" aria-hidden="true">trending_up</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-xs font-bold uppercase tracking-wider text-slate-600">{tr('investasi_judul')}</span>
+        <span className="block truncate text-[11px] font-medium text-slate-500">{tr('investasi_bukan_tunai')}</span>
+      </span>
+      <span className="shrink-0 text-right">
+        <span className="block font-mono text-sm font-black text-slate-900 tabular-nums">{formatRupiah(ringkas.totalNilai)}</span>
+        <span className="inv-ringkasan-tautan block text-[11px] font-bold">{tr('investasi_lihat_semua')} →</span>
+      </span>
+    </button>
+  )
 }
 
 export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
@@ -281,6 +308,8 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
       </div>
 
       <SisaAmanPanel uid={uid} akunList={akunList} />
+
+      <RingkasanInvestasi uid={uid} />
 
       {daftarKoreksi.length > 0 && (
         <button

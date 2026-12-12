@@ -1,3 +1,4 @@
+import { cocokJenisTransaksi } from './transaksiFilter.js'
 // Pure LRU session cache helpers for transaksi query results (max 8 keys)
 import { cocokKunci, urutkanTransaksi } from './mergeRiwayat.js'
 
@@ -40,7 +41,7 @@ export function ambilCacheTransaksi(store, { uid = '', jenis = 'semua', range = 
     const semuaEntry = store.get(keySemua)
     if (semuaEntry && !semuaEntry.hasMore) {
       return {
-        docs: semuaEntry.docs.filter((d) => !d.deleted && d.jenis === jenis),
+        docs: semuaEntry.docs.filter((d) => !d.deleted && cocokJenisTransaksi(d, jenis)),
         hasMore: false,
         derived: true,
       }

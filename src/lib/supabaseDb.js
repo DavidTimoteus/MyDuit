@@ -19,7 +19,10 @@ export const barisKeTransaksi = (r) => ({
   // ini, kalau tidak semua tampilan menganggapnya pengeluaran tanpa kategori.
   id: r.id, jenis: r.jenis === 'pindah' ? 'pindah saldo' : r.jenis, jumlah: r.jumlah, akunId: r.akun_id, dariId: r.dari_id,
   keId: r.ke_id, kategoriId: r.jenis === 'pindah' ? null : r.kategori_id, utangId: r.utang_id,
-  pembayaranUtangId: r.pembayaran_utang_id, tanggal: r.tanggal, jam: String(r.jam || '00:00').slice(0, 5),
+  pembayaranUtangId: r.pembayaran_utang_id,
+  investasiTransaksiId: r.investasi_transaksi_id || null,
+  investasiTipe: r.investasi_tipe || null, investasiPeran: r.investasi_peran || null,
+  tanggal: r.tanggal, jam: String(r.jam || '00:00').slice(0, 5),
   catatan: r.catatan || '', refStruk: r.ref_struk || null, version: r.version,
 })
 export const barisKeUtang = (r) => ({
@@ -44,6 +47,29 @@ export function normalisasiAksi(aksi, baseVersion) {
 export const barisKeMutasiLog = (r) => ({
   id: r.id, akunId: r.akun_id, transaksiId: r.transaksi_id || null,
   aksi: r.aksi, delta: r.delta, timestamp: r.created_at, createdAt: r.created_at,
+  version: r.version,
+})
+export const barisKeInvestasiAset = (r) => ({
+  id: r.id, nama: r.nama, jenis: r.jenis, satuan: r.satuan,
+  jumlah: Number(r.jumlah) || 0, modalTotal: Number(r.modal_total) || 0,
+  hargaSekarang: Number(r.harga_sekarang) || 0, version: r.version,
+})
+export const barisKeInvestasiTransaksi = (r) => ({
+  id: r.id, asetId: r.aset_id, asetTujuanId: r.aset_tujuan_id || null,
+  akunId: r.akun_id, tipe: r.tipe, jumlahSatuan: Number(r.jumlah_satuan) || 0,
+  hargaPerSatuan: Number(r.harga_per_satuan) || 0,
+  nilaiTransaksi: Number(r.nilai_transaksi) || 0,
+  jumlahTujuan: r.jumlah_tujuan == null ? null : Number(r.jumlah_tujuan),
+  hargaTujuan: r.harga_tujuan == null ? null : Number(r.harga_tujuan),
+  nilaiTujuan: r.nilai_tujuan == null ? null : Number(r.nilai_tujuan),
+  fee: Number(r.fee) || 0,
+  modalTerlepas: r.modal_terlepas == null ? null : Number(r.modal_terlepas),
+  untungRugiTerealisasi: r.untung_rugi == null ? null : Number(r.untung_rugi),
+  tanggal: r.tanggal, jam: String(r.jam || '00:00').slice(0, 5),
+  transaksiPokokId: r.transaksi_pokok_id || null,
+  transaksiPokokTujuanId: r.transaksi_pokok_tujuan_id || null,
+  transaksiFeeId: r.transaksi_fee_id || null,
+  transaksiHasilId: r.transaksi_hasil_id || null,
   version: r.version,
 })
 export const barisKeBudget = (r) => {

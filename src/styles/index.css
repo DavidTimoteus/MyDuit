@@ -182,6 +182,8 @@ textarea:focus-visible,
   --clay-h-blue: 31, 84, 200;
   --clay-h-info: 29, 78, 216;
   --clay-h-orange: 249, 115, 22;
+  --clay-h-violet: 91, 33, 182;
+  --clay-h-teal: 17, 94, 89;
 
   /* Kanvas tanah liat hangat (Product UI Styleguide) */
   --clay-bg: #f0f3f0;
@@ -539,6 +541,8 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 .clay-key-neutral { --clay-h: var(--clay-h-neutral); }
 .clay-key-blue    { --clay-h: var(--clay-h-blue); }
 .clay-key-orange  { --clay-h: var(--clay-h-orange); }
+.clay-key-violet  { --clay-h: var(--clay-h-violet); }
+.clay-key-teal    { --clay-h: var(--clay-h-teal); }
 
 /* Level 1: Soft Surface (Rata-rata harian, chip netral, sub-metrik) */
 .clay-lvl-1,
@@ -1020,8 +1024,11 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
     background var(--motion-dur-fast) var(--motion-ease-spring),
     color var(--motion-dur-fast) var(--motion-ease-spring);
 }
-@media (max-width: 380px) {
-  .clay-segment-item { font-size: 12px; gap: 4px; padding: 0 2px; }
+@media (max-width: 560px) {
+  /* Empat sub-menu (Rekening/Anggaran/Kategori/Investasi) di layar
+     sempit: grid 2x2 supaya label+ikon tidak saling tindih di 320px. */
+  .clay-segmented-track { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; border-radius: 24px; }
+  .clay-segment-item { font-size: 12px; gap: 5px; padding: 0 4px; height: 38px; white-space: nowrap; }
 }
 .clay-segment-item:hover:not(.is-active) {
   color: var(--color-textPrimary);
@@ -1592,6 +1599,129 @@ input[type="checkbox"]:disabled {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   box-shadow: 0 2px 6px rgba(249, 115, 22, 0.35), inset 0 1px 0 rgba(255,255,255,0.35);
+}
+
+
+/* ===== INVESTASI — NEUMORPHISM SE-TEMA APP (final, Boss 13 Des 2026) =====
+   Satu gaya final; eksplorasi varian a/b/c + gaya 1/2/3 dihapus.
+   Permukaan/bayangan/radius kartu TIDAK ditimpa di sini — kartu memakai
+   token existing apa adanya, persis kartu lain: tema neumorphism latar
+   #E5E5E5 sewarna kanvas, raised -8px -8px 20px rgba(255,255,255,.75) +
+   8px 8px 20px rgba(0,0,0,.16) (.tx-card-item/.neu-card), radius
+   --clay-r-card (26px); ubin ikon -3/-3/7 .80 + 3/3/7 .14
+   (.clay-icon-tile); chip pil -4/-4/10 .80 + 4/4/10 .14 (.clay-chip);
+   cekung inset -3/-3/6 .85 + inset 3/3/6 rgba(13,39,80,.18) (chip
+   aktif) dan inset -3/-3/7 .85 + inset 3/3/7 rgba(13,39,80,.14)
+   (.neu-inset, kartu aset).
+   Pembeda hanya aksen emas tua varian A yang disetujui Boss
+   (#713F12→#854D0E, tint #FEF9C3, garis #E7C873; tukar tembaga
+   #7C2D12→#9A3412, tint #FFEDD5): ikon koin emas di lingkaran
+   cekung + chip kecil BELI/JUAL/TUKAR inline + nominal emas/tembaga.
+   Struktur+tinggi baris persis baris biasa (judul/subjudul satu
+   baris truncate); TANPA garis aksen kiri, TANPA chip baris sendiri
+   (rombak Boss 13 Des 2026). Nominal modal tanpa +/-, hijau/merah
+   hanya untung/rugi/fee. Kontras teks di #E5E5E5 terukur: emas tua
+   6,88:1, tembaga 7,44:1, hijau #1E6B48 5,13:1, merah #A92E2E
+   5,35:1 (AA). */
+:root {
+  --inv: #713F12; --inv2: #854D0E; --inv-tint: #FEF9C3; --inv-garis: #E7C873;
+  --inv-tukar: #7C2D12; --inv-tukar2: #9A3412; --inv-tukar-tint: #FFEDD5;
+}
+/* Pendaran tekan/revealed ikut hue emas/tembaga, bukan violet/teal. */
+.tx-card-investasi { --clay-h: 113, 63, 18; }
+.tx-card-tukar { --clay-h: 124, 45, 18; }
+/* Ubin ikon koin: lingkaran CEKUNG (token neu-inset existing persis:
+   inset -3/-3/7 .85 + inset 3/3/7 rgba(13,39,80,.14)) + cincin emas
+   tipis 1.5px. !important karena aturan ubin neumorphism di bawah
+   memakai !important (tokennya disalin persis). */
+div.tx-card-investasi .clay-icon-tile, div.tx-card-tukar .clay-icon-tile {
+  border-radius: 999px; clip-path: none; color: var(--inv);
+  background: var(--inv-tint); /* tema clay; neumorphism menimpa #E5E5E5 */
+  box-shadow:
+    inset 0 0 0 1.5px rgba(133, 77, 14, 0.55),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.85),
+    inset  3px  3px 7px rgba(13, 39, 80, 0.14) !important;
+}
+div.tx-card-tukar .clay-icon-tile {
+  color: var(--inv-tukar); background: var(--inv-tukar-tint);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(154, 52, 18, 0.55),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.85),
+    inset  3px  3px 7px rgba(13, 39, 80, 0.14) !important;
+}
+/* Chip kecil BELI/JUAL/TUKAR/FEE/UNTUNG/RUGI inline di subjudul:
+   pil neumorphic sewarna kanvas, beli/tukar timbul, jual cekung. */
+.tx-badge-investasi, .tx-badge-tukar {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 7px; border-radius: 999px;
+  background: #E5E5E5; color: var(--inv);
+  font-size: 9px; line-height: 1.5; font-weight: 800;
+  letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
+  box-shadow:
+    -4px -4px 10px rgba(255, 255, 255, 0.80),
+     4px  4px 10px rgba(0, 0, 0, 0.14);
+}
+.tx-badge-tukar { color: var(--inv-tukar); }
+.tx-badge-jual {
+  box-shadow:
+    inset -3px -3px 6px rgba(255, 255, 255, 0.85),
+    inset  3px  3px 6px rgba(13, 39, 80, 0.18);
+}
+.tx-badge-fee, .tx-badge-hasil-rugi { color: #A92E2E; }
+.tx-badge-hasil-untung { color: #1E6B48; }
+/* Nominal modal (tanpa +/-) emas tua / tembaga. */
+.inv-nominal { color: var(--inv); }
+.inv-nominal-tukar { color: var(--inv-tukar); }
+/* Tab keempat: teks+ikon emas tua saat aktif. */
+[data-theme] .clay-segment-item[data-subtab="investasi"].is-active { color: var(--inv) !important; }
+/* Empat sub-tab SEBARIS kompak (Rekening/Anggaran/Kategori/Investasi),
+   bukan grid 2x2: label 11px + ikon 15px di layar sempit, label
+   truncate, tanpa overflow di 320/360. Aktif neumorphic TIMBUL
+   (token chip existing -4/-4/10 .80 + 4/4/10 .14). */
+.clay-segmented-track.subtab-4 { display: flex; }
+.clay-segmented-track.subtab-4 .subtab-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 560px) {
+  .clay-segmented-track.subtab-4 { gap: 3px; padding: 4px; border-radius: 24px; }
+  /* Ikon di atas label (seperti bottom nav): label 11px utuh di 320px,
+     ikon+label sejajar tidak muat (item ±60px). */
+  .clay-segmented-track.subtab-4 .clay-segment-item {
+    flex-direction: column; font-size: 11px; gap: 1px; padding: 4px 2px; height: 46px; white-space: nowrap;
+  }
+  .clay-segmented-track.subtab-4 .clay-segment-item .material-symbols-outlined {
+    font-size: 16px; flex-shrink: 0;
+  }
+}
+/* Label tab nonaktif digelapkan ke slate-600 (6,02:1 di #E5E5E5, AA);
+   token segmented existing #64748B hanya 3,78:1 untuk teks 11px. */
+[data-theme="neumorphism"] .clay-segmented-track.subtab-4 .clay-segment-item:not(.is-active) {
+  color: #475569 !important;
+}
+[data-theme="neumorphism"] .clay-segmented-track.subtab-4 .clay-segment-item.is-active {
+  box-shadow:
+    -4px -4px 10px rgba(255, 255, 255, 0.80),
+     4px  4px 10px rgba(0, 0, 0, 0.14) !important;
+}
+/* Halaman Investasi + ringkasan Rekening: panel/kartu aset/ringkasan
+   memakai neu-card/neu-inset existing; aksen emas di ikon, tautan,
+   chip beli-lagi, dan CTA solid (pola tombol solid existing:
+   -5/-5/12 .70 + 6/6/14 hue .38, teks tint di emas tua 8,07:1). */
+html .inv-panel .inv-panel-ikon { color: var(--inv) !important; }
+html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-ikon {
+  color: var(--inv); background: var(--inv-tint);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(133, 77, 14, 0.55),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.85),
+    inset  3px  3px 7px rgba(13, 39, 80, 0.14) !important;
+}
+.inv-ringkasan-tautan { color: var(--inv) !important; }
+.inv-panel .clay-chip.clay-key-blue { color: var(--inv) !important; }
+html .inv-panel .inv-cta {
+  background-color: var(--inv) !important;
+  background-image: linear-gradient(180deg, var(--inv2), var(--inv)) !important;
+  color: var(--inv-tint) !important;
+  box-shadow:
+    -5px -5px 12px rgba(255, 255, 255, 0.70),
+     6px  6px 14px rgba(113, 63, 18, 0.38) !important;
 }
 
 /* ===== MODE SELEKSI HAPUS MASSAL ===== */
@@ -3741,6 +3871,8 @@ input[type="checkbox"]:disabled {
   --clay-h-blue: 31, 84, 200;
   --clay-h-info: 29, 78, 216;
   --clay-h-orange: 249, 115, 22;
+  --clay-h-violet: 91, 33, 182;
+  --clay-h-teal: 17, 94, 89;
 }
 
 /* Fase 4 re-audit (R-05): override kontras token SEMULA hanya ada di tema

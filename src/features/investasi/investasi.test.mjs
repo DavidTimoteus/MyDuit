@@ -1,0 +1,204 @@
+// Uji hitungan investasi (murni). Jalankan:
+//   node src/features/investasi/investasi.test.mjs
+import assert from 'node:assert/strict'
+import { beliInvestasi, jualInvestasi, perbaruiHarga, ringkasAset, ringkasInvestasi } from './investasi.js'
+
+let total = 0
+function cek(nama, fn) {
+  total++
+  fn()
+  console.log(`  ok    ${nama}`)
+}
+
+const emasKosong = { id: 'inv1', nama: 'Emas', jenis: 'emas', satuan: 'gram', jumlah: 0, modalTotal: 0, hargaSekarang: 0 }
+
+cek('beli Rp20.000 dari Krom: tunai -20rb, modal/nilai 20rb, pengeluaran 0, harta bersih tetap', () => {
+  const r = beliInvestasi(emasKosong, {
+    jumlahSatuan: 0.02, hargaPerSatuan: 1000000, fee: 0, rekeningId: 'krom', tanggal: '2026-12-12',
+  })
+  assert.equal(r.transaksi.nilaiTransaksi, 20000)
+  assert.equal(r.tunaiDelta, -20000)
+  assert.equal(r.pengeluaranArus, 0)
+  assert.equal(r.pemasukanArus, 0)
+  const s = ringkasAset(r.aset)
+  assert.equal(s.modalTotal, 20000)
+  assert.equal(s.nilaiSekarang, 20000)
+  assert.equal(s.untungRugiBelumTerealisasi, 0)
+  // Harta bersih: tunai -20rb + aset 20rb = tetap.
+  assert.equal(r.tunaiDelta + s.nilaiSekarang, 0)
+})
+
+cek('harga naik ke nilai Rp21.000: untung belum terealisasi +1rb, tanpa arus', () => {
+  const beli = beliInvestasi(emasKosong, {
+    jumlahSatuan: 0.02, hargaPerSatuan: 1000000, rekeningId: 'krom', tanggal: '2026-12-12',
+  })
+  const naik = perbaruiHarga(beli.aset, 1050000)
+  const s = ringkasAset(naik)
+  assert.equal(s.nilaiSekarang, 21000)
+  assert.equal(s.modalTotal, 20000)
+  assert.equal(s.untungRugiBelumTerealisasi, 1000)
+})
+
+cek('beli kedua harga beda: rata-rata modal benar, harga sekarang tidak dipaksa berubah', () => {
+  const pertama = beliInvestasi(emasKosong, {
+    jumlahSatuan: 0.02, hargaPerSatuan: 1000000, rekeningId: 'krom', tanggal: '2026-12-12',
+  }).aset
+  const naik = perbaruiHarga(pertama, 1050000)
+  const kedua = beliInvestasi(naik, {
+    jumlahSatuan: 0.02, hargaPerSatuan: 1100000, rekeningId: 'krom', tanggal: '2026-12-13',
+  })
+  assert.equal(kedua.aset.jumlah, 0.04)
+  assert.equal(kedua.aset.modalTotal, 42000)
+  assert.equal(kedua.aset.hargaSekarang, 1050000)
+  assert.equal(ringkasAset(kedua.aset).rataRataModal, 1050000)
+})
+
+cek('jual sebagian untung: modal terlepas proporsional, untung terealisasi masuk pemasukan', () => {
+  const aset = { ...emasKosong, jumlah: 0.04, modalTotal: 42000, hargaSekarang: 1100000 }
+  const r = jualInvestasi(aset, {
+    jumlahSatuan: 0.01, hargaPerSatuan: 1200000, fee: 0, rekeningId: 'krom', tanggal: '2026-12-14',
+  })
+  assert.equal(r.transaksi.nilaiTransaksi, 12000)
+  assert.equal(r.transaksi.modalTerlepas, 10500)
+  assert.equal(r.transaksi.untungRugiTerealisasi, 1500)
+  assert.equal(r.tunaiDelta, 12000)
+  assert.equal(r.pemasukanArus, 1500) // modal 10.500 kembali bukan pemasukan
+  assert.equal(r.pengeluaranArus, 0)
+  assert.equal(r.aset.jumlah, 0.03)
+  assert.equal(r.aset.modalTotal, 31500)
+})
+
+cek('jual rugi: rugi terealisasi masuk pengeluaran', () => {
+  const aset = { ...emasKosong, jumlah: 0.02, modalTotal: 20000, hargaSekarang: 900000 }
+  const r = jualInvestasi(aset, {
+    jumlahSatuan: 0.02, hargaPerSatuan: 900000, fee: 0, rekeningId: 'krom', tanggal: '2026-12-14',
+  })
+  assert.equal(r.transaksi.untungRugiTerealisasi, -2000)
+  assert.equal(r.tunaiDelta, 18000)
+  assert.equal(r.pemasukanArus, 0)
+  assert.equal(r.pengeluaranArus, 2000)
+  assert.equal(r.aset.jumlah, 0)
+  assert.equal(r.aset.modalTotal, 0)
+})
+
+cek('fee beli+jual terpisah dari modal, tidak dobel', () => {
+  const beli = beliInvestasi(emasKosong, {
+    jumlahSatuan: 0.02, hargaPerSatuan: 1000000, fee: 500, rekeningId: 'krom', tanggal: '2026-12-12',
+  })
+  assert.equal(beli.tunaiDelta, -20500)
+  assert.equal(beli.pengeluaranArus, 500)
+  assert.equal(beli.aset.modalTotal, 20000) // fee tidak masuk modal
+  const jual = jualInvestasi(beli.aset, {
+    jumlahSatuan: 0.02, hargaPerSatuan: 1050000, fee: 300, rekeningId: 'krom', tanggal: '2026-12-15',
+  })
+  assert.equal(jual.transaksi.untungRugiTerealisasi, 1000)
+  assert.equal(jual.tunaiDelta, 20700)
+  assert.equal(jual.pemasukanArus, 1000)
+  assert.equal(jual.pengeluaranArus, 300)
+  // Hasil bersih nyata: -20.500 + 20.700 = +200 = untung 1.000 - fee 500 - fee 300.
+  assert.equal(beli.tunaiDelta + jual.tunaiDelta, 200)
+})
+
+cek('jual seluruhnya: tidak ada sisa pembulatan', () => {
+  const aset = { ...emasKosong, jumlah: 3, modalTotal: 10000, hargaSekarang: 4000 }
+  const r = jualInvestasi(aset, {
+    jumlahSatuan: 3, hargaPerSatuan: 4000, rekeningId: 'krom', tanggal: '2026-12-15',
+  })
+  assert.equal(r.transaksi.modalTerlepas, 10000)
+  assert.equal(r.aset.jumlah, 0)
+  assert.equal(r.aset.modalTotal, 0)
+})
+
+cek('validasi: jumlah/harga/fee negatif, jual melebihi milik, rekening kosong, fee melebihi hasil', () => {
+  assert.throws(() => beliInvestasi(emasKosong, { jumlahSatuan: 0, hargaPerSatuan: 1000, rekeningId: 'k' }), /jumlah/)
+  assert.throws(() => beliInvestasi(emasKosong, { jumlahSatuan: 1, hargaPerSatuan: -5, rekeningId: 'k' }), /harga/)
+  assert.throws(() => beliInvestasi(emasKosong, { jumlahSatuan: 1, hargaPerSatuan: 1000, fee: -1, rekeningId: 'k' }), /fee/)
+  assert.throws(() => beliInvestasi(emasKosong, { jumlahSatuan: 1, hargaPerSatuan: 1000, rekeningId: '' }), /rekening/)
+  const aset = { ...emasKosong, jumlah: 1, modalTotal: 1000, hargaSekarang: 1000 }
+  assert.throws(() => jualInvestasi(aset, { jumlahSatuan: 2, hargaPerSatuan: 1000, rekeningId: 'k' }), /melebihi-milik/)
+  assert.throws(() => jualInvestasi(aset, { jumlahSatuan: 1, hargaPerSatuan: 1000, fee: 1500, rekeningId: 'k' }), /fee-melebihi/)
+  assert.throws(() => perbaruiHarga(aset, 0), /harga/)
+})
+
+cek('ringkasan total: nilai, modal, untung belum terealisasi; aset terhapus dilewati', () => {
+  const r = ringkasInvestasi([
+    { jumlah: 0.02, modalTotal: 20000, hargaSekarang: 1050000 },
+    { jumlah: 10, modalTotal: 500000, hargaSekarang: 48000 },
+    { jumlah: 1, modalTotal: 999999, hargaSekarang: 999999, deleted: true },
+  ])
+  assert.equal(r.totalNilai, 21000 + 480000)
+  assert.equal(r.totalModal, 520000)
+  assert.equal(r.untungRugiBelumTerealisasi, -19000)
+})
+
+// --- Wiring produksi: filter chip, kelas arus, Posisi, backup/impor ---
+const { cocokJenisTransaksi } = await import('../transaksi/transaksiFilter.js')
+const { kelasArus, hitungAnalisis } = await import('../statistik/analisisKeuangan.js')
+const { buatBackupDariBarisLokal } = await import('../backup/backupSupabase.js')
+const { petakanBackup, verifikasiImpor } = await import('../backup/imporSupabase.js')
+
+cek('filter chip: pokok hanya Semua/Investasi, fee+hasil tetap chip arus', () => {
+  const pokok = { jenis: 'pengeluaran', investasiTransaksiId: 'i1', investasiPeran: 'pokok' }
+  const fee = { jenis: 'pengeluaran', investasiTransaksiId: 'i1', investasiPeran: 'fee' }
+  const hasil = { jenis: 'pemasukan', investasiTransaksiId: 'i2', investasiPeran: 'hasil' }
+  assert.equal(cocokJenisTransaksi(pokok, 'pengeluaran'), false)
+  assert.equal(cocokJenisTransaksi(pokok, 'investasi'), true)
+  assert.equal(cocokJenisTransaksi(pokok, 'semua'), true)
+  assert.equal(cocokJenisTransaksi(fee, 'pengeluaran'), true)
+  assert.equal(cocokJenisTransaksi(hasil, 'pemasukan'), true)
+  assert.equal(cocokJenisTransaksi({ jenis: 'pengeluaran' }, 'investasi'), false)
+})
+
+cek('kelasArus: pokok neraca, fee biaya, hasil untung pemasukan/rugi konsumsi', () => {
+  assert.equal(kelasArus({ jenis: 'pengeluaran', investasiPeran: 'pokok' }), 'neraca')
+  assert.equal(kelasArus({ jenis: 'pemasukan', investasiPeran: 'pokok_tujuan' }), 'neraca')
+  assert.equal(kelasArus({ jenis: 'pengeluaran', investasiPeran: 'fee' }), 'biaya')
+  assert.equal(kelasArus({ jenis: 'pemasukan', investasiPeran: 'hasil' }), 'pemasukan')
+  assert.equal(kelasArus({ jenis: 'pengeluaran', investasiPeran: 'hasil' }), 'konsumsi')
+})
+
+cek('Posisi: nilai investasi komponen terpisah masuk kekayaan, bukan tunai Ketahanan', () => {
+  const hasil = hitungAnalisis({
+    transaksi: [], akunList: [{ id: 'a1', saldo: 100000 }], utangList: [], kategoriList: [],
+    investasiList: [{ jumlah: 0.02, hargaSekarang: 1050000, modalTotal: 20000 }],
+  })
+  assert.equal(hasil.posisi.saldo, 100000)
+  assert.equal(hasil.posisi.investasi, 21000)
+  assert.equal(hasil.posisi.kekayaanBersih, 121000)
+  assert.equal(hasil.ketahanan.tunai, 100000)
+})
+
+{
+  total++
+  const backup = buatBackupDariBarisLokal({
+    akun: [{ id: 'a1', nama: 'Krom', tipe: 'Bank', saldo_cache: 80000, version: 2 }],
+    kategori: [{ id: 'k1', nama: 'Investasi', jenis: 'pengeluaran', version: 1 }],
+    transaksi: [{
+      id: 't1', jenis: 'pengeluaran', jumlah: 20000, akun_id: 'a1', kategori_id: 'k1',
+      tanggal: '2026-12-12', jam: '10:00:00', catatan: 'Emas · 0,02 gram',
+      investasi_transaksi_id: 'i1', investasi_tipe: 'beli', investasi_peran: 'pokok', version: 1,
+    }],
+    budget: [], utang: [], pembayaran_utang: [], mutasi_log: [],
+    investasi_aset: [{
+      id: 'as1', nama: 'Emas', jenis: 'emas', satuan: 'gram', jumlah: 0.02,
+      modal_total: 20000, harga_sekarang: 1050000, version: 1,
+    }],
+    investasi_transaksi: [{
+      id: 'i1', aset_id: 'as1', akun_id: 'a1', tipe: 'beli', jumlah_satuan: 0.02,
+      harga_per_satuan: 1000000, nilai_transaksi: 20000, fee: 0,
+      tanggal: '2026-12-12', jam: '10:00:00', transaksi_pokok_id: 't1', version: 1,
+    }],
+  }, { uid: 'u1' })
+  assert.equal(backup.data.investasiAset.length, 1)
+  assert.equal(backup.data.investasiTransaksi[0].transaksiPokokId, 't1')
+  assert.equal(backup.data.transaksi[0].investasiPeran, 'pokok')
+  const baris = await petakanBackup(backup.data, 'u1')
+  assert.equal(baris.investasi_aset.length, 1)
+  assert.equal(baris.investasi_transaksi[0].aset_id, baris.investasi_aset[0].id)
+  assert.equal(baris.investasi_transaksi[0].transaksi_pokok_id, baris.transaksi[0].id)
+  assert.equal(baris.transaksi[0].investasi_transaksi_id, baris.investasi_transaksi[0].id)
+  assert.deepEqual(verifikasiImpor(backup.data, baris), [])
+  console.log('  ok    backup ekspor -> impor investasi ikut utuh + tautan cocok')
+}
+
+console.log(`\ninvestasi: ${total} tes lulus`)

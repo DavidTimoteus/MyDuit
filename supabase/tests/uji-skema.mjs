@@ -67,8 +67,14 @@ await db.exec(readFileSync(new URL('../migrations/202612090041_tanggal_piutang_d
 // 0041 idempoten: dijalankan ulang tidak error, penanda tetap versi 41.
 await db.exec(readFileSync(new URL('../migrations/202612090041_tanggal_piutang_diberikan.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../migrations/202612090042_pulihkan_penanda_bukti.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090043_investasi.sql', import.meta.url), 'utf8'))
+// 0043 idempoten DDL: dijalankan ulang tidak error, penanda tetap 43.
+await db.exec(readFileSync(new URL('../migrations/202612090043_investasi.sql', import.meta.url), 'utf8'))
 // 0042 idempoten: dijalankan ulang tidak error, penanda tetap versi 42.
 await db.exec(readFileSync(new URL('../migrations/202612090042_pulihkan_penanda_bukti.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090043_investasi.sql', import.meta.url), 'utf8'))
+// 0043 idempoten DDL: dijalankan ulang tidak error, penanda tetap 43.
+await db.exec(readFileSync(new URL('../migrations/202612090043_investasi.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -1216,7 +1222,7 @@ await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('40404040-40
 r=await db.query(`select hapus_semua_data('HAPUS SEMUA') h`)
 cek('0040: frasa lama persis masih diterima masa transisi', r.rows[0].h.status==='ok' && r.rows[0].h.total>=1)
 r=await db.query(`select penanda_migrasi() h`)
-cek('0040: penanda konfirmasi_hapus_0040 + bukti 0039 tetap (versi kini 42)', r.rows[0].h.versi===42 && r.rows[0].h.konfirmasi_hapus_0040===true && r.rows[0].h.batch_ops_0037===true && r.rows[0].h.hapus_khusus_tuntas_0038===true)
+cek('0040: penanda konfirmasi_hapus_0040 + bukti 0039 tetap (versi kini 42)', r.rows[0].h.versi===43 && r.rows[0].h.konfirmasi_hapus_0040===true && r.rows[0].h.batch_ops_0037===true && r.rows[0].h.hapus_khusus_tuntas_0038===true)
 let penanda0039InternalDitolak=false
 try{await db.query(`select penanda_migrasi_0039()`)}catch{penanda0039InternalDitolak=true}
 cek('0040: penanda internal 0039 ditolak untuk authenticated', penanda0039InternalDitolak)
@@ -1257,7 +1263,7 @@ r=await db.query(`select tgl_diberikan::text t from utang where id='${utangImpor
 cek('0041: impor backup membawa tgl_diberikan', r.rows[0]?.t==='2026-11-20')
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r=await db.query(`select penanda_migrasi() h`)
-cek('0041: penanda tgl_diberikan_0041 + bukti 0040 tetap (versi kini 42)', r.rows[0].h.versi===42 && r.rows[0].h.tgl_diberikan_0041===true && r.rows[0].h.konfirmasi_hapus_0040===true)
+cek('0041: penanda tgl_diberikan_0041 + bukti 0040 tetap (versi kini 42)', r.rows[0].h.versi===43 && r.rows[0].h.tgl_diberikan_0041===true && r.rows[0].h.konfirmasi_hapus_0040===true)
 // 0042: enam field bukti yang hilang di produksi pulih + penanda_bukti_0042.
 cek('0042: penanda versi 42 + enam bukti pulih', r.rows[0].h.penanda_bukti_0042===true && r.rows[0].h.guard_baris_aktif===true && r.rows[0].h.guard_total_utang===true && r.rows[0].h.guard_op_racun_umum===true && r.rows[0].h.guard_op_tidak_diizinkan===true && r.rows[0].h.impor_ulang_rekening===true && r.rows[0].h.impor_ulang_pindah===true)
 let penanda0041InternalDitolak=false
@@ -1267,5 +1273,84 @@ let penanda0040InternalDitolak=false
 try{await db.query(`select penanda_migrasi_0040()`)}catch{penanda0040InternalDitolak=true}
 cek('0041: penanda internal 0040 ditolak untuk authenticated', penanda0040InternalDitolak)
 await db.exec(`reset role;`)
+// 0043 investasi: beli pindah kantong, jual untung/rugi, tukar atomik.
+await db.exec(`reset role; insert into akun(id,user_id,nama,saldo_cache,saldo_awal) values('43434343-4343-4343-4343-434343434301','${A}','Krom Inv',1000000,1000000) on conflict (id) do update set saldo_cache=1000000;
+  update auth._sesi set uid='${A}'; set role authenticated;`)
+const akunInv='43434343-4343-4343-4343-434343434301'
+const asetEmas='43434343-4343-4343-4343-434343434302'
+const opBeli='43434343-4343-4343-4343-434343434303'
+r=await db.query(`select investasi_beli('${opBeli}','${asetEmas}','43434343-4343-4343-4343-434343434304','43434343-4343-4343-4343-434343434305','43434343-4343-4343-4343-434343434306','Emas','emas','gram',0.5,1000000,5000,'${akunInv}',null,null,'2026-12-12'::date,'10:00'::time,0) h`)
+cek('0043: beli ok nilai 500000', r.rows[0].h.status==='ok' && Number(r.rows[0].h.nilai)===500000)
+r=await db.query(`select investasi_beli('${opBeli}','${asetEmas}','43434343-4343-4343-4343-434343434304','43434343-4343-4343-4343-434343434305','43434343-4343-4343-4343-434343434306','Emas','emas','gram',0.5,1000000,5000,'${akunInv}',null,null,'2026-12-12'::date,'10:00'::time,0) h`)
+cek('0043: beli idempoten op sama', r.rows[0].h.status==='ok')
+await db.exec(`reset role;`)
+r=await db.query(`select saldo_cache from akun where id='${akunInv}'`)
+cek('0043: saldo turun tepat sekali nilai+fee', Number(r.rows[0].saldo_cache)===1000000-505000)
+r=await db.query(`select count(*)::int c from transaksi where investasi_tipe='beli'`)
+cek('0043: baris pokok+fee tampil di transaksi', r.rows[0].c===2)
+await db.exec(`set role authenticated;`)
+r=await db.query(`select investasi_beli(gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),'Mahal','saham','lembar',10,1000000,0,'${akunInv}',null,null,'2026-12-12'::date,'10:00'::time,0) h`)
+cek('0043: beli saldo kurang ditolak', r.rows[0].h.status==='tidak_valid' && r.rows[0].h.alasan==='saldo_tidak_mencukupi')
+// Jual sebagian 0,2 gram @1.200.000: nilai 240000 modal 200000 untung 40000 fee 2000
+r=await db.query(`select investasi_jual(gen_random_uuid(),'${asetEmas}',gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),0.2,1200000,2000,'${akunInv}',null,null,null,'2026-12-12'::date,'11:00'::time,1) h`)
+cek('0043: jual sebagian untung proporsional', r.rows[0].h.status==='ok' && Number(r.rows[0].h.modal_terlepas)===200000 && Number(r.rows[0].h.untung_rugi)===40000)
+r=await db.query(`select investasi_jual(gen_random_uuid(),'${asetEmas}',gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),99,1200000,0,'${akunInv}',null,null,null,'2026-12-12'::date,'11:00'::time,2) h`)
+cek('0043: jual melebihi milik ditolak', r.rows[0].h.status==='tidak_valid' && r.rows[0].h.alasan==='jual_melebihi_milik')
+// Tukar sisa 0,3 emas @1.100.000 (nilai 330000 modal 300000 untung 30000)
+// ke reksadana baru 300 unit @1000 (nilai 300000), fee 1000:
+// tunai delta = 330000-300000-1000 = +29000.
+const asetReksa='43434343-4343-4343-4343-434343434307'
+const opTukar='43434343-4343-4343-4343-434343434308'
+const saldoSebelumTukar=1000000-505000+238000
+r=await db.query(`select investasi_tukar('${opTukar}','${asetEmas}','${asetReksa}',gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),'Reksadana','reksadana','unit',0.3,1100000,300,1000,1000,'${akunInv}',null,null,null,null,'2026-12-12'::date,'12:00'::time,2,0) h`)
+cek('0043: tukar atomik untung terealisasi + selisih tunai', r.rows[0].h.status==='ok' && Number(r.rows[0].h.untung_rugi)===30000 && Number(r.rows[0].h.tunai_delta)===29000)
+r=await db.query(`select investasi_tukar('${opTukar}','${asetEmas}','${asetReksa}',gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),'Reksadana','reksadana','unit',0.3,1100000,300,1000,1000,'${akunInv}',null,null,null,null,'2026-12-12'::date,'12:00'::time,2,0) h`)
+cek('0043: tukar idempoten op sama', r.rows[0].h.status==='ok')
+await db.exec(`reset role;`)
+r=await db.query(`select (select saldo_cache from akun where id='${akunInv}') saldo,
+  (select jumlah from investasi_aset where id='${asetEmas}') emas,
+  (select modal_total from investasi_aset where id='${asetReksa}') modal_reksa,
+  (select count(*)::int from transaksi where investasi_tipe='tukar') baris_tukar`)
+cek('0043: tukar saldo/aset/baris konsisten', Number(r.rows[0].saldo)===saldoSebelumTukar+29000 && Number(r.rows[0].emas)===0 && Number(r.rows[0].modal_reksa)===300000 && r.rows[0].baris_tukar===4)
+// Tukar gagal (melebihi milik) tidak mengubah apa pun.
+await db.exec(`set role authenticated;`)
+r=await db.query(`select investasi_tukar(gen_random_uuid(),'${asetReksa}',gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),'Saham','saham','lembar',999,1000,10,1000,0,'${akunInv}',null,null,null,null,'2026-12-12'::date,'12:30'::time,1,0) h`)
+cek('0043: tukar gagal ditolak', r.rows[0].h.status==='tidak_valid')
+await db.exec(`reset role;`)
+r=await db.query(`select jumlah, modal_total from investasi_aset where id='${asetReksa}'`)
+cek('0043: tukar gagal aset utuh', Number(r.rows[0].jumlah)===300 && Number(r.rows[0].modal_total)===300000)
+// Harga manual + konflik versi.
+await db.exec(`set role authenticated;`)
+r=await db.query(`select investasi_harga(gen_random_uuid(),'${asetReksa}',1100,1) h`)
+cek('0043: perbarui harga manual ok', r.rows[0].h.status==='ok')
+r=await db.query(`select investasi_harga(gen_random_uuid(),'${asetReksa}',1200,1) h`)
+cek('0043: harga versi basi konflik', r.rows[0].h.status==='konflik')
+r=await db.query(`select penanda_migrasi() h`)
+cek('0043: penanda versi 43 + investasi_0043', r.rows[0].h.versi===43 && r.rows[0].h.investasi_0043===true && r.rows[0].h.penanda_bukti_0042===true)
+r=await db.query(`select tarik_perubahan('investasi_aset') h`)
+cek('0043: tarik investasi_aset', Array.isArray(r.rows[0].h.baris) && r.rows[0].h.baris.length>=2)
+// RLS + tutup insert langsung + anon.
+await db.exec(`reset role; update auth._sesi set uid='${B}'; set role authenticated;`)
+r=await db.query(`select count(*)::int c from investasi_aset`)
+cek('0043: RLS B tidak melihat aset A', r.rows[0].c===0)
+let invInsertDitolak=false
+try{await db.query(`insert into investasi_aset(id,user_id,nama,jenis,satuan) values(gen_random_uuid(),'${B}','X','emas','gram')`)}catch{invInsertDitolak=true}
+cek('0043: insert langsung investasi ditolak', invInsertDitolak)
+await db.exec(`reset role; set role anon;`)
+let invAnonDitolak=false
+try{await db.query(`select investasi_harga(gen_random_uuid(),'${asetReksa}',1,1)`)}catch{invAnonDitolak=true}
+cek('0043: anon ditolak RPC investasi', invAnonDitolak)
+await db.exec(`reset role; update auth._sesi set uid='${A}'; set role authenticated;`)
+// Impor investasi dua tahap.
+const asetImpor='43434343-4343-4343-4343-434343434309'
+r=await db.query(`select impor_baris('investasi_aset',$1::jsonb) h`,[JSON.stringify([{id:asetImpor,nama:'Impor Emas',jenis:'emas',satuan:'gram',jumlah:1,modal_total:900000,harga_sekarang:1000000}])])
+cek('0043: impor aset investasi ok', r.rows[0].h.status==='ok')
+// Hapus semua data ikut menghapus investasi A.
+r=await db.query(`select hapus_semua_data('DELETE ALL DATA') h`)
+await db.exec(`reset role;`)
+r=await db.query(`select (select count(*)::int from investasi_aset where user_id='${A}') aset,
+  (select count(*)::int from investasi_transaksi where user_id='${A}') tx`)
+cek('0043: hapus semua data menghapus investasi', r.rows[0].aset===0 && r.rows[0].tx===0)
+
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)

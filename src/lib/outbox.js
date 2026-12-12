@@ -185,6 +185,13 @@ export function kunciOpTertunda(ops) {
     tambah('akun', d.akun_lama_id)
     tambah('akun', d.dariId)
     tambah('akun', d.keId)
+    tambah('investasi_aset', d.asetId)
+    tambah('investasi_aset', d.asetTujuanId)
+    tambah('investasi_transaksi', d.investasiId)
+    tambah('transaksi', d.txPokokId)
+    tambah('transaksi', d.txPokokTujuanId)
+    tambah('transaksi', d.txFeeId)
+    tambah('transaksi', d.txHasilId)
   }
   return kunci
 }

@@ -205,3 +205,232 @@ export async function jalankanRencana(uid, rencana, deps = {}) {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('myduit:op-tertunda'))
   return op
 }
+
+// --- Investasi (0043): satu op atomik per beli/jual/tukar/harga, baris
+// lokal optimistis sama persis dengan yang ditulis RPC server (aset,
+// investasi_transaksi, baris transaksi pokok/fee/hasil) supaya pull
+// menimpanya tanpa dobel dan saldo lokal bergerak tepat sekali.
+import { beliInvestasi, jualInvestasi, tukarInvestasi } from '../features/investasi/investasi.js'
+
+const fmtJumlahInv = (n) => String(Number(n)).replace('.', ',')
+function barisAsetInv(aset, lama) {
+  return {
+    tabel: 'investasi_aset',
+    data: {
+      id: wajibUuid(aset.id), nama: aset.nama, jenis: aset.jenis, satuan: aset.satuan,
+      jumlah: aset.jumlah, modal_total: Math.round(aset.modalTotal),
+      harga_sekarang: Math.round(aset.hargaSekarang),
+      version: versiBaru(lama), updated_at: sekarang(), deleted_at: null,
+    },
+  }
+}
+function barisTxInv({ id, jenis, jumlah, akunId, kategoriId, tanggal, jam, catatan, investasiId, tipe, peran }) {
+  return {
+    tabel: 'transaksi',
+    data: {
+      id: wajibUuid(id), jenis, jumlah: Math.round(jumlah), akun_id: akunId,
+      dari_id: null, ke_id: null, kategori_id: kategoriId || null, utang_id: null,
+      pembayaran_utang_id: null, investasi_transaksi_id: investasiId,
+      investasi_tipe: tipe, investasi_peran: peran,
+      tanggal, jam: jam || '00:00', catatan, ref_struk: null,
+      version: 1, updated_at: sekarang(), deleted_at: null,
+    },
+  }
+}
+function barisInvTransaksi(t, extra = {}) {
+  return {
+    tabel: 'investasi_transaksi',
+    data: {
+      id: t.id, aset_id: t.asetId, aset_tujuan_id: t.asetTujuanId || null,
+      akun_id: t.rekeningId, tipe: t.tipe, jumlah_satuan: t.jumlahSatuan,
+      harga_per_satuan: Math.round(t.hargaPerSatuan), nilai_transaksi: t.nilaiTransaksi,
+      jumlah_tujuan: t.jumlahTujuan ?? null,
+      harga_tujuan: t.hargaTujuan == null ? null : Math.round(t.hargaTujuan),
+      nilai_tujuan: t.nilaiTujuan ?? null, fee: t.fee || 0,
+      modal_terlepas: t.modalTerlepas ?? null,
+      untung_rugi: t.untungRugiTerealisasi ?? null,
+      tanggal: t.tanggal, jam: t.jam || '00:00',
+      transaksi_pokok_id: extra.txPokokId || null,
+      transaksi_pokok_tujuan_id: extra.txPokokTujuanId || null,
+      transaksi_fee_id: extra.txFeeId || null,
+      transaksi_hasil_id: extra.txHasilId || null,
+      version: 1, updated_at: sekarang(), deleted_at: null,
+    },
+  }
+}
+
+export function rencanaInvestasiBeli({ aset, lama, investasiId, txPokokId, txFeeId, jumlah, harga, fee, akunId, kategoriPokokId, kategoriFeeId, tanggal, jam }) {
+  const hasil = beliInvestasi(
+    lama ? { ...lama } : { ...aset, jumlah: 0, modalTotal: 0, hargaSekarang: 0 },
+    { jumlahSatuan: jumlah, hargaPerSatuan: harga, fee, rekeningId: akunId, tanggal },
+  )
+  const asetBaru = { ...aset, ...hasil.aset, id: aset.id }
+  const t = { ...hasil.transaksi, id: investasiId, asetId: aset.id, jam }
+  const baris = [barisAsetInv(asetBaru, lama), barisInvTransaksi(t, {
+    txPokokId, txFeeId: hasil.transaksi.fee > 0 ? txFeeId : null,
+  }), barisTxInv({
+    id: txPokokId, jenis: 'pengeluaran', jumlah: hasil.transaksi.nilaiTransaksi,
+    akunId, kategoriId: kategoriPokokId, tanggal, jam,
+    catatan: `${aset.nama} · ${fmtJumlahInv(jumlah)} ${aset.satuan}`,
+    investasiId, tipe: 'beli', peran: 'pokok',
+  })]
+  if (hasil.transaksi.fee > 0) {
+    baris.push(barisTxInv({
+      id: txFeeId, jenis: 'pengeluaran', jumlah: hasil.transaksi.fee,
+      akunId, kategoriId: kategoriFeeId, tanggal, jam,
+      catatan: `Fee beli ${aset.nama}`,
+      investasiId, tipe: 'beli', peran: 'fee',
+    }))
+  }
+  return {
+    op: {
+      tipe: 'investasi_beli',
+      data: {
+        asetId: wajibUuid(aset.id), investasiId: wajibUuid(investasiId),
+        txPokokId: wajibUuid(txPokokId), txFeeId: wajibUuid(txFeeId),
+        nama: aset.nama, jenis: aset.jenis, satuan: aset.satuan,
+        jumlah, harga: Math.round(harga), fee: Math.round(fee || 0), akunId: wajibUuid(akunId),
+        kategoriPokokId: kategoriPokokId || null, kategoriFeeId: kategoriFeeId || null,
+        tanggal, jam: jam || '00:00', baseVersion: lama?.version ?? null,
+      },
+    },
+    baris,
+    penyesuaianAkun: [{ akunId, delta: hasil.tunaiDelta }],
+  }
+}
+
+export function rencanaInvestasiJual({ aset, investasiId, txPokokId, txFeeId, txHasilId, jumlah, harga, fee, akunId, kategoriPokokId, kategoriFeeId, kategoriHasilId, tanggal, jam }) {
+  const hasil = jualInvestasi(aset, {
+    jumlahSatuan: jumlah, hargaPerSatuan: harga, fee, rekeningId: akunId, tanggal,
+  })
+  const t = { ...hasil.transaksi, id: investasiId, asetId: aset.id, jam }
+  const untung = hasil.transaksi.untungRugiTerealisasi
+  const baris = [barisAsetInv({ ...aset, ...hasil.aset }, aset), barisInvTransaksi(t, {
+    txPokokId: hasil.transaksi.modalTerlepas > 0 ? txPokokId : null,
+    txFeeId: hasil.transaksi.fee > 0 ? txFeeId : null,
+    txHasilId: untung !== 0 ? txHasilId : null,
+  })]
+  if (hasil.transaksi.modalTerlepas > 0) {
+    baris.push(barisTxInv({
+      id: txPokokId, jenis: 'pemasukan', jumlah: hasil.transaksi.modalTerlepas,
+      akunId, kategoriId: kategoriPokokId, tanggal, jam,
+      catatan: `${aset.nama} · ${fmtJumlahInv(jumlah)} ${aset.satuan} (modal kembali)`,
+      investasiId, tipe: 'jual', peran: 'pokok',
+    }))
+  }
+  if (untung !== 0) {
+    baris.push(barisTxInv({
+      id: txHasilId, jenis: untung > 0 ? 'pemasukan' : 'pengeluaran',
+      jumlah: Math.abs(untung), akunId, kategoriId: kategoriHasilId, tanggal, jam,
+      catatan: `${untung > 0 ? 'Untung' : 'Rugi'} jual ${aset.nama}`,
+      investasiId, tipe: 'jual', peran: 'hasil',
+    }))
+  }
+  if (hasil.transaksi.fee > 0) {
+    baris.push(barisTxInv({
+      id: txFeeId, jenis: 'pengeluaran', jumlah: hasil.transaksi.fee,
+      akunId, kategoriId: kategoriFeeId, tanggal, jam,
+      catatan: `Fee jual ${aset.nama}`,
+      investasiId, tipe: 'jual', peran: 'fee',
+    }))
+  }
+  return {
+    op: {
+      tipe: 'investasi_jual',
+      data: {
+        asetId: wajibUuid(aset.id), investasiId: wajibUuid(investasiId),
+        txPokokId: wajibUuid(txPokokId), txFeeId: wajibUuid(txFeeId), txHasilId: wajibUuid(txHasilId),
+        jumlah, harga: Math.round(harga), fee: Math.round(fee || 0), akunId: wajibUuid(akunId),
+        kategoriPokokId: kategoriPokokId || null, kategoriFeeId: kategoriFeeId || null,
+        kategoriHasilId: kategoriHasilId || null,
+        tanggal, jam: jam || '00:00', baseVersion: aset.version ?? null,
+      },
+    },
+    baris,
+    penyesuaianAkun: [{ akunId, delta: hasil.tunaiDelta }],
+  }
+}
+
+export function rencanaInvestasiTukar({ aset, asetTujuan, lamaTujuan, investasiId, txPokokId, txPokokTujuanId, txFeeId, txHasilId, jumlah, harga, jumlahTujuan, hargaTujuan, fee, akunId, kategoriPokokId, kategoriTujuanId, kategoriFeeId, kategoriHasilId, tanggal, jam }) {
+  const tujuanAwal = lamaTujuan
+    ? { ...lamaTujuan }
+    : { ...asetTujuan, jumlah: 0, modalTotal: 0, hargaSekarang: 0 }
+  const hasil = tukarInvestasi(aset, tujuanAwal, {
+    jumlahSatuan: jumlah, hargaPerSatuan: harga, jumlahTujuan, hargaTujuan,
+    fee, rekeningId: akunId, tanggal,
+  })
+  const t = { ...hasil.transaksi, id: investasiId, asetId: aset.id, asetTujuanId: asetTujuan.id, jam }
+  const untung = hasil.transaksi.untungRugiTerealisasi
+  const baris = [
+    barisAsetInv({ ...aset, ...hasil.aset }, aset),
+    barisAsetInv({ ...asetTujuan, ...hasil.asetTujuan, id: asetTujuan.id }, lamaTujuan),
+    barisInvTransaksi(t, {
+      txPokokId: hasil.transaksi.modalTerlepas > 0 ? txPokokId : null,
+      txPokokTujuanId,
+      txFeeId: hasil.transaksi.fee > 0 ? txFeeId : null,
+      txHasilId: untung !== 0 ? txHasilId : null,
+    }),
+  ]
+  if (hasil.transaksi.modalTerlepas > 0) {
+    baris.push(barisTxInv({
+      id: txPokokId, jenis: 'pemasukan', jumlah: hasil.transaksi.modalTerlepas,
+      akunId, kategoriId: kategoriPokokId, tanggal, jam,
+      catatan: `${aset.nama} · ${fmtJumlahInv(jumlah)} ${aset.satuan} → ${asetTujuan.nama} (modal kembali)`,
+      investasiId, tipe: 'tukar', peran: 'pokok',
+    }))
+  }
+  baris.push(barisTxInv({
+    id: txPokokTujuanId, jenis: 'pengeluaran', jumlah: hasil.transaksi.nilaiTujuan,
+    akunId, kategoriId: kategoriTujuanId, tanggal, jam,
+    catatan: `${aset.nama} → ${asetTujuan.nama} · ${fmtJumlahInv(jumlahTujuan)} ${asetTujuan.satuan}`,
+    investasiId, tipe: 'tukar', peran: 'pokok_tujuan',
+  }))
+  if (untung !== 0) {
+    baris.push(barisTxInv({
+      id: txHasilId, jenis: untung > 0 ? 'pemasukan' : 'pengeluaran',
+      jumlah: Math.abs(untung), akunId, kategoriId: kategoriHasilId, tanggal, jam,
+      catatan: `${untung > 0 ? 'Untung' : 'Rugi'} tukar ${aset.nama}`,
+      investasiId, tipe: 'tukar', peran: 'hasil',
+    }))
+  }
+  if (hasil.transaksi.fee > 0) {
+    baris.push(barisTxInv({
+      id: txFeeId, jenis: 'pengeluaran', jumlah: hasil.transaksi.fee,
+      akunId, kategoriId: kategoriFeeId, tanggal, jam,
+      catatan: `Fee tukar ${aset.nama}`,
+      investasiId, tipe: 'tukar', peran: 'fee',
+    }))
+  }
+  return {
+    op: {
+      tipe: 'investasi_tukar',
+      data: {
+        asetId: wajibUuid(aset.id), asetTujuanId: wajibUuid(asetTujuan.id),
+        investasiId: wajibUuid(investasiId),
+        txPokokId: wajibUuid(txPokokId), txPokokTujuanId: wajibUuid(txPokokTujuanId),
+        txFeeId: wajibUuid(txFeeId), txHasilId: wajibUuid(txHasilId),
+        namaTujuan: asetTujuan.nama, jenisTujuan: asetTujuan.jenis, satuanTujuan: asetTujuan.satuan,
+        jumlah, harga: Math.round(harga), jumlahTujuan, hargaTujuan: Math.round(hargaTujuan),
+        fee: Math.round(fee || 0), akunId: wajibUuid(akunId),
+        kategoriPokokId: kategoriPokokId || null, kategoriTujuanId: kategoriTujuanId || null,
+        kategoriFeeId: kategoriFeeId || null, kategoriHasilId: kategoriHasilId || null,
+        tanggal, jam: jam || '00:00',
+        baseVersion: aset.version ?? null, baseVersionTujuan: lamaTujuan?.version ?? null,
+      },
+    },
+    baris,
+    penyesuaianAkun: hasil.tunaiDelta ? [{ akunId, delta: hasil.tunaiDelta }] : [],
+  }
+}
+
+export function rencanaInvestasiHarga({ aset, harga }) {
+  if (!(Number(harga) > 0)) throw new Error('harga-tidak-valid')
+  return {
+    op: {
+      tipe: 'investasi_harga',
+      data: { asetId: wajibUuid(aset.id), harga: Math.round(harga), baseVersion: aset.version ?? null },
+    },
+    baris: [barisAsetInv({ ...aset, hargaSekarang: Math.round(harga) }, aset)],
+    penyesuaianAkun: [],
+  }
+}

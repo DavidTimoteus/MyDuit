@@ -8,7 +8,7 @@ import { bacaSesi, uidDariSesi } from './supabaseAuth.js'
 import { KONKURENSI_PULL, bagiMenjadiBatch } from './syncAntiBurst.js'
 import { t as tr } from './i18n.js'
 
-const TABEL = ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget', 'mutasi_log']
+const TABEL = ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget', 'mutasi_log', 'investasi_aset', 'investasi_transaksi']
 
 // Pembaca baris lokal (akun/kategori/budget/utang/transaksi/mutasi_log)
 // memuat ulang saat event ini terdengar: mutasi optimistis dan pull sync
@@ -143,6 +143,10 @@ export function buatPengirim(adaptor) {
     if (op.tipe === 'koreksi_saldo') return adaptor.koreksiSaldo({ opId: op.opId, deviceId: op.deviceId, ...op.data })
     if (op.tipe === 'hapus_pindah_saldo') return adaptor.hapusPindahSaldo({ opId: op.opId, deviceId: op.deviceId, ...op.data })
     if (op.tipe === 'hapus_pembayaran_utang') return adaptor.hapusPembayaranUtang({ opId: op.opId, deviceId: op.deviceId, ...op.data })
+    if (op.tipe === 'investasi_beli') return adaptor.investasiBeli({ opId: op.opId, ...op.data })
+    if (op.tipe === 'investasi_jual') return adaptor.investasiJual({ opId: op.opId, ...op.data })
+    if (op.tipe === 'investasi_tukar') return adaptor.investasiTukar({ opId: op.opId, ...op.data })
+    if (op.tipe === 'investasi_harga') return adaptor.investasiHarga({ opId: op.opId, ...op.data })
     return { status: 'tidak_valid' }
   }
 }
@@ -201,7 +205,7 @@ export async function tarikSemua(adaptor, uid) {
 // punya op tertunda tetap dilindungi saringBarisTertunda. Bila pull gagal,
 // konflik sudah terbuang tetapi kursor ter-reset membuat pull berikutnya
 // tetap memulihkan cache; error diteruskan ke pemanggil (tidak ditelan).
-export async function resetKursorCache(uid, tabelList = ['akun', 'utang']) {
+export async function resetKursorCache(uid, tabelList = ['akun', 'utang', 'investasi_aset', 'investasi_transaksi']) {
   const pemilik = wajibUid(uid)
   await transaksi(pemilik, ['kursor'], 'readwrite', (tx) => {
     const store = tx.objectStore('kursor')

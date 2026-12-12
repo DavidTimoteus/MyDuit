@@ -6,6 +6,7 @@ import { konfigurasiSupabase } from '../../lib/supabaseAdapter.js'
 import { barisKeTransaksi } from '../../lib/supabaseDb.js'
 import { daftarBarisLokal } from '../../lib/supabaseSync.js'
 import { RIWAYAT_AWAL, bukaHalamanLokal, kurangRiwayat } from './mergeRiwayat.js'
+import { cocokJenisTransaksi } from './transaksiFilter.js'
 import {
   ambilCacheTransaksi,
   buatCacheTransaksiKey,
@@ -112,7 +113,7 @@ export function useTransaksi(uid, { jenis, range, pageSize = PAGE_SIZE } = {}) {
 
     if (IS_DEMO_UID(uid)) {
       let filtered = MOCK_TRANSAKSI.filter(t => !t.deleted);
-      if (jenis && jenis !== 'semua') filtered = filtered.filter(t => t.jenis === jenis);
+      if (jenis && jenis !== 'semua') filtered = filtered.filter(t => cocokJenisTransaksi(t, jenis));
       if (range?.start) filtered = filtered.filter(t => t.tanggal >= range.start);
       if (range?.end) filtered = filtered.filter(t => t.tanggal <= range.end);
       if (!cached) {
@@ -129,7 +130,7 @@ export function useTransaksi(uid, { jenis, range, pageSize = PAGE_SIZE } = {}) {
       const muat = () => daftarBarisLokal('transaksi', uid).then((baris) => {
         if (!hidup) return
         let list = baris.map(barisKeTransaksi)
-        if (jenis && jenis !== 'semua') list = list.filter((t) => t.jenis === jenis)
+        if (jenis && jenis !== 'semua') list = list.filter((t) => cocokJenisTransaksi(t, jenis))
         if (range?.start) list = list.filter((t) => t.tanggal >= range.start)
         if (range?.end) list = list.filter((t) => t.tanggal <= range.end)
         list.sort((a, b) => `${b.tanggal}${b.jam}`.localeCompare(`${a.tanggal}${a.jam}`))
