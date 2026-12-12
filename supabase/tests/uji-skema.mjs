@@ -63,6 +63,9 @@ await db.exec(readFileSync(new URL('../migrations/202612090039_penanda_batch_hap
 await db.exec(readFileSync(new URL('../migrations/202612090040_konfirmasi_hapus_baru.sql', import.meta.url), 'utf8'))
 // 0040 idempoten: dijalankan ulang tidak error, penanda tetap versi 40.
 await db.exec(readFileSync(new URL('../migrations/202612090040_konfirmasi_hapus_baru.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090041_tanggal_piutang_diberikan.sql', import.meta.url), 'utf8'))
+// 0041 idempoten: dijalankan ulang tidak error, penanda tetap versi 41.
+await db.exec(readFileSync(new URL('../migrations/202612090041_tanggal_piutang_diberikan.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -1210,7 +1213,7 @@ await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('40404040-40
 r=await db.query(`select hapus_semua_data('HAPUS SEMUA') h`)
 cek('0040: frasa lama persis masih diterima masa transisi', r.rows[0].h.status==='ok' && r.rows[0].h.total>=1)
 r=await db.query(`select penanda_migrasi() h`)
-cek('0040: penanda versi 40 + konfirmasi_hapus_0040 + bukti 0039 tetap', r.rows[0].h.versi===40 && r.rows[0].h.konfirmasi_hapus_0040===true && r.rows[0].h.batch_ops_0037===true && r.rows[0].h.hapus_khusus_tuntas_0038===true)
+cek('0040: penanda konfirmasi_hapus_0040 + bukti 0039 tetap (versi kini 41)', r.rows[0].h.versi===41 && r.rows[0].h.konfirmasi_hapus_0040===true && r.rows[0].h.batch_ops_0037===true && r.rows[0].h.hapus_khusus_tuntas_0038===true)
 let penanda0039InternalDitolak=false
 try{await db.query(`select penanda_migrasi_0039()`)}catch{penanda0039InternalDitolak=true}
 cek('0040: penanda internal 0039 ditolak untuk authenticated', penanda0039InternalDitolak)
@@ -1225,5 +1228,36 @@ await db.exec(`reset role;`)
 r=await db.query(`select (select count(*)::int from akun where id='40404040-4040-4040-4040-404040404002') b,
   (select count(*)::int from audit_keamanan where user_id='${A}' and aksi='hapus_semua_data') audit`)
 cek('0040: data B tetap utuh, audit dua hapus tercatat', r.rows[0].b===1 && r.rows[0].audit===audit0040Awal+2)
+
+// 0041: tanggal piutang diberikan tersimpan lewat op umum + impor,
+// koreksi update mengubahnya, payload rusak tidak_valid, penanda 41.
+await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
+const utang0041='41414141-4141-4141-4141-414141414101'
+r=await db.query(`select terapkan_op(gen_random_uuid(),'utang','insert','${utang0041}'::uuid,0,$1::jsonb) h`,
+  [JSON.stringify({nama_pihak:'Teman 0041',arah:'piutang',tipe:'Utang',total:50000,tgl_diberikan:'2026-12-05',status:'Belum Lunas'})])
+cek('0041: insert piutang bertanggal diberikan ok', r.rows[0].h.status==='ok')
+await db.exec(`reset role;`)
+r=await db.query(`select tgl_diberikan::text t from utang where id='${utang0041}'`)
+cek('0041: tgl_diberikan tersimpan persis', r.rows[0].t==='2026-12-05')
+await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
+r=await db.query(`select terapkan_op(gen_random_uuid(),'utang','update','${utang0041}'::uuid,1,$1::jsonb) h`,
+  [JSON.stringify({nama_pihak:'Teman 0041',arah:'piutang',tipe:'Utang',total:50000,tgl_diberikan:'2026-12-01',status:'Belum Lunas'})])
+cek('0041: koreksi tanggal diberikan ok', r.rows[0].h.status==='ok')
+r=await db.query(`select terapkan_op(gen_random_uuid(),'utang','update','${utang0041}'::uuid,2,$1::jsonb) h`,
+  [JSON.stringify({nama_pihak:'Teman 0041',arah:'piutang',tipe:'Utang',total:50000,tgl_diberikan:'bukan-tanggal',status:'Belum Lunas'})])
+cek('0041: tanggal rusak tidak_valid tersimpan', r.rows[0].h.status==='tidak_valid')
+const utangImpor0041='41414141-4141-4141-4141-414141414102'
+r=await db.query(`select impor_baris('utang',$1::jsonb) h`,
+  [JSON.stringify([{id:utangImpor0041,nama_pihak:'Impor 0041',arah:'piutang',tipe:'Utang',total:70000,sisa_cache:70000,tgl_diberikan:'2026-11-20',status:'Belum Lunas'}])])
+await db.exec(`reset role;`)
+r=await db.query(`select tgl_diberikan::text t from utang where id='${utangImpor0041}'`)
+cek('0041: impor backup membawa tgl_diberikan', r.rows[0]?.t==='2026-11-20')
+await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
+r=await db.query(`select penanda_migrasi() h`)
+cek('0041: penanda versi 41 + tgl_diberikan_0041 + bukti 0040 tetap', r.rows[0].h.versi===41 && r.rows[0].h.tgl_diberikan_0041===true && r.rows[0].h.konfirmasi_hapus_0040===true)
+let penanda0040InternalDitolak=false
+try{await db.query(`select penanda_migrasi_0040()`)}catch{penanda0040InternalDitolak=true}
+cek('0041: penanda internal 0040 ditolak untuk authenticated', penanda0040InternalDitolak)
+await db.exec(`reset role;`)
 console.log(`\n${lulus} lulus, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)

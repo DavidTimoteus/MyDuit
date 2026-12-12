@@ -20,7 +20,7 @@ const PETA_LEGACY = {
   },
   utang: {
     NamaPihak: 'namaPihak', Deskripsi: 'deskripsi', Total: 'total', Tipe: 'tipe',
-    Status: 'status', TglJatuhTempo: 'tglJatuhTempo', CicilanPerBulan: 'cicilanPerBulan',
+    Status: 'status', TglJatuhTempo: 'tglJatuhTempo', TglDiberikan: 'tglDiberikan', CicilanPerBulan: 'cicilanPerBulan',
   },
   budget: {},
   pembayaranUtang: {},

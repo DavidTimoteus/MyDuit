@@ -68,7 +68,12 @@ pengguna nyata juga belum selesai.
   pelunasan, dan potongan cicilan. Piutang baru wajib memilih sumber dana:
   saldo rekening itu dipotong tepat sekali lewat transaksi pengeluaran
   kategori Piutang (hanya rekening bersaldo cukup yang bisa dipilih), dan
-  mengedit piutang lama tidak memotong saldo lagi. Jatuh tempo utang/piutang
+  mengedit piutang lama tidak memotong saldo lagi. Form piutang menyediakan
+  tanggal diberikan (default hari ini, boleh tanggal lampau, tidak boleh
+  masa depan): transaksi pengeluaran "Beri piutang" tercatat pada tanggal
+  itu, daftar piutang menampilkan tanggal + umurnya, dan koreksi tanggal
+  di edit menggeser transaksi beri yang cocok unik tanpa memotong saldo
+  lagi. Jatuh tempo utang/piutang
   non-cicilan bersifat opsional (default kosong, tampil "Tanpa jatuh tempo"
   dan tidak ditandai terlambat).
 - Panel Sisa Aman Belanja di layar Rekening: satu angka aman belanja

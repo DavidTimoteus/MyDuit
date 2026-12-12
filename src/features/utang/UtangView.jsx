@@ -9,7 +9,7 @@ import { kirimRingkasanPanel } from '../../lib/ringkasanPanel.js'
 import { t as tTerjemah, useBahasa } from '../../lib/i18n.js'
 import { BayarUtangModal, FormUtangModal } from './UtangModals.jsx'
 import UtangMobile from './UtangMobile.jsx'
-import LabelJenisUtang from './LabelJenisUtang.jsx'
+import LabelJenisUtang, { TeksTanggalDiberikan } from './LabelJenisUtang.jsx'
 import { hitungJatuhTempoBulanan, opsiDariUtang, selisihHari } from './cicilan.js'
 import { useUtangList } from './useUtangList.js'
 
@@ -181,6 +181,7 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
           <span className="truncate text-[11px] font-semibold text-slate-600">{formatRupiah(t.cicilanPerBulan)}{tr('per_bulan_singkat')}</span>
         )}
       </p>
+      <TeksTanggalDiberikan t={t} className="mt-1 block truncate text-[11px] font-semibold text-slate-500" />
 
       {/* Sisa utang */}
       <div className="mt-4">

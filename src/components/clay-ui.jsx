@@ -365,7 +365,7 @@ export function parseRangeInput(str) {
 
 // ===== Field tanggal (flatpickr; mendukung pemilihan kalender & pengetikan langsung) =====
 // value: 'YYYY-MM-DD' (single) atau { start, end } (range). onChange mengirim format sama.
-export function ClayDateInput({ id, value, onChange, range = false, accent = false, placeholder }) {
+export function ClayDateInput({ id, value, onChange, range = false, accent = false, placeholder, maksHariIni = false }) {
   const { t: tr } = useBahasa()
   const wrapRef = useRef(null)
   const inputRef = useRef(null)
@@ -389,7 +389,7 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
         if (parsed) return parsed
         return flatpickr.parseDate(dateStr, format)
       },
-      ...(range ? { maxDate: 'today' } : {}),
+      ...(range || maksHariIni ? { maxDate: 'today' } : {}),
       onChange: (dates, dateStr) => {
         if (range) {
           if (dates.length === 2) {

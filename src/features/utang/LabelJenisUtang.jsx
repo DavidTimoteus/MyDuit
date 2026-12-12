@@ -1,5 +1,6 @@
 import { useBahasa } from '../../lib/i18n.js'
-import { jenisUtang } from './cicilan.js'
+import { jenisUtang, umurPiutangHari } from './cicilan.js'
+import { tanggalPendek } from '../../lib/format.js'
 
 // Tanda UTANG / CICILAN / PIUTANG di tiap baris daftar Utang (Boss 11 Des
 // 2026: dulu hanya teks kecil abu-abu, susah dibedakan sekilas). Teks label
@@ -26,6 +27,21 @@ export default function LabelJenisUtang({ t }) {
     >
       <span className="material-symbols-outlined text-[13px]" aria-hidden="true">{g.ikon}</span>
       {teks}
+    </span>
+  )
+}
+
+// "Diberikan 5 Des 2026 · 7 hari lalu" untuk piutang bertanggal diberikan.
+// Piutang lama tanpa tanggal tidak menampilkan apa-apa (tidak dikarang).
+export function TeksTanggalDiberikan({ t, className = '' }) {
+  const { t: tr } = useBahasa()
+  if (t?.arah !== 'piutang' || !t.tglDiberikan) return null
+  const umur = umurPiutangHari(t.tglDiberikan)
+  const umurTeks = umur !== null && umur > 1 ? tr('umur_n_hari', { n: umur }) : ''
+  return (
+    <span data-tanggal-diberikan={t.tglDiberikan} className={className}>
+      {tr('diberikan_tanggal', { tanggal: tanggalPendek(t.tglDiberikan) })}
+      {umurTeks ? ` · ${umurTeks}` : ''}
     </span>
   )
 }
