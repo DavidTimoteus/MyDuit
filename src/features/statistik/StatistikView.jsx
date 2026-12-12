@@ -37,6 +37,23 @@ import AnalisisKeuanganPanel from "./AnalisisKeuanganPanel.jsx";
 import { kelasArus } from "./analisisKeuangan.js";
 import { useUtangList } from "../utang/useUtangList.js";
 
+// Gaya per jenis temuan Analisis Keuangan: ikon + aksen tile clay.
+// Warna angka mengikuti nada makna dari _aturan.js (hijau positif,
+// merah negatif/perhatian, slate netral) — tidak warna saja: ikon,
+// label teks, dan tanda +/− ikut membedakan.
+const TEMUAN_GAYA = {
+  saldo: { ikon: "account_balance_wallet", tile: "clay-key-primary", ikonCls: "text-primary" },
+  rasio: { ikon: "savings", tile: "clay-key-primary", ikonCls: "text-primary" },
+  tren: { ikon: "trending_up", tile: "clay-key-danger", ikonCls: "text-expenseText" },
+  kategori: { ikon: "category", tile: "clay-key-amber", ikonCls: "text-amber-700" },
+  rata: { ikon: "today", tile: "clay-key-blue", ikonCls: "text-info" },
+  proyeksi: { ikon: "calendar_month", tile: "clay-key-neutral", ikonCls: "text-slate-600" },
+  puncak: { ikon: "monitoring", tile: "clay-key-orange", ikonCls: "text-expenseText" },
+  info: { ikon: "info", tile: "clay-key-neutral", ikonCls: "text-slate-500" },
+};
+const kelasAngkaTemuan = (nada) =>
+  nada === "positif" ? "text-incomeText" : nada === "negatif" ? "text-expenseText" : "text-slate-900";
+
 function fmt(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -1372,41 +1389,62 @@ export default function StatistikView({ user, indikatorSync = null }) {
               </span>
             </div>
             <div className="min-w-0">
-              <h4 className="text-sm font-bold text-slate-800">
+              <h4 className="font-display text-base font-black tracking-tight text-slate-900">
                 {tr("analisis_keuangan")}
               </h4>
-              <p className="mt-0.5 text-xs text-textSecondary">
+              <p className="mt-0.5 text-xs font-bold text-primary-dark">
                 {tr(mode === "bulanan" ? "analisis_temuan" : "analisis_temuan_tahun", { n: saran.length })}
               </p>
               <p className="mt-0.5 text-[11px] italic leading-relaxed text-textSecondary">{tr("analisis_edukasi_label")}</p>
             </div>
           </div>
-          <ul className="divide-y divide-slate-200/60">
-            {saran.map((s_, idx) => (
-              <li key={idx} className="flex gap-3 px-5 py-3">
-                <span
-                  className={`material-symbols-outlined icon-md mt-0.5 shrink-0 ${
-                    s_.level === "kritis"
-                      ? "text-red-600"
-                      : s_.level === "peringatan"
-                        ? "text-amber-600"
-                        : s_.level === "bagus"
-                          ? "text-incomeText"
-                          : "text-slate-500"
-                  }`}
+          <ul className="grid grid-cols-1 gap-2 p-3 sm:p-4 lg:grid-cols-2">
+            {saran.map((s_, idx) => {
+              const gaya = TEMUAN_GAYA[s_.jenis] || TEMUAN_GAYA.info;
+              const trenTurun = s_.jenis === "tren" && s_.nada === "positif";
+              const utama = idx === 0;
+              return (
+                <li
+                  key={idx}
+                  className={`neu-inset min-w-0 rounded-2xl bg-[#E5E5E5] p-3 ${utama ? "lg:col-span-2" : ""}`}
                 >
-                  {"info"}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-extrabold leading-snug text-slate-800">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={`clay-icon-tile ${trenTurun ? "clay-key-primary" : gaya.tile} flex h-9 w-9 shrink-0 items-center justify-center rounded-xl`}
+                      aria-hidden="true"
+                    >
+                      <span className={`material-symbols-outlined icon-md ${trenTurun ? "text-primary" : gaya.ikonCls}`}>
+                        {trenTurun ? "trending_down" : gaya.ikon}
+                      </span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[10px] font-extrabold uppercase tracking-[0.14em] text-textSecondary">
+                        {tr(`analisis_label_${s_.jenis || "info"}`)}
+                      </span>
+                      {s_.angka && (
+                        <span
+                          className={`mt-0.5 block truncate font-mono font-black leading-tight tracking-tight tabular-nums ${
+                            utama ? "text-[26px]" : "text-xl"
+                          } ${s_.jenis === "proyeksi" ? "italic text-slate-700" : kelasAngkaTemuan(s_.nada)}`}
+                        >
+                          {s_.angka}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                  <p className={`mt-1.5 font-bold leading-snug text-slate-800 ${utama ? "text-[15px]" : "text-sm"}`}>
                     {s_.judul}
                   </p>
-                  <p className="mt-0.5 text-[12px] leading-relaxed text-slate-600">
+                  <p
+                    className={`mt-0.5 text-xs leading-relaxed text-textSecondary ${
+                      s_.jenis === "proyeksi" ? "italic" : ""
+                    }`}
+                  >
                     {s_.detail}
                   </p>
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         </div>
       </div>
