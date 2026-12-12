@@ -1217,7 +1217,7 @@ export default function Shell({ user }) {
             )}
 
             {tampilIndikatorSync && (
-              <div className="flex justify-end pt-2 md:hidden">
+              <div className="flex justify-end pt-1.5 -mb-3 md:hidden">
                 <IndikatorSync
                   status={statusSync}
                   terakhirSync={faktaSync.terakhirSync}

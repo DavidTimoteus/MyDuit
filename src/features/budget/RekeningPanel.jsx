@@ -239,7 +239,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
           (menjadi blok rata tanpa inset) serta berisiko white-on-white bila
           utility lain ikut menimpa. Sekarang identitas warna dibawa hero-blue
           (strip aksen) sementara teks tetap gelap di atas putih. */}
-      <div className="neu-card mt-1 rounded-2xl p-4 md:p-5 md:flex md:items-center md:justify-between md:gap-6 min-h-[90px] md:min-h-[160px] bg-[#E5E5E5]">
+      <div className="neu-card mt-1 rounded-2xl p-3.5 md:p-4 md:flex md:items-center md:justify-between md:gap-6 bg-[#E5E5E5]">
         <div className="min-w-0">
           <div className="mb-1 flex items-center gap-2">
             <span
@@ -252,7 +252,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
               {tr('total_semua_saldo')}
             </p>
           </div>
-          <p className="font-mono mb-3 text-2xl font-black tracking-tight text-slate-900 tabular-nums md:text-3xl lg:text-4xl brand-title-embossed">
+          <p className="font-mono mb-1 text-[28px] leading-tight font-black tracking-tight text-slate-900 tabular-nums md:text-3xl brand-title-embossed">
             {formatRupiah(total)}
           </p>
           <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
@@ -264,14 +264,14 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
           </div>
         </div>
         {/* Arus kas bulan berjalan — Pemasukan/Pengeluaran */}
-        <div className="mt-2.5 grid shrink-0 grid-cols-2 gap-2 md:mt-0 md:text-right md:grid-cols-1">
-          <div className="neu-inset rounded-xl p-2 min-w-0">
+        <div className="mt-2.5 flex shrink-0 flex-wrap gap-x-4 gap-y-1 md:mt-0 md:flex-col md:items-end md:text-right">
+          <div className="min-w-0">
             <p className="text-[11px] font-medium text-slate-500">{tr('pemasukan_bulan_ini')}</p>
             <p className="font-mono text-sm font-black text-primary tabular-nums mt-0.5">
               {formatCurrency(arusBulan.masuk, currency, locale)}
             </p>
           </div>
-          <div className="neu-inset rounded-xl p-2 min-w-0">
+          <div className="min-w-0">
             <p className="text-[11px] font-medium text-slate-500">{tr('pengeluaran_bulan_ini')}</p>
             <p className="font-mono text-sm font-black text-danger tabular-nums mt-0.5">
               {formatCurrency(arusBulan.keluar, currency, locale)}
@@ -557,7 +557,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
       </div>
 
       {/* ===== DESKTOP ONLY: REFINED NEUMORPHIC GRID LIST ===== */}
-      <div className={`${modeAtur ? 'hidden' : 'hidden md:grid'} gap-3.5 mt-4 lg:grid-cols-2`}>
+      <div className={`${modeAtur ? 'hidden' : 'hidden md:grid'} gap-3 mt-3 min-[1500px]:grid-cols-2`}>
         {akunList.length === 0 && (
           <div className="lg:col-span-2 space-y-3">
             <PenawaranMataUangAwal uid={uid} />
@@ -591,7 +591,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                     </span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold text-base leading-tight text-slate-800 break-words" title={a.nama}>{a.nama}</p>
+                    <p className="truncate font-bold text-base leading-tight text-slate-800" title={a.nama}>{a.nama}</p>
                     {a.tipe && (
                       <span className="neu-inset text-[10px] px-2.5 py-0.5 rounded-full bg-[#E5E5E5] font-bold text-slate-600 inline-block mt-0.5">
                         {labelTipeAkun(a.tipe, tr)}
