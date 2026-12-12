@@ -84,7 +84,7 @@ cek('kartu Posisi tampil', html, 'data-analisis-kartu="posisi"')
 cek('kartu Arus Kas tampil', html, 'data-analisis-kartu="arus"')
 cek('kartu Ketahanan tampil', html, 'data-analisis-kartu="ketahanan"')
 cek('kartu Beban Utang tampil', html, 'data-analisis-kartu="beban"')
-cek('label edukasi bukan nasihat tampil', html, 'bukan nasihat keuangan pribadi')
+cek('label edukasi bukan nasihat tampil', html, 'bukan nasihat pribadi')
 cek('tidak ada badge vonis Hebat/Boros', html, (s) => !s.includes('>Hebat<') && !s.includes('>Boros<'))
 
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${total - galat.length}/${total} cek lolos`)

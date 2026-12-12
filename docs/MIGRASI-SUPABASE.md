@@ -70,6 +70,11 @@ utang/cicilan tetap null. Urutan deploy: migrasi 0041 dulu, baru klien
 form tanggal diberikan — klien baru yang duluan hanya kehilangan
 tanggalnya di server, sinkronisasi tidak terganggu. Gerbang klien
 tetap 36.
+Migrasi 0042 memulihkan enam field bukti penanda yang hilang di
+produksi karena 0041 diterapkan lewat SQL salinan manual tanpa
+komentar penanda di dalam `terapkan_op`/`impor_baris` (penanda versi
+42 + `penanda_bukti_0042`); tanpa perubahan perilaku/data. Terapkan
+file migrasi UTUH apa adanya, jangan salin manual.
 Verifikasi ulang 10 Des 2026 01:01 WIB di HEAD `b6e9d7a` (sesudah
 pengerasan keamanan dan remediasi dependensi rentan):
 `VITE_BACKEND=supabase npm run check` lulus (termasuk lint + build,

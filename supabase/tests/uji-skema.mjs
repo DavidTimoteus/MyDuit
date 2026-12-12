@@ -66,6 +66,9 @@ await db.exec(readFileSync(new URL('../migrations/202612090040_konfirmasi_hapus_
 await db.exec(readFileSync(new URL('../migrations/202612090041_tanggal_piutang_diberikan.sql', import.meta.url), 'utf8'))
 // 0041 idempoten: dijalankan ulang tidak error, penanda tetap versi 41.
 await db.exec(readFileSync(new URL('../migrations/202612090041_tanggal_piutang_diberikan.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../migrations/202612090042_pulihkan_penanda_bukti.sql', import.meta.url), 'utf8'))
+// 0042 idempoten: dijalankan ulang tidak error, penanda tetap versi 42.
+await db.exec(readFileSync(new URL('../migrations/202612090042_pulihkan_penanda_bukti.sql', import.meta.url), 'utf8'))
 const akun='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', utang='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun}','${A}','Dompet',1000000);
   insert into utang(id,user_id,nama_pihak,total,sisa_cache) values('${utang}','${A}','Spinjam',229689,229689);`)
@@ -1213,7 +1216,7 @@ await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('40404040-40
 r=await db.query(`select hapus_semua_data('HAPUS SEMUA') h`)
 cek('0040: frasa lama persis masih diterima masa transisi', r.rows[0].h.status==='ok' && r.rows[0].h.total>=1)
 r=await db.query(`select penanda_migrasi() h`)
-cek('0040: penanda konfirmasi_hapus_0040 + bukti 0039 tetap (versi kini 41)', r.rows[0].h.versi===41 && r.rows[0].h.konfirmasi_hapus_0040===true && r.rows[0].h.batch_ops_0037===true && r.rows[0].h.hapus_khusus_tuntas_0038===true)
+cek('0040: penanda konfirmasi_hapus_0040 + bukti 0039 tetap (versi kini 42)', r.rows[0].h.versi===42 && r.rows[0].h.konfirmasi_hapus_0040===true && r.rows[0].h.batch_ops_0037===true && r.rows[0].h.hapus_khusus_tuntas_0038===true)
 let penanda0039InternalDitolak=false
 try{await db.query(`select penanda_migrasi_0039()`)}catch{penanda0039InternalDitolak=true}
 cek('0040: penanda internal 0039 ditolak untuk authenticated', penanda0039InternalDitolak)
@@ -1254,7 +1257,12 @@ r=await db.query(`select tgl_diberikan::text t from utang where id='${utangImpor
 cek('0041: impor backup membawa tgl_diberikan', r.rows[0]?.t==='2026-11-20')
 await db.exec(`update auth._sesi set uid='${A}'; set role authenticated;`)
 r=await db.query(`select penanda_migrasi() h`)
-cek('0041: penanda versi 41 + tgl_diberikan_0041 + bukti 0040 tetap', r.rows[0].h.versi===41 && r.rows[0].h.tgl_diberikan_0041===true && r.rows[0].h.konfirmasi_hapus_0040===true)
+cek('0041: penanda tgl_diberikan_0041 + bukti 0040 tetap (versi kini 42)', r.rows[0].h.versi===42 && r.rows[0].h.tgl_diberikan_0041===true && r.rows[0].h.konfirmasi_hapus_0040===true)
+// 0042: enam field bukti yang hilang di produksi pulih + penanda_bukti_0042.
+cek('0042: penanda versi 42 + enam bukti pulih', r.rows[0].h.penanda_bukti_0042===true && r.rows[0].h.guard_baris_aktif===true && r.rows[0].h.guard_total_utang===true && r.rows[0].h.guard_op_racun_umum===true && r.rows[0].h.guard_op_tidak_diizinkan===true && r.rows[0].h.impor_ulang_rekening===true && r.rows[0].h.impor_ulang_pindah===true)
+let penanda0041InternalDitolak=false
+try{await db.query(`select penanda_migrasi_0041()`)}catch{penanda0041InternalDitolak=true}
+cek('0042: penanda internal 0041 ditolak untuk authenticated', penanda0041InternalDitolak)
 let penanda0040InternalDitolak=false
 try{await db.query(`select penanda_migrasi_0040()`)}catch{penanda0040InternalDitolak=true}
 cek('0041: penanda internal 0040 ditolak untuk authenticated', penanda0040InternalDitolak)
