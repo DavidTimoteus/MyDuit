@@ -42,8 +42,20 @@ async function transaksi(uid, stores, mode, fn) {
     tx.onabort = () => reject(tx.error)
   })
 }
+// Urutan antrean = urutan penerapan di server (daftarStore mengurutkan
+// `dibuat`). Date.now() beresolusi milidetik: op berurutan cepat (impor
+// CSV massal) bisa berbagi milidetik yang sama dan urutannya jadi acak
+// mengikuti kunci IndexedDB — pengeluaran bisa diterapkan sebelum
+// pemasukan pasangannya dan ditolak guard saldo server. Monotonik per
+// sesi menjamin urutan panggil = urutan kirim.
+let dibuatTerakhir = 0
+export function dibuatBerikutnya() {
+  dibuatTerakhir = Math.max(Date.now(), dibuatTerakhir + 1)
+  return dibuatTerakhir
+}
+
 export async function antreOp(uid, op) {
-  const lengkap = { opId: crypto.randomUUID(), dibuat: Date.now(), percobaan: 0, ...op }
+  const lengkap = { opId: crypto.randomUUID(), dibuat: dibuatBerikutnya(), percobaan: 0, ...op }
   await transaksi(uid, [STORE], 'readwrite', (tx) => tx.objectStore(STORE).put(lengkap))
   return lengkap
 }

@@ -74,6 +74,20 @@ also incomplete.
   and the last synced time. The state is derived from the real outbox
   queue, so it never claims "synced" while changes are still held back.
 - Statistics, PDF reports, and JSON backup export and import.
+- Generic bank-statement CSV import in the Data Backup menu (PDF
+  statements are not supported): the file is read locally on the device
+  and never uploaded. Separator (`;`/`,`/tab), bank header/footer lines,
+  and the date, description, and debit/credit or signed/DB-CR amount
+  column mapping are reviewed in a preview before importing; Indonesian
+  and international amount formats and Indonesian and ISO dates are
+  recognized. Unreadable rows and duplicates (against existing
+  transactions and within the file) are flagged and excluded by default;
+  own-account transfer rows can be marked to skip. Categories are chosen
+  manually in the preview or from keyword rules stored locally on the
+  device. Before/after balances are shown, an import that would end
+  negative is blocked (correct the opening balance first), and
+  transactions go through the same save/outbox/sync path as manual entry.
+  Limit 2 MB and 500 rows per import.
 - Data checks for duplicates, uncategorised transactions, and synchronisation
   conflicts that require a user decision.
 - A dedicated sync-conflict page: a concise explanation per conflict

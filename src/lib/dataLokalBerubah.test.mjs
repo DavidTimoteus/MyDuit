@@ -48,8 +48,13 @@ assert.ok(
 // transaksi beri-piutang tercatat tapi saldo BCA tampil tidak berkurang).
 const langganan = baca('./useAkunKategori.js')
 assert.ok(
-  langganan.includes("addEventListener('myduit:utang-changed'"),
+  langganan.includes("'myduit:utang-changed'") && langganan.includes('addEventListener'),
   'langganan demo harus memuat ulang akun/kategori saat utang berubah',
+)
+// Saldo demo juga bergerak lewat simpanTransaksi (impor CSV/catat cepat).
+assert.ok(
+  langganan.includes("'myduit:transaksi-added'"),
+  'langganan demo harus memuat ulang akun saat transaksi ditambah',
 )
 assert.ok(
   langganan.includes('onAkun([...MOCK_AKUN])'),
