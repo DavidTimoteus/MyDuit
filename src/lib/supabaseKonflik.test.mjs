@@ -143,3 +143,96 @@ console.log('supabaseKonflik: semua tes lulus')
   )
 }
 console.log('pakaiVersiSayaKonflik: semua tes lulus')
+
+// Buang konflik investasi: ghost ciptaan op dihapus lokal sebelum pull,
+// kursor transaksi ikut direset; aset lama tidak ikut terhapus.
+{
+  const op = { opId: 'op-beli-baru', tipe: 'investasi_beli',
+    data: { asetId: 'a-baru', investasiId: 'inv-1', txPokokId: 'tx-1', txFeeId: 'tx-2', baseVersion: null },
+    hasil: { status: 'tidak_valid', alasan: 'saldo_tidak_mencukupi' } }
+  const urutan = []
+  let ghost = null
+  let tabelReset = null
+  await buangKonflikPulihkanServer(adaptor, 'uid-a', 'op-beli-baru', {
+    daftarKonflik: async () => [op],
+    hapusKonflik: async () => urutan.push('hapus-konflik'),
+    hapusBarisLokal: async (baris) => { ghost = baris; urutan.push('hapus-ghost') },
+    resetKursorCache: async (_uid, tabel) => { tabelReset = tabel; urutan.push('reset') },
+    tarikSemua: async () => { urutan.push('tarik'); return 0 },
+  })
+  assert.deepEqual(urutan, ['hapus-konflik', 'hapus-ghost', 'reset', 'tarik'])
+  assert.deepEqual(ghost.map((r) => `${r.tabel}:${r.id}`), [
+    'investasi_transaksi:inv-1', 'transaksi:tx-1', 'transaksi:tx-2', 'investasi_aset:a-baru',
+  ])
+  assert.ok(tabelReset.includes('transaksi'))
+  assert.ok(tabelReset.includes('investasi_aset'))
+}
+{
+  const op = { opId: 'op-jual', tipe: 'investasi_jual',
+    data: { asetId: 'a-lama', investasiId: 'inv-2', txPokokId: 'tx-3', baseVersion: 3 },
+    hasil: { status: 'konflik' } }
+  let ghost = null
+  await buangKonflikPulihkanServer(adaptor, 'uid-a', 'op-jual', {
+    daftarKonflik: async () => [op],
+    hapusKonflik: async () => {},
+    hapusBarisLokal: async (baris) => { ghost = baris },
+    resetKursorCache: async () => {},
+    tarikSemua: async () => 0,
+  })
+  assert.ok(!ghost.some((r) => r.id === 'a-lama')) // aset lama dipulihkan pull, bukan dihapus
+  assert.deepEqual(ghost.map((r) => r.id), ['inv-2', 'tx-3'])
+}
+console.log('buangKonflik ghost investasi: lulus')
+
+// Tukar konflik aset tujuan: pakai versi saya membaca versi segar asal
+// DAN tujuan, antre ulang menulis keduanya.
+{
+  const op = { opId: 'op-tukar', tipe: 'investasi_tukar',
+    data: { asetId: 'a-asal', asetTujuanId: 'a-tujuan', investasiId: 'inv-3', baseVersion: 2, baseVersionTujuan: 5 },
+    hasil: { status: 'konflik', version_server: 3 } }
+  const dibaca = []
+  let antre = null
+  const adaptorTukar = { ...adaptor, bacaVersiBaris: async (tabel, id) => {
+    dibaca.push(`${tabel}:${id}`)
+    return id === 'a-asal' ? 9 : 4
+  } }
+  await pakaiVersiSayaKonflik(adaptorTukar, 'uid-a', 'op-tukar', {
+    daftarKonflik: async () => [op],
+    antreOp: async (_uid, baru) => { antre = baru },
+    hapusKonflik: async () => {},
+    sinkronSupabase: async () => ({ terkirim: 1, konflik: [], konflikTersimpan: [] }),
+  })
+  assert.deepEqual(dibaca, ['investasi_aset:a-asal', 'investasi_aset:a-tujuan'])
+  assert.equal(antre.data.baseVersion, 9)
+  assert.equal(antre.data.baseVersionTujuan, 4)
+  assert.equal(antre.opId, undefined)
+}
+console.log('pakaiVersiSaya tukar tujuan: lulus')
+
+// Beli-baru konflik saldo: coba lagi antre ulang op sama tanpa target
+// versi (opId baru dari antreOp); saldo masih kurang = pesan jelas.
+{
+  const op = { opId: 'op-beli-saldo', tipe: 'investasi_beli',
+    data: { asetId: 'a-baru', investasiId: 'inv-4', txPokokId: 'tx-7', baseVersion: null },
+    hasil: { status: 'tidak_valid', alasan: 'saldo_tidak_mencukupi' } }
+  let antre = null
+  const deps = {
+    daftarKonflik: async () => [op],
+    antreOp: async (_uid, baru) => { antre = baru },
+    hapusKonflik: async () => {},
+    sinkronSupabase: async () => ({ terkirim: 1, konflik: [], konflikTersimpan: [] }),
+  }
+  const hasil = await pakaiVersiSayaKonflik(adaptor, 'uid-a', 'op-beli-saldo', deps)
+  assert.equal(hasil.terkirim, 1)
+  assert.equal(antre.opId, undefined)
+  assert.equal(antre.data.baseVersion, null)
+  assert.equal(antre.data.investasiId, 'inv-4')
+  await assert.rejects(
+    () => pakaiVersiSayaKonflik(adaptor, 'uid-a', 'op-beli-saldo', {
+      ...deps,
+      sinkronSupabase: async () => ({ terkirim: 1, konflik: [{ ...op, opId: 'op-baru' }], konflikTersimpan: [{ ...op, opId: 'op-baru' }] }),
+    }),
+    /bentrok lagi|saldo/i,
+  )
+}
+console.log('pakaiVersiSaya beli-baru saldo: lulus')

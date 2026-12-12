@@ -192,6 +192,14 @@ export function kunciOpTertunda(ops) {
     tambah('transaksi', d.txPokokTujuanId)
     tambah('transaksi', d.txFeeId)
     tambah('transaksi', d.txHasilId)
+    // Koreksi investasi (0044) mengubah banyak baris sekaligus: semua
+    // transaksi investasi + baris tunai + rekening terdampak dilindungi
+    // dari pull sampai op selesai/konflik diputuskan.
+    tambah('akun', d.akunLamaId)
+    for (const id of d.terdampakInvestasiIds || []) tambah('investasi_transaksi', id)
+    for (const id of d.terdampakTxIds || []) tambah('transaksi', id)
+    for (const id of d.terdampakAkunIds || []) tambah('akun', id)
+    for (const id of Object.values(d.txBaruIds || {})) tambah('transaksi', id)
   }
   return kunci
 }

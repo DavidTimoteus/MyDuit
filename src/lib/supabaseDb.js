@@ -24,6 +24,7 @@ export const barisKeTransaksi = (r) => ({
   investasiTipe: r.investasi_tipe || null, investasiPeran: r.investasi_peran || null,
   tanggal: r.tanggal, jam: String(r.jam || '00:00').slice(0, 5),
   catatan: r.catatan || '', refStruk: r.ref_struk || null, version: r.version,
+  createdAt: r.created_at || null,
 })
 export const barisKeUtang = (r) => ({
   id: r.id, namaPihak: r.nama_pihak, deskripsi: r.deskripsi || '', arah: r.arah,
@@ -70,7 +71,7 @@ export const barisKeInvestasiTransaksi = (r) => ({
   transaksiPokokTujuanId: r.transaksi_pokok_tujuan_id || null,
   transaksiFeeId: r.transaksi_fee_id || null,
   transaksiHasilId: r.transaksi_hasil_id || null,
-  version: r.version,
+  version: r.version, createdAt: r.created_at || null,
 })
 export const barisKeBudget = (r) => {
   const [tahun, bulan] = String(r.bulan).split('-').map(Number)

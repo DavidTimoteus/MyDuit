@@ -70,7 +70,7 @@
     "test:catat-cepat": "node src/lib/catatCepat.test.mjs && node src/lib/favoritCatat.test.mjs",
     "test:sisa-aman": "node src/features/budget/sisaAman.test.mjs",
     "test:anggaran-zero": "node src/features/budget/anggaranZero.test.mjs",
-    "test:investasi": "node src/features/investasi/investasi.test.mjs",
+    "test:investasi": "node src/features/investasi/investasi.test.mjs && node src/features/investasi/investasiRender.test.mjs",
     "test:impor-csv": "node src/features/backup/imporCsv.test.mjs"
   },
   "dependencies": {

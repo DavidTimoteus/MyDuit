@@ -1,7 +1,10 @@
 // Uji hitungan investasi (murni). Jalankan:
 //   node src/features/investasi/investasi.test.mjs
 import assert from 'node:assert/strict'
-import { beliInvestasi, jualInvestasi, perbaruiHarga, ringkasAset, ringkasInvestasi } from './investasi.js'
+import {
+  beliInvestasi, jualInvestasi, koreksiAsetInvestasi, koreksiInvestasi,
+  perbaruiHarga, ringkasAset, ringkasInvestasi,
+} from './investasi.js'
 
 let total = 0
 function cek(nama, fn) {
@@ -199,6 +202,193 @@ cek('Posisi: nilai investasi komponen terpisah masuk kekayaan, bukan tunai Ketah
   assert.equal(baris.transaksi[0].investasi_transaksi_id, baris.investasi_transaksi[0].id)
   assert.deepEqual(verifikasiImpor(backup.data, baris), [])
   console.log('  ok    backup ekspor -> impor investasi ikut utuh + tautan cocok')
+}
+
+// --- Koreksi edit/hapus (0044): replay riwayat, bukan delta naif ---
+const asetK = (extra = {}) => ({
+  id: 'a1', nama: 'Emas', jenis: 'emas', satuan: 'gram',
+  jumlah: 5, modalTotal: 500, hargaSekarang: 999, version: 2, ...extra,
+})
+const txBeli = (extra = {}) => ({
+  id: 't1', asetId: 'a1', tipe: 'beli', tanggal: '2026-12-01', jam: '10:00',
+  createdAt: '2026-12-01T03:00:00.000Z', jumlahSatuan: 10, hargaPerSatuan: 100,
+  nilaiTransaksi: 1000, fee: 0, akunId: 'k1', transaksiPokokId: 'c1', version: 1, ...extra,
+})
+const txJual = (extra = {}) => ({
+  id: 't2', asetId: 'a1', tipe: 'jual', tanggal: '2026-12-02', jam: '10:00',
+  createdAt: '2026-12-02T03:00:00.000Z', jumlahSatuan: 5, hargaPerSatuan: 150,
+  nilaiTransaksi: 750, fee: 0, modalTerlepas: 500, untungRugiTerealisasi: 250,
+  akunId: 'k1', transaksiPokokId: 'c2', transaksiHasilId: 'c3', version: 1, ...extra,
+})
+
+cek('koreksi: beli10@100 jual5@150 edit beli@200 -> sisa modal 1000, untung -250, flip hasil', () => {
+  const r = koreksiInvestasi({
+    asetList: [asetK()], transaksiList: [txBeli(), txJual()],
+    targetId: 't1', aksi: 'edit', perubahan: { hargaPerSatuan: 200 },
+  })
+  assert.equal(r.asetTerdampak[0].jumlah, 5)
+  assert.equal(r.asetTerdampak[0].modalTotal, 1000)
+  assert.equal(r.asetTerdampak[0].hargaSekarang, 999) // tidak disentuh
+  assert.equal(r.asetTerdampak[0].version, 3)
+  const jual = r.transaksiBerubah.find((t) => t.id === 't2')
+  assert.equal(jual.modalTerlepas, 1000)
+  assert.equal(jual.untungRugiTerealisasi, -250)
+  const hasil = r.tunai.find((t) => t.investasiId === 't2' && t.peran === 'hasil')
+  assert.deepEqual([hasil.jenis, hasil.jumlah, hasil.catatan],
+    ['pengeluaran', 250, 'Rugi jual Emas'])
+  assert.deepEqual(r.penyesuaianAkun, [{ akunId: 'k1', delta: -1000 }])
+})
+
+cek('koreksi: hapus beli sebelum jual ditolak merusak riwayat', () => {
+  assert.throws(() => koreksiInvestasi({
+    asetList: [asetK()], transaksiList: [txBeli(), txJual()],
+    targetId: 't1', aksi: 'hapus',
+  }), /koreksi-merusak-riwayat/)
+})
+
+cek('koreksi: edit tanggal mengubah urutan replay; jual sebelum beli ditolak', () => {
+  const beli2 = txBeli({
+    id: 't3', tanggal: '2026-12-03', createdAt: '2026-12-03T03:00:00.000Z',
+    hargaPerSatuan: 200, nilaiTransaksi: 2000, transaksiPokokId: 'c4',
+  })
+  const aset = asetK({ jumlah: 15, modalTotal: 2500 })
+  const r = koreksiInvestasi({
+    asetList: [aset], transaksiList: [txBeli(), txJual(), beli2],
+    targetId: 't3', aksi: 'edit', perubahan: { tanggal: '2026-12-01' },
+  })
+  const jual = r.transaksiReplay.find((t) => t.id === 't2')
+  assert.equal(jual.modalTerlepas, 750) // rata-rata (1000+2000)/20 x 5
+  assert.equal(jual.untungRugiTerealisasi, 0)
+  assert.equal(r.tunai.some((t) => t.investasiId === 't2' && t.peran === 'hasil'), false)
+  assert.throws(() => koreksiInvestasi({
+    asetList: [asetK()], transaksiList: [txBeli(), txJual()],
+    targetId: 't2', aksi: 'edit', perubahan: { tanggal: '2026-11-30' },
+  }), /koreksi-merusak-riwayat/)
+})
+
+cek('koreksi: fee 0->50 muncul, 50->0 hilang; ganti rekening memindah delta', () => {
+  const naik = koreksiInvestasi({
+    asetList: [asetK()], transaksiList: [txBeli(), txJual()],
+    targetId: 't1', aksi: 'edit', perubahan: { fee: 50 },
+  })
+  assert.ok(naik.tunai.some((t) => t.peran === 'fee' && t.jumlah === 50))
+  assert.deepEqual(naik.penyesuaianAkun, [{ akunId: 'k1', delta: -50 }])
+  const turun = koreksiInvestasi({
+    asetList: [asetK()], transaksiList: [txBeli({ fee: 50 }), txJual()],
+    targetId: 't1', aksi: 'edit', perubahan: { fee: 0 },
+  })
+  assert.equal(turun.tunai.some((t) => t.peran === 'fee'), false)
+  assert.deepEqual(turun.penyesuaianAkun, [{ akunId: 'k1', delta: 50 }])
+  const pindah = koreksiInvestasi({
+    asetList: [asetK()], transaksiList: [txBeli(), txJual()],
+    targetId: 't1', aksi: 'edit', perubahan: { akunId: 'k2' },
+  })
+  assert.deepEqual(pindah.penyesuaianAkun, [
+    { akunId: 'k1', delta: 1000 }, { akunId: 'k2', delta: -1000 },
+  ])
+  assert.equal(pindah.tunai.find((t) => t.investasiId === 't1').akunId, 'k2')
+})
+
+cek('koreksi: hapus jual mengembalikan kepemilikan + saldo; edit/hapus terhapus berkode', () => {
+  const r = koreksiInvestasi({
+    asetList: [asetK()], transaksiList: [txBeli(), txJual()],
+    targetId: 't2', aksi: 'hapus',
+  })
+  assert.equal(r.asetTerdampak[0].jumlah, 10)
+  assert.equal(r.asetTerdampak[0].modalTotal, 1000)
+  assert.deepEqual(r.penyesuaianAkun, [{ akunId: 'k1', delta: -750 }])
+  assert.equal(r.transaksiDihapus.id, 't2')
+  assert.throws(() => koreksiInvestasi({
+    asetList: [asetK()], transaksiList: [txBeli({ deleted: true })],
+    targetId: 't1', aksi: 'edit', perubahan: { fee: 1 },
+  }), /transaksi-terhapus/)
+  assert.throws(() => koreksiInvestasi({
+    asetList: [asetK()], transaksiList: [txBeli({ deleted: true })],
+    targetId: 't1', aksi: 'hapus',
+  }), /sudah-terhapus/)
+})
+
+cek('koreksi: tukar dua kaki — edit beli asal + edit kaki tujuan', () => {
+  const asetB = {
+    id: 'a2', nama: 'Reksadana', jenis: 'reksadana', satuan: 'unit',
+    jumlah: 0, modalTotal: 0, hargaSekarang: 60, version: 3,
+  }
+  const tukar = {
+    id: 't4', asetId: 'a1', asetTujuanId: 'a2', tipe: 'tukar',
+    tanggal: '2026-12-02', jam: '10:00', createdAt: '2026-12-02T03:00:00.000Z',
+    jumlahSatuan: 5, hargaPerSatuan: 150, nilaiTransaksi: 750,
+    jumlahTujuan: 15, hargaTujuan: 50, nilaiTujuan: 750, fee: 0,
+    modalTerlepas: 500, untungRugiTerealisasi: 250, akunId: 'k1', version: 1,
+  }
+  const jualB = {
+    id: 't5', asetId: 'a2', tipe: 'jual', tanggal: '2026-12-03', jam: '10:00',
+    createdAt: '2026-12-03T03:00:00.000Z', jumlahSatuan: 15, hargaPerSatuan: 60,
+    nilaiTransaksi: 900, fee: 0, modalTerlepas: 750, untungRugiTerealisasi: 150,
+    akunId: 'k1', version: 1,
+  }
+  const r = koreksiInvestasi({
+    asetList: [asetK(), asetB], transaksiList: [txBeli(), tukar, jualB],
+    targetId: 't1', aksi: 'edit', perubahan: { hargaPerSatuan: 200 },
+  })
+  const tukarBaru = r.transaksiReplay.find((t) => t.id === 't4')
+  assert.equal(tukarBaru.modalTerlepas, 1000)
+  assert.equal(tukarBaru.untungRugiTerealisasi, -250)
+  // Kaki tujuan tukar (nilai tujuan) tidak berubah: aset B + jual B
+  // di luar replay, hanya aset asal yang terdampak.
+  assert.equal(r.transaksiReplay.some((t) => t.id === 't5'), false)
+  assert.equal(r.asetTerdampak.length, 1)
+  assert.equal(r.asetTerdampak[0].modalTotal, 1000)
+  const r2 = koreksiInvestasi({
+    asetList: [asetK(), asetB], transaksiList: [txBeli(), tukar, jualB],
+    targetId: 't4', aksi: 'edit', perubahan: { hargaTujuan: 40 },
+  })
+  assert.equal(r2.target.nilaiTujuan, 600)
+  assert.equal(r2.transaksiReplay.find((t) => t.id === 't5').untungRugiTerealisasi, 300)
+  assert.deepEqual(r2.penyesuaianAkun, [{ akunId: 'k1', delta: 150 }])
+})
+
+cek('koreksi aset: edit metadata; hapus hanya riwayat kosong', () => {
+  const edit = koreksiAsetInvestasi({
+    asetList: [asetK()], transaksiList: [txBeli()], asetId: 'a1',
+    aksi: 'edit', perubahan: { nama: 'Emas Antam', jenis: 'emas', satuan: 'gram' },
+  })
+  assert.equal(edit.aset.nama, 'Emas Antam')
+  assert.equal(edit.aset.version, 3)
+  assert.throws(() => koreksiAsetInvestasi({
+    asetList: [asetK()], transaksiList: [txBeli()], asetId: 'a1', aksi: 'hapus',
+  }), /aset-masih-punya-transaksi/)
+  const hapus = koreksiAsetInvestasi({
+    asetList: [asetK({ jumlah: 0, modalTotal: 0 })], transaksiList: [],
+    asetId: 'a1', aksi: 'hapus',
+  })
+  assert.equal(hapus.aset, null)
+})
+
+// E2E demo (jalur panel demo): edit + hapus pada data contoh panel.
+{
+  const { DATA_DEMO_INVESTASI } = await import('./useInvestasiList.js')
+  total++
+  const edit = koreksiInvestasi({
+    asetList: DATA_DEMO_INVESTASI.aset, transaksiList: DATA_DEMO_INVESTASI.transaksi,
+    targetId: 'inv-tx-1', aksi: 'edit', perubahan: { hargaPerSatuan: 1200000 },
+  })
+  // Beli 0,8@1,2jt modal 960rb; jual 0,2 modal 240rb untung 0;
+  // tukar 0,3 modal 360rb untung -30rb; sisa emas 0,3 modal 360rb.
+  assert.equal(edit.asetTerdampak[0].modalTotal, 360000)
+  assert.equal(edit.transaksiReplay.find((t) => t.id === 'inv-tx-2')
+    .untungRugiTerealisasi, 0)
+  assert.equal(edit.transaksiReplay.find((t) => t.id === 'inv-tx-3')
+    .untungRugiTerealisasi, -30000)
+  console.log('  ok    demo: edit beli contoh replay jual+tukar')
+  total++
+  const hapus = koreksiInvestasi({
+    asetList: DATA_DEMO_INVESTASI.aset, transaksiList: DATA_DEMO_INVESTASI.transaksi,
+    targetId: 'inv-tx-3', aksi: 'hapus',
+  })
+  assert.equal(hapus.asetTerdampak.find((a) => a.id === 'inv-emas-contoh').jumlah, 0.6)
+  assert.equal(hapus.asetTerdampak.find((a) => a.id === 'inv-reksa-contoh').jumlah, 0)
+  assert.deepEqual(hapus.penyesuaianAkun, [{ akunId: 'a1', delta: -29000 }])
+  console.log('  ok    demo: hapus tukar contoh dua kaki kembali')
 }
 
 console.log(`\ninvestasi: ${total} tes lulus`)
