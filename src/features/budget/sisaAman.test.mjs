@@ -265,4 +265,51 @@ cek('strip urut jatuh tempo terdekat dulu', () => {
   assert.deepEqual(r.tagihanTerdekat.map((t) => t.id), ['u3', 'u2', 'u1'])
 })
 
+cek('rollover positif ikut dicadangkan: sisa aman tidak dilebih-lebihkan', () => {
+  const r = hitungSisaAman({
+    now: NOW,
+    akunList: [{ id: 'a1', saldo: 10000000 }],
+    budgets: [{ id: 'b1', kategoriId: 'k1', limitNominal: 2000000 }],
+    rolloverPerKategori: { k1: 1925000 },
+    transaksiBulan: [
+      { id: 't1', jenis: 'pengeluaran', kategoriId: 'k1', jumlah: 450000 },
+    ],
+    kategoriList: [{ id: 'k1', nama: 'Makanan' }],
+  })
+  // Cadangan = tersedia kartu Anggaran: 2jt + 1.925.000 - 450rb.
+  assert.equal(r.sisaAnggaran, 3475000)
+  assert.equal(r.totalRollover, 1925000)
+  assert.equal(r.sisaAman, 10000000 - 3475000)
+})
+
+cek('rollover negatif (overspend lalu) mengurangi cadangan, lantai nol', () => {
+  const r = hitungSisaAman({
+    now: NOW,
+    akunList: [{ id: 'a1', saldo: 10000000 }],
+    budgets: [
+      { id: 'b1', kategoriId: 'k1', limitNominal: 500000 },
+      { id: 'b2', kategoriId: 'k2', limitNominal: 500000 },
+    ],
+    rolloverPerKategori: { k1: -300000, k2: -800000 },
+    transaksiBulan: [],
+    kategoriList: [{ id: 'k1', nama: 'Makanan' }, { id: 'k2', nama: 'Transportasi' }],
+  })
+  assert.equal(r.sisaAnggaran, 200000)
+  assert.equal(r.totalRollover, -1100000)
+})
+
+cek('rollover kategori utang tetap dikecualikan dari cadangan', () => {
+  const r = hitungSisaAman({
+    now: NOW,
+    akunList: [{ id: 'a1', saldo: 10000000 }],
+    budgets: [{ id: 'b1', kategoriId: 'kU', limitNominal: 1500000 }],
+    rolloverPerKategori: { kU: 500000 },
+    transaksiBulan: [],
+    kategoriList: [{ id: 'kU', nama: 'Cicilan' }],
+  })
+  assert.equal(r.sisaAnggaran, 0)
+  assert.equal(r.anggaranDikecualikan, 2000000)
+  assert.equal(r.totalRollover, 0)
+})
+
 console.log(`\nsisaAman: ${total} tes lulus`)

@@ -34,12 +34,25 @@ also incomplete.
   default, shown as "No due date" and never marked overdue).
 - A Safe to Spend panel on the Accounts screen: one safe-to-spend figure
   for this month (total balance minus debt/instalment obligations due by
-  the end of this month and this month's unspent budget; receivables are
-  not counted as money), a safe daily allowance (divided by the days left
+  the end of this month and this month's unspent budget including
+  rollover from last month; receivables are not counted as money), a
+  safe daily allowance (divided by the days left
   this month including today, rounded down), expandable components for
   auditing the figure, an estimate of next month's obligations from the
   existing schedule, and an upcoming bills strip (receivables shown
   separately). Debt/instalment category budgets are never subtracted twice.
+- Zero-based budgeting + rollover on the Budget sub-tab, derived from
+  existing data with no new format or migration: "Unallocated this month"
+  = recorded income this month minus this month's total budget limits
+  (rollover is excluded because that money was already allocated last
+  month; with no income recorded yet it can be negative and is never
+  derived from account balances). Each category's available balance at
+  the end of last month (limit + rollover − spent) carries into this
+  month, chaining while the budget exists every month (max 12 months);
+  last month's overspending reduces this month's allowance, and a
+  one-month gap with no budget starts clean. Category cards show a
+  signed negative available amount when over, and Safe to Spend reserves
+  the same available amount including rollover, so nothing double-counts.
 - A visible sync status indicator (desktop sidebar and above the mobile
   content): synced, syncing, N changes waiting, offline, failed with a
   retry button, or conflicts to review — tap it for pending/conflict counts

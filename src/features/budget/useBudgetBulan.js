@@ -15,7 +15,9 @@ export function useBudgetBulan(uid, bulan, tahun) {
       return
     }
     if (IS_DEMO_UID(uid)) {
-      setList(MOCK_BUDGET);
+      // Saring per bulan seperti jalur nyata; tanpa ini anggaran bulan
+      // lain ikut tampil dan rollover demo dobel hitung.
+      setList(MOCK_BUDGET.filter((b) => !b.deleted && b.bulan === bulan && b.tahun === tahun));
       return () => {};
     }
     if (konfigurasiSupabase().aktif) {

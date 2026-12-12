@@ -55,7 +55,8 @@ export default function BudgetPanel({
         ) : (
           budgets.map((b) => {
             const kategoriNama = b.kategoriNama ?? kategoriList.find((k) => k.id === b.kategoriId)?.nama ?? '?'
-            const sisa = b.limitNominal - b.terpakai
+            // Tersedia = batas + rollover masuk - terpakai (dihitung BudgetView).
+            const sisa = b.tersedia ?? (b.limitNominal - b.terpakai)
             // BUG LAMA: lebar batang memakai b.persen apa adanya. Saat lewat
             // anggaran (mis. 118%) batang meluber keluar container. Dibatasi 100%.
             const lebarBar = Math.min(100, Math.max(0, b.persen))
@@ -79,6 +80,11 @@ export default function BudgetPanel({
                         {labelStatus}
                       </span>
                       <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">{tr('limit_nominal', { nominal: formatRupiah(b.limitNominal) })}</span>
+                      {b.rollover ? (
+                        <span className={`text-[11px] font-semibold whitespace-nowrap ${b.rollover < 0 ? 'text-danger' : 'text-primary'}`}>
+                          {tr('rollover_kategori', { nominal: formatRupiah(b.rollover, { tanda: true }) })}
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
@@ -93,10 +99,10 @@ export default function BudgetPanel({
 
                 <div className="mt-3">
                   <p className={`font-mono text-2xl font-black leading-none tracking-tight tabular-nums ${sisa < 0 ? 'text-danger' : 'text-slate-800'}`}>
-                    {sisa < 0 ? formatRupiah(-sisa) : formatRupiah(sisa)}
+                    {formatRupiah(sisa)}
                   </p>
                   <p className="mt-1 text-[11px] font-semibold text-slate-500">
-                    {sisa < 0 ? tr('melebihi_limit') : tr('sisa_dari_limit')}
+                    {sisa < 0 ? tr('melebihi_jatah') : tr('tersedia_dari_jatah')}
                   </p>
                 </div>
 
@@ -106,7 +112,7 @@ export default function BudgetPanel({
                   </div>
                   <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
                     <span className="font-semibold text-slate-500">{tr('terpakai_nominal', { nominal: formatRupiah(b.terpakai) })}</span>
-                    <span className={`font-mono font-black ${status === 'lewat' ? 'text-danger' : status === 'waspada' ? 'text-warning' : 'text-info'}`}>{b.lewat ? `+${b.persen - 100}%` : `${b.persen}%`}</span>
+                    <span className={`font-mono font-black ${status === 'lewat' ? 'text-danger' : status === 'waspada' ? 'text-warning' : 'text-info'}`}>{b.lewat && b.persen > 100 ? `+${b.persen - 100}%` : `${b.persen}%`}</span>
                   </div>
                 </div>
               </div>

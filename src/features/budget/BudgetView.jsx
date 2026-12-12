@@ -9,9 +9,12 @@ import { useKursVersi } from '../../lib/useKurs.js'
 import { useBahasa } from '../../lib/i18n.js'
 import { useScrollReveal } from '../../lib/useScrollEffects.js'
 import { useBudgetBulan } from './useBudgetBulan.js'
+import { useRolloverMasuk } from './useRollover.js'
+import { hitungZeroBased, sisaKategori } from './anggaranZero.js'
 import { kirimRingkasanPanel } from '../../lib/ringkasanPanel.js'
 import { ambilTransaksiBudgetBulan } from './dataBudget.js'
 import BudgetPanel from './BudgetPanel.jsx'
+import ZeroBasedPanel from './ZeroBasedPanel.jsx'
 import FormBudgetModal from './FormBudgetModal.jsx'
 import KategoriPanel from './KategoriPanel.jsx'
 import RekeningPanel from './RekeningPanel.jsx'
@@ -47,6 +50,8 @@ export default function BudgetView({ user }) {
   // Data bersama
   const range = useMemo(() => rangeBulan(tahun, bulan), [bulan, tahun])
   const budgets = useBudgetBulan(uid, bulan, tahun)
+  // Rollover turunan dari anggaran+transaksi bulan-bulan lalu (tanpa data baru).
+  const rolloverPerKategori = useRolloverMasuk(uid, bulan, tahun)
 
   // Query transaksi bulanan TANPA batas pageSize — identik dengan pola StatistikView
   // sehingga totalPengeluaran/totalPemasukan di menu Budget selalu identik 100%
@@ -186,20 +191,27 @@ export default function BudgetView({ user }) {
     const list = budgetsUnik.map((b) => {
       const terpakai = terpakaiPerKategori[b.kategoriId] || 0
       const limit = Math.max(0, Number(b.limitNominal) || 0)
-      const persen = limit > 0 ? Math.min(999, Math.round((terpakai / limit) * 100)) : (terpakai > 0 ? 100 : 0)
+      const rollover = rolloverPerKategori[b.kategoriId] || 0
+      // Tersedia = batas + rollover masuk - terpakai; persen terhadap
+      // jatah efektif supaya kartu, panel samping, dan sisa aman konsisten.
+      const { jatahEfektif, tersedia, persen, lewat } =
+        sisaKategori({ limitNominal: limit, rollover, terpakai })
       const hampirHabis = persen >= 80
       const kategoriNama = b.kategoriNama ?? katById[b.kategoriId] ?? '?'
-      // `lewat` PER budget — tanpa ini kartu BudgetPanel tidak pernah
-      // menampilkan status "Lewat"/"+N%" karena b.lewat selalu undefined.
-      const lewat = terpakai > limit
-      return { ...b, limitNominal: limit, kategoriNama, terpakai, persen, hampirHabis, lewat }
+      return {
+        ...b, limitNominal: limit, kategoriNama, terpakai, rollover,
+        jatahEfektif, tersedia, persen, hampirHabis, lewat,
+      }
     })
-    const totalLimit = list.reduce((s, b) => s + (b.limitNominal || 0), 0)
     // Hanya pengeluaran pada kategori YANG DIANGGARKAN yang dihitung sebagai
     // pemakaian budget total agar pengeluaran non-budget tidak mendistorsi progres budget.
     const totalTerpakai = list.reduce((s, b) => s + (b.terpakai || 0), 0)
-    const sisa = totalLimit - totalTerpakai
-    const persen = totalLimit > 0 ? Math.min(999, Math.round((totalTerpakai / totalLimit) * 100)) : (totalTerpakai > 0 ? 100 : 0)
+    const zero = hitungZeroBased({ pemasukan: totalPemasukan, list })
+    const totalLimit = zero.totalLimit
+    const sisa = zero.sisaTersedia
+    const persen = zero.jatahEfektif > 0
+      ? Math.min(999, Math.round((totalTerpakai / zero.jatahEfektif) * 100))
+      : (sisa < 0 ? 100 : 0)
     const akhirBulan = new Date(tahun, bulan + 1, 0).getDate()
     const isBulanIni = tahun === today.getFullYear() && bulan === today.getMonth()
     const isBulanLalu = tahun < today.getFullYear() || (tahun === today.getFullYear() && bulan < today.getMonth())
@@ -210,11 +222,11 @@ export default function BudgetView({ user }) {
       kategoriId: b.kategoriId,
       nama: b.kategoriNama,
       terpakai: b.terpakai,
-      limit: b.limitNominal,
+      limit: b.jatahEfektif,
       persen: b.persen,
     }))
-    return { totalLimit, totalTerpakai, sisa, persen, lewat: totalTerpakai > totalLimit, hariTersisa, burnPerHari, hampirHabis, list, totalPemasukan, totalPengeluaran }
-  }, [budgets, transEnriched, katById, tahun, bulan, today])
+    return { totalLimit, totalTerpakai, sisa, persen, lewat: sisa < 0, hariTersisa, burnPerHari, hampirHabis, list, totalPemasukan, totalPengeluaran, zero }
+  }, [budgets, transEnriched, katById, tahun, bulan, today, rolloverPerKategori])
 
   // Emit ringkasan ke panel kanan Budget.
   // TANPA guard `sub === 'budget'`: panel kanan ikut tampil saat sub-tab
@@ -222,7 +234,7 @@ export default function BudgetView({ user }) {
   // menampilkan angka placeholder Rp0 sampai user berpindah sub-tab.
   useEffect(() => {
     kirimRingkasanPanel('myduit:budget-update', uid, {
-      totalLimit: ringkasan.totalLimit,
+      totalLimit: ringkasan.zero.jatahEfektif,
       terpakai: ringkasan.totalTerpakai,
       sisa: ringkasan.sisa,
       persen: ringkasan.persen,
@@ -240,7 +252,7 @@ export default function BudgetView({ user }) {
     const event = new CustomEvent('myduit:sidebar-insight-budget', {
       detail: {
         kategoriTerdikit: ringkasan.hampirHabis[0] || null,
-        totalLimit: ringkasan.totalLimit,
+        totalLimit: ringkasan.zero.jatahEfektif,
         totalTerpakai: ringkasan.totalTerpakai,
         persen: ringkasan.persen,
       },
@@ -360,11 +372,11 @@ export default function BudgetView({ user }) {
               </p>
             </div>
             <p className="font-mono mb-2 text-2xl font-black tracking-tight text-slate-900 tabular-nums lg:text-3xl brand-title-embossed">
-              {formatRupiah(ringkasan.totalLimit)}
+              {formatRupiah(ringkasan.zero.jatahEfektif)}
             </p>
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-600">
               <span>{tr('terpakai')}: {formatRupiah(ringkasan.totalTerpakai)}</span>
-              <span>{tr('sisa')}: {formatRupiah(ringkasan.sisa)}</span>
+              <span className={ringkasan.sisa < 0 ? 'font-bold text-danger' : ''}>{tr('sisa')}: {formatRupiah(ringkasan.sisa)}</span>
             </div>
             <div className="neu-inset mt-3 h-2 w-full overflow-hidden rounded-full bg-[#E5E5E5]">
               <div
@@ -387,6 +399,9 @@ export default function BudgetView({ user }) {
               </div>
             </div>
           </div>
+
+          {/* Zero-based: belum dialokasikan + rollover + jatah efektif */}
+          <ZeroBasedPanel zero={ringkasan.zero} />
 
           {/* Daftar budget */}
           <BudgetPanel
