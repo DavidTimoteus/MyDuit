@@ -173,13 +173,22 @@ export default function CatatCepat({ uid, akunList, kategoriList }) {
   return (
     <form
       onSubmit={simpan}
-      className="clay clay-card clay-key-primary mb-4 rounded-[22px] p-3 sm:p-4"
+      className="clay clay-card clay-key-primary mb-3 rounded-[22px] p-3"
       aria-label={tr('catat_cepat_judul')}
     >
-      <label htmlFor="catat-cepat-input" className="mb-1.5 flex items-center gap-1.5 text-sm font-extrabold text-slate-800">
-        <span className="material-symbols-outlined icon-md text-primary" aria-hidden="true">bolt</span>
-        {tr('catat_cepat_judul')}
-      </label>
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <label htmlFor="catat-cepat-input" className="flex items-center gap-1.5 text-sm font-extrabold text-slate-800">
+          <span className="material-symbols-outlined icon-md text-primary" aria-hidden="true">bolt</span>
+          {tr('catat_cepat_judul')}
+        </label>
+        {bisaFavorit && (
+          <button type="button" onClick={simpanFavorit} title={tr('favorit_lokal')}
+            className="clay-chip inline-flex shrink-0 items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-primary touch-manipulation">
+            <span className="material-symbols-outlined icon-xs" aria-hidden="true">add</span>
+            {tr('favorit_simpan')}
+          </button>
+        )}
+      </div>
       <div className="flex min-w-0 gap-2">
         <input
           id="catat-cepat-input"
@@ -201,16 +210,13 @@ export default function CatatCepat({ uid, akunList, kategoriList }) {
           {tr(menyimpan ? 'catat_cepat_menyimpan' : 'simpan')}
         </button>
       </div>
-      {!hasil && <p className="mt-1.5 text-xs text-textSecondary">{tr('catat_cepat_petunjuk')}</p>}
+      {!hasil && <p className="sr-only">{tr('catat_cepat_petunjuk')}</p>}
 
-      {(favorit.length > 0 || bisaFavorit) && (
-        <div className="mt-2.5">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-textSecondary">
-            {tr('favorit_judul')}
-          </p>
-          <div className="mt-1.5 flex min-w-0 flex-wrap gap-1.5">
+      {favorit.length > 0 && (
+        <div className="mt-2" title={tr('favorit_lokal')}>
+          <div className="flex min-w-0 flex-nowrap gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {favorit.map((f) => (
-              <span key={f} className="clay-chip inline-flex min-w-0 max-w-full items-center gap-0.5 py-1 pl-3 pr-1 text-xs font-bold text-slate-700">
+              <span key={f} className="clay-chip inline-flex max-w-[70%] shrink-0 items-center gap-0.5 py-1 pl-3 pr-1 text-xs font-bold text-slate-700">
                 <button
                   type="button"
                   onClick={() => pakaiFavorit(f)}
@@ -229,23 +235,12 @@ export default function CatatCepat({ uid, akunList, kategoriList }) {
                 </button>
               </span>
             ))}
-            {bisaFavorit && (
-              <button
-                type="button"
-                onClick={simpanFavorit}
-                className="clay-chip inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-primary touch-manipulation"
-              >
-                <span className="material-symbols-outlined icon-xs" aria-hidden="true">add</span>
-                {tr('favorit_simpan')}
-              </button>
-            )}
           </div>
-          <p className="mt-1.5 text-[11px] leading-snug text-textSecondary">{tr('favorit_lokal')}</p>
         </div>
       )}
 
       {hasil && (
-        <div className="mt-3" aria-live="polite">
+        <div className="mt-2.5" aria-live="polite">
           <p className="text-[11px] font-bold uppercase tracking-wide text-textSecondary">
             {tr('catat_cepat_pratinjau')}
           </p>
@@ -255,9 +250,9 @@ export default function CatatCepat({ uid, akunList, kategoriList }) {
             {` · ${tanggalTampil(hasil.tanggal)}`}
           </p>
 
-          <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <div className="min-w-0">
-              <label htmlFor="catat-cepat-jenis" className="mb-1 block text-xs font-semibold text-textSecondary">
+          <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2">
+            <div className="order-1 min-w-0 sm:order-none">
+              <label htmlFor="catat-cepat-jenis" className="mb-1 block truncate text-[10px] font-semibold text-textSecondary sm:text-xs">
                 {tr('pemasukan')} / {tr('pengeluaran')}
               </label>
               <ClaySelect
@@ -270,8 +265,8 @@ export default function CatatCepat({ uid, akunList, kategoriList }) {
                 ]}
               />
             </div>
-            <div className="min-w-0">
-              <label htmlFor="catat-cepat-rekening" className="mb-1 block text-xs font-semibold text-textSecondary">
+            <div className="order-3 col-span-2 min-w-0 sm:order-none sm:col-span-1">
+              <label htmlFor="catat-cepat-rekening" className="mb-1 block truncate text-[10px] font-semibold text-textSecondary sm:text-xs">
                 {tr('rekening')}
               </label>
               <ClaySelect
@@ -286,8 +281,8 @@ export default function CatatCepat({ uid, akunList, kategoriList }) {
                 }))}
               />
             </div>
-            <div className="min-w-0">
-              <label htmlFor="catat-cepat-kategori" className="mb-1 block text-xs font-semibold text-textSecondary">
+            <div className="order-2 min-w-0 sm:order-none">
+              <label htmlFor="catat-cepat-kategori" className="mb-1 block truncate text-[10px] font-semibold text-textSecondary sm:text-xs">
                 {tr('kategori')}
               </label>
               <ClaySelect

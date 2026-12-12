@@ -77,7 +77,7 @@ function teksTempo(entri, tr) {
 
 function BarisTagihan({ entri, tr }) {
   return (
-    <li className="flex items-center gap-2.5 py-2 min-w-0">
+    <li className="flex items-center gap-2.5 py-1.5 min-w-0">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 min-w-0">
           <LabelJenisUtang t={entri} />
@@ -124,9 +124,9 @@ export default function SisaAmanPanel({ uid, akunList: akunProp }) {
     <section
       aria-label={tr('sisa_aman_judul')}
       data-sisa-aman={hasil.sisaAman}
-      className="neu-card mt-3 rounded-2xl p-4 md:p-5 bg-[#E5E5E5]"
+      className="neu-card mt-2.5 rounded-2xl p-3.5 md:p-4 bg-[#E5E5E5]"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="mb-1 flex items-center gap-2">
             <span className="material-symbols-outlined icon-md text-primary" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">
@@ -136,12 +136,12 @@ export default function SisaAmanPanel({ uid, akunList: akunProp }) {
               {tr('sisa_aman_judul')}
             </h3>
           </div>
-          <p className={`font-mono text-2xl font-black tracking-tight tabular-nums md:text-3xl brand-title-embossed ${minus ? 'text-expenseText' : 'text-slate-900'}`}>
+          <p className={`font-mono text-xl font-black tracking-tight tabular-nums md:text-2xl brand-title-embossed ${minus ? 'text-expenseText' : 'text-slate-900'}`}>
             {minus ? `−${formatRupiah(Math.abs(hasil.sisaAman))}` : formatRupiah(hasil.sisaAman)}
           </p>
         </div>
-        <div className="neu-inset rounded-xl p-2.5 min-w-0">
-          <p className="flex items-center gap-1 text-[11px] font-medium text-slate-500">
+        <div className="shrink-0 text-right">
+          <p className="flex items-center justify-end gap-1 text-[11px] font-medium text-slate-500">
             <span className="material-symbols-outlined icon-xs" aria-hidden="true">today</span>
             {tr('jatah_aman_harian')}
           </p>
@@ -160,15 +160,11 @@ export default function SisaAmanPanel({ uid, akunList: akunProp }) {
           <span>{tr('sisa_aman_kurang', { nominal: formatRupiah(hasil.kekurangan) })}</span>
         </p>
       )}
-      <p className="mt-2 text-[11px] leading-relaxed font-medium text-slate-500">
-        {tr('sisa_aman_definisi')}
-      </p>
-
       <button
         type="button"
         onClick={() => setRincianBuka((b) => !b)}
         aria-expanded={rincianBuka}
-        className="clay-chip clay-key-neutral mt-3 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-extrabold text-slate-700"
+        className="clay-chip clay-key-neutral mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-extrabold text-slate-700"
       >
         {tr(rincianBuka ? 'sembunyikan_rincian_sisa_aman' : 'lihat_rincian_sisa_aman')}
         <span className="material-symbols-outlined icon-xs" aria-hidden="true">
@@ -177,7 +173,8 @@ export default function SisaAmanPanel({ uid, akunList: akunProp }) {
       </button>
 
       {rincianBuka && (
-        <div className="neu-inset mt-3 rounded-xl p-3">
+        <div className="neu-inset mt-2.5 rounded-xl p-3">
+          <p className="mb-2 text-[11px] leading-relaxed font-medium text-slate-500">{tr('sisa_aman_definisi')}</p>
           <dl className="space-y-1.5 text-xs font-medium text-slate-600">
             <div className="flex items-baseline justify-between gap-3">
               <dt>{tr('komponen_total_saldo')}</dt>
@@ -220,7 +217,7 @@ export default function SisaAmanPanel({ uid, akunList: akunProp }) {
         </div>
       )}
 
-      <h4 className="mt-4 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600">
+      <h4 className="mt-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
         <span className="material-symbols-outlined icon-sm" aria-hidden="true">event_available</span>
         {tr('tagihan_terdekat')}
       </h4>

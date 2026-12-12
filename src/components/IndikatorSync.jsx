@@ -62,7 +62,7 @@ export default function IndikatorSync({
         onClick={() => setTerbuka((v) => !v)}
         aria-expanded={terbuka}
         aria-label={tr("status_sync_buka_detail", { status: label })}
-        className={`clay-chip flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-xs font-bold touch-manipulation ${tampilan.kelas} ${sidebar ? "w-full justify-start" : ""}`}
+        className={`clay-chip inline-flex min-h-[40px] items-center gap-1 rounded-full px-2.5 text-[11px] font-bold touch-manipulation ${tampilan.kelas}`}
       >
         <span
           aria-hidden="true"
