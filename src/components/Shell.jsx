@@ -938,6 +938,7 @@ export default function Shell({ user }) {
         localStorage.removeItem("myduit_ocr_endpoint");
         localStorage.removeItem("myduit_ocr_crop_mode");
         localStorage.removeItem("myduit:tx_chip");
+        localStorage.removeItem(`myduit:favorit-catat:${user.uid}`);
       } catch { /* abaikan */ }
       window.location.reload();
       return;
@@ -964,6 +965,7 @@ export default function Shell({ user }) {
       localStorage.removeItem("myduit_ocr_endpoint");
       localStorage.removeItem("myduit_ocr_crop_mode");
       localStorage.removeItem("myduit:tx_chip");
+      if (uid) localStorage.removeItem(`myduit:favorit-catat:${uid}`);
     } catch (e) {
       console.warn("bersihkan penanda lokal gagal:", e?.message);
     }

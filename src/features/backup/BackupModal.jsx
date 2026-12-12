@@ -282,8 +282,11 @@ export default function BackupModal({ open, onClose, uid, userName }) {
           </button>
         </div>
 
-        <p className="mb-4 text-xs leading-relaxed text-slate-500">
+        <p className="mb-2 text-xs leading-relaxed text-slate-500">
           {t('backup_desc')}
+        </p>
+        <p className="mb-4 text-xs leading-relaxed text-slate-500">
+          {t('kepercayaan_backup')}
         </p>
 
         <button

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDialogAkses } from '../../lib/aksesDialog.js'
-import { formatInputTampilBertanda, konversiKeBasis, parseInputTampilBertanda, sanitizeKetikNominalBertanda, simbolUang } from '../../lib/format.js'
+import { formatInputTampilBertanda, formatRupiah, konversiKeBasis, parseInputTampilBertanda, sanitizeKetikNominalBertanda, simbolUang } from '../../lib/format.js'
+import { selisihRekonsiliasi } from './mutasiKoreksi.js'
 import { tambahAkun, updateAkun } from '../../lib/db.js'
 import { ClaySelect } from '../../components/clay-ui.jsx'
 import InfoLensaKurs from '../../components/InfoLensaKurs.jsx'
@@ -130,6 +131,23 @@ export default function FormRekeningModal({ open, onClose, uid, edit }) {
             {tr('koreksi_desc')}
           </p>
         )}
+        {edit && saldo.trim() !== '' && (() => {
+          // Rekonsiliasi ringan: tampilkan selisih saja, data tidak
+          // berubah sampai pengguna menekan Simpan (jalur koreksi lama).
+          const r = selisihRekonsiliasi(edit.saldo, konversiKeBasis(parseInputTampilBertanda(saldo)))
+          if (!r) return null
+          return (
+            <p className="mb-3 rounded-xl bg-slate-50 px-3 py-2 text-xs font-semibold leading-snug text-slate-600" aria-live="polite">
+              {r.selisih === 0
+                ? tr('rekonsiliasi_cocok', { tercatat: formatRupiah(r.tercatat) })
+                : tr('rekonsiliasi_selisih', {
+                  tercatat: formatRupiah(r.tercatat),
+                  nyata: formatRupiah(r.nyata),
+                  selisih: formatRupiah(r.selisih, { tanda: true }),
+                })}
+            </p>
+          )
+        })()}
         {!edit && <div className="mb-2" />}
         {error && <p className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">{error}</p>}
         <button disabled={saving} className="clay-btn clay-key-blue solid-blue btn-lg w-full text-sm font-extrabold text-white disabled:opacity-60">

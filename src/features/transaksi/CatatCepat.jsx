@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { buatTransaksiId, hapusTransaksi, simpanTransaksi } from '../../lib/db.js'
 import { parseCatatCepat, sisaAnggaranSetelah, teksBerbagiDariUrl } from '../../lib/catatCepat.js'
+import { MAKS_FAVORIT, hapusFavorit, muatFavorit, sanitasiFavorit, tambahFavorit } from '../../lib/favoritCatat.js'
 import { useBudgetBulan } from '../budget/useBudgetBulan.js'
 import { useRolloverMasuk } from '../budget/useRollover.js'
 import { ambilTransaksiBudgetBulan } from '../budget/dataBudget.js'
@@ -18,7 +19,11 @@ export default function CatatCepat({ uid, akunList, kategoriList }) {
   const [teks, setTeks] = useState('')
   const [koreksi, setKoreksi] = useState({})
   const [menyimpan, setMenyimpan] = useState(false)
+  // Favorit lokal per perangkat per pengguna (localStorage, tanpa sync).
+  const [favorit, setFavorit] = useState(() => muatFavorit(uid))
   const inputRef = useRef(null)
+
+  useEffect(() => { setFavorit(muatFavorit(uid)) }, [uid])
 
   // Share-target: teks dari aplikasi lain mendarat di kolom untuk
   // ditinjau, tidak langsung disimpan. Query dibersihkan dari URL.
@@ -51,6 +56,31 @@ export default function CatatCepat({ uid, akunList, kategoriList }) {
   function ubahTeks(v) {
     setTeks(v)
     setKoreksi({})
+  }
+
+  const teksBersih = sanitasiFavorit(teks)
+  const sudahFavorit = favorit.some((f) => f.toLowerCase() === teksBersih.toLowerCase())
+  const bisaFavorit = Boolean(hasil?.jumlah > 0 && teksBersih && !sudahFavorit)
+
+  function pakaiFavorit(f) {
+    // Hanya mengisi kolom + pratinjau; nominal hari ini bisa beda,
+    // jadi simpan tetap lewat tombol Simpan sesudah ditinjau.
+    ubahTeks(f)
+    inputRef.current?.focus()
+  }
+
+  function simpanFavorit() {
+    const r = tambahFavorit(uid, teks)
+    setFavorit(r.daftar)
+    window.dispatchEvent(new CustomEvent('myduit:toast', {
+      detail: r.ok
+        ? { type: 'success', msg: tr('favorit_tersimpan') }
+        : { type: 'info', msg: tr('favorit_penuh', { maks: MAKS_FAVORIT }) },
+    }))
+  }
+
+  function buangFavorit(f) {
+    setFavorit(hapusFavorit(uid, f).daftar)
   }
 
   async function simpan(e) {
@@ -171,6 +201,47 @@ export default function CatatCepat({ uid, akunList, kategoriList }) {
         </button>
       </div>
       {!hasil && <p className="mt-1.5 text-xs text-textSecondary">{tr('catat_cepat_petunjuk')}</p>}
+
+      {(favorit.length > 0 || bisaFavorit) && (
+        <div className="mt-2.5">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-textSecondary">
+            {tr('favorit_judul')}
+          </p>
+          <div className="mt-1.5 flex min-w-0 flex-wrap gap-1.5">
+            {favorit.map((f) => (
+              <span key={f} className="clay-chip inline-flex min-w-0 max-w-full items-center gap-0.5 py-1 pl-3 pr-1 text-xs font-bold text-slate-700">
+                <button
+                  type="button"
+                  onClick={() => pakaiFavorit(f)}
+                  aria-label={tr('favorit_pakai', { teks: f })}
+                  className="min-w-0 truncate touch-manipulation"
+                >
+                  {f}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => buangFavorit(f)}
+                  aria-label={tr('favorit_hapus', { teks: f })}
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-400 touch-manipulation hover:text-red-600"
+                >
+                  <span className="material-symbols-outlined icon-xs" aria-hidden="true">close</span>
+                </button>
+              </span>
+            ))}
+            {bisaFavorit && (
+              <button
+                type="button"
+                onClick={simpanFavorit}
+                className="clay-chip inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-primary touch-manipulation"
+              >
+                <span className="material-symbols-outlined icon-xs" aria-hidden="true">add</span>
+                {tr('favorit_simpan')}
+              </button>
+            )}
+          </div>
+          <p className="mt-1.5 text-[11px] leading-snug text-textSecondary">{tr('favorit_lokal')}</p>
+        </div>
+      )}
 
       {hasil && (
         <div className="mt-3" aria-live="polite">

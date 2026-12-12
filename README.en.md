@@ -23,6 +23,21 @@ also incomplete.
 ## Features
 
 - Income, expense, and inter-account transfer records.
+- One-line Quick Add on the Transactions tab: type `coffee 15k gopay` and
+  the local parser fills a preview to review before saving — never
+  auto-saves. Frequently used text can be saved as a favorite (max 12)
+  shown as a one-tap chip that only fills the box and preview for
+  review. Favorites are stored locally per device and per user
+  (localStorage), never enter sync/server storage, do not move between
+  devices, and are cleared on sign-out.
+- An explicit trust note on the sign-in screen and in the Data Backup
+  menu: free with no limit on the number of accounts, no bank login
+  (manual recording), data can be exported/backed up as JSON, data is
+  not sold, and data/account deletion is available — matching the
+  actual features and privacy policy. In the edit-account dialog,
+  entering the real balance shows the reconciliation difference against
+  the recorded balance without changing any data; the adjustment
+  applies only via Save (the existing balance-adjustment path).
 - Accounts, categories, monthly budgets, debts, instalments, and receivables,
   with an option to hide paid-off items from the main list.
 - Debt payments and receivable receipts, including partial payments, full
