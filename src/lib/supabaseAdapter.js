@@ -50,11 +50,11 @@ export function konfigurasiSupabase(env = {
 // migrasi 0014-0033 memeriksa katalog). Tanpa gerbang ini, deploy
 // VITE_BACKEND=supabase sebelum migrasi terpasang menulis lewat RPC lama
 // yang belum tertutup insert/update langsungnya.
-export const VERSI_MIGRASI_MINIMUM = 36
+export const VERSI_MIGRASI_MINIMUM = 43
 const BUKTI_MIGRASI = [
   'guard_multi_tabel', 'status_utang_turunan', 'update_langsung_tertutup',
   'rebuild_tanpa_bump_palsu', 'kunci_basis_mata_uang', 'grant_berbahaya_tertutup',
-  'fungsi_internal_tertutup', 'delete_langsung_tertutup', 'guard_kategori_terpakai', 'guard_baris_aktif', 'guard_transaksi_aktif', 'guard_pembayaran_aktif', 'guard_utang_tertaut', 'guard_total_utang', 'guard_op_racun', 'guard_hapus_khusus', 'guard_tautkan_impor', 'guard_op_racun_umum', 'guard_op_tidak_diizinkan', 'impor_ulang_rekening', 'impor_ulang_pindah', 'jam_bayar_cicilan', 'guard_saldo_tidak_minus',
+  'fungsi_internal_tertutup', 'delete_langsung_tertutup', 'guard_kategori_terpakai', 'guard_baris_aktif', 'guard_transaksi_aktif', 'guard_pembayaran_aktif', 'guard_utang_tertaut', 'guard_total_utang', 'guard_op_racun', 'guard_hapus_khusus', 'guard_tautkan_impor', 'guard_op_racun_umum', 'guard_op_tidak_diizinkan', 'impor_ulang_rekening', 'impor_ulang_pindah', 'jam_bayar_cicilan', 'guard_saldo_tidak_minus', 'investasi_0043',
 ]
 export function validasiPenandaMigrasi(penanda) {
   const versi = Number(penanda?.versi)
@@ -224,6 +224,67 @@ export function buatAdaptorSupabase({ url: urlMentah, anonKey, token, fetchFn = 
         }),
       })
     },
+    async investasiBeli(p) {
+      return panggil('/rest/v1/rpc/investasi_beli', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_op_id: p.opId, p_aset_id: p.asetId, p_investasi_id: p.investasiId,
+          p_tx_pokok_id: p.txPokokId, p_tx_fee_id: p.txFeeId,
+          p_nama: p.nama, p_jenis: p.jenis, p_satuan: p.satuan,
+          p_jumlah: p.jumlah, p_harga: p.harga, p_fee: p.fee,
+          p_akun_id: p.akunId, p_kategori_pokok_id: p.kategoriPokokId || null,
+          p_kategori_fee_id: p.kategoriFeeId || null,
+          p_tanggal: p.tanggal, p_jam: p.jam || '00:00',
+          p_base_version: p.baseVersion ?? null,
+        }),
+      })
+    },
+    async investasiJual(p) {
+      return panggil('/rest/v1/rpc/investasi_jual', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_op_id: p.opId, p_aset_id: p.asetId, p_investasi_id: p.investasiId,
+          p_tx_pokok_id: p.txPokokId, p_tx_fee_id: p.txFeeId, p_tx_hasil_id: p.txHasilId,
+          p_jumlah: p.jumlah, p_harga: p.harga, p_fee: p.fee,
+          p_akun_id: p.akunId, p_kategori_pokok_id: p.kategoriPokokId || null,
+          p_kategori_fee_id: p.kategoriFeeId || null,
+          p_kategori_hasil_id: p.kategoriHasilId || null,
+          p_tanggal: p.tanggal, p_jam: p.jam || '00:00',
+          p_base_version: p.baseVersion ?? null,
+        }),
+      })
+    },
+    async investasiTukar(p) {
+      return panggil('/rest/v1/rpc/investasi_tukar', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_op_id: p.opId, p_aset_id: p.asetId, p_aset_tujuan_id: p.asetTujuanId,
+          p_investasi_id: p.investasiId, p_tx_pokok_id: p.txPokokId,
+          p_tx_pokok_tujuan_id: p.txPokokTujuanId, p_tx_fee_id: p.txFeeId,
+          p_tx_hasil_id: p.txHasilId, p_nama_tujuan: p.namaTujuan,
+          p_jenis_tujuan: p.jenisTujuan, p_satuan_tujuan: p.satuanTujuan,
+          p_jumlah: p.jumlah, p_harga: p.harga,
+          p_jumlah_tujuan: p.jumlahTujuan, p_harga_tujuan: p.hargaTujuan,
+          p_fee: p.fee, p_akun_id: p.akunId,
+          p_kategori_pokok_id: p.kategoriPokokId || null,
+          p_kategori_tujuan_id: p.kategoriTujuanId || null,
+          p_kategori_fee_id: p.kategoriFeeId || null,
+          p_kategori_hasil_id: p.kategoriHasilId || null,
+          p_tanggal: p.tanggal, p_jam: p.jam || '00:00',
+          p_base_version: p.baseVersion ?? null,
+          p_base_version_tujuan: p.baseVersionTujuan ?? null,
+        }),
+      })
+    },
+    async investasiHarga(p) {
+      return panggil('/rest/v1/rpc/investasi_harga', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_op_id: p.opId, p_aset_id: p.asetId, p_harga: p.harga,
+          p_base_version: p.baseVersion ?? null,
+        }),
+      })
+    },
     async hapusSemuaData(konfirmasi) {
       return panggil('/rest/v1/rpc/hapus_semua_data', {
         method: 'POST',
@@ -233,7 +294,7 @@ export function buatAdaptorSupabase({ url: urlMentah, anonKey, token, fetchFn = 
     // Versi baris server untuk resolusi konflik "pakai versi saya".
     // Whitelist tabel; RLS membatasi ke baris milik user sendiri.
     async bacaVersiBaris(tabel, id) {
-      const TABEL_VERSI = ['akun', 'kategori', 'utang', 'transaksi', 'budget']
+      const TABEL_VERSI = ['akun', 'kategori', 'utang', 'transaksi', 'budget', 'investasi_aset']
       if (!TABEL_VERSI.includes(tabel) || !id) return null
       const baris = await panggil(`/rest/v1/${tabel}?select=version&id=eq.${encodeURIComponent(id)}`)
       return baris?.[0]?.version ?? null
@@ -242,7 +303,7 @@ export function buatAdaptorSupabase({ url: urlMentah, anonKey, token, fetchFn = 
       // Whitelist + count=exact: PostgREST memotong array di 1000 baris
       // bawaan, jadi rows.length mengecilkan hitungan impor besar dan
       // verifikasi salah lapor kurang. Total sah ada di Content-Range.
-      const TABEL_HITUNG = ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget']
+      const TABEL_HITUNG = ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget', 'investasi_aset', 'investasi_transaksi']
       if (!TABEL_HITUNG.includes(tabel)) throw new Error(`tabel hitung tidak dikenal: ${tabel}`)
       const res = await panggilRes(`/rest/v1/${tabel}?select=id&deleted_at=is.null`, {
         headers: { Prefer: 'count=exact', Range: '0-0' },
@@ -270,7 +331,7 @@ export function buatAdaptorSupabase({ url: urlMentah, anonKey, token, fetchFn = 
     },
     async verifikasiServerImpor(baris) {
       const masalah = []
-      for (const tabel of ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget']) {
+      for (const tabel of ['akun', 'kategori', 'utang', 'transaksi', 'pembayaran_utang', 'budget', 'investasi_aset', 'investasi_transaksi']) {
         const diharapkan = (baris[tabel] || []).filter((r) => !r.deleted_at).length
         const tersimpan = await this.hitungBaris(tabel)
         if (tersimpan < diharapkan) masalah.push(tr('impor_server_kurang', { tabel, tersimpan, diharapkan }))

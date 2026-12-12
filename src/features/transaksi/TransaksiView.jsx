@@ -23,6 +23,7 @@ const JENIS_ICONS = [
   { id: 'semua', icon: 'apps', title: 'semua_transaksi' },
   { id: 'pemasukan', icon: 'trending_up', title: 'pemasukan' },
   { id: 'pengeluaran', icon: 'trending_down', title: 'pengeluaran' },
+  { id: 'investasi', icon: 'savings', title: 'investasi_judul' },
 ]
 
 function filterLabel(chip, rentang, tr) {

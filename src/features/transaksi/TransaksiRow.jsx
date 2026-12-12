@@ -4,6 +4,21 @@ import { tambahAkun } from '../../lib/db.js'
 import PenawaranMataUangAwal from '../../components/PenawaranMataUangAwal.jsx'
 import { useBahasa } from '../../lib/i18n.js'
 
+
+// Ikon SVG Investasi (font subset tak punya koin/panah tukar):
+// beli/jual = koin emas (lingkaran + ring gerigi putus-putus khas
+// tepi koin), tukar = panah ganda tembaga. Beda beli vs jual dibawa
+// chip BELI/JUAL + judul, bukan ikon. Warna ikut currentColor ubin.
+function IkonInv({ tipe }) {
+  const d = tipe === 'tukar'
+    ? <path d="M4 8h12M13 5l3 3-3 3M20 16H8M11 13l-3 3 3 3" />
+    : <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="5.2" strokeDasharray="1.6 2.1" /><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" /></>
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+      strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
+  )
+}
+
 // Form mini "buat rekening pertama" — modul rekening lengkap di Fase 3.
 export function ChipAkunBaru({ uid }) {
   const { t: tr } = useBahasa()
@@ -104,13 +119,53 @@ export const TransaksiRow = memo(function TransaksiRow({
   // saat restore/backup dinormalisasi, bukan ditebak dari pola catatan.
   const isBayarUtang = Boolean(trans.pembayaranUtangId || trans.utangId)
   const labelUtang = tr(trans.jenis === 'pemasukan' ? 'piutang' : /^bayar cicilan/i.test(trans.catatan || '') ? 'cicilan' : 'utang')
-  const sign = isPindahSaldo ? '' : isPemasukan ? '+' : '-'
-  const color = isBayarUtang ? 'text-orange-600' : isPindahSaldo ? 'text-blue-600' : isPemasukan ? 'text-incomeText' : 'text-expenseText'
-  const bg = isBayarUtang ? 'bg-orange-100' : isPindahSaldo ? 'bg-blue-50' : isPemasukan ? 'bg-emerald-100' : 'bg-red-50'
-  const icon = isBayarUtang ? 'payments' : isPindahSaldo ? 'sync_alt' : isPemasukan ? 'trending_up' : 'trending_down'
-  const clayKey = isBayarUtang ? 'clay-key-orange' : isPindahSaldo ? 'clay-key-blue' : isPemasukan ? 'clay-key-primary' : 'clay-key-danger'
+  // Investasi (0043): label+ikon+bentuk khusus, bukan warna saja.
+  // Pokok = modal pindah kantong (tanpa tanda +/- menyesatkan);
+  // fee/hasil tetap arus bertanda hijau/merah.
+  const invTipe = trans.investasiTipe || null
+  const invPeran = trans.investasiPeran || null
+  const isInvestasi = Boolean(trans.investasiTransaksiId && invTipe)
+  const isTukar = isInvestasi && invTipe === 'tukar'
+  const isPokokInv = isInvestasi && (invPeran === 'pokok' || invPeran === 'pokok_tujuan')
+  // Chip kecil inline di subjudul (BELI/JUAL/TUKAR/FEE/UNTUNG/RUGI) —
+  // label panjang lama bikin chip jatuh ke baris sendiri.
+  const labelInvestasi = !isInvestasi ? null
+    : invPeran === 'fee' ? tr('investasi_chip_fee')
+      : invPeran === 'hasil' ? tr(isPemasukan ? 'investasi_chip_untung' : 'investasi_chip_rugi')
+        : tr(`investasi_chip_${invTipe}`)
+  // Judul pokok satu baris sependek baris biasa: "Beli Emas 0,8 gram",
+  // "Jual Emas 0,2 gram", "Tukar Emas 0,3 gram → Reksadana" /
+  // "Tukar Reksadana 300 unit". Murni tampilan dari catatan existing;
+  // catatan utuh tetap di title. Fee/hasil catatannya sudah pendek.
+  const judulInvestasi = (() => {
+    if (!isPokokInv || !trans.catatan) return null
+    const c = trans.catatan.replace(/\s*\(modal kembali\)\s*/i, '').replace(/\bgram\b/gi, 'g').trim()
+    if (invTipe === 'tukar' && c.includes('→')) {
+      const [asal, tujuan] = c.split('→').map((s) => s.trim())
+      const [namaTujuan, jumlahTujuan] = tujuan.split(' · ')
+      const isi = invPeran === 'pokok_tujuan'
+        ? `${namaTujuan.split(' ')[0]}${jumlahTujuan ? ` ${jumlahTujuan}` : ''}`
+        : `${asal.replace(' · ', ' ')} → ${namaTujuan.split(' ')[0]}`
+      return tr('investasi_judul_tukar', { isi })
+    }
+    return tr(`investasi_judul_${invTipe}`, { isi: c.replace(' · ', ' ') })
+  })()
+  const sign = isPindahSaldo || isPokokInv ? '' : isPemasukan ? '+' : '-'
+  const color = isPokokInv ? ''
+    : isBayarUtang ? 'text-orange-600' : isPindahSaldo ? 'text-blue-600' : isPemasukan ? 'text-incomeText' : 'text-expenseText'
+  const bg = isInvestasi ? ''
+    : isBayarUtang ? 'bg-orange-100' : isPindahSaldo ? 'bg-blue-50' : isPemasukan ? 'bg-emerald-100' : 'bg-red-50'
+  const icon = isInvestasi
+    ? (invPeran === 'fee' ? 'receipt_long'
+      : invPeran === 'hasil' ? (isPemasukan ? 'trending_up' : 'trending_down')
+        : invTipe === 'tukar' ? 'swap_horiz' : invTipe === 'beli' ? 'monitoring' : 'insights')
+    : isBayarUtang ? 'payments' : isPindahSaldo ? 'sync_alt' : isPemasukan ? 'trending_up' : 'trending_down'
+  const clayKey = isInvestasi ? ''
+    : isBayarUtang ? 'clay-key-orange' : isPindahSaldo ? 'clay-key-blue' : isPemasukan ? 'clay-key-primary' : 'clay-key-danger'
   // State "revealed" (klik kartu) — pendaran taktil clay per jenis tanpa garis border kasar
-  const tintRevealed = isBayarUtang
+  const tintRevealed = isInvestasi
+    ? 'tx-card-revealed'
+    : isBayarUtang
     ? 'tx-card-revealed !bg-orange-50/80'
     : isPindahSaldo
     ? 'tx-card-revealed !bg-blue-50/70'
@@ -130,8 +185,8 @@ export const TransaksiRow = memo(function TransaksiRow({
     <div
       data-reveal=""
       onClick={handleClick}
-      onDoubleClick={bulkMode ? undefined : () => onEdit?.(trans)}
-      className={`tx-card-item ${isBayarUtang ? 'tx-card-utang ' : ''}clay clay-card ${clayKey} relative p-3 sm:p-4 flex items-center justify-between gap-2.5 sm:gap-3 cursor-pointer select-none ${
+      onDoubleClick={bulkMode || isInvestasi ? undefined : () => onEdit?.(trans)}
+      className={`tx-card-item ${isBayarUtang ? 'tx-card-utang ' : ''}${isTukar ? 'tx-card-tukar ' : isInvestasi ? 'tx-card-investasi ' : ''}clay clay-card ${clayKey} relative p-3 sm:p-4 flex items-center justify-between gap-2.5 sm:gap-3 cursor-pointer select-none ${
         bulkMode ? `bulk-selectable ${dipilih ? 'bulk-selected' : ''}` : ''
       } ${!bulkMode && deleteOpen ? tintRevealed : ''} ${justAdded ? 'tx-card-just-added' : ''}`}
     >
@@ -141,18 +196,24 @@ export const TransaksiRow = memo(function TransaksiRow({
         </span>
       )}
       <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
-        <div className={`clay-icon-tile ${clayKey} w-9 h-9 sm:w-10 sm:h-10 rounded-full ${bg} flex items-center justify-center shrink-0`}>
-          <span className={`material-symbols-outlined ${color} icon-lg`}>{icon}</span>
+        <div className={`clay-icon-tile ${clayKey} ${isInvestasi ? `tx-icon-${invTipe}` : 'rounded-full'} w-9 h-9 sm:w-10 sm:h-10 ${bg} flex items-center justify-center shrink-0`}>
+          {isPokokInv
+            ? <IkonInv tipe={invTipe} />
+            : <span className={`material-symbols-outlined ${color} icon-lg`}>{icon}</span>}
         </div>
         <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-slate-800 text-[15px] truncate mb-0.5">
-            {trans.catatan || namaKategori || tr('tanpa_keterangan')}
+          <h3 title={trans.catatan || undefined}
+            className="truncate font-semibold text-slate-800 text-[15px] mb-0.5">
+            {judulInvestasi || trans.catatan || namaKategori || tr('tanpa_keterangan')}
           </h3>
           <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500">
-            <span className="shrink-0 whitespace-nowrap font-medium">
-              {tanggalRelatifLabel(trans.tanggal)}{trans.jam ? ` · ${trans.jam}` : ''}
+            <span className={isInvestasi ? 'min-w-0 truncate font-medium' : 'shrink-0 whitespace-nowrap font-medium'}>
+              {/* Investasi: tanggal saja, jam mengalah ke chip inline. */}
+              {tanggalRelatifLabel(trans.tanggal)}{!isInvestasi && trans.jam ? ` · ${trans.jam}` : ''}
             </span>
-            {isBayarUtang ? (
+            {isInvestasi ? (
+              <span className={`${isTukar ? 'tx-badge-tukar' : 'tx-badge-investasi'} ${invPeran === 'fee' ? 'tx-badge-fee' : invPeran === 'hasil' ? (isPemasukan ? 'tx-badge-hasil-untung' : 'tx-badge-hasil-rugi') : `tx-badge-${invTipe}`} shrink-0`}>{labelInvestasi}</span>
+            ) : isBayarUtang ? (
               <span className="tx-badge-utang shrink-0">{labelUtang}</span>
             ) : (
               <>
@@ -164,12 +225,14 @@ export const TransaksiRow = memo(function TransaksiRow({
         </div>
       </div>
       <div className="text-right shrink-0 flex flex-col items-end">
-        <p className={`font-bold ${color} text-[15px] mb-0.5`}>
+        <p className={`font-bold ${color} ${isPokokInv ? (isTukar ? 'inv-nominal-tukar' : 'inv-nominal') : ''} text-[15px] mb-0.5`}>
           {sign}{simbol} {formatNominal(trans.jumlah || 0, { kursSnapshot: trans.kursSnapshot })}
         </p>
-        <p className="text-[11px] text-slate-500 max-w-[130px] sm:max-w-[200px] truncate">{isPindahSaldo ? trans.akunNama : trans.akunNama || tr('tunai')}</p>
+        <p className="text-[11px] text-slate-500 max-w-[130px] sm:max-w-[200px] truncate">
+          {isPindahSaldo ? trans.akunNama : trans.akunNama || tr('tunai')}
+        </p>
       </div>
-      {!bulkMode && (
+      {!bulkMode && !isInvestasi && (
         <div className={deleteOpen ? 'flex items-center gap-1.5 ml-2 shrink-0' : 'hidden'}>
           {!isPindahSaldo && (
             <button

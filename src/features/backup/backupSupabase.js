@@ -4,7 +4,7 @@ import { t as tr } from '../../lib/i18n.js'
 // lewat jalur impor Supabase maupun versi Firestore. Kolom internal server
 // (user_id, version, *_cache) tidak ikut keluar.
 import {
-  barisKeAkun, barisKeBudget, barisKeKategori, barisKeMutasiLog, barisKePembayaran, barisKeTransaksi, barisKeUtang,
+  barisKeAkun, barisKeBudget, barisKeInvestasiAset, barisKeInvestasiTransaksi, barisKeKategori, barisKeMutasiLog, barisKePembayaran, barisKeTransaksi, barisKeUtang,
 } from '../../lib/supabaseDb.js'
 import { daftarBarisLokal } from '../../lib/supabaseSync.js'
 import { bacaBasisMataUang } from '../../lib/kurs.js'
@@ -22,7 +22,7 @@ export function buatBackupDariBarisLokal(baris, { uid, baseCurrency = 'IDR', exp
       const t = tanpaVersi(barisKeTransaksi(r))
       // Postgres memakai 'pindah'; format backup/Firestore 'pindah saldo'.
       if (t.jenis === 'pindah') t.jenis = 'pindah saldo'
-      for (const k of ['akunId', 'dariId', 'keId', 'kategoriId', 'utangId', 'pembayaranUtangId', 'refStruk']) {
+      for (const k of ['akunId', 'dariId', 'keId', 'kategoriId', 'utangId', 'pembayaranUtangId', 'refStruk', 'investasiTransaksiId', 'investasiTipe', 'investasiPeran']) {
         if (t[k] == null) delete t[k]
       }
       return t
@@ -30,6 +30,14 @@ export function buatBackupDariBarisLokal(baris, { uid, baseCurrency = 'IDR', exp
     budget: (baris.budget || []).map((r) => tanpaVersi(barisKeBudget(r))),
     utang: (baris.utang || []).map((r) => tanpaVersi(barisKeUtang(r))),
     pembayaranUtang: (baris.pembayaran_utang || []).map((r) => tanpaVersi(barisKePembayaran(r))),
+    investasiAset: (baris.investasi_aset || []).map((r) => tanpaVersi(barisKeInvestasiAset(r))),
+    investasiTransaksi: (baris.investasi_transaksi || []).map((r) => {
+      const t = tanpaVersi(barisKeInvestasiTransaksi(r))
+      for (const k of ['asetTujuanId', 'jumlahTujuan', 'hargaTujuan', 'nilaiTujuan', 'modalTerlepas', 'untungRugiTerealisasi', 'transaksiPokokId', 'transaksiPokokTujuanId', 'transaksiFeeId', 'transaksiHasilId']) {
+        if (t[k] == null) delete t[k]
+      }
+      return t
+    }),
     mutasiLog: (baris.mutasi_log || []).map((r) => {
       const m = tanpaVersi(barisKeMutasiLog(r))
       if (m.transaksiId == null) delete m.transaksiId
@@ -49,7 +57,7 @@ export function buatBackupDariBarisLokal(baris, { uid, baseCurrency = 'IDR', exp
 export async function eksporBackupSupabase(uid, deps = {}) {
   if (!uid) throw new Error(tr('err_perlu_login_ekspor_backup'))
   const daftar = deps.daftar || daftarBarisLokal
-  const tabel = ['akun', 'kategori', 'transaksi', 'budget', 'utang', 'pembayaran_utang', 'mutasi_log']
+  const tabel = ['akun', 'kategori', 'transaksi', 'budget', 'utang', 'pembayaran_utang', 'mutasi_log', 'investasi_aset', 'investasi_transaksi']
   const baris = {}
   for (const t of tabel) baris[t] = await daftar(t, uid)
   return buatBackupDariBarisLokal(baris, {

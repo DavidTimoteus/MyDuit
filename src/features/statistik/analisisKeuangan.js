@@ -49,6 +49,11 @@ export function kelasArus(t, namaKategori = '') {
   const jenis = teks(t.jenis)
   if (jenis === 'pindah saldo' || jenis === 'transfer' || (t.dariId && t.keId)) return 'neraca'
   if (jenis !== 'pemasukan' && jenis !== 'pengeluaran') return null
+  // Investasi eksplisit per peran (migrasi 0043), bukan tebakan kategori:
+  // pokok beli/jual/tukar = neraca, fee = biaya, hasil = untung/rugi arus.
+  if (t.investasiPeran === 'pokok' || t.investasiPeran === 'pokok_tujuan') return 'neraca'
+  if (t.investasiPeran === 'fee') return 'biaya'
+  if (t.investasiPeran === 'hasil') return jenis === 'pemasukan' ? 'pemasukan' : 'konsumsi'
   const kat = teks(namaKategori || t.kategoriNama)
   const catatan = teks(t.catatan)
   if (jenis === 'pengeluaran' && (KATEGORI_BIAYA.test(kat) || CATATAN_BIAYA.test(catatan))) return 'biaya'
@@ -136,6 +141,7 @@ export function hitungAnalisis({
   utangList = [],
   kategoriList = [],
   wajibOverrides = {},
+  investasiList = [],
   // Konversi nominal transaksi ke basis aktif memakai snapshot kursnya
   // (panel menyuntik helper kurs yang sama dengan Statistik); tanpa ini
   // nominal dipakai apa adanya. Saldo/utang sudah dalam basis aktif.
@@ -206,7 +212,11 @@ export function hitungAnalisis({
     if (u.arah === 'piutang') piutang += sisa
     else utang += sisa
   }
-  const kekayaanBersih = saldo + piutang - utang
+  // Nilai investasi harga manual: komponen Posisi terpisah, bukan tunai
+  // (tidak masuk Ketahanan/Sisa Aman yang memakai saldo rekening saja).
+  const investasi = (investasiList || []).filter((a) => a && !a.deleted)
+    .reduce((s, a) => s + Math.round((Number(a.jumlah) || 0) * (Number(a.hargaSekarang) || 0)), 0)
+  const kekayaanBersih = saldo + piutang + investasi - utang
   // Piutang lewat tempo ditampilkan terpisah di komponen Posisi, tanpa
   // potongan karangan: kekayaan bersih tetap menghitungnya penuh, tapi
   // pembaca melihat berapa yang sudah lewat tempo (dan yang >90 hari).
@@ -447,7 +457,7 @@ export function hitungAnalisis({
       jumlahTransaksi,
     },
     posisi: {
-      saldo, piutang, utang, kekayaanBersih, tren: trenPosisi,
+      saldo, piutang, utang, investasi, kekayaanBersih, tren: trenPosisi,
       piutangLewatTempo, piutangLewat90, piutangLewatJumlah,
     },
     arus: {

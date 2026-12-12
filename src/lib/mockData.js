@@ -17,9 +17,20 @@ export const MOCK_KATEGORI = [
   { id: 'k4', nama: 'Tagihan & Utilitas', jenis: 'pengeluaran', deleted: false },
   { id: 'k5', nama: 'Gaji Pokok', jenis: 'pemasukan', deleted: false },
   { id: 'k6', nama: 'Freelance & Bonus', jenis: 'pemasukan', deleted: false },
+  { id: 'k7', nama: 'Investasi', jenis: 'pengeluaran', deleted: false },
+  { id: 'k8', nama: 'Investasi', jenis: 'pemasukan', deleted: false },
+  { id: 'k9', nama: 'Biaya investasi', jenis: 'pengeluaran', deleted: false },
+  { id: 'k10', nama: 'Hasil investasi', jenis: 'pemasukan', deleted: false },
 ];
 
 export const MOCK_TRANSAKSI = [
+  { id: 'txinv7', jumlah: 1000, jenis: 'pengeluaran', kategoriId: 'k9', akunId: 'a1', tanggal: '2026-12-12', jam: '12:00', catatan: 'Fee tukar Emas', investasiTransaksiId: 'inv-tx-3', investasiTipe: 'tukar', investasiPeran: 'fee', deleted: false },
+  { id: 'txinv6', jumlah: 30000, jenis: 'pemasukan', kategoriId: 'k10', akunId: 'a1', tanggal: '2026-12-12', jam: '12:00', catatan: 'Untung tukar Emas', investasiTransaksiId: 'inv-tx-3', investasiTipe: 'tukar', investasiPeran: 'hasil', deleted: false },
+  { id: 'txinv5', jumlah: 300000, jenis: 'pengeluaran', kategoriId: 'k7', akunId: 'a1', tanggal: '2026-12-12', jam: '12:00', catatan: 'Emas → Reksadana Pasar Uang · 300 unit', investasiTransaksiId: 'inv-tx-3', investasiTipe: 'tukar', investasiPeran: 'pokok_tujuan', deleted: false },
+  { id: 'txinv4', jumlah: 300000, jenis: 'pemasukan', kategoriId: 'k8', akunId: 'a1', tanggal: '2026-12-12', jam: '12:00', catatan: 'Emas · 0,3 gram → Reksadana Pasar Uang (modal kembali)', investasiTransaksiId: 'inv-tx-3', investasiTipe: 'tukar', investasiPeran: 'pokok', deleted: false },
+  { id: 'txinv3', jumlah: 40000, jenis: 'pemasukan', kategoriId: 'k10', akunId: 'a1', tanggal: '2026-12-11', jam: '11:00', catatan: 'Untung jual Emas', investasiTransaksiId: 'inv-tx-2', investasiTipe: 'jual', investasiPeran: 'hasil', deleted: false },
+  { id: 'txinv2', jumlah: 200000, jenis: 'pemasukan', kategoriId: 'k8', akunId: 'a1', tanggal: '2026-12-11', jam: '11:00', catatan: 'Emas · 0,2 gram (modal kembali)', investasiTransaksiId: 'inv-tx-2', investasiTipe: 'jual', investasiPeran: 'pokok', deleted: false },
+  { id: 'txinv1', jumlah: 800000, jenis: 'pengeluaran', kategoriId: 'k7', akunId: 'a1', tanggal: '2026-12-10', jam: '10:00', catatan: 'Emas · 0,8 gram', investasiTransaksiId: 'inv-tx-1', investasiTipe: 'beli', investasiPeran: 'pokok', deleted: false },
   { id: 'tx9', jumlah: 12500000, jenis: 'pemasukan', kategoriId: 'k5', akunId: 'a1', tanggal: '2026-12-01', catatan: 'Gaji bulan Desember', deleted: false },
   { id: 'tx10', jumlah: 450000, jenis: 'pengeluaran', kategoriId: 'k1', akunId: 'a1', tanggal: '2026-12-05', catatan: 'Belanja dapur mingguan', deleted: false },
   { id: 'tx7', jumlah: 1500000, jenis: 'pengeluaran', kategoriId: 'k4', akunId: 'a1', utangId: 'u1', pembayaranUtangId: 'demo_bayar_tx7', tanggal: '2026-12-08', catatan: 'Bayar cicilan Kredit Motor Honda', deleted: false },

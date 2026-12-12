@@ -3,6 +3,7 @@ import { formatRupiah, tanggalPendek } from '../../lib/format.js'
 import { useBahasa } from '../../lib/i18n.js'
 import { hitungAnalisis, muatWajib, simpanWajib } from './analisisKeuangan.js'
 import { ambilRasioKurs, bacaBasisMataUang } from '../../lib/kurs.js'
+import { useInvestasiList } from '../investasi/useInvestasiList.js'
 
 // Empat kelompok kartu analisis deskriptif di tab Statistik: Posisi, Arus
 // Kas, Ketahanan, Beban Utang (+ kendali tercatat di kartu Beban). Setiap
@@ -59,10 +60,11 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
   const { t: tr } = useBahasa()
   const [buka, setBuka] = useState('')
   const [wajibOverrides, setWajibOverrides] = useState(() => muatWajib(uid))
+  const { aset: investasiList } = useInvestasiList(uid)
 
   const hasil = useMemo(
     () => hitungAnalisis({
-      transaksi, akunList, utangList, kategoriList, wajibOverrides,
+      transaksi, akunList, utangList, kategoriList, wajibOverrides, investasiList,
       // Snapshot kurs per transaksi sama seperti Statistik: nominal
       // dinormalkan ke basis aktif dengan rasio snapshotnya, bukan
       // dicampur apa adanya bila basis transaksi lama berbeda.
@@ -73,7 +75,7 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
         return Number.isFinite(rasio) ? (Number(t.jumlah) || 0) * rasio : Number(t.jumlah) || 0
       },
     }),
-    [transaksi, akunList, utangList, kategoriList, wajibOverrides],
+    [transaksi, akunList, utangList, kategoriList, wajibOverrides, investasiList],
   )
   const { cakupan, posisi, arus, ketahanan, beban, kendali } = hasil
   const toggle = (id) => setBuka((kini) => (kini === id ? '' : id))
@@ -112,6 +114,7 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
               <dl className="space-y-1.5 text-xs font-medium text-slate-600">
                 <BarisKomponen label={tr('komponen_total_saldo')} nilai={rpTanda(posisi.saldo)} kelasNilai={kelasTanda(posisi.saldo)} />
                 <BarisKomponen label={`+ ${tr('komponen_piutang')}`} nilai={formatRupiah(posisi.piutang)} kelasNilai="text-incomeText" />
+                <BarisKomponen label={`+ ${tr('komponen_investasi')}`} nilai={formatRupiah(posisi.investasi || 0)} kelasNilai="text-incomeText" />
                 <BarisKomponen label={`− ${tr('komponen_utang')}`} nilai={formatRupiah(posisi.utang)} kelasNilai="text-expenseText" />
                 {posisi.piutangLewatTempo > 0 && (
                   <BarisKomponen

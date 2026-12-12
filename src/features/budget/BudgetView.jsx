@@ -18,6 +18,7 @@ import ZeroBasedPanel from './ZeroBasedPanel.jsx'
 import FormBudgetModal from './FormBudgetModal.jsx'
 import KategoriPanel from './KategoriPanel.jsx'
 import RekeningPanel from './RekeningPanel.jsx'
+import InvestasiPanel from '../investasi/InvestasiPanel.jsx'
 
 function rangeBulan(tahun, bulanIdx) {
   const awal = new Date(tahun, bulanIdx, 1)
@@ -118,6 +119,8 @@ export default function BudgetView({ user, indikatorSync = null }) {
         setModal({ open: true, edit: null })
       } else if (sub === 'kategori') {
         window.dispatchEvent(new CustomEvent('myduit:kategori-add'))
+      } else if (sub === 'investasi') {
+        window.dispatchEvent(new CustomEvent('myduit:investasi-add'))
       } else {
         window.dispatchEvent(new CustomEvent('myduit:buka-tambah-rekening'))
       }
@@ -152,6 +155,13 @@ export default function BudgetView({ user, indikatorSync = null }) {
       window.removeEventListener('myduit:budget-add-budget', onTambahBudget)
     }
   }, [sub])
+
+  // Ringkasan investasi di Rekening menaut ke sub-menu keempat.
+  useEffect(() => {
+    const handler = () => setSub('investasi')
+    window.addEventListener('myduit:buka-investasi', handler)
+    return () => window.removeEventListener('myduit:buka-investasi', handler)
+  }, [])
 
   // RekeningPanel baru mount SETELAH sub-tab berganti, jadi event buka modal
   // ditunda sampai sub-tab 'rekening' aktif (kalau tidak, eventnya hilang
@@ -288,15 +298,15 @@ export default function BudgetView({ user, indikatorSync = null }) {
           <span className="material-symbols-outlined icon-lg" style={{ fontVariationSettings: "'FILL' 1" }}>savings</span>
         </div>
         <h2 className="brand-title-embossed truncate font-display text-xl font-extrabold leading-tight">
-          {sub === 'budget' ? tr('nav_budget') : sub === 'kategori' ? tr('kategori') : tr('rekening')}
+          {sub === 'budget' ? tr('nav_budget') : sub === 'kategori' ? tr('kategori') : sub === 'investasi' ? tr('investasi_judul') : tr('rekening')}
         </h2>
         </div>
         <div className="ml-auto">{indikatorSync}</div>
       </header>
 
       {/* Sub-tab toggle pill (Rekening | Budget | Kategori) — Tactile Segmented Track */}
-      <div className="mb-3 px-1">
-        <div className="clay-segmented-track">
+      <div className="mb-3">
+        <div className="clay-segmented-track subtab-4">
           <button
             type="button"
             onClick={() => setSub('rekening')}
@@ -304,7 +314,7 @@ export default function BudgetView({ user, indikatorSync = null }) {
             className={`clay-segment-item ${sub === 'rekening' ? 'is-active' : ''}`}
           >
             <span className="material-symbols-outlined icon-sm" style={{ fontVariationSettings: sub === 'rekening' ? "'FILL' 1" : "'FILL' 0" }}>wallet</span>
-            {tr('rekening')}
+            <span className="subtab-label">{tr('rekening')}</span>
           </button>
           <button
             type="button"
@@ -313,7 +323,7 @@ export default function BudgetView({ user, indikatorSync = null }) {
             className={`clay-segment-item ${sub === 'budget' ? 'is-active' : ''}`}
           >
             <span className="material-symbols-outlined icon-sm" style={{ fontVariationSettings: sub === 'budget' ? "'FILL' 1" : "'FILL' 0" }}>savings</span>
-            {tr('nav_budget')}
+            <span className="subtab-label">{tr('nav_budget')}</span>
           </button>
           <button
             type="button"
@@ -322,7 +332,17 @@ export default function BudgetView({ user, indikatorSync = null }) {
             className={`clay-segment-item ${sub === 'kategori' ? 'is-active' : ''}`}
           >
             <span className="material-symbols-outlined icon-sm" style={{ fontVariationSettings: sub === 'kategori' ? "'FILL' 1" : "'FILL' 0" }}>category</span>
-            {tr('kategori')}
+            <span className="subtab-label">{tr('kategori')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSub('investasi')}
+            aria-pressed={sub === 'investasi'}
+            data-subtab="investasi"
+            className={`clay-segment-item ${sub === 'investasi' ? 'is-active' : ''}`}
+          >
+            <span className="material-symbols-outlined icon-sm" style={{ fontVariationSettings: sub === 'investasi' ? "'FILL' 1" : "'FILL' 0" }}>trending_up</span>
+            <span className="subtab-label">{tr('investasi_judul')}</span>
           </button>
         </div>
       </div>
@@ -334,6 +354,10 @@ export default function BudgetView({ user, indikatorSync = null }) {
       ) : sub === 'kategori' ? (
         <div key="sub-kategori" className="view-panel-enter">
           <KategoriPanel uid={uid} kategoriList={kategoriList} />
+        </div>
+      ) : sub === 'investasi' ? (
+        <div key="sub-investasi" className="view-panel-enter">
+          <InvestasiPanel uid={uid} akunList={akunList} />
         </div>
       ) : (
         <div key="sub-budget" className="view-panel-enter">

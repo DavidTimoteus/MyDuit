@@ -29,6 +29,8 @@ export async function petakanBackup(data, userId) {
   const idTx = await peta('transaksi', data.transaksi)
   const idBayar = await peta('pembayaranUtang', data.pembayaranUtang)
   const idBudget = await peta('budget', data.budget)
+  const idAsetInv = await peta('investasiAset', data.investasiAset)
+  const idInvTx = await peta('investasiTransaksi', data.investasiTransaksi)
   const hapus = (d) => (d.deleted ? '1970-01-01T00:00:00.000Z' : null)
   const transaksi = (data.transaksi || []).filter((d) => Math.round(d.jumlah || 0) > 0).map((d) => ({
     id: idTx.get(d.id), user_id: userId,
@@ -42,6 +44,8 @@ export async function petakanBackup(data, userId) {
     kategori_id: ['pindah', 'pindah saldo'].includes(d.jenis) ? null : d.kategoriId ? idKategori.get(d.kategoriId) || null : null,
     utang_id: d.utangId ? idUtang.get(d.utangId) || null : null,
     pembayaran_utang_id: d.pembayaranUtangId ? idBayar.get(d.pembayaranUtangId) || null : null,
+    investasi_transaksi_id: d.investasiTransaksiId ? idInvTx.get(d.investasiTransaksiId) || null : null,
+    investasi_tipe: d.investasiTipe || null, investasi_peran: d.investasiPeran || null,
     tanggal: d.tanggal, jam: d.jam || '00:00', catatan: d.catatan || '',
     ref_struk: String(d.refStruk || '').trim().slice(0, 40) || null,
     deleted_at: hapus(d),
@@ -88,6 +92,33 @@ export async function petakanBackup(data, userId) {
         jumlah, kredit, potongan: kredit - jumlah, tanggal: d.tanggal, jam: d.jam || '00:00', deleted_at: hapus(d),
       }
     }),
+    investasi_aset: (data.investasiAset || []).map((d) => ({
+      id: idAsetInv.get(d.id), user_id: userId, nama: d.nama || 'Investasi',
+      jenis: d.jenis || 'lainnya', satuan: d.satuan || 'unit',
+      jumlah: Number(d.jumlah) || 0, modal_total: Math.round(d.modalTotal || 0),
+      harga_sekarang: Math.round(d.hargaSekarang || 0), deleted_at: hapus(d),
+    })),
+    investasi_transaksi: (data.investasiTransaksi || []).map((d) => ({
+      id: idInvTx.get(d.id), user_id: userId,
+      aset_id: idAsetInv.get(d.asetId) || null,
+      aset_tujuan_id: d.asetTujuanId ? idAsetInv.get(d.asetTujuanId) || null : null,
+      akun_id: (d.akunId && idAkun.get(d.akunId)) || null,
+      tipe: d.tipe, jumlah_satuan: Number(d.jumlahSatuan) || 0,
+      harga_per_satuan: Math.round(d.hargaPerSatuan || 0),
+      nilai_transaksi: Math.round(d.nilaiTransaksi || 0),
+      jumlah_tujuan: d.jumlahTujuan == null ? null : Number(d.jumlahTujuan),
+      harga_tujuan: d.hargaTujuan == null ? null : Math.round(d.hargaTujuan),
+      nilai_tujuan: d.nilaiTujuan == null ? null : Math.round(d.nilaiTujuan),
+      fee: Math.round(d.fee || 0),
+      modal_terlepas: d.modalTerlepas == null ? null : Math.round(d.modalTerlepas),
+      untung_rugi: d.untungRugiTerealisasi == null ? null : Math.round(d.untungRugiTerealisasi),
+      tanggal: d.tanggal, jam: d.jam || '00:00',
+      transaksi_pokok_id: d.transaksiPokokId ? idTx.get(d.transaksiPokokId) || null : null,
+      transaksi_pokok_tujuan_id: d.transaksiPokokTujuanId ? idTx.get(d.transaksiPokokTujuanId) || null : null,
+      transaksi_fee_id: d.transaksiFeeId ? idTx.get(d.transaksiFeeId) || null : null,
+      transaksi_hasil_id: d.transaksiHasilId ? idTx.get(d.transaksiHasilId) || null : null,
+      deleted_at: hapus(d),
+    })),
     // Firestore: bulan 0-11. Postgres: teks YYYY-MM dengan bulan 01-12.
     // Baris tanpa kategori/bulan valid dibuang dan dilaporkan verifikasiImpor,
     // bukan dikirim untuk ditolak constraint di tengah impor.
@@ -166,6 +197,10 @@ export function laporanImpor(data) {
     // (utang/akun sama bila keduanya ada, status hapus sama, tautan balik
     // cocok). Pasangan tak cocok yang lolos tautkan membuat hapus
     // pembayaran selamanya konflik di server (guard 0028/0029).
+    investasiMenggantung: aktif(data.investasiTransaksi).filter((t) =>
+      !t.asetId || !idAda(data.investasiAset).has(t.asetId)
+      || (t.asetTujuanId && !idAda(data.investasiAset).has(t.asetTujuanId))
+      || !t.akunId || !akunAda.has(t.akunId)).length,
     pembayaranPasanganTidakCocok: (data.pembayaranUtang || []).filter((b) => {
       const tx = (data.transaksi || []).find((t) => t.id === b.transaksiId)
       if (!tx) return false
@@ -220,6 +255,13 @@ export function verifikasiImpor(data, baris) {
   if (laporan.pembayaranPasanganTidakCocok) {
     masalah.push(tr('impor_masalah_bayar_pasangan', { n: laporan.pembayaranPasanganTidakCocok }))
   }
+  if (laporan.investasiMenggantung) {
+    masalah.push(tr('impor_masalah_investasi', { n: laporan.investasiMenggantung }))
+  }
+  if (aktif(baris.investasi_aset).length !== aktif(data.investasiAset).length
+      || aktif(baris.investasi_transaksi).length !== aktif(data.investasiTransaksi).length) {
+    masalah.push(tr('impor_masalah_investasi', { n: Math.abs(aktif(data.investasiTransaksi).length - aktif(baris.investasi_transaksi).length) }))
+  }
   if (aktif(baris.budget).length !== aktif(data.budget).length) {
     masalah.push(tr('impor_masalah_budget'))
   }
@@ -258,6 +300,19 @@ export async function imporBackupKeSupabase(adaptor, baris, masalah = []) {
   for (const tabel of ['akun', 'kategori', 'utang']) {
     await adaptor.imporBaris(tabel, baris[tabel])
   }
+  // Investasi dua tahap (0043): aset + transaksi investasi tanpa tautan
+  // baris tunai dulu (FK transaksi.investasi_transaksi_id), tautan
+  // transaksi_*_id dipasang sesudah baris transaksi masuk.
+  if ((baris.investasi_aset || []).length) {
+    await adaptor.imporBaris('investasi_aset', baris.investasi_aset)
+  }
+  if ((baris.investasi_transaksi || []).length) {
+    const tanpaTautanInv = baris.investasi_transaksi.map((r) => ({
+      ...r, transaksi_pokok_id: null, transaksi_pokok_tujuan_id: null,
+      transaksi_fee_id: null, transaksi_hasil_id: null,
+    }))
+    await adaptor.imporBaris('investasi_transaksi', tanpaTautanInv)
+  }
   await adaptor.imporBaris(
     'transaksi',
     baris.transaksi.map(({ pembayaran_utang_id: _tautan, ...sisa }) => sisa),
@@ -268,6 +323,9 @@ export async function imporBackupKeSupabase(adaptor, baris, masalah = []) {
     if (tx.pembayaran_utang_id) {
       await adaptor.tautkanPembayaranImpor(tx.id, tx.pembayaran_utang_id)
     }
+  }
+  if ((baris.investasi_transaksi || []).length) {
+    await adaptor.imporBaris('investasi_transaksi', baris.investasi_transaksi)
   }
   // F-02: sesudah pembayaran masuk, server membangun ulang sisa_cache
   // utang dari total - kredit aktif; sisa payload tidak dipercaya.

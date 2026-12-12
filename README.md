@@ -56,6 +56,7 @@ dan setiap angka analisisnya bisa diaudit.**
 | --- | --- |
 | **Pencatatan** | Pemasukan, pengeluaran, pindah saldo; Catat Cepat satu baris; pindai struk OCR; impor mutasi CSV |
 | **Rekening & anggaran** | Anggaran zero-based + rollover, Sisa Aman Belanja + jatah harian, rekonsiliasi saldo, urutan kartu bisa diatur |
+| **Investasi** | Tab keempat di Rekening: beli/jual/tukar aset (emas, reksadana, saham, kripto, lainnya) harga manual; modal pindah kantong bukan belanja, fee/untung/rugi masuk arus, nilai aset komponen Posisi terpisah dari tunai |
 | **Utang & piutang** | Cicilan, pembayaran sebagian, potongan cicilan, piutang bersumber dana + tanggal diberikan, jatuh tempo opsional |
 | **Sinkronisasi** | Indikator status terlihat, antrean outbox, halaman konflik manual, pemeriksaan data |
 | **Laporan & data** | Laporan PDF, ekspor/impor cadangan JSON, hapus data/akun |

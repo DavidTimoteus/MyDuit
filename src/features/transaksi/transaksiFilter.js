@@ -1,6 +1,16 @@
 // Pure filter & page preservation evaluator on optimistic transaksi additions
 import { urutkanTransaksi } from './mergeRiwayat.js'
 
+// Chip jenis Transaksi: pokok investasi adalah modal pindah kantong,
+// bukan pemasukan/pengeluaran — hanya muncul di Semua + Investasi.
+// Fee/hasil investasi arus nyata, tetap di chip arus sesuai jenisnya.
+export function cocokJenisTransaksi(t, jenis) {
+  if (!jenis || jenis === 'semua') return true
+  if (jenis === 'investasi') return Boolean(t?.investasiTransaksiId)
+  if (t?.investasiPeran === 'pokok' || t?.investasiPeran === 'pokok_tujuan') return false
+  return t?.jenis === jenis
+}
+
 export function cocokPencarianTransaksi(t, keyword = '') {
   const kw = String(keyword || '').trim().toLowerCase()
   if (!kw) return true
