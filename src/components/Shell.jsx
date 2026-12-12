@@ -5,7 +5,7 @@ import ModulSkeleton from "./ModulSkeleton.jsx";
 import UserMenuSheet from "./UserMenuSheet.jsx";
 import SyncConflictPopup from "./SyncConflictPopup.jsx";
 import IndikatorSync from "./IndikatorSync.jsx";
-import { turunkanStatusSync } from "../lib/statusSync.js";
+import { alasanGagalSync, turunkanStatusSync } from "../lib/statusSync.js";
 import { IS_DEMO_UID } from "../lib/mockData.js";
 import { mintaStoragePersisten, statusBelumSync } from "../lib/outbox.js";
 import { bersihkanLokalSaatLogout } from "../lib/supabaseSync.js";
@@ -186,7 +186,7 @@ function SidebarInsightStatistik() {
   return (
     <div
       id="sidebarStatistikInsightCard"
-      className="view-panel-enter clay clay-card clay-key-blue mt-2 flex w-full min-w-0 flex-col gap-2 rounded-[18px] p-4"
+      className="view-panel-enter clay clay-card clay-key-blue mb-3 mt-2 flex w-full min-w-0 shrink-0 flex-col gap-2 rounded-[18px] p-4"
     >
       <div className="flex items-center gap-2">
         <span
@@ -250,7 +250,7 @@ function SidebarInsightBudget() {
   return (
     <div
       id="sidebarBudgetInsightCard"
-      className="view-panel-enter clay clay-card clay-key-blue mt-2 flex w-full min-w-0 flex-col gap-2 rounded-[18px] p-4"
+      className="view-panel-enter clay clay-card clay-key-blue mb-3 mt-2 flex w-full min-w-0 shrink-0 flex-col gap-2 rounded-[18px] p-4"
     >
       <div className="flex min-w-0 items-center gap-2">
         <span
@@ -330,7 +330,7 @@ function SidebarInsightUtang() {
   return (
     <div
       id="sidebarUtangInfoCard"
-      className="view-panel-enter clay clay-card clay-key-danger mt-2 flex w-full min-w-0 flex-col gap-2 rounded-[18px] p-4"
+      className="view-panel-enter clay clay-card clay-key-danger mb-3 mt-2 flex w-full min-w-0 shrink-0 flex-col gap-2 rounded-[18px] p-4"
     >
       <div className="flex items-center gap-2">
         <span
@@ -629,7 +629,7 @@ export default function Shell({ user }) {
   });
   const tampilIndikatorSync = demoSync || supabaseAktifSync;
   const [faktaSync, setFaktaSync] = useState({
-    pending: null, konflik: 0, berjalan: false, gagal: false,
+    pending: null, konflik: 0, berjalan: false, gagal: false, alasanGagal: null,
     gagalPeriksa: false, terakhirSync: null,
   });
   const segarkanFaktaSync = useCallback(async () => {
@@ -716,7 +716,12 @@ export default function Shell({ user }) {
       const sesi = await pastikanSesiSegar({
         url: cfg.url, anonKey: cfg.anonKey, sesi: sesiAwal || bacaSesi(),
       });
-      if (!sesi?.access_token) return;
+      if (!sesi?.access_token) {
+        // Sesi Supabase hilang/kedaluwarsa: sebut sebabnya, jangan diam
+        // (indikator gagal lama menetap dan terlihat seperti jaringan).
+        if (!demoSync) setFaktaSync((f) => ({ ...f, gagal: true, alasanGagal: "login" }));
+        return;
+      }
       // Profil cukup dipastikan sekali per user per perangkat (barisnya
       // tidak hilang sesudah dibuat); penanda persisten menghemat 1 RTT
       // berurutan sebelum push/pull di tiap buka aplikasi.
@@ -725,7 +730,7 @@ export default function Shell({ user }) {
         const siap = await pastikanProfil({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token, user: sesi.user }).then(() => true).catch(() => false);
         if (siap) { try { penyimpanan?.setItem(kunciProfil, "1"); } catch { /* sync tetap jalan */ } }
       }
-      setFaktaSync((f) => ({ ...f, berjalan: true, gagal: false }));
+      setFaktaSync((f) => ({ ...f, berjalan: true, gagal: false, alasanGagal: null }));
       const { sinkronSupabase } = await import("../lib/supabaseSync.js");
       const hasil = await cobaDenganBackoff(() => sinkronSupabase(
         buatAdaptorSupabase({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token }),
@@ -736,15 +741,20 @@ export default function Shell({ user }) {
         tidur: async (ms) => {
           setFaktaSync((f) => ({ ...f, berjalan: false }));
           await new Promise((r) => setTimeout(r, ms));
-          setFaktaSync((f) => ({ ...f, berjalan: true, gagal: false }));
+          setFaktaSync((f) => ({ ...f, berjalan: true, gagal: false, alasanGagal: null }));
         },
       });
       if (hasil.gagal) {
         // Push berhenti karena galat: jangan catat sebagai sync terakhir.
-        setFaktaSync((f) => ({ ...f, gagal: true }));
+        // Alasan sebenarnya ikut dicatat supaya panel detail tidak
+        // menuduh jaringan untuk semua sebab.
+        setFaktaSync((f) => ({
+          ...f, gagal: true,
+          alasanGagal: alasanGagalSync(hasil.gagal, { online: navigator.onLine }),
+        }));
       } else {
         tulisSyncTerakhir(penyimpanan, uidDariSesi(sesi));
-        setFaktaSync((f) => ({ ...f, gagal: false, terakhirSync: Date.now() }));
+        setFaktaSync((f) => ({ ...f, gagal: false, alasanGagal: null, terakhirSync: Date.now() }));
       }
       const idKonflik = (hasil.konflikTersimpan || []).map((k) => k.opId);
       if (idKonflik.some((id) => !konflikDikenalRef.current.has(id))) {
@@ -752,7 +762,10 @@ export default function Shell({ user }) {
       }
       konflikDikenalRef.current = new Set(idKonflik);
     } catch (e) {
-      setFaktaSync((f) => ({ ...f, gagal: true }));
+      setFaktaSync((f) => ({
+        ...f, gagal: true,
+        alasanGagal: alasanGagalSync(e, { online: navigator.onLine }),
+      }));
       // Gerbang versi migrasi: user harus tahu sinkronisasi ditahan
       // karena server belum lengkap, bukan gagal diam-diam.
       if (!toastMigrasiRef.current && String(e?.message || "").startsWith("MIGRASI_BELUM_LENGKAP")) {
@@ -1030,7 +1043,7 @@ export default function Shell({ user }) {
           </div>
           <div className="mx-1 h-px bg-slate-200/70"></div>
 
-          <nav className="-mx-1 mt-4 flex min-h-0 flex-1 flex-col gap-2 px-1">
+          <nav className="-mx-1 mt-4 flex shrink-0 flex-col gap-2 px-1">
             {TABS.map((item) => {
               const active = tab === item.id;
               return (
@@ -1060,7 +1073,7 @@ export default function Shell({ user }) {
           {tab === "budget" && <SidebarInsightBudget />}
           {tab === "utang" && <SidebarInsightUtang />}
 
-          <div className="mt-3 shrink-0 border-t border-slate-300/40 pt-3">
+          <div className="mt-auto shrink-0 border-t border-slate-300/40 pt-3">
             <div className="flex items-center gap-3 px-1">
               <button
                 type="button"

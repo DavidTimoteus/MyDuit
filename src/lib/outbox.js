@@ -154,9 +154,13 @@ const KODE_OP_DETERMINISTIK = new Set([
 // menabrak FK komposit/unik lolos klasifikasi dan di-retry selamanya.
 const KODE_OP_KONFLIK_DETERMINISTIK = new Set(['23503', '23505', '23P01'])
 export function galatOpDeterministik(galat) {
-  if (galat?.statusHttp === 400) return KODE_OP_DETERMINISTIK.has(galat?.kodeSupabase)
-  if (galat?.statusHttp === 409) return KODE_OP_KONFLIK_DETERMINISTIK.has(galat?.kodeSupabase)
-  return false
+  // Pemetaan HTTP PostgREST untuk kelas integritas bisa 400 atau 409
+  // tergantung jalur RPC; kode SQLSTATE-nya yang menentukan, bukan
+  // statusnya. Di luar 400/409 (auth, rate-limit, 5xx, jaringan)
+  // tetap retry: itu bukan keputusan user.
+  if (galat?.statusHttp !== 400 && galat?.statusHttp !== 409) return false
+  return KODE_OP_DETERMINISTIK.has(galat?.kodeSupabase)
+    || KODE_OP_KONFLIK_DETERMINISTIK.has(galat?.kodeSupabase)
 }
 export function keputusanHasilOp(hasil) {
   if (hasil?.status === 'ok' || hasil?.status === 'duplikat') return 'hapus'
@@ -231,6 +235,14 @@ export async function sinkronOutbox(uid, pengirim, pengirimBatch = null) {
       } catch (e) {
         if (e?.statusHttp === 404 || e?.kodeSupabase === 'PGRST202') {
           batchAktif = false; batchTidakAda = true
+          continue
+        }
+        // Batch ditolak deterministik (satu op racun menggagalkan RPC
+        // batch utuh sebelum hasil per-op kembali): jangan retry batch
+        // yang sama selamanya. Turun ke sekuensial untuk segmen ini —
+        // op racun jadi konflik manual, op lain tetap terkirim.
+        if (galatOpDeterministik(e)) {
+          batchAktif = false
           continue
         }
         return { terkirim, konflik, gagal: e, sisa: ops.length - terkirim }

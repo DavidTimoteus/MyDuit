@@ -56,6 +56,12 @@ export default function IndikatorSync({
       })
     : null;
   const bisaCobaLagi = onCobaLagi && ["gagal", "menunggu"].includes(status.keadaan);
+  // Gagal: detail menyebut sebab sebenarnya (login/migrasi/server/
+  // ditolak/jaringan) + langkah berikutnya, bukan tuduhan jaringan
+  // untuk semua galat. Alasan diturunkan di lib/statusSync.js.
+  const kunciDetail = status.keadaan === "gagal"
+    ? `status_sync_detail_gagal_${(status.alasanGagal || "tidak-diketahui").replace("-", "_")}`
+    : tampilan.detail;
   const sidebar = varian === "sidebar";
 
   return (
@@ -90,7 +96,7 @@ export default function IndikatorSync({
             </span>
             {label}
           </p>
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{tr(tampilan.detail)}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{tr(kunciDetail)}</p>
           {status.keadaan !== "demo" && (
             <dl className="mt-3 space-y-1 text-xs font-semibold text-slate-700">
               <div>{tr("status_sync_menunggu_n", { n: status.pending ?? "—" })}</div>

@@ -1378,7 +1378,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
               <p className="mt-0.5 text-xs text-textSecondary">
                 {tr(mode === "bulanan" ? "analisis_temuan" : "analisis_temuan_tahun", { n: saran.length })}
               </p>
-              <p className="mt-0.5 text-[11px] text-textSecondary">{tr("analisis_edukasi_label")}</p>
+              <p className="mt-0.5 text-[11px] italic leading-relaxed text-textSecondary">{tr("analisis_edukasi_label")}</p>
             </div>
           </div>
           <ul className="divide-y divide-slate-200/60">
@@ -1398,10 +1398,10 @@ export default function StatistikView({ user, indikatorSync = null }) {
                   {"info"}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[13px] font-semibold leading-snug text-slate-800">
+                  <p className="text-sm font-extrabold leading-snug text-slate-800">
                     {s_.judul}
                   </p>
-                  <p className="mt-0.5 text-[12px] leading-relaxed text-slate-500">
+                  <p className="mt-0.5 text-[12px] leading-relaxed text-slate-600">
                     {s_.detail}
                   </p>
                 </div>

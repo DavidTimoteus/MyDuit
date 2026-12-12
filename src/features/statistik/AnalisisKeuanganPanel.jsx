@@ -13,25 +13,29 @@ const persen = (v) => (v === null || v === undefined ? '—' : `${(v * 100).toFi
 const desimal = (v) => (v === null || v === undefined ? '—' : v.toFixed(1).replace('.', ','))
 const rpTanda = (n) => (n < 0 ? `−${formatRupiah(Math.abs(n))}` : formatRupiah(n))
 
-function BarisKomponen({ label, nilai }) {
+// Hierarki baca sekilas: label biasa, nilai komponen tebal mono;
+// warna nilai mengikuti makna (hijau masuk/positif, merah keluar/
+// negatif, slate netral) — bukan warna saja, tanda +/− tetap ada.
+function BarisKomponen({ label, nilai, kelasNilai = 'text-slate-800' }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <dt className="min-w-0">{label}</dt>
-      <dd className="shrink-0 font-mono font-extrabold text-slate-800 tabular-nums">{nilai}</dd>
+      <dt className="min-w-0 font-medium text-slate-600">{label}</dt>
+      <dd className={`shrink-0 font-mono font-extrabold tabular-nums ${kelasNilai}`}>{nilai}</dd>
     </div>
   )
 }
+const kelasTanda = (n) => (n === null || n === undefined ? 'text-slate-500' : n < 0 ? 'text-expenseText' : 'text-incomeText')
 
-function Kartu({ id, ikon, judul, angkaUtama, subjudul, buka, onToggle, tr, children, detail }) {
+function Kartu({ id, ikon, judul, angkaUtama, kelasAngka = 'text-slate-900', subjudul, buka, onToggle, tr, children, detail }) {
   return (
     <article className="clay clay-card clay-key-primary min-w-0 overflow-hidden" data-analisis-kartu={id}>
       <div className="px-4 py-3.5">
         <div className="mb-1.5 flex items-center gap-2">
           <span className="material-symbols-outlined icon-md text-primary" aria-hidden="true">{ikon}</span>
-          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">{judul}</h4>
+          <h4 className="font-display text-[13px] font-extrabold uppercase tracking-wider text-slate-700">{judul}</h4>
         </div>
-        <p className="font-mono text-xl font-black tracking-tight text-slate-900 tabular-nums">{angkaUtama}</p>
-        <p className="mt-0.5 text-xs font-medium text-textSecondary">{subjudul}</p>
+        <p className={`font-mono text-[26px] font-black leading-tight tracking-tight tabular-nums ${kelasAngka}`}>{angkaUtama}</p>
+        <p className="mt-0.5 text-xs font-bold text-slate-600">{subjudul}</p>
         {children}
         <button
           type="button"
@@ -73,8 +77,8 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
   return (
     <section aria-label={tr('analisis_keuangan')} data-analisis-keuangan="1" className="space-y-3">
       <div className="px-1">
-        <p className="text-xs leading-relaxed font-medium text-slate-600">{tr('analisis_edukasi_label')}</p>
-        <p className="mt-1 text-[11px] font-semibold text-slate-500">
+        <p className="text-[13px] leading-relaxed font-semibold text-slate-700">{tr('analisis_edukasi_label')}</p>
+        <p className="mt-1 text-[11px] italic font-medium text-slate-500">
           {cakupan.dari
             ? tr('analisis_cakupan', {
                 dari: tanggalPendek(cakupan.dari),
@@ -88,15 +92,15 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Kartu
           id="posisi" ikon="account_balance" judul={tr('posisi_judul')}
-          angkaUtama={rpTanda(posisi.kekayaanBersih)} subjudul={tr('kekayaan_bersih')}
+          angkaUtama={rpTanda(posisi.kekayaanBersih)} kelasAngka={kelasTanda(posisi.kekayaanBersih)} subjudul={tr('kekayaan_bersih')}
           buka={buka === 'posisi'} onToggle={() => toggle('posisi')} tr={tr}
           detail={(
             <>
-              <p className="mb-2 text-[11px] leading-relaxed font-medium text-slate-500">{tr('posisi_rumus')}</p>
+              <p className="mb-2 text-[11px] italic leading-relaxed font-medium text-slate-500">{tr('posisi_rumus')}</p>
               <dl className="space-y-1.5 text-xs font-medium text-slate-600">
-                <BarisKomponen label={tr('komponen_total_saldo')} nilai={rpTanda(posisi.saldo)} />
-                <BarisKomponen label={`+ ${tr('komponen_piutang')}`} nilai={formatRupiah(posisi.piutang)} />
-                <BarisKomponen label={`− ${tr('komponen_utang')}`} nilai={formatRupiah(posisi.utang)} />
+                <BarisKomponen label={tr('komponen_total_saldo')} nilai={rpTanda(posisi.saldo)} kelasNilai={kelasTanda(posisi.saldo)} />
+                <BarisKomponen label={`+ ${tr('komponen_piutang')}`} nilai={formatRupiah(posisi.piutang)} kelasNilai="text-incomeText" />
+                <BarisKomponen label={`− ${tr('komponen_utang')}`} nilai={formatRupiah(posisi.utang)} kelasNilai="text-expenseText" />
               </dl>
               <h5 className="mt-3 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
                 {tr('posisi_tren_judul')}
@@ -107,26 +111,26 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
                     <span className="w-16 shrink-0">{labelBulan(t.bulan)}</span>
                     <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
                       <span
-                        className="progress-bar-fill block h-full rounded-full bg-primary"
+                        className={`progress-bar-fill block h-full rounded-full ${t.nilai < 0 ? 'bg-danger' : 'bg-primary'}`}
                         style={{ width: `${Math.round((Math.abs(t.nilai) / maksTren) * 100)}%` }}
                       />
                     </span>
-                    <span className="shrink-0 font-mono font-bold text-slate-800 tabular-nums">{rpTanda(t.nilai)}</span>
+                    <span className={`shrink-0 font-mono font-bold tabular-nums ${kelasTanda(t.nilai)}`}>{rpTanda(t.nilai)}</span>
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 text-[11px] leading-relaxed font-medium text-slate-500">{tr('posisi_tren_catatan')}</p>
+              <p className="mt-2 text-[11px] italic leading-relaxed font-medium text-slate-500">{tr('posisi_tren_catatan')}</p>
             </>
           )}
         />
 
         <Kartu
           id="arus" ikon="swap_horiz" judul={tr('arus_judul')}
-          angkaUtama={persen(arus.tren[3].rate)} subjudul={tr('savings_rate_label')}
+          angkaUtama={persen(arus.tren[3].rate)} kelasAngka={kelasTanda(arus.tren[3].rate)} subjudul={tr('savings_rate_label')}
           buka={buka === 'arus'} onToggle={() => toggle('arus')} tr={tr}
           detail={(
             <>
-              <p className="mb-2 text-[11px] leading-relaxed font-medium text-slate-500">{tr('arus_rumus')}</p>
+              <p className="mb-2 text-[11px] italic leading-relaxed font-medium text-slate-500">{tr('arus_rumus')}</p>
               <dl className="space-y-1.5 text-xs font-medium text-slate-600">
                 {[3, 6, 12].map((n) => (
                   <BarisKomponen
@@ -136,27 +140,27 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
                       pemasukan: formatRupiah(arus.tren[n].pemasukan),
                       konsumsi: formatRupiah(arus.tren[n].konsumsi),
                     })}`}
-                    nilai={persen(arus.tren[n].rate)}
+                    nilai={persen(arus.tren[n].rate)} kelasNilai={kelasTanda(arus.tren[n].rate)}
                   />
                 ))}
-                <BarisKomponen label={tr('biaya_keuangan_label')} nilai={formatRupiah(arus.tren[3].biaya)} />
+                <BarisKomponen label={tr('biaya_keuangan_label')} nilai={formatRupiah(arus.tren[3].biaya)} kelasNilai="text-expenseText" />
                 <BarisKomponen
                   label={tr('neraca_label')}
                   nilai={`${formatRupiah(arus.tren[3].neracaMasuk)} / ${formatRupiah(arus.tren[3].neracaKeluar)}`}
                 />
               </dl>
-              <p className="mt-2 text-[11px] leading-relaxed font-medium text-slate-500">{tr('biaya_keuangan_catatan')}</p>
+              <p className="mt-2 text-[11px] italic leading-relaxed font-medium text-slate-500">{tr('biaya_keuangan_catatan')}</p>
               <p className="mt-2 text-xs font-semibold text-slate-700">
                 {arus.baseline === null
                   ? tr('arus_baseline_kosong')
                   : tr('arus_baseline', { nominal: formatRupiah(arus.baseline) })}
               </p>
               {arus.baseline !== null && (
-                <p className="mt-0.5 text-[11px] leading-relaxed font-medium text-slate-500">
+                <p className="mt-0.5 text-[11px] italic leading-relaxed font-medium text-slate-500">
                   {tr('arus_baseline_detail', { n: arus.baselineBulan.length })}
                 </p>
               )}
-              <p className="mt-2 text-[11px] leading-relaxed font-medium text-slate-500">
+              <p className="mt-2 text-[11px] italic leading-relaxed font-medium text-slate-500">
                 {tr('kewajiban_pasti_detail', {
                   bulanIni: formatRupiah(arus.kewajibanBulanIni),
                   bulanDepan: formatRupiah(arus.kewajibanBulanDepan),
@@ -169,16 +173,16 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
         <Kartu
           id="ketahanan" ikon="savings" judul={tr('ketahanan_judul')}
           angkaUtama={ketahanan.bulan === null ? '—' : tr('dana_darurat_bulan', { n: desimal(ketahanan.bulan) })}
-          subjudul={tr('dana_darurat_label')}
+          kelasAngka={ketahanan.bulan === null ? 'text-slate-500' : 'text-incomeText'} subjudul={tr('dana_darurat_label')}
           buka={buka === 'ketahanan'} onToggle={() => toggle('ketahanan')} tr={tr}
           detail={(
             <>
-              <p className="mb-2 text-[11px] leading-relaxed font-medium text-slate-500">{tr('ketahanan_rumus')}</p>
+              <p className="mb-2 text-[11px] italic leading-relaxed font-medium text-slate-500">{tr('ketahanan_rumus')}</p>
               {ketahanan.wajibBulanan === null ? (
                 <p className="text-xs font-semibold text-slate-700">{tr('wajib_belum_cukup')}</p>
               ) : (
                 <dl className="space-y-1.5 text-xs font-medium text-slate-600">
-                  <BarisKomponen label={tr('tunai_tercatat')} nilai={rpTanda(ketahanan.tunai)} />
+                  <BarisKomponen label={tr('tunai_tercatat')} nilai={rpTanda(ketahanan.tunai)} kelasNilai={kelasTanda(ketahanan.tunai)} />
                   <BarisKomponen label={tr('wajib_per_bulan')} nilai={formatRupiah(ketahanan.wajibBulanan)} />
                   <BarisKomponen
                     label={ketahanan.periodeWajib.map(labelBulan).join(', ')}
@@ -186,7 +190,7 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
                   />
                 </dl>
               )}
-              <p className="mt-2 text-[11px] leading-relaxed font-medium text-slate-500">{tr('rentang_ojk_darurat')}</p>
+              <p className="mt-2 text-[11px] italic leading-relaxed font-medium text-slate-500">{tr('rentang_ojk_darurat')}</p>
               <h5 className="mt-3 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
                 {tr('kategori_wajib_judul')}
               </h5>
@@ -207,29 +211,29 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
                   </li>
                 ))}
               </ul>
-              <p className="mt-1.5 text-[11px] leading-relaxed font-medium text-slate-500">{tr('kategori_wajib_catatan')}</p>
+              <p className="mt-1.5 text-[11px] italic leading-relaxed font-medium text-slate-500">{tr('kategori_wajib_catatan')}</p>
             </>
           )}
         />
 
         <Kartu
           id="beban" ikon="payments" judul={tr('beban_judul')}
-          angkaUtama={persen(beban.rasio)} subjudul={tr('rasio_cicilan_label')}
+          angkaUtama={persen(beban.rasio)} kelasAngka={beban.rasio === null ? 'text-slate-500' : beban.rasio > 0.3 ? 'text-expenseText' : 'text-slate-900'} subjudul={tr('rasio_cicilan_label')}
           buka={buka === 'beban'} onToggle={() => toggle('beban')} tr={tr}
           detail={(
             <>
-              <p className="mb-2 text-[11px] leading-relaxed font-medium text-slate-500">{tr('beban_rumus')}</p>
+              <p className="mb-2 text-[11px] italic leading-relaxed font-medium text-slate-500">{tr('beban_rumus')}</p>
               {beban.rasio === null ? (
                 <p className="text-xs font-semibold text-slate-700">{tr('rasio_belum_cukup')}</p>
               ) : (
                 <dl className="space-y-1.5 text-xs font-medium text-slate-600">
-                  <BarisKomponen label={tr('cicilan_per_bulan_label')} nilai={formatRupiah(beban.cicilanBulanan)} />
-                  <BarisKomponen label={tr('penghasilan_tercatat_rata')} nilai={formatRupiah(beban.penghasilanRata)} />
+                  <BarisKomponen label={tr('cicilan_per_bulan_label')} nilai={formatRupiah(beban.cicilanBulanan)} kelasNilai="text-expenseText" />
+                  <BarisKomponen label={tr('penghasilan_tercatat_rata')} nilai={formatRupiah(beban.penghasilanRata)} kelasNilai="text-incomeText" />
                   <BarisKomponen label={beban.periodePenghasilan.map(labelBulan).join(', ')} nilai={persen(beban.rasio)} />
                 </dl>
               )}
-              <p className="mt-2 text-[11px] leading-relaxed font-medium text-slate-500">{tr('batas_atas_ojk')}</p>
-              <p className="mt-1.5 text-[11px] leading-relaxed font-medium text-slate-500">
+              <p className="mt-2 text-[11px] italic leading-relaxed font-medium text-slate-500">{tr('batas_atas_ojk')}</p>
+              <p className="mt-1.5 text-[11px] italic leading-relaxed font-medium text-slate-500">
                 {beban.konsumtifTerdeteksi.length
                   ? tr('konsumtif_terdeteksi', {
                       daftar: beban.konsumtifTerdeteksi.join(', '),
@@ -238,7 +242,7 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
                   : tr('konsumtif_tidak_terdeteksi')}
               </p>
               {beban.utangTanpaCicilanJumlah > 0 && (
-                <p className="mt-1.5 text-[11px] leading-relaxed font-medium text-slate-500">
+                <p className="mt-1.5 text-[11px] italic leading-relaxed font-medium text-slate-500">
                   {tr('utang_tanpa_cicilan_detail', {
                     n: beban.utangTanpaCicilanJumlah,
                     nominal: formatRupiah(beban.utangTanpaCicilanSisa),
