@@ -145,7 +145,7 @@ const BarisUtangMobile = memo(function BarisUtangMobile({ t, terbuka, onToggle, 
   )
 })
 
-export default function UtangMobile({ ringkasan, terurut, filter, setFilter, sembunyiLunas = false, setSembunyiLunas, onBayar, onLunasin, onEdit, onHapus }) {
+export default function UtangMobile({ indikatorSync = null, ringkasan, terurut, filter, setFilter, sembunyiLunas = false, setSembunyiLunas, onBayar, onLunasin, onEdit, onHapus }) {
   const { t: tr } = useBahasa()
   const [terbukaId, setTerbukaId] = useState(null)
   useKursVersi()
@@ -156,12 +156,14 @@ export default function UtangMobile({ ringkasan, terurut, filter, setFilter, sem
   ]
   return (
     <div className="view-panel-enter flex flex-col pb-28 pt-2 md:hidden">
-      <header className="flex items-center justify-between pb-2">
+      <header className="flex items-center justify-between gap-2 pb-2">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="clay-icon-tile clay-key-danger solid-danger flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white"><span className="material-symbols-outlined icon-lg" style={{ fontVariationSettings: "'FILL' 1" }}>handshake</span></div>
-          <h2 className="brand-title-embossed font-display text-2xl font-extrabold leading-tight">{tr('utang_cicilan_judul')}</h2>
+          <div className="clay-icon-tile clay-key-danger solid-danger hidden h-9 w-9 min-[340px]:flex shrink-0 items-center justify-center rounded-2xl text-white min-[380px]:h-10 min-[380px]:w-10"><span className="material-symbols-outlined icon-lg" style={{ fontVariationSettings: "'FILL' 1" }}>handshake</span></div>
+          <h2 className="brand-title-embossed truncate font-display text-lg font-extrabold leading-tight min-[340px]:text-xl min-[380px]:text-2xl">{tr('utang_cicilan_judul')}</h2>
         </div>
-        <span className="neu-inset shrink-0 rounded-full bg-[#E5E5E5] px-3 py-1 text-xs font-bold text-danger">{tr('item_aktif_count', { n: ringkasan.aktifCount })}</span>
+        {/* Badge "N aktif" lama digabung: angkanya sudah tampil di strip
+            ringkasan TOTAL di bawah judul; kanan judul kini chip sync. */}
+        {indikatorSync}
       </header>
 
       {/* Ringkasan 1 strip */}

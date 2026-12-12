@@ -220,7 +220,7 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
   )
 })
 
-export default function UtangView({ user }) {
+export default function UtangView({ user, indikatorSync = null }) {
   const { t: tr, bahasa } = useBahasa()
   // `tr` dari useBahasa() dibuat ulang tiap render; turunkan fungsi stabil yang
   // hanya berubah saat bahasa berubah supaya useMemo/effect tidak jalan sia-sia.
@@ -313,6 +313,7 @@ export default function UtangView({ user }) {
           Desain berbeda dari desktop dengan sengaja: di mobile layar sempit,
           jadi daftar memakai penggal supaya seluruh layar pas tanpa scroll. */}
       <UtangMobile
+        indikatorSync={indikatorSync}
         ringkasan={ringkasan}
         terurut={terurut}
         filter={filter}

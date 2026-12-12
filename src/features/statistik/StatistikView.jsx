@@ -109,7 +109,7 @@ function cariPuncakHari(harian, kunci) {
 // deterministik, tanpa jaringan, tanpa kunci API, tanpa kondisi acak. Hasilnya
 // bisa diverifikasi user (tertanya "kenapa?" → aturan jelas) dan bisa
 // dit Says(assert) di test — sesuatu yang tidak bisa dijanjikan LLM.
-export default function StatistikView({ user }) {
+export default function StatistikView({ user, indikatorSync = null }) {
   const { t: tr, bahasa } = useBahasa();
   // `tr` dibuat ulang tiap render; versi stabil untuk useMemo (pola UtangView).
   const trStabil = useMemo(() => (kunci, params) => tTerjemah(kunci, params, bahasa), [bahasa]);
@@ -924,7 +924,7 @@ export default function StatistikView({ user }) {
                       bg-surface
                       pt-3 pb-2 mb-0
                       relative">
-        <header className="stat-header-mobile pb-2 md:hidden">
+        <header className="stat-header-mobile flex items-center justify-between gap-2 pb-2 md:hidden">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="clay-icon-tile clay-key-primary solid-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white">
               <span
@@ -934,8 +934,9 @@ export default function StatistikView({ user }) {
                 monitoring
               </span>
             </div>
-            <h2 className="brand-title-embossed font-display text-2xl font-extrabold leading-tight">{tr("nav_statistik")}</h2>
+            <h2 className="brand-title-embossed truncate font-display text-2xl font-extrabold leading-tight">{tr("nav_statistik")}</h2>
           </div>
+          {indikatorSync}
         </header>
 
         {/* Periode bar — segmented (Bulanan|Tahunan) + stepper */}

@@ -644,6 +644,16 @@ export default function Shell({ user }) {
     }));
   }, [demoSync, supabaseAktifSync, user.uid]);
   const statusSync = turunkanStatusSync({ online, demo: demoSync, ...faktaSync });
+  // Chip sync mobile: dirender tiap modul di kanan baris judulnya (bukan
+  // baris sendiri di atas judul). Desktop tetap di sidebar.
+  const indikatorSyncMobile = tampilIndikatorSync ? (
+    <IndikatorSync
+      status={statusSync}
+      terakhirSync={faktaSync.terakhirSync}
+      onCobaLagi={() => sinkronSupabaseAktif(null, "mutasi")}
+      onBukaKonflik={() => setHalamanKonflik(true)}
+    />
+  ) : null;
   const [backupOpen, setBackupOpen] = useState(false);
   const [halamanKonflik, setHalamanKonflik] = useState(false);
   useEffect(() => { segarkanFaktaSync(); }, [halamanKonflik, segarkanFaktaSync]);
@@ -1216,29 +1226,19 @@ export default function Shell({ user }) {
               </header>
             )}
 
-            {tampilIndikatorSync && (
-              <div className="flex justify-end pt-1.5 -mb-3 md:hidden">
-                <IndikatorSync
-                  status={statusSync}
-                  terakhirSync={faktaSync.terakhirSync}
-                  onCobaLagi={() => sinkronSupabaseAktif(null, "mutasi")}
-                  onBukaKonflik={() => setHalamanKonflik(true)}
-                />
-              </div>
-            )}
 
             {/* Konten modul aktif */}
             <Suspense fallback={<ModulSkeleton />}>
               {halamanKonflik ? (
                 <HalamanKonflik uid={user.uid} onKembali={() => setHalamanKonflik(false)} />
               ) : tab === "transaksi" ? (
-                <TransaksiView user={user} />
+                <TransaksiView user={user} indikatorSync={indikatorSyncMobile} />
               ) : tab === "budget" ? (
-                <BudgetView user={user} />
+                <BudgetView user={user} indikatorSync={indikatorSyncMobile} />
               ) : tab === "utang" ? (
-                <UtangView user={user} />
+                <UtangView user={user} indikatorSync={indikatorSyncMobile} />
               ) : tab === "statistik" ? (
-                <StatistikView user={user} />
+                <StatistikView user={user} indikatorSync={indikatorSyncMobile} />
               ) : (
                 <section className="mx-auto mt-6 max-w-3xl px-5">
                   <h2 className="text-2xl font-extrabold tracking-tight text-slate-800">

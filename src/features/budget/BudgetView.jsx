@@ -36,7 +36,7 @@ function labelPeriode(bulan, tahun, tr) {
 // - Sub-tab toggle pill (Rekening | Budget) — aktif = inset shadow
 // - Hero "Total Saldo" (gradient biru) atau "Total Budget" (gradient biru)
 // - Daftar (Rekening list atau Budget list)
-export default function BudgetView({ user }) {
+export default function BudgetView({ user, indikatorSync = null }) {
   useKursVersi()
   const { t: tr } = useBahasa()
   const uid = user.uid
@@ -284,12 +284,15 @@ export default function BudgetView({ user }) {
     <section ref={sectionRef} className="view-panel-enter mx-auto max-w-3xl px-4 sm:px-5 pb-2 md:pb-6">
       {/* Header mobile (md:hidden) — logo savings emerald + judul */}
       <header className="flex items-center gap-2 pt-1 pb-2.5 md:hidden">
+        <div className="flex min-w-0 items-center gap-2">
         <div className="clay-icon-tile clay-key-primary solid-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white">
           <span className="material-symbols-outlined icon-lg" style={{ fontVariationSettings: "'FILL' 1" }}>savings</span>
         </div>
-        <h2 className="brand-title-embossed font-display text-xl font-extrabold leading-tight">
+        <h2 className="brand-title-embossed truncate font-display text-xl font-extrabold leading-tight">
           {sub === 'budget' ? tr('nav_budget') : sub === 'kategori' ? tr('kategori') : tr('rekening')}
         </h2>
+        </div>
+        <div className="ml-auto">{indikatorSync}</div>
       </header>
 
       {/* Sub-tab toggle pill (Rekening | Budget | Kategori) — Tactile Segmented Track */}

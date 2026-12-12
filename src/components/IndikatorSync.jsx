@@ -6,15 +6,15 @@ import { useBahasa } from "../lib/i18n.js";
 // ini hanya menampilkan. Bukan warna saja: tiap keadaan punya ikon + teks
 // sendiri. Ikon wajib dari subset font lokal (material-symbols-icons.txt).
 const TAMPILAN = {
-  tersinkron: { icon: "check_circle", kunci: "status_sync_tersinkron", detail: "status_sync_detail_tersinkron", kelas: "text-emerald-800" },
-  menyinkronkan: { icon: "refresh", kunci: "status_sync_menyinkronkan", detail: "status_sync_detail_menyinkronkan", kelas: "text-slate-700", putar: true },
-  menunggu: { icon: "schedule", kunci: "status_sync_menunggu", detail: "status_sync_detail_menunggu", kelas: "text-amber-800" },
-  "offline-menunggu": { icon: "wifi_off", kunci: "status_sync_offline_menunggu", detail: "status_sync_detail_offline_menunggu", kelas: "text-amber-800" },
-  offline: { icon: "wifi_off", kunci: "status_sync_offline", detail: "status_sync_detail_offline", kelas: "text-slate-600" },
-  gagal: { icon: "error", kunci: "status_sync_gagal", detail: "status_sync_detail_gagal", kelas: "text-danger" },
-  konflik: { icon: "sync_problem", kunci: "status_sync_konflik", detail: "status_sync_detail_konflik", kelas: "text-amber-800" },
-  memeriksa: { icon: "progress_activity", kunci: "status_sync_memeriksa", detail: "status_sync_detail_memeriksa", kelas: "text-slate-600", putar: true },
-  demo: { icon: "info", kunci: "status_sync_demo", detail: "status_sync_detail_demo", kelas: "text-slate-600" },
+  tersinkron: { icon: "check_circle", kunci: "status_sync_tersinkron", ringkas: "status_sync_tersinkron", detail: "status_sync_detail_tersinkron", kelas: "text-emerald-800" },
+  menyinkronkan: { icon: "refresh", kunci: "status_sync_menyinkronkan", ringkas: "status_sync_menyinkronkan_ringkas", detail: "status_sync_detail_menyinkronkan", kelas: "text-slate-700", putar: true },
+  menunggu: { icon: "schedule", kunci: "status_sync_menunggu", ringkas: "status_sync_menunggu_ringkas", detail: "status_sync_detail_menunggu", kelas: "text-amber-800" },
+  "offline-menunggu": { icon: "wifi_off", kunci: "status_sync_offline_menunggu", ringkas: "status_sync_offline_menunggu_ringkas", detail: "status_sync_detail_offline_menunggu", kelas: "text-amber-800" },
+  offline: { icon: "wifi_off", kunci: "status_sync_offline", ringkas: "status_sync_offline", detail: "status_sync_detail_offline", kelas: "text-slate-600" },
+  gagal: { icon: "error", kunci: "status_sync_gagal", ringkas: "status_sync_gagal_ringkas", detail: "status_sync_detail_gagal", kelas: "text-danger" },
+  konflik: { icon: "sync_problem", kunci: "status_sync_konflik", ringkas: "status_sync_konflik_ringkas", detail: "status_sync_detail_konflik", kelas: "text-amber-800" },
+  memeriksa: { icon: "progress_activity", kunci: "status_sync_memeriksa", ringkas: "status_sync_memeriksa_ringkas", detail: "status_sync_detail_memeriksa", kelas: "text-slate-600", putar: true },
+  demo: { icon: "info", kunci: "status_sync_demo", ringkas: "status_sync_demo", detail: "status_sync_detail_demo", kelas: "text-slate-600" },
 };
 
 export default function IndikatorSync({
@@ -30,6 +30,9 @@ export default function IndikatorSync({
   const tampilan = TAMPILAN[status.keadaan] || TAMPILAN.memeriksa;
   const n = status.keadaan === "konflik" ? status.konflik : (status.pending ?? 0);
   const label = tr(tampilan.kunci, { n });
+  // Chip mobile duduk sebaris judul: teks keadaan dipendekkan supaya tidak
+  // mendorong judul; label penuh tetap di aria + panel detail.
+  const labelChip = varian === "sidebar" ? label : tr(tampilan.ringkas, { n });
 
   useEffect(() => {
     if (!terbuka) return undefined;
@@ -56,7 +59,7 @@ export default function IndikatorSync({
   const sidebar = varian === "sidebar";
 
   return (
-    <div ref={bungkusRef} className={`relative ${sidebar ? "w-full" : ""}`}>
+    <div ref={bungkusRef} className={`relative ${sidebar ? "w-full" : "shrink-0"}`}>
       <button
         type="button"
         onClick={() => setTerbuka((v) => !v)}
@@ -70,7 +73,7 @@ export default function IndikatorSync({
         >
           {tampilan.icon}
         </span>
-        <span className="truncate">{label}</span>
+        <span className="truncate">{labelChip}</span>
       </button>
       <span className="sr-only" role="status">{label}</span>
       {terbuka && (
