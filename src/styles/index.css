@@ -1602,7 +1602,12 @@ input[type="checkbox"]:disabled {
 }
 
 
-/* ===== INVESTASI — NEUMORPHISM SE-TEMA APP (final, Boss 13 Des 2026) =====
+/* ===== INVESTASI — NEUMORPHISM + BEIGE EMAS COLOR HUNT (Boss 13 Des 2026) =====
+   Palet pilihan Boss: colorhunt.co/palette/a79277d1bb9eead8c0fff2e1
+   #A79277 #D1BB9E #EAD8C0 #FFF2E1 — gradasi terang-gelap palet itu
+   di koin/chip/tab, kilau near-white swipe pelan (mati saat
+   prefers-reduced-motion). Teks tetap emas tua #713F12 (AA di ujung
+   tergelap chip #D1BB9E = 4,67:1); beige pudar tidak pernah jadi teks.
    Satu gaya final; eksplorasi varian a/b/c + gaya 1/2/3 dihapus.
    Permukaan/bayangan/radius kartu TIDAK ditimpa di sini — kartu memakai
    token existing apa adanya, persis kartu lain: tema neumorphism latar
@@ -1635,33 +1640,64 @@ input[type="checkbox"]:disabled {
    tipis 1.5px. !important karena aturan ubin neumorphism di bawah
    memakai !important (tokennya disalin persis). */
 div.tx-card-investasi .clay-icon-tile, div.tx-card-tukar .clay-icon-tile {
+  position: relative; overflow: hidden; isolation: isolate;
   border-radius: 999px; clip-path: none; color: var(--inv);
-  background: var(--inv-tint); /* tema clay; neumorphism menimpa #E5E5E5 */
+  background-color: #EAD8C0;
+  background-image: linear-gradient(135deg, #A79277 0%, #FFF2E1 32%, #EAD8C0 55%, #D1BB9E 78%, #A79277 100%) !important;
   box-shadow:
-    inset 0 0 0 1.5px rgba(133, 77, 14, 0.55),
+    inset 0 0 0 1.5px #A79277,
     inset -3px -3px 7px rgba(255, 255, 255, 0.85),
     inset  3px  3px 7px rgba(13, 39, 80, 0.14) !important;
 }
 div.tx-card-tukar .clay-icon-tile {
-  color: var(--inv-tukar); background: var(--inv-tukar-tint);
+  color: var(--inv-tukar); background-color: #C96F4A;
+  background-image: linear-gradient(135deg, #9A3412 0%, #FFEDD5 34%, #E8A87C 58%, #C96F4A 100%) !important;
   box-shadow:
-    inset 0 0 0 1.5px rgba(154, 52, 18, 0.55),
+    inset 0 0 0 1.5px #9A3412,
     inset -3px -3px 7px rgba(255, 255, 255, 0.85),
     inset  3px  3px 7px rgba(13, 39, 80, 0.14) !important;
+}
+/* Kilau swipe near-white melintasi koin (referensi: shimmer swipe),
+   pelan + jeda panjang; ikon tetap di atas kilau. */
+div.tx-card-investasi .clay-icon-tile::after, div.tx-card-tukar .clay-icon-tile::after,
+html .inv-panel .inv-aset-ikon::after, html [data-ringkasan-investasi] .inv-ringkasan-ikon::after {
+  content: ""; position: absolute; inset: -20% -60%; z-index: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, rgba(255,255,240,0.85) 50%, transparent 58%);
+  transform: translateX(-70%);
+  animation: inv-shimmer 5.5s ease-in-out infinite;
+}
+div.tx-card-investasi .clay-icon-tile > *, div.tx-card-tukar .clay-icon-tile > *,
+html .inv-panel .inv-aset-ikon > *, html [data-ringkasan-investasi] .inv-ringkasan-ikon > * {
+  position: relative; z-index: 1;
+}
+@keyframes inv-shimmer {
+  0%, 55% { transform: translateX(-70%); }
+  85%, 100% { transform: translateX(70%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  div.tx-card-investasi .clay-icon-tile::after, div.tx-card-tukar .clay-icon-tile::after,
+  html .inv-panel .inv-aset-ikon::after, html [data-ringkasan-investasi] .inv-ringkasan-ikon::after,
+  html .inv-panel .inv-cta { animation: none !important; }
 }
 /* Chip kecil BELI/JUAL/TUKAR/FEE/UNTUNG/RUGI inline di subjudul:
    pil neumorphic sewarna kanvas, beli/tukar timbul, jual cekung. */
 .tx-badge-investasi, .tx-badge-tukar {
   display: inline-flex; align-items: center; gap: 3px;
   padding: 1px 7px; border-radius: 999px;
-  background: #E5E5E5; color: var(--inv);
+  /* Gradasi beige Color Hunt; ujung tergelap #D1BB9E vs teks #713F12 = 4,67:1 AA. */
+  background: linear-gradient(120deg, #FFF2E1, #EAD8C0 45%, #D1BB9E);
+  color: var(--inv);
   font-size: 9px; line-height: 1.5; font-weight: 800;
   letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
   box-shadow:
     -4px -4px 10px rgba(255, 255, 255, 0.80),
      4px  4px 10px rgba(0, 0, 0, 0.14);
 }
-.tx-badge-tukar { color: var(--inv-tukar); }
+.tx-badge-tukar {
+  color: var(--inv-tukar);
+  /* Tembaga: ujung tergelap #E8A87C vs #7C2D12 = 4,61:1 AA. */
+  background: linear-gradient(120deg, #FFEDD5, #F5C6A5 45%, #E8A87C);
+}
 .tx-badge-jual {
   box-shadow:
     inset -3px -3px 6px rgba(255, 255, 255, 0.85),
@@ -1673,7 +1709,10 @@ div.tx-card-tukar .clay-icon-tile {
 .inv-nominal { color: var(--inv); }
 .inv-nominal-tukar { color: var(--inv-tukar); }
 /* Tab keempat: teks+ikon emas tua saat aktif. */
-[data-theme] .clay-segment-item[data-subtab="investasi"].is-active { color: var(--inv) !important; }
+[data-theme] .clay-segment-item[data-subtab="investasi"].is-active {
+  color: var(--inv) !important;
+  background-image: linear-gradient(120deg, #FFF2E1, #EAD8C0 45%, #D1BB9E) !important;
+}
 /* Empat sub-tab SEBARIS kompak (Rekening/Anggaran/Kategori/Investasi),
    bukan grid 2x2: label 11px + ikon 15px di layar sempit, label
    truncate, tanpa overflow di 320/360. Aktif neumorphic TIMBUL
@@ -1707,9 +1746,11 @@ div.tx-card-tukar .clay-icon-tile {
    -5/-5/12 .70 + 6/6/14 hue .38, teks tint di emas tua 8,07:1). */
 html .inv-panel .inv-panel-ikon { color: var(--inv) !important; }
 html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-ikon {
-  color: var(--inv); background: var(--inv-tint);
+  position: relative; overflow: hidden; isolation: isolate;
+  color: var(--inv); background-color: #EAD8C0;
+  background-image: linear-gradient(135deg, #A79277 0%, #FFF2E1 32%, #EAD8C0 55%, #D1BB9E 78%, #A79277 100%) !important;
   box-shadow:
-    inset 0 0 0 1.5px rgba(133, 77, 14, 0.55),
+    inset 0 0 0 1.5px #A79277,
     inset -3px -3px 7px rgba(255, 255, 255, 0.85),
     inset  3px  3px 7px rgba(13, 39, 80, 0.14) !important;
 }
@@ -1717,11 +1758,22 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 .inv-panel .clay-chip.clay-key-blue { color: var(--inv) !important; }
 html .inv-panel .inv-cta {
   background-color: var(--inv) !important;
-  background-image: linear-gradient(180deg, var(--inv2), var(--inv)) !important;
+  /* Emas gelap metalik: tengah #854D0E vs teks tint 6,38:1 AA;
+     lapisan kilau near-white menyapu pelan di atasnya. */
+  background-image:
+    linear-gradient(105deg, transparent 42%, rgba(255,255,240,0.28) 50%, transparent 58%),
+    linear-gradient(120deg, #713F12, #854D0E 45%, #713F12 72%, #713F12) !important;
+  background-size: 220% 100%, 100% 100% !important;
+  animation: inv-cta-shimmer 5.5s ease-in-out infinite;
   color: var(--inv-tint) !important;
   box-shadow:
     -5px -5px 12px rgba(255, 255, 255, 0.70),
      6px  6px 14px rgba(113, 63, 18, 0.38) !important;
+}
+
+@keyframes inv-cta-shimmer {
+  0%, 55% { background-position: 130% 0, 0 0; }
+  85%, 100% { background-position: -30% 0, 0 0; }
 }
 
 /* ===== MODE SELEKSI HAPUS MASSAL ===== */
