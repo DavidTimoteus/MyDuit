@@ -200,9 +200,12 @@ export default function SisaAmanPanel({ uid, akunList: akunProp }) {
               {tr('sisa_termasuk_rollover', { nominal: formatRupiah(hasil.totalRollover, { tanda: true }) })}
             </p>
           )}
-          {hasil.anggaranDikecualikan > 0 && (
+          {hasil.anggaranTumpangTindih > 0 && (
             <p className="mt-2 text-[11px] leading-relaxed font-medium text-slate-500">
-              {tr('anggaran_utang_dikecualikan', { nominal: formatRupiah(hasil.anggaranDikecualikan) })}
+              {tr('anggaran_utang_dikecualikan', {
+                mentah: formatRupiah(hasil.sisaAnggaranMentah),
+                nominal: formatRupiah(hasil.anggaranTumpangTindih),
+              })}
             </p>
           )}
           {!hasil.adaAnggaran && (
