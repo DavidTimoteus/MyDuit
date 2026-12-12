@@ -219,22 +219,28 @@ function buatFacade(baris = {}) {
     facade.simpanUtang('u1', { namaPihak: 'Mas Dani', total: 100001, tipe: 'Utang', arah: 'piutang', sumberDanaId: AKUN }),
     /tidak mencukupi/)
   assert.equal(rencana.length, 0)
+  await assert.rejects(
+    facade.simpanUtang('u1', { namaPihak: 'Mas Dani', total: 1000, tipe: 'Utang', arah: 'piutang', sumberDanaId: AKUN, tglDiberikan: '2999-01-01' }),
+    /masa depan/i)
+  assert.equal(rencana.length, 0)
   const utangId = await facade.simpanUtang('u1', {
     namaPihak: 'Mas Dani', total: 32000, tipe: 'Utang', arah: 'piutang',
-    tglJatuhTempo: null, sumberDanaId: AKUN,
+    tglJatuhTempo: null, tglDiberikan: '2026-12-05', sumberDanaId: AKUN,
   })
   assert.equal(rencana.length, 2)
   assert.equal(rencana[0].op.tabel, 'utang')
   assert.equal(rencana[0].baris[0].data.id, utangId)
   assert.equal(rencana[0].baris[0].data.tgl_jatuh_tempo, null)
+  assert.equal(rencana[0].baris[0].data.tgl_diberikan, '2026-12-05')
+  assert.equal(rencana[0].op.data.tgl_diberikan, '2026-12-05')
   assert.equal(rencana[1].op.tipe, 'transaksi')
   assert.equal(rencana[1].op.data.jenis, 'pengeluaran')
   assert.equal(rencana[1].op.data.jumlah, 32000)
   assert.equal(rencana[1].op.data.akun_id, AKUN)
   assert.equal(rencana[1].op.data.kategori_id, KAT)
   assert.equal(rencana[1].op.data.catatan, 'Beri piutang Mas Dani')
-  assert.match(rencana[1].op.data.tanggal, /^\d{4}-\d{2}-\d{2}$/)
-  assert.match(rencana[1].op.data.jam, /^\d{2}:\d{2}$/)
+  assert.equal(rencana[1].op.data.tanggal, '2026-12-05')
+  assert.equal(rencana[1].op.data.jam, '00:00')
   assert.deepEqual(rencana[1].penyesuaianAkun, [{ akunId: AKUN, delta: -32000 }])
 }
 {
@@ -249,5 +255,36 @@ function buatFacade(baris = {}) {
   assert.equal(rencana.length, 1)
   assert.equal(rencana[0].op.tabel, 'utang')
   assert.equal(rencana[0].baris[0].data.tgl_jatuh_tempo, null)
+}
+// Koreksi tanggal diberikan: transaksi beri yang cocok unik ikut bergeser,
+// saldo tidak dipotong lagi; ambigu = transaksi tidak disentuh.
+{
+  const { facade, rencana } = buatFacade({
+    akun: [{ id: AKUN, nama: 'Dompet', tipe: 'Cash', saldo_cache: 100000, version: 1 }],
+    utang: [{ id: UTANG, nama_pihak: 'Mas Dani', arah: 'piutang', tipe: 'Utang', total: 32000, sisa_cache: 32000, tgl_diberikan: '2026-12-05', version: 1 }],
+    transaksi: [{ id: TX, jenis: 'pengeluaran', jumlah: 32000, akun_id: AKUN, kategori_id: KAT, tanggal: '2026-12-05', jam: '00:00', catatan: 'Beri piutang Mas Dani', version: 1 }],
+  })
+  await facade.simpanUtang('u1', {
+    id: UTANG, namaPihak: 'Mas Dani', total: 32000, tipe: 'Utang', arah: 'piutang',
+    tglJatuhTempo: null, tglDiberikan: '2026-12-01',
+  })
+  assert.equal(rencana.length, 2)
+  assert.equal(rencana[0].baris[0].data.tgl_diberikan, '2026-12-01')
+  assert.equal(rencana[1].op.tipe, 'transaksi')
+  assert.equal(rencana[1].op.data.tanggal, '2026-12-01')
+  assert.deepEqual(rencana[1].penyesuaianAkun, [])
+}
+{
+  const txSama = { jenis: 'pengeluaran', jumlah: 32000, akun_id: AKUN, kategori_id: KAT, tanggal: '2026-12-05', jam: '00:00', catatan: 'Beri piutang Mas Dani', version: 1 }
+  const { facade, rencana } = buatFacade({
+    akun: [{ id: AKUN, nama: 'Dompet', tipe: 'Cash', saldo_cache: 100000, version: 1 }],
+    utang: [{ id: UTANG, nama_pihak: 'Mas Dani', arah: 'piutang', tipe: 'Utang', total: 32000, sisa_cache: 32000, tgl_diberikan: '2026-12-05', version: 1 }],
+    transaksi: [{ id: TX, ...txSama }, { id: AKUN2, ...txSama }],
+  })
+  await facade.simpanUtang('u1', {
+    id: UTANG, namaPihak: 'Mas Dani', total: 32000, tipe: 'Utang', arah: 'piutang',
+    tglJatuhTempo: null, tglDiberikan: '2026-12-01',
+  })
+  assert.equal(rencana.length, 1)
 }
 console.log('supabaseFacade: semua tes lulus')

@@ -1,6 +1,6 @@
 // Uji logika tempo cicilan: bayar di muka harus menggeser tagihan.
 // Jalankan: node src/features/utang/cicilan.test.mjs
-import { hitungJatuhTempoBulanan, jenisUtang, selisihHari } from './cicilan.js'
+import { hitungJatuhTempoBulanan, jenisUtang, selisihHari, umurPiutangHari } from './cicilan.js'
 
 let lulus = 0
 const galat = []
@@ -75,6 +75,14 @@ cek('tanpa arah lama = utang', jenisUtang({ tipe: 'Utang' }), 'utang')
 cek('cicilan = cicilan', jenisUtang({ arah: 'utang', tipe: 'Cicilan' }), 'cicilan')
 cek('piutang = piutang', jenisUtang({ arah: 'piutang', tipe: 'Utang' }), 'piutang')
 cek('piutang dicicil tetap piutang', jenisUtang({ arah: 'piutang', tipe: 'Cicilan' }), 'piutang')
+
+// Umur piutang dari tanggal diberikan (12 Des 2026).
+cek('umur hari ini = 0', umurPiutangHari('2026-12-12', new Date('2026-12-12T15:00:00')), 0)
+cek('umur kemarin = 1', umurPiutangHari('2026-12-11', new Date('2026-12-12T00:00:00')), 1)
+cek('umur seminggu = 7', umurPiutangHari('2026-12-05', new Date('2026-12-12T00:00:00')), 7)
+cek('umur kosong = null', umurPiutangHari('', new Date('2026-12-12T00:00:00')), null)
+cek('umur rusak = null', umurPiutangHari('bukan-tanggal', new Date('2026-12-12T00:00:00')), null)
+cek('umur masa depan = null', umurPiutangHari('2026-12-13', new Date('2026-12-12T00:00:00')), null)
 
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${lulus}/${lulus + galat.length} cek lolos`)
 if (galat.length) {

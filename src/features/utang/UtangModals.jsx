@@ -27,6 +27,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
   const [total, setTotal] = useState('')
   const [cicilan, setCicilan] = useState('')
   const [tgl, setTgl] = useState('')
+  const [tglDiberikan, setTglDiberikan] = useState(isoHariIni())
   const [akunId, setAkunId] = useState('')
   const [deskripsi, setDeskripsi] = useState('')
   const [saving, setSaving] = useState(false)
@@ -59,6 +60,8 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
     // Jatuh tempo non-cicilan opsional: default kosong, bukan +30 hari.
     // Cicilan tetap seperti semula (tanggal bulanan, default +30 hari).
     setTgl(edit?.tglJatuhTempo ?? (mode === 'cicilan' ? isoTambahHari(30) : ''))
+    // Piutang lama tanpa tanggal diberikan: kosong jujur, tidak dikarang.
+    setTglDiberikan(edit ? (edit.tglDiberikan ?? '') : isoHariIni())
     setAkunId(akunList[0]?.id ?? '')
     setDeskripsi(edit?.deskripsi ?? '')
     setError('')
@@ -76,6 +79,10 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
     if (!namaPihak.trim()) return setError(tr('nama_pihak_wajib'))
     if (n <= 0) return setError(tr('total_harus_positif'))
     const piutangBaru = !edit && arah === 'piutang'
+    if (arah === 'piutang' && tglDiberikan) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(tglDiberikan)) return setError(tr('tanggal_tidak_valid'))
+      if (tglDiberikan > isoHariIni()) return setError(tr('err_tanggal_diberikan_masa_depan'))
+    }
     const akunSumber = akunList.find((a) => a.id === akunId)
     if (piutangBaru && !akunSumber) return setError(tr('pilih_rekening_sumber_dana'))
     if (piutangBaru && (Number(akunSumber.saldo) || 0) < n) {
@@ -91,6 +98,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
     const arahSnap = arah
     const cicilanSnap = konversiKeBasis(parseInputTampil(cicilan))
     const tglSnap = tgl || null
+    const tglDiberikanSnap = arahSnap === 'piutang' ? (tglDiberikan || null) : null
     const sumberDanaSnap = piutangBaru ? akunSumber.id : undefined
 
     // OPTIMISTIC: tutup modal sekarang, commit Firestore di background.
@@ -109,6 +117,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
           arah: arahSnap,
           cicilanPerBulan: cicilanSnap,
           tglJatuhTempo: tglSnap,
+          tglDiberikan: tglDiberikanSnap,
           sumberDanaId: sumberDanaSnap,
           sisaLama: editSnap?.sisa,
           totalLama: editSnap?.total,
@@ -206,6 +215,13 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
               options={opsiAkunSaldo(akunList, nominalBasis)}
             />
             <PreviewSaldo akun={akunSumber} nominal={nominalBasis} kata="beri piutang" />
+          </div>
+        )}
+
+        {arah === 'piutang' && (
+          <div className="mb-3">
+            <label htmlFor="piutang-tanggal-diberikan" className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{tr('tanggal_diberikan')}</label>
+            <ClayDateInput id="piutang-tanggal-diberikan" value={tglDiberikan} onChange={setTglDiberikan} maksHariIni />
           </div>
         )}
 

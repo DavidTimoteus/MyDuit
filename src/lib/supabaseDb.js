@@ -25,7 +25,7 @@ export const barisKeTransaksi = (r) => ({
 export const barisKeUtang = (r) => ({
   id: r.id, namaPihak: r.nama_pihak, deskripsi: r.deskripsi || '', arah: r.arah,
   tipe: r.tipe, total: r.total, sisa: r.sisa_cache,
-  cicilanPerBulan: r.cicilan_per_bulan, tglJatuhTempo: r.tgl_jatuh_tempo,
+  cicilanPerBulan: r.cicilan_per_bulan, tglJatuhTempo: r.tgl_jatuh_tempo, tglDiberikan: r.tgl_diberikan || null,
   status: r.status, version: r.version,
 })
 export const barisKePembayaran = (r) => ({
@@ -58,6 +58,7 @@ export const opKategori = (aksi, k) => opUmum('kategori', aksi, k.id, k.version,
 export const opUtang = (aksi, u) => opUmum('utang', aksi, u.id, u.version, {
   nama_pihak: u.namaPihak, arah: u.arah, tipe: u.tipe, total: Math.round(u.total),
   cicilan_per_bulan: u.cicilanPerBulan ?? null, tgl_jatuh_tempo: u.tglJatuhTempo ?? null,
+  tgl_diberikan: u.tglDiberikan ?? null,
   status: u.status || 'Belum Lunas',
 })
 export const opBudget = (aksi, b) => opUmum('budget', aksi, b.id, b.version, {

@@ -1369,7 +1369,7 @@ export function utangRef(uid, id) {
   return doc(db, 'users', uid, 'utang', id)
 }
 
-export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, arah, cicilanPerBulan, tglJatuhTempo, sisaLama, totalLama, sumberDanaId }) {
+export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, arah, cicilanPerBulan, tglJatuhTempo, tglDiberikan, sisaLama, totalLama, sumberDanaId }) {
   const namaBersih = potongTeks(namaPihak, 150)
   if (!namaBersih) throw new Error(tr('nama_pihak_wajib'))
   const totalInt = wajibAngkaPositif(total, tr('total_utang'))
@@ -1380,7 +1380,12 @@ export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, 
   // sekali. Edit piutang lama (id ada) tidak pernah memotong lagi.
   const beriPiutang = !id && arahAman === 'piutang'
   if (beriPiutang && !sumberDanaId) throw new Error(tr('err_pilih_sumber_dana_piutang'))
-  if (sbAktif(uid)) return facadeSupabase.simpanUtang(uid, { id, namaPihak: namaBersih, deskripsi: potongTeks(deskripsi, 500), total: totalInt, tipe: tipeAman, arah: arahAman, cicilanPerBulan: cicilanInt || null, tglJatuhTempo: tglJatuhTempo || null, sumberDanaId })
+  // Tanggal diberikan hanya piutang; default hari ini, masa depan ditolak.
+  const tglDiberikanAman = arahAman === 'piutang'
+    ? (tglDiberikan ? kanonikTanggal(tglDiberikan) : (id ? null : isoHariIni()))
+    : null
+  if (tglDiberikanAman && tglDiberikanAman > isoHariIni()) throw new Error(tr('err_tanggal_diberikan_masa_depan'))
+  if (sbAktif(uid)) return facadeSupabase.simpanUtang(uid, { id, namaPihak: namaBersih, deskripsi: potongTeks(deskripsi, 500), total: totalInt, tipe: tipeAman, arah: arahAman, cicilanPerBulan: cicilanInt || null, tglJatuhTempo: tglJatuhTempo || null, tglDiberikan: tglDiberikanAman, sumberDanaId })
   const data = {
     namaPihak: namaBersih,
     deskripsi: potongTeks(deskripsi, 500),
@@ -1389,6 +1394,7 @@ export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, 
     arah: arahAman,
     cicilanPerBulan: cicilanInt,
     tglJatuhTempo: tglJatuhTempo ? kanonikTanggal(tglJatuhTempo) : '',
+    tglDiberikan: tglDiberikanAman,
   }
   const ketBeri = potongTeks(`Beri piutang ${namaBersih}`, 500)
   if (IS_DEMO_UID(uid)) {
@@ -1397,7 +1403,21 @@ export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, 
       const selisih = totalInt - (Number(totalLama) || 0)
       const sisaBaru = Math.max(0, (Number(sisaLama) || 0) + selisih)
       if (idx !== -1) {
-        MOCK_UTANG[idx] = { ...MOCK_UTANG[idx], ...data, sisa: sisaBaru, status: sisaBaru <= 0 ? 'Lunas' : 'Belum Lunas' }
+        const lamaDemo = MOCK_UTANG[idx]
+        const tglBaruDemo = data.tglDiberikan || lamaDemo.tglDiberikan || null
+        MOCK_UTANG[idx] = { ...lamaDemo, ...data, tglDiberikan: tglBaruDemo, sisa: sisaBaru, status: sisaBaru <= 0 ? 'Lunas' : 'Belum Lunas' }
+        // Koreksi tanggal: geser transaksi beri yang cocok unik, saldo utuh.
+        if (arahAman === 'piutang' && tglBaruDemo && tglBaruDemo !== lamaDemo.tglDiberikan) {
+          const ketLamaDemo = potongTeks(`Beri piutang ${lamaDemo.namaPihak}`, 500)
+          const kandidatDemo = MOCK_TRANSAKSI.filter((t) => !t.deleted && t.jenis === 'pengeluaran'
+            && t.catatan === ketLamaDemo && Math.round(t.jumlah) === Math.round(lamaDemo.total)
+            && (!lamaDemo.tglDiberikan || t.tanggal === lamaDemo.tglDiberikan))
+          if (kandidatDemo.length === 1) {
+            kandidatDemo[0].tanggal = tglBaruDemo
+            kandidatDemo[0].jam = tglBaruDemo === isoHariIni() ? kandidatDemo[0].jam : '00:00'
+            kandidatDemo[0].catatan = ketBeri
+          }
+        }
       }
       if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('myduit:utang-changed'))
       return id
@@ -1411,7 +1431,7 @@ export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, 
       MOCK_AKUN[aIdx] = { ...MOCK_AKUN[aIdx], saldo: (Number(MOCK_AKUN[aIdx].saldo) || 0) - totalInt }
       MOCK_TRANSAKSI.unshift({
         id: buatTransaksiId(uid), jumlah: totalInt, jenis: 'pengeluaran',
-        kategoriId: katId, akunId: sumberDanaId, tanggal: isoHariIni(), jam: jamSekarang(),
+        kategoriId: katId, akunId: sumberDanaId, tanggal: tglDiberikanAman, jam: tglDiberikanAman === isoHariIni() ? jamSekarang() : '00:00',
         catatan: ketBeri, deleted: false, createdAt: new Date().toISOString(),
       })
     }
@@ -1481,8 +1501,8 @@ export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, 
     const katId = await ambilAtauBuatKategori(uid, 'Piutang', 'pengeluaran', { tungguServer: true })
     const txRef = doc(userCol(uid, 'transaksi'))
     const akunDoc = akunRef(uid, sumberDanaId)
-    const tgl = isoHariIni()
-    const jam = jamSekarang()
+    const tgl = tglDiberikanAman
+    const jam = tgl === isoHariIni() ? jamSekarang() : '00:00'
     const snapKurs = buatSnapshotKurs(bacaBasisMataUang() || 'IDR', tgl)
     const dokUtang = { ...data, sisa: data.total, status: 'Belum Lunas', deleted: false, createdAt: serverTimestamp() }
     const dokTx = {

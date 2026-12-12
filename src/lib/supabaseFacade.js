@@ -203,7 +203,7 @@ export function buatFacadeSupabase(deps = {}) {
             id: utang.id, nama_pihak: utang.namaPihak, deskripsi: utang.deskripsi || '',
             arah: utang.arah, tipe: utang.tipe || 'Utang', total: Math.round(utang.total),
             sisa_cache: sisa, cicilan_per_bulan: utang.cicilanPerBulan ?? null,
-            tgl_jatuh_tempo: utang.tglJatuhTempo ?? null,
+            tgl_jatuh_tempo: utang.tglJatuhTempo ?? null, tgl_diberikan: utang.tglDiberikan ?? null,
             status: sisa === 0 ? 'Lunas' : 'Belum Lunas',
             version: (utang.version || 0) + 1, updated_at: sekarang(), deleted_at: null,
           },
@@ -264,21 +264,44 @@ export function buatFacadeSupabase(deps = {}) {
     // lama (lama ada) tidak pernah memotong lagi. Validasi saldo SEBELUM
     // op pertama diantre supaya tidak ada piutang tanpa potongan.
     const beriPiutang = !lama && data.arah === 'piutang'
+    // Tanggal diberikan hanya untuk piutang; utang/cicilan tidak memakainya.
+    const tglDiberikan = data.arah === 'piutang' ? (data.tglDiberikan || lama?.tglDiberikan || isoHariIni()) : null
+    if (tglDiberikan && !/^\d{4}-\d{2}-\d{2}$/.test(tglDiberikan)) throw new Error(tr('tanggal_tidak_valid'))
+    if (tglDiberikan && tglDiberikan > isoHariIni()) throw new Error(tr('err_tanggal_diberikan_masa_depan'))
     let akunSumber = null
     if (beriPiutang) {
       if (!data.sumberDanaId) throw new Error(tr('err_pilih_sumber_dana_piutang'))
       akunSumber = await wajibLokal('akun', uid, data.sumberDanaId, tr('sumber_dana_label'))
       wajibSaldoCukup(akunSumber, Math.round(data.total))
     }
-    await jalankan(uid, rencanaUmum('utang', lama, { ...data, id: utangId }))
+    await jalankan(uid, rencanaUmum('utang', lama, { ...data, id: utangId, tglDiberikan }))
     if (beriPiutang) {
       const kategori = await ambilAtauBuatKategori(uid, 'Piutang', 'pengeluaran').catch(() => null)
       await jalankan(uid, rencanaTransaksi(null, {
         id: buatId(), jenis: 'pengeluaran', jumlah: Math.round(data.total),
         akunId: akunSumber.id, kategoriId: kategori,
-        tanggal: isoHariIni(), jam: jamSekarang(),
+        // Uang keluar pada tanggal diberikan, bukan tanggal dicatat.
+        // Jam hanya bermakna bila diberikan hari ini.
+        tanggal: tglDiberikan, jam: tglDiberikan === isoHariIni() ? jamSekarang() : '00:00',
         catatan: `Beri piutang ${data.namaPihak || ''}`.trim(),
       }))
+    } else if (lama && data.arah === 'piutang' && tglDiberikan && tglDiberikan !== lama.tglDiberikan) {
+      // Koreksi tanggal diberikan: geser tanggal transaksi "Beri piutang"
+      // HANYA bila cocok unik (catatan+nominal+tanggal lama). Ambigu/tidak
+      // ketemu = transaksi tidak disentuh, saldo tidak pernah dipotong lagi.
+      const ketLama = `Beri piutang ${lama.namaPihak || ''}`.trim()
+      const kandidat = (await daftar('transaksi', uid)).map(barisKeTransaksi).filter((t) =>
+        t.jenis === 'pengeluaran' && t.catatan === ketLama
+        && Math.round(t.jumlah) === Math.round(lama.total)
+        && (!lama.tglDiberikan || t.tanggal === lama.tglDiberikan))
+      if (kandidat.length === 1) {
+        const tx = kandidat[0]
+        await jalankan(uid, rencanaTransaksi(tx, {
+          ...tx, tanggal: tglDiberikan,
+          jam: tglDiberikan === isoHariIni() ? tx.jam : '00:00',
+          catatan: `Beri piutang ${data.namaPihak || ''}`.trim(),
+        }))
+      }
     }
     return utangId
   }

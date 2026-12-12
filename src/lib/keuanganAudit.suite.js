@@ -94,24 +94,32 @@ await cek('piutang baru memotong saldo sumber dana tepat sekali', async () => {
     () => simpanUtang('demo_user_001', { namaPihak: 'Mas Dani Uji', total: saldoAwal + 1, arah: 'piutang', sumberDanaId: 'a2' }),
     /tidak mencukupi/)
   assert.equal(akun.saldo, saldoAwal)
+  await assert.rejects(
+    () => simpanUtang('demo_user_001', { namaPihak: 'Mas Dani Uji', total: 1000, arah: 'piutang', sumberDanaId: 'a2', tglDiberikan: '2999-01-01' }),
+    /masa depan/i)
   const id = await simpanUtang('demo_user_001', {
-    namaPihak: 'Mas Dani Uji', total: 32000, arah: 'piutang', sumberDanaId: 'a2', tglJatuhTempo: '',
+    namaPihak: 'Mas Dani Uji', total: 32000, arah: 'piutang', sumberDanaId: 'a2', tglJatuhTempo: '', tglDiberikan: '2026-12-05',
   })
   assert.equal(MOCK_AKUN.find((a) => a.id === 'a2').saldo, saldoAwal - 32000)
   const utang = MOCK_UTANG.find((u) => u.id === id)
   assert.ok(utang && !utang.tglJatuhTempo)
+  assert.equal(utang.tglDiberikan, '2026-12-05')
   const beri = MOCK_TRANSAKSI.filter((t) => t.catatan === 'Beri piutang Mas Dani Uji')
   assert.equal(beri.length, 1)
   assert.equal(beri[0].jenis, 'pengeluaran')
   assert.equal(beri[0].jumlah, 32000)
   assert.equal(beri[0].akunId, 'a2')
+  assert.equal(beri[0].tanggal, '2026-12-05')
+  assert.equal(beri[0].jam, '00:00')
   assert.equal(MOCK_KATEGORI.find((k) => k.id === beri[0].kategoriId)?.nama, 'Piutang')
   await simpanUtang('demo_user_001', {
     id, namaPihak: 'Mas Dani Uji', total: 32000, arah: 'piutang', sumberDanaId: 'a2',
-    sisaLama: 32000, totalLama: 32000, tglJatuhTempo: '',
+    sisaLama: 32000, totalLama: 32000, tglJatuhTempo: '', tglDiberikan: '2026-12-01',
   })
   assert.equal(MOCK_AKUN.find((a) => a.id === 'a2').saldo, saldoAwal - 32000)
   assert.equal(MOCK_TRANSAKSI.filter((t) => t.catatan === 'Beri piutang Mas Dani Uji').length, 1)
+  assert.equal(MOCK_UTANG.find((u) => u.id === id).tglDiberikan, '2026-12-01')
+  assert.equal(MOCK_TRANSAKSI.find((t) => t.catatan === 'Beri piutang Mas Dani Uji').tanggal, '2026-12-01')
 })
 
 // 3. Perhitungan Statistik (trend negatif & proyeksi bulan lampau)

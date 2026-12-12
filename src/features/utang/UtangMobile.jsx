@@ -4,7 +4,7 @@ import { useKursVersi } from '../../lib/useKurs.js'
 import { cekLunasUtang } from './UtangView.jsx'
 import { hitungJatuhTempoBulanan, opsiDariUtang, selisihHari } from './cicilan.js'
 import { t as tTerjemah, useBahasa } from '../../lib/i18n.js'
-import LabelJenisUtang from './LabelJenisUtang.jsx'
+import LabelJenisUtang, { TeksTanggalDiberikan } from './LabelJenisUtang.jsx'
 
 // ============================================================================
 // TAMPILAN UTANG & CICILAN — MOBILE
@@ -127,6 +127,7 @@ const BarisUtangMobile = memo(function BarisUtangMobile({ t, terbuka, onToggle, 
       </button>
       {terbuka && (
         <div className="px-3 pb-3 pl-[22px]">
+          <TeksTanggalDiberikan t={t} className="mb-1.5 block text-[11px] font-semibold text-slate-500" />
           <div className="h-1.5 overflow-hidden rounded-full neu-inset bg-[#E5E5E5]" role="progressbar" aria-valuenow={persen} aria-valuemin={0} aria-valuemax={100} aria-label={`${piutang ? tr('diterima') : tr('terbayar')} ${persen}%`}>
             <div className={`progress-bar-fill h-full w-full rounded-full ${st.lunas ? 'bg-[#36AE7C]' : st.terlambat ? 'bg-[#EB5353]' : 'bg-[#187498]'}`} style={{ transform: `scaleX(${Math.max(persen > 0 ? 0.03 : 0, Math.min(1, persen / 100))}` }} />
           </div>

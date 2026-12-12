@@ -64,6 +64,12 @@ selama transisi cache PWA lama dan Edge Function hapus-akun lama, dan
 frasa lama baru boleh dicabut sesudah keduanya wajar habis/terbukti
 ter-deploy (detail di kepala migrasi). Gerbang klien tetap 36. Urutan
 deploy: migrasi 0040 dulu, lalu Edge Function hapus-akun, lalu klien.
+Migrasi 0041 menambah kolom `utang.tgl_diberikan` (tanggal piutang
+diberikan, penanda versi 41 + `tgl_diberikan_0041`); piutang lama dan
+utang/cicilan tetap null. Urutan deploy: migrasi 0041 dulu, baru klien
+form tanggal diberikan — klien baru yang duluan hanya kehilangan
+tanggalnya di server, sinkronisasi tidak terganggu. Gerbang klien
+tetap 36.
 Verifikasi ulang 10 Des 2026 01:01 WIB di HEAD `b6e9d7a` (sesudah
 pengerasan keamanan dan remediasi dependensi rentan):
 `VITE_BACKEND=supabase npm run check` lulus (termasuk lint + build,

@@ -39,7 +39,7 @@ const ALLOWLIST_FIELDS = {
   budget: new Set(['kategoriId', 'limitNominal', 'bulan', 'tahun', 'deleted', 'deletedAt', 'createdAt', 'updatedAt']),
   utang: new Set([
     'namaPihak', 'deskripsi', 'total', 'sisa', 'status', 'tipe', 'arah',
-    'cicilanPerBulan', 'tglJatuhTempo', 'terakhirBayar',
+    'cicilanPerBulan', 'tglJatuhTempo', 'tglDiberikan', 'terakhirBayar',
     'deleted', 'deletedAt', 'createdAt', 'updatedAt',
   ]),
   pembayaranUtang: new Set(['utangId', 'transaksiId', 'akunId', 'jumlah', 'kredit', 'potongan', 'tanggal', 'kursSnapshot', 'deleted', 'deletedAt', 'createdAt', 'updatedAt']),
@@ -171,6 +171,7 @@ export function bersihkanDokumenRestore(koleksi, rawData) {
       data.tipe = data.tipe === 'Cicilan' ? 'Cicilan' : 'Utang'
       if (data.deskripsi !== undefined) data.deskripsi = String(data.deskripsi ?? '').slice(0, 500)
       if (data.tglJatuhTempo) data.tglJatuhTempo = kanonikTanggal(data.tglJatuhTempo)
+      data.tglDiberikan = data.arah === 'piutang' && data.tglDiberikan ? kanonikTanggal(data.tglDiberikan) : null
       break
     }
     case 'pembayaranUtang': {

@@ -139,6 +139,17 @@ export function selisihHari(iso, tipe, terakhirBayar, nowRef = new Date(), opsi 
 // Jenis satu baris daftar Utang untuk label yang jelas: arah piutang menang
 // (uang akan kembali), lalu cicilan, sisanya utang biasa. Piutang yang
 // dicicil tetap 'piutang' — komponen label menambahkan penanda cicilannya.
+// Umur piutang dalam hari dari tanggal diberikan (ISO) ke hari ini.
+// null bila tanggal kosong/rusak/masa depan — tampilan tidak mengarang umur.
+export function umurPiutangHari(iso, nowRef = new Date()) {
+  if (!iso || typeof iso !== 'string') return null
+  const tgl = new Date(`${iso}T00:00:00`)
+  if (Number.isNaN(tgl.getTime())) return null
+  const kini = new Date(nowRef.getFullYear(), nowRef.getMonth(), nowRef.getDate())
+  const hari = Math.round((kini - tgl) / 86400000)
+  return hari < 0 ? null : hari
+}
+
 export function jenisUtang(t) {
   if (t?.arah === 'piutang') return 'piutang'
   return t?.tipe === 'Cicilan' ? 'cicilan' : 'utang'
