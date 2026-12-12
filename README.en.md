@@ -32,6 +32,14 @@ also incomplete.
   can be chosen), and editing an existing receivable never deducts again.
   Due dates for non-instalment debts/receivables are optional (empty by
   default, shown as "No due date" and never marked overdue).
+- A Safe to Spend panel on the Accounts screen: one safe-to-spend figure
+  for this month (total balance minus debt/instalment obligations due by
+  the end of this month and this month's unspent budget; receivables are
+  not counted as money), a safe daily allowance (divided by the days left
+  this month including today, rounded down), expandable components for
+  auditing the figure, an estimate of next month's obligations from the
+  existing schedule, and an upcoming bills strip (receivables shown
+  separately). Debt/instalment category budgets are never subtracted twice.
 - A visible sync status indicator (desktop sidebar and above the mobile
   content): synced, syncing, N changes waiting, offline, failed with a
   retry button, or conflicts to review — tap it for pending/conflict counts

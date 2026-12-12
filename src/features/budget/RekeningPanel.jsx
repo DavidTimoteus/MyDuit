@@ -10,6 +10,7 @@ import { useBahasa } from '../../lib/i18n.js'
 import { useTransaksi } from '../transaksi/useTransaksi.js'
 import PenawaranMataUangAwal from '../../components/PenawaranMataUangAwal.jsx'
 import FormRekeningModal from './FormRekeningModal.jsx'
+import SisaAmanPanel from './SisaAmanPanel.jsx'
 import RiwayatMutasiModal from './RiwayatMutasiModal.jsx'
 import { portalBody } from '../../lib/portal.js'
 import { geserUrutan, pindahUrutan, simpanUrutanRekening } from '../../lib/urutanRekening.js'
@@ -278,6 +279,8 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
           </div>
         </div>
       </div>
+
+      <SisaAmanPanel uid={uid} akunList={akunList} />
 
       {daftarKoreksi.length > 0 && (
         <button
