@@ -511,6 +511,16 @@ export async function simpanTransaksi(uid, data) {
     if (idx !== -1) {
       MOCK_TRANSAKSI[idx] = { id: transId, ...trans }
     } else {
+      // Demo meniru jalur nyata: saldo bergerak tepat sekali dan
+      // pengeluaran melebihi saldo ditolak (R-07) — tanpa ini e2e demo
+      // impor CSV tidak bisa membuktikan saldo.
+      const aIdx = MOCK_AKUN.findIndex((a) => a.id === data.akunId && !a.deleted)
+      if (aIdx !== -1) {
+        if (trans.jenis === 'pengeluaran') {
+          cekSaldoCukup({ saldo: MOCK_AKUN[aIdx].saldo, jumlah: jumlahInt })
+        }
+        MOCK_AKUN[aIdx] = { ...MOCK_AKUN[aIdx], saldo: (Number(MOCK_AKUN[aIdx].saldo) || 0) + deltaSaldo(trans) }
+      }
       MOCK_TRANSAKSI.unshift({ id: transId, ...trans })
     }
     return transId

@@ -63,8 +63,11 @@ export function langgananAkunKategori(db, uid, { onAkun, onKategori, onSiap }) {
       onSiap(true);
     };
     muatDemo();
-    window.addEventListener('myduit:utang-changed', muatDemo);
-    return () => window.removeEventListener('myduit:utang-changed', muatDemo);
+    // Saldo demo bergerak lewat simpanTransaksi juga (impor CSV, catat
+    // cepat): dengarkan event transaksi agar saldo UI tidak basi.
+    const acara = ['myduit:utang-changed', 'myduit:transaksi-added', 'myduit:transaksi-deleted', 'myduit:transaksi-updated'];
+    acara.forEach((a) => window.addEventListener(a, muatDemo));
+    return () => acara.forEach((a) => window.removeEventListener(a, muatDemo));
   }
   if (konfigurasiSupabase().aktif) {
     let hidup = true

@@ -11,6 +11,7 @@ import { normalisasiDataBackup } from './normalisasiBackup.js'
 import { portalBody } from '../../lib/portal.js'
 import { useBahasa } from '../../lib/i18n.js'
 import PeriksaData from './PeriksaData.jsx'
+import ImporCsvPanel from './ImporCsvPanel.jsx'
 
 export default function BackupModal({ open, onClose, uid, userName }) {
   const { t } = useBahasa()
@@ -400,6 +401,8 @@ export default function BackupModal({ open, onClose, uid, userName }) {
             {msg.text}
           </p>
         )}
+
+        <ImporCsvPanel uid={uid} disabled={loading} />
 
         <PeriksaData uid={uid} disabled={loading} />
 

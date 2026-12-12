@@ -46,6 +46,20 @@ pengguna nyata juga belum selesai.
   yang sudah ada).
 - Rekening, kategori, anggaran bulanan, utang, cicilan, dan piutang, dengan
   opsi menyembunyikan yang sudah lunas dari daftar utama.
+- Impor mutasi bank CSV generik di menu Cadangan Data (PDF mutasi tidak
+  didukung): berkas dibaca lokal di perangkat dan tidak diunggah ke mana
+  pun. Pemisah (`;`/`,`/tab), kop/footer bank, pemetaan kolom tanggal,
+  keterangan, dan debit/kredit atau nominal bertanda/DB-CR ditinjau di
+  pratinjau sebelum impor; nominal format Indonesia dan internasional
+  serta tanggal Indonesia dan ISO dikenali. Baris gagal dibaca dan
+  duplikat (terhadap transaksi yang sudah ada maupun di dalam berkas)
+  ditandai dan default tidak ikut; baris pindah saldo antar-rekening
+  sendiri bisa ditandai untuk dilewati. Kategori dipilih manual di
+  pratinjau atau dari aturan kata kunci yang tersimpan lokal di perangkat.
+  Saldo sebelum/sesudah ditampilkan, impor yang membuat saldo akhir minus
+  diblokir (koreksi saldo awal dulu), dan transaksi masuk lewat jalur
+  simpan/outbox/sinkronisasi yang sama seperti catat manual. Batas 2 MB
+  dan 500 baris per impor.
 - Pembayaran utang dan penerimaan piutang, termasuk pembayaran sebagian,
   pelunasan, dan potongan cicilan. Piutang baru wajib memilih sumber dana:
   saldo rekening itu dipotong tepat sekali lewat transaksi pengeluaran
