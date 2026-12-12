@@ -3,7 +3,8 @@
 // per kategori per bulan dan transaksi yang sudah ada.
 //
 // Definisi (sama persis dengan teks di UI):
-// - Belum dialokasikan bulan ini = pemasukan tercatat bulan ini dikurangi
+// - Belum dialokasikan bulan ini = pemasukan SEJATI tercatat bulan ini
+//   (pinjaman masuk/terima piutang bukan pemasukan bebas) dikurangi
 //   total batas anggaran bulan ini. Rollover TIDAK dihitung di sini karena
 //   uang itu sudah dialokasikan bulan lalu. Bila pemasukan belum tercatat,
 //   hasilnya bisa minus dan ditampilkan apa adanya — tidak pernah
@@ -17,6 +18,8 @@
 //   begitu juga kategori baru.
 // - Tersedia (available) per kategori = batas bulan ini + rollover masuk
 //   − terpakai bulan ini; minus berarti lewat, ditampilkan minus jelas.
+
+import { kelasArus } from '../statistik/analisisKeuangan.js'
 
 export const MAKS_RANTAI_ROLLOVER = 12
 
@@ -166,3 +169,24 @@ export function hitungZeroBased({ pemasukan = 0, list = [] } = {}) {
   }
 }
 
+
+// Pemasukan/pengeluaran sejati untuk zero-based (audit 12 Des 2026):
+// pinjaman masuk dan terima piutang BUKAN pemasukan bebas alokasi,
+// bayar utang/beri piutang bukan pengeluaran konsumsi. Kelasnya
+// kelasArus yang sama dengan Analisis/Statistik.
+export function ringkasArusSejati(transaksi, namaKategori = () => '') {
+  let pemasukan = 0
+  let pengeluaran = 0
+  let neracaMasuk = 0
+  let neracaKeluar = 0
+  for (const t of transaksi || []) {
+    const kelas = kelasArus(t, namaKategori(t))
+    if (!kelas) continue
+    const n = Math.abs(angka(t.jumlah))
+    if (kelas === 'pemasukan') pemasukan += n
+    else if (kelas === 'konsumsi' || kelas === 'biaya') pengeluaran += n
+    else if (t.jenis === 'pemasukan') neracaMasuk += n
+    else if (t.jenis === 'pengeluaran') neracaKeluar += n
+  }
+  return { pemasukan, pengeluaran, neracaMasuk, neracaKeluar }
+}

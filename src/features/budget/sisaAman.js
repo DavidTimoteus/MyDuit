@@ -10,14 +10,15 @@
 // harian adalah tambahan di luar anggaran menurut definisi ini.
 //
 // Anti dobel-hitung: anggaran manual (mis. "Tagihan") bisa berisi cicilan
-// yang sama dengan kewajiban di atas, dan isinya tidak bisa dibedakan
-// dari data. Karena itu cadangan anggaran yang dikurangi adalah sisa
-// anggaran total dikurangi tumpang tindih maksimum sebesar kewajiban
-// bulan ini: kewajiban yang sama tidak pernah dikurangi dua kali.
-// Batas jujur definisi ini: bila anggaran itu sebenarnya bukan untuk
-// kewajiban tersebut, cadangan yang dikurangi bisa lebih kecil dari sisa
-// anggaran penuh (maks sebesar kewajiban) — komponen tumpang tindih
-// ditampilkan terpisah di UI agar bisa diaudit.
+// yang sama dengan kewajiban di atas. Tumpang tindih HANYA diakui untuk
+// kategori anggaran yang namanya memang kewajiban (tagihan/cicilan/utang/
+// sewa/pinjaman/dll), sebesar min(sisa kategori itu, kewajiban bulan ini).
+// Anggaran lain (mis. Makanan) dicadangkan penuh: contoh saldo 1jt,
+// kewajiban 400rb, sisa anggaran Makanan 400rb -> sisa aman 200rb, bukan
+// 600rb seperti asumsi tumpang tindih maksimum lama (audit 12 Des 2026).
+// Jatah harian = sisa aman / sisa hari, di LUAR anggaran dan kewajiban
+// (keduanya sudah dikurangi), jadi belanja jatah + belanja anggaran
+// tidak dobel selama anggaran dipakai untuk kategorinya.
 //
 // Forecast hanya dari jadwal yang sudah ada: kewajiban bulan ini dan
 // bulan depan dari cicilan/utang terjadwal. Pemasukan masa depan dan
@@ -49,6 +50,15 @@ function tambahBulan(d, n) {
   const target = new Date(year, month, d.getDate())
   if (target.getMonth() !== month) return new Date(year, month + 1, 0)
   return target
+}
+
+const NAMA_KATEGORI_KEWAJIBAN = /(tagihan|cicilan|utang|sewa|pinjaman|paylater|kredit|bills?|installments?|debts?|rent|loans?)/
+
+// Kategori anggaran yang isinya wajar berupa kewajiban terjadwal yang sama
+// dengan utang/cicilan tercatat. Nama lain tidak pernah dianggap tumpang
+// tindih, betapa pun besar sisa anggarannya.
+export function namaKategoriKewajiban(nama) {
+  return NAMA_KATEGORI_KEWAJIBAN.test(String(nama || '').trim().toLowerCase())
 }
 
 function lunas(t) {
@@ -113,7 +123,7 @@ export function hitungSisaAman({
   budgets = [],
   rolloverPerKategori = {},
   transaksiBulan = [],
-  kategoriList: _kategoriList = [],
+  kategoriList = [],
   now: nowRef = new Date(),
 } = {}) {
   const now = awalHari(nowRef)
@@ -179,7 +189,9 @@ export function hitungSisaAman({
       (terpakaiPerKategori[t.kategoriId] || 0) + Math.max(0, angka(t.jumlah))
   }
   let sisaAnggaranMentah = 0
+  let sisaAnggaranKewajiban = 0
   let totalRollover = 0
+  const namaKategori = new Map((kategoriList || []).filter(Boolean).map((k) => [k.id, k.nama || '']))
   const seenKat = new Set()
   const budgetsUnik = []
   for (const b of budgets || []) {
@@ -201,10 +213,13 @@ export function hitungSisaAman({
     // kelebihan belanjanya sudah memotong saldo rekening.
     const sisa = Math.max(0, limit + rollover - terpakai)
     sisaAnggaranMentah += sisa
+    if (namaKategoriKewajiban(namaKategori.get(b.kategoriId) || b.kategoriNama || '')) {
+      sisaAnggaranKewajiban += sisa
+    }
     totalRollover += rollover
   }
-  const anggaranTumpangTindih = Math.min(sisaAnggaranMentah, kewajibanBulanIni)
-  const sisaAnggaran = Math.max(0, sisaAnggaranMentah - kewajibanBulanIni)
+  const anggaranTumpangTindih = Math.min(sisaAnggaranKewajiban, kewajibanBulanIni)
+  const sisaAnggaran = Math.max(0, sisaAnggaranMentah - anggaranTumpangTindih)
 
   const sisaAman = totalSaldo - kewajibanBulanIni - sisaAnggaran
   return {
@@ -215,6 +230,7 @@ export function hitungSisaAman({
     sisaAnggaranMentah,
     totalRollover,
     anggaranTumpangTindih,
+    sisaAnggaranKewajiban,
     anggaranDikecualikan: anggaranTumpangTindih,
     adaAnggaran: budgetsUnik.length > 0,
     sisaAman,

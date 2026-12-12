@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { formatRupiah, tanggalPendek } from '../../lib/format.js'
 import { useBahasa } from '../../lib/i18n.js'
 import { hitungAnalisis, muatWajib, simpanWajib } from './analisisKeuangan.js'
+import { ambilRasioKurs, bacaBasisMataUang } from '../../lib/kurs.js'
 
 // Empat kelompok kartu analisis deskriptif di tab Statistik: Posisi, Arus
 // Kas, Ketahanan, Beban Utang (+ kendali tercatat di kartu Beban). Setiap
@@ -60,7 +61,18 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
   const [wajibOverrides, setWajibOverrides] = useState(() => muatWajib(uid))
 
   const hasil = useMemo(
-    () => hitungAnalisis({ transaksi, akunList, utangList, kategoriList, wajibOverrides }),
+    () => hitungAnalisis({
+      transaksi, akunList, utangList, kategoriList, wajibOverrides,
+      // Snapshot kurs per transaksi sama seperti Statistik: nominal
+      // dinormalkan ke basis aktif dengan rasio snapshotnya, bukan
+      // dicampur apa adanya bila basis transaksi lama berbeda.
+      konversiNominal: (t) => {
+        const basisAktif = bacaBasisMataUang() || 'IDR'
+        const basisTx = t.kursSnapshot?.basis || basisAktif
+        const rasio = ambilRasioKurs(basisTx, basisAktif, t.kursSnapshot)
+        return Number.isFinite(rasio) ? (Number(t.jumlah) || 0) * rasio : Number(t.jumlah) || 0
+      },
+    }),
     [transaksi, akunList, utangList, kategoriList, wajibOverrides],
   )
   const { cakupan, posisi, arus, ketahanan, beban, kendali } = hasil
@@ -101,7 +113,19 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
                 <BarisKomponen label={tr('komponen_total_saldo')} nilai={rpTanda(posisi.saldo)} kelasNilai={kelasTanda(posisi.saldo)} />
                 <BarisKomponen label={`+ ${tr('komponen_piutang')}`} nilai={formatRupiah(posisi.piutang)} kelasNilai="text-incomeText" />
                 <BarisKomponen label={`− ${tr('komponen_utang')}`} nilai={formatRupiah(posisi.utang)} kelasNilai="text-expenseText" />
+                {posisi.piutangLewatTempo > 0 && (
+                  <BarisKomponen
+                    label={tr('piutang_lewat_tempo_label', { n: posisi.piutangLewatJumlah })}
+                    nilai={formatRupiah(posisi.piutangLewatTempo)} kelasNilai="text-expenseText"
+                  />
+                )}
+                {posisi.piutangLewat90 > 0 && (
+                  <BarisKomponen label={tr('piutang_lewat_90_label')} nilai={formatRupiah(posisi.piutangLewat90)} kelasNilai="text-expenseText" />
+                )}
               </dl>
+              {posisi.piutangLewatTempo > 0 && (
+                <p className="mt-1.5 text-[11px] italic leading-relaxed font-medium text-slate-500">{tr('piutang_lewat_catatan')}</p>
+              )}
               <h5 className="mt-3 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
                 {tr('posisi_tren_judul')}
               </h5>
@@ -148,6 +172,17 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
                   label={tr('neraca_label')}
                   nilai={`${formatRupiah(arus.tren[3].neracaMasuk)} / ${formatRupiah(arus.tren[3].neracaKeluar)}`}
                 />
+                <BarisKomponen
+                  label={`${tr('arus_bulan_berjalan_label')} · ${tr('arus_tren_detail', {
+                    bulan: 1,
+                    pemasukan: formatRupiah(arus.bulanBerjalan.pemasukan),
+                    konsumsi: formatRupiah(arus.bulanBerjalan.konsumsi),
+                  })}`}
+                  nilai={persen(arus.bulanBerjalan.rate)} kelasNilai={kelasTanda(arus.bulanBerjalan.rate)}
+                />
+                {arus.biayaBayarLebih3Bulan > 0 && (
+                  <BarisKomponen label={tr('biaya_bayar_lebih_label')} nilai={formatRupiah(arus.biayaBayarLebih3Bulan)} kelasNilai="text-expenseText" />
+                )}
               </dl>
               <p className="mt-2 text-[11px] italic leading-relaxed font-medium text-slate-500">{tr('biaya_keuangan_catatan')}</p>
               <p className="mt-2 text-xs font-semibold text-slate-700">
@@ -183,7 +218,11 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
               ) : (
                 <dl className="space-y-1.5 text-xs font-medium text-slate-600">
                   <BarisKomponen label={tr('tunai_tercatat')} nilai={rpTanda(ketahanan.tunai)} kelasNilai={kelasTanda(ketahanan.tunai)} />
+                  <BarisKomponen label={`− ${tr('komponen_kewajiban_bulan_ini')}`} nilai={formatRupiah(ketahanan.kewajibanBulanIni)} kelasNilai="text-expenseText" />
+                  <BarisKomponen label={`= ${tr('tunai_bebas_label')}`} nilai={formatRupiah(ketahanan.tunaiBebas)} kelasNilai={kelasTanda(ketahanan.tunaiBebas)} />
                   <BarisKomponen label={tr('wajib_per_bulan')} nilai={formatRupiah(ketahanan.wajibBulanan)} />
+                  <BarisKomponen label={`+ ${tr('kewajiban_rutin_label')}`} nilai={formatRupiah(ketahanan.kewajibanRutin)} kelasNilai="text-expenseText" />
+                  <BarisKomponen label={`= ${tr('penyebut_ketahanan_label')}`} nilai={formatRupiah(ketahanan.penyebut ?? 0)} />
                   <BarisKomponen
                     label={ketahanan.periodeWajib.map(labelBulan).join(', ')}
                     nilai={tr('dana_darurat_bulan', { n: desimal(ketahanan.bulan) })}

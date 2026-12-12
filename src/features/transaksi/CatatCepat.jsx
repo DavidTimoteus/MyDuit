@@ -52,7 +52,7 @@ export default function CatatCepat({ uid, akunList, kategoriList }) {
   const kategoriPilihan = kategoriList.filter((k) => k.jenis === jenis)
   const [tahunTx, bulanTx] = (hasil?.tanggal || new Date().toISOString().slice(0, 10)).split('-').map(Number)
   const budgets = useBudgetBulan(uid, bulanTx - 1, tahunTx)
-  const rolloverPerKategori = useRolloverMasuk(uid, bulanTx - 1, tahunTx)
+  const { perKategori: rolloverPerKategori, gagal: rolloverGagal } = useRolloverMasuk(uid, bulanTx - 1, tahunTx)
 
   function ubahTeks(v) {
     setTeks(v)
@@ -127,6 +127,7 @@ export default function CatatCepat({ uid, akunList, kategoriList }) {
           const sisa = transaksiBulan && sisaAnggaranSetelah({
             budgets, transaksiBulan, kategoriId, jumlah: hasil.jumlah, idBaru: docId,
             rollover: rolloverPerKategori[kategoriId] || 0,
+            bulan: bl - 1, tahun: th,
           })
           if (sisa != null) {
             pesan += ` ${tr(sisa >= 0 ? 'catat_cepat_sisa_anggaran' : 'catat_cepat_lewat_anggaran', {
@@ -295,6 +296,12 @@ export default function CatatCepat({ uid, akunList, kategoriList }) {
             </div>
           </div>
 
+          {rolloverGagal && (
+            <p className="mt-2.5 flex items-start gap-1.5 text-xs font-semibold text-amber-700" role="alert">
+              <span className="material-symbols-outlined icon-xs shrink-0" aria-hidden="true">warning</span>
+              {tr('rollover_gagal_muat')}
+            </p>
+          )}
           {hasil.ragu.length > 0 && (
             <ul className="mt-2.5 space-y-1 text-xs font-semibold text-amber-700">
               {hasil.ragu.map((r) => (

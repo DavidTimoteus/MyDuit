@@ -53,7 +53,10 @@ cek('savings rate hanya pemasukan sejati vs konsumsi+biaya, neraca di luar', () 
   assert.equal(r.arus.bulanIni.neracaKeluar, 1500000)
   assert.equal(r.arus.bulanIni.neracaMasuk, 500000)
   assert.equal(savingsRate(r.arus.bulanIni), 0.69)
-  assert.equal(r.arus.tren[3].rate, 0.69)
+  // Jendela 3/6/12 bulan PENUH saja: data baru bulan berjalan, jadi
+  // rate jendela belum ada; bulan berjalan tampil terpisah berlabel.
+  assert.equal(r.arus.tren[3].rate, null)
+  assert.equal(r.arus.bulanBerjalan.rate, 0.69)
   assert.equal(r.cakupan.sampai, '2026-12-06')
 })
 
@@ -242,6 +245,126 @@ cek('data kosong: nol/null jujur, tidak NaN', () => {
   assert.equal(r.ketahanan.bulan, null)
   assert.equal(r.beban.rasio, null)
   assert.equal(r.kendali.hariTanpaUtangBaru, null)
+})
+
+cek('audit ketahanan: wajib 1jt + cicilan 800rb, saldo 6jt -> 2,9 bulan', () => {
+  const transaksi = ['2026-09', '2026-10', '2026-11'].map((mk) => (
+    { jenis: 'pengeluaran', kategoriId: 'kMakan', jumlah: 1000000, tanggal: `${mk}-05` }
+  ))
+  const r = hitungAnalisis({
+    now: NOW, kategoriList: KAT, transaksi,
+    akunList: [{ id: 'a1', saldo: 6000000 }],
+    utangList: [
+      { id: 'u1', namaPihak: 'Motor', sisa: 8000000, tipe: 'Cicilan', cicilanPerBulan: 800000, tglJatuhTempo: '2026-12-15' },
+    ],
+  })
+  assert.equal(r.ketahanan.wajibBulanan, 1000000)
+  assert.equal(r.ketahanan.kewajibanRutin, 800000)
+  assert.equal(r.ketahanan.penyebut, 1800000)
+  // Pembilang terjanji: 6jt - kewajiban bulan ini 800rb = 5,2jt.
+  // 5,2/1,8 = 2,89 bulan (3,3 bulan bila pembilang saldo penuh).
+  assert.equal(r.ketahanan.tunaiBebas, 5200000)
+  assert.ok(Math.abs(r.ketahanan.bulan - 5200000 / 1800000) < 1e-9)
+  // Saldo di bawah kewajiban bulan ini: pembilang lantai 0, komponen jujur.
+  const r2 = hitungAnalisis({
+    now: NOW, kategoriList: KAT, transaksi,
+    akunList: [{ id: 'a1', saldo: 500000 }],
+    utangList: [
+      { id: 'u1', namaPihak: 'Motor', sisa: 8000000, tipe: 'Cicilan', cicilanPerBulan: 800000, tglJatuhTempo: '2026-12-15' },
+    ],
+  })
+  assert.equal(r2.ketahanan.tunaiBebas, 0)
+  assert.equal(r2.ketahanan.bulan, 0)
+})
+
+cek('audit arus kas: bulan berjalan belum penuh tidak masuk jendela 3 bulan', () => {
+  const transaksi = []
+  for (const mk of ['2026-09', '2026-10', '2026-11']) {
+    transaksi.push(
+      { jenis: 'pemasukan', kategoriId: 'kGaji', jumlah: 10000000, tanggal: `${mk}-25` },
+      { jenis: 'pengeluaran', kategoriId: 'kMakan', jumlah: 5000000, tanggal: `${mk}-26` },
+    )
+  }
+  // Tgl 3 bulan berjalan: gaji belum masuk, belanja 600rb.
+  transaksi.push({ jenis: 'pengeluaran', kategoriId: 'kMakan', jumlah: 600000, tanggal: '2026-12-03' })
+  const r = hitungAnalisis({ now: new Date(2026, 11, 3), kategoriList: KAT, transaksi })
+  assert.equal(r.arus.tren[3].rate, 0.5)
+  assert.deepEqual(r.arus.tren[3].periode, ['2026-11', '2026-10', '2026-09'])
+  assert.equal(r.arus.bulanBerjalan.konsumsi, 600000)
+  assert.equal(r.arus.bulanBerjalan.rate, null)
+})
+
+cek('audit kendali: piutang tidak ikut, telat lintas bulan terdeteksi, cicilan lewat tempo dihitung', () => {
+  const r = hitungAnalisis({
+    now: NOW, kategoriList: KAT,
+    utangList: [
+      // Bayar 5 Des untuk tempo 10 Nov (non-cicilan): telat 25 hari.
+      {
+        id: 'u1', namaPihak: 'Utang Teman', sisa: 0, tipe: 'Utang', tglJatuhTempo: '2026-11-10',
+        _pembayaran: [{ tanggal: '2026-12-05', jumlah: 500000, kredit: 500000 }],
+      },
+      // Orang membayar piutang ke Boss tepat waktu: tidak masuk rapor.
+      {
+        id: 'p1', namaPihak: 'Teman', sisa: 100000, arah: 'piutang', tipe: 'Utang', tglJatuhTempo: '2026-12-10',
+        _pembayaran: [{ tanggal: '2026-12-09', jumlah: 100000, kredit: 100000 }],
+      },
+      // Cicilan periode Nov belum lunas: lewat tempo ikut hitungan.
+      {
+        id: 'u2', namaPihak: 'Motor', sisa: 2000000, tipe: 'Cicilan', cicilanPerBulan: 1000000,
+        tglJatuhTempo: '2026-11-15', terakhirBayar: '2026-10-15',
+        _pembayaran: [{ tanggal: '2026-10-14', jumlah: 1000000, kredit: 1000000 }],
+      },
+    ],
+  })
+  assert.equal(r.kendali.totalBayar, 2)
+  assert.equal(r.kendali.tepat, 1)
+  assert.equal(r.kendali.lewatTempo, 1)
+})
+
+cek('audit posisi: piutang lewat tempo >90 hari tampil terpisah tanpa potongan', () => {
+  const r = hitungAnalisis({
+    now: NOW, kategoriList: KAT,
+    akunList: [{ id: 'a1', saldo: 1000000 }],
+    utangList: [
+      { id: 'p1', namaPihak: 'Lama', sisa: 2000000, arah: 'piutang', tipe: 'Utang', tglJatuhTempo: '2025-12-12' },
+      { id: 'p2', namaPihak: 'Baru', sisa: 300000, arah: 'piutang', tipe: 'Utang', tglJatuhTempo: '2026-12-20' },
+    ],
+  })
+  assert.equal(r.posisi.piutang, 2300000)
+  assert.equal(r.posisi.kekayaanBersih, 3300000)
+  assert.equal(r.posisi.piutangLewatTempo, 2000000)
+  assert.equal(r.posisi.piutangLewat90, 2000000)
+  assert.equal(r.posisi.piutangLewatJumlah, 1)
+})
+
+cek('audit biaya: bayar cicilan lebih dari kredit jadi biaya keuangan', () => {
+  const transaksi = ['2026-09', '2026-10', '2026-11'].map((mk) => (
+    { jenis: 'pemasukan', kategoriId: 'kGaji', jumlah: 10000000, tanggal: `${mk}-01` }
+  ))
+  const r = hitungAnalisis({
+    now: NOW, kategoriList: KAT, transaksi,
+    utangList: [{
+      id: 'u1', namaPihak: 'Motor', sisa: 1000000, tipe: 'Cicilan', cicilanPerBulan: 100000,
+      tglJatuhTempo: '2026-12-15',
+      _pembayaran: [{ tanggal: '2026-11-15', jumlah: 110000, kredit: 100000 }],
+    }],
+  })
+  assert.equal(r.arus.tren[3].biaya, 10000)
+  assert.equal(r.arus.biayaBayarLebih3Bulan, 10000)
+  assert.ok(Math.abs(r.arus.tren[3].rate - (30000000 - 10000) / 30000000) < 1e-9)
+})
+
+cek('kurs snapshot: nominal dinormalkan lewat konversiNominal suntikan', () => {
+  const r = hitungAnalisis({
+    now: NOW, kategoriList: KAT,
+    transaksi: [
+      { jenis: 'pemasukan', kategoriId: 'kGaji', jumlah: 100, tanggal: '2026-11-01', kursSnapshot: { basis: 'USD' } },
+      { jenis: 'pengeluaran', kategoriId: 'kMakan', jumlah: 40, tanggal: '2026-11-02', kursSnapshot: { basis: 'USD' } },
+    ],
+    konversiNominal: (t) => t.jumlah * 16000,
+  })
+  assert.equal(r.arus.tren[3].pemasukan, 1600000)
+  assert.equal(r.arus.tren[3].konsumsi, 640000)
 })
 
 console.log(`\nanalisisKeuangan: ${total} tes lulus`)

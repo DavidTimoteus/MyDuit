@@ -14,13 +14,17 @@ import { bulanAwalRantai, hitungRolloverMasuk } from './anggaranZero.js'
 // dimuat (koleksinya kecil), lalu transaksi hanya untuk rentang rantai
 // yang benar-benar dibutuhkan; tanpa anggaran bulan lalu yang berurutan,
 // transaksi riwayat tidak dimuat sama sekali.
-// Mengembalikan {} selagi memuat / bila gagal (rollover 0, bukan karangan).
+// Mengembalikan { perKategori, gagal }. Gagal muat TIDAK diam-diam jadi
+// rollover 0 (audit 12 Des 2026): gagal=true supaya pemanggil menampilkan
+// peringatan bahwa angka rollover/anggaran bisa belum lengkap.
 export function useRolloverMasuk(uid, bulan, tahun) {
   const [perKategori, setPerKategori] = useState({})
+  const [gagal, setGagal] = useState(false)
 
   useEffect(() => {
     if (!uid) {
       setPerKategori({})
+      setGagal(false)
       return
     }
     let hidup = true
@@ -71,8 +75,9 @@ export function useRolloverMasuk(uid, bulan, tahun) {
         }
         if (!hidup) return
         setPerKategori(hitungRolloverMasuk({ budgets, transaksiRiwayat, bulan, tahun }).perKategori)
+        setGagal(false)
       } catch {
-        if (hidup) setPerKategori({})
+        if (hidup) { setPerKategori({}); setGagal(true) }
       }
     }
 
@@ -85,5 +90,5 @@ export function useRolloverMasuk(uid, bulan, tahun) {
     return () => { hidup = false; acara.forEach((a) => window.removeEventListener(a, muat)) }
   }, [uid, bulan, tahun])
 
-  return perKategori
+  return { perKategori, gagal }
 }

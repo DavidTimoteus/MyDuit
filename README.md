@@ -112,7 +112,7 @@ keterangan, dan tanggal untuk ditinjau sebelum simpan.
 
 ### Anggaran dan sisa aman
 
-- **Belum dialokasikan** = pemasukan tercatat bulan ini − total batas
+- **Belum dialokasikan** = pemasukan sejati tercatat bulan ini (pinjaman/terima piutang di luar) − total batas
   anggaran. Rollover tidak dihitung di sini; hasil bisa minus dan tidak
   pernah dikarang dari saldo.
 - **Rollover**: sisa tersedia kategori bergeser ke bulan berikutnya, berantai
@@ -171,14 +171,14 @@ deskriptif. Cakupan data selalu ditampilkan. Tanpa vonis sehat/boros.
 | --- | --- | --- |
 | Kekayaan bersih | Saldo rekening aktif + sisa piutang − sisa utang/cicilan | — |
 | Tren posisi 6 bulan | Perkiraan mundur dari posisi sekarang memakai arus sejati tiap bulan | — |
-| Savings rate | (Pemasukan tercatat sejati − konsumsi − biaya) / pemasukan tercatat sejati; tren 3/6/12 bulan | Tanpa vonis |
+| Savings rate | (Pemasukan tercatat sejati − konsumsi − biaya) / pemasukan tercatat sejati; tren 3/6/12 bulan penuh, bulan berjalan terpisah | Tanpa vonis |
 | Baseline penghasilan | Persentil 25 pemasukan sejati 6 bulan penuh terakhir | Penghasilan tidak tetap |
 | Kewajiban pasti | Cicilan/utang terjadwal jatuh tempo bulan ini + bulan depan | Jadwal tercatat |
-| Dana darurat | Saldo tercatat / rata-rata pengeluaran wajib per bulan (3 bulan penuh); penanda wajib bisa diubah, lokal per perangkat | Rentang edukasi OJK 3–6x lajang, 6–12x bertanggungan |
+| Dana darurat | (Saldo − kewajiban bulan ini) / (rata-rata pengeluaran wajib 3 bulan penuh + cicilan/kewajiban rutin per bulan); penanda wajib bisa diubah, lokal per perangkat | Rentang edukasi OJK 3–6x lajang, 6–12x bertanggungan |
 | Rasio cicilan | Cicilan per bulan / rata-rata pemasukan sejati 3 bulan penuh; konsumtif dipisah bila terdeteksi | Batas atas edukasi OJK 30% — bukan target |
-| Tagihan tepat waktu | Pembayaran pada/sebelum jatuh tempo, riwayat 6 bulan | Data tercatat |
+| Tagihan tepat waktu | Tanggal bayar vs jatuh tempo periode yang dibayar, utang sendiri saja, riwayat 6 bulan | Data tercatat |
 | Hari tanpa utang baru | Hari sejak utang baru terakhir tercatat | Data tercatat |
-| Rata-rata harian | Pengeluaran / hari yang sudah berlalu, dengan tanda cakupan | — |
+| Rata-rata harian | Pengeluaran sejati (konsumsi + biaya) / hari yang sudah berlalu; arus utang/piutang terpisah | — |
 | Sisa aman belanja | Saldo − kewajiban s.d. akhir bulan − cadangan anggaran di luar kewajiban itu; jatah harian = sisa aman / sisa hari, tambahan di luar anggaran | — |
 
 Catatan definisi:
@@ -187,10 +187,13 @@ Catatan definisi:
 - Bunga yang menyatu di cicilan tanpa catatan terpisah tidak bisa dipisahkan;
   pembayaran cicilan tercatat masuk neraca apa adanya.
 - Aset di luar rekening dan utang tak tercatat tidak masuk angka mana pun.
-- Anti dobel sisa aman: cadangan anggaran dikurangi tumpang tindih maksimum
-  sebesar kewajiban bulan ini, jadi kewajiban yang sama — misalnya anggaran
-  manual "Tagihan" berisi cicilan — tidak dikurangi dua kali. Komponennya
-  tampil di rincian panel.
+- Anti dobel sisa aman: hanya anggaran berkategori kewajiban
+  (tagihan/cicilan/utang/sewa) yang dianggap tumpang tindih dengan kewajiban
+  bulan ini; anggaran lain dicadangkan penuh. Komponennya tampil di rincian panel.
+- Statistik dan zero-based memakai definisi sejati yang sama: pinjaman masuk
+  dan terima piutang bukan pemasukan bebas; bayar utang bukan pengeluaran.
+- Piutang lewat tempo ditampilkan terpisah di Posisi tanpa potongan karangan;
+  bayar utang lebih dari tagihannya tercatat sebagai biaya keuangan.
 
 </details>
 

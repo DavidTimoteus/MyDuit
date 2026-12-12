@@ -8,6 +8,7 @@ import {
   bulanAwalRantai,
   hitungRolloverMasuk,
   hitungZeroBased,
+  ringkasArusSejati,
   sisaKategori,
 } from './anggaranZero.js'
 
@@ -211,6 +212,22 @@ cek('sisaKategori: tersedia minus jelas + persen terhadap jatah efektif', () => 
   assert.equal(nol.persen, 100)
   const aman = sisaKategori({ limitNominal: 0, rollover: 0, terpakai: 0 })
   assert.deepEqual([aman.tersedia, aman.persen, aman.lewat], [0, 0, false])
+})
+
+cek('audit zero-based: pinjaman 2jt bukan pemasukan bebas alokasi', () => {
+  const arus = ringkasArusSejati([
+    { jenis: 'pemasukan', kategoriId: 'kGaji', jumlah: 5000000, tanggal: '2026-12-01' },
+    { jenis: 'pemasukan', kategoriId: 'kPinjaman', jumlah: 2000000, tanggal: '2026-12-02', catatan: 'Terima pinjaman Bank' },
+    { jenis: 'pemasukan', kategoriId: 'kPiutang', jumlah: 300000, tanggal: '2026-12-03', catatan: 'Terima piutang Teman' },
+    { jenis: 'pengeluaran', kategoriId: 'kMakan', jumlah: 1000000, tanggal: '2026-12-04' },
+    { jenis: 'pengeluaran', kategoriId: 'kCicilan', jumlah: 800000, tanggal: '2026-12-05', utangId: 'u1' },
+  ], (t) => ({ kGaji: 'Gaji', kPinjaman: 'Pinjaman', kPiutang: 'Piutang', kMakan: 'Makanan', kCicilan: 'Cicilan' })[t.kategoriId] || '')
+  assert.equal(arus.pemasukan, 5000000)
+  assert.equal(arus.pengeluaran, 1000000)
+  assert.equal(arus.neracaMasuk, 2300000)
+  assert.equal(arus.neracaKeluar, 800000)
+  const z = hitungZeroBased({ pemasukan: arus.pemasukan, list: [{ limitNominal: 4000000, rollover: 0, terpakai: 0 }] })
+  assert.equal(z.belumDialokasikan, 1000000)
 })
 
 console.log(`\n${process.exitCode ? 'GAGAL' : 'LULUS'}: ${total} cek anggaran zero-based + rollover`)

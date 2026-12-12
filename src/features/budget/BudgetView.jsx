@@ -10,7 +10,7 @@ import { useBahasa } from '../../lib/i18n.js'
 import { useScrollReveal } from '../../lib/useScrollEffects.js'
 import { useBudgetBulan } from './useBudgetBulan.js'
 import { useRolloverMasuk } from './useRollover.js'
-import { hitungZeroBased, sisaKategori } from './anggaranZero.js'
+import { hitungZeroBased, ringkasArusSejati, sisaKategori } from './anggaranZero.js'
 import { kirimRingkasanPanel } from '../../lib/ringkasanPanel.js'
 import { ambilTransaksiBudgetBulan } from './dataBudget.js'
 import BudgetPanel from './BudgetPanel.jsx'
@@ -51,7 +51,7 @@ export default function BudgetView({ user, indikatorSync = null }) {
   const range = useMemo(() => rangeBulan(tahun, bulan), [bulan, tahun])
   const budgets = useBudgetBulan(uid, bulan, tahun)
   // Rollover turunan dari anggaran+transaksi bulan-bulan lalu (tanpa data baru).
-  const rolloverPerKategori = useRolloverMasuk(uid, bulan, tahun)
+  const { perKategori: rolloverPerKategori, gagal: rolloverGagal } = useRolloverMasuk(uid, bulan, tahun)
 
   // Query transaksi bulanan TANPA batas pageSize — identik dengan pola StatistikView
   // sehingga totalPengeluaran/totalPemasukan di menu Budget selalu identik 100%
@@ -165,16 +165,15 @@ export default function BudgetView({ user, indikatorSync = null }) {
   // Hitung agregat budget (mirip dengan yang lama, untuk kirim ke panel kanan)
   const ringkasan = useMemo(() => {
     const terpakaiPerKategori = {}
-    let totalPemasukan = 0
-    let totalPengeluaran = 0
+    // Pemasukan/pengeluaran sejati (kelasArus sama dengan Analisis/
+    // Statistik): pinjaman masuk & terima piutang bukan pemasukan bebas
+    // alokasi zero-based; bayar utang/beri piutang bukan pengeluaran.
+    const arusSejati = ringkasArusSejati(transEnriched, (t) => katById[t.kategoriId] || t.kategoriNama || '')
+    const totalPemasukan = arusSejati.pemasukan
+    const totalPengeluaran = arusSejati.pengeluaran
     for (const t of transEnriched) {
       const jml = Number(t.jumlah) || 0
-      if (t.jenis === 'pemasukan') {
-        totalPemasukan += jml
-        continue
-      }
       if (t.jenis !== 'pengeluaran') continue
-      totalPengeluaran += jml
       // Hanya pengeluaran BERKATEGORI yang menagih budget; pindah saldo punya
       // kategoriId '' (falsy) dan tetap terlewati.
       if (t.kategoriId) terpakaiPerKategori[t.kategoriId] = (terpakaiPerKategori[t.kategoriId] || 0) + jml
@@ -403,6 +402,11 @@ export default function BudgetView({ user, indikatorSync = null }) {
             </div>
           </div>
 
+          {rolloverGagal && (
+            <p role="alert" className="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+              {tr('rollover_gagal_muat')}
+            </p>
+          )}
           {/* Zero-based: belum dialokasikan + rollover + jatah efektif */}
           <ZeroBasedPanel zero={ringkasan.zero} />
 
