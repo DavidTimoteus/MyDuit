@@ -4,6 +4,7 @@ import { bacaBasisMataUang, buatSnapshotKurs } from '../../lib/kurs.js'
 import { buatTransaksiId, enrichTransaksi, hapusPindahSaldo, hapusTransaksi, hapusTransaksiMassal, simpanTransaksi } from '../../lib/db.js'
 import { pesanErrorSimpan } from '../../lib/pesanError.js'
 import FormTransaksiModal from './FormTransaksiModal.jsx'
+import CatatCepat from './CatatCepat.jsx'
 import ModalPindahSaldo from './ModalPindahSaldo.jsx'
 import FilterTransaksiModal from './FilterTransaksiModal.jsx'
 import { ChipAkunBaru, TransaksiRow } from './TransaksiRow.jsx'
@@ -695,6 +696,8 @@ export default function TransaksiView({ user }) {
 
         {/* Spacer untuk mengimbangi after:h-4 fade strip di bawah sticky toolbar */}
         <div className="h-5 md:h-3" aria-hidden="true" />
+
+        {adaAkun && <CatatCepat uid={uid} akunList={akunList} kategoriList={kategoriList} />}
 
         {error && (
           <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-xs font-semibold text-red-600">

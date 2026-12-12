@@ -22,6 +22,15 @@ pengguna nyata juga belum selesai.
 ## Fitur
 
 - Pencatatan pemasukan, pengeluaran, dan pindah saldo antarrekening.
+- Catat Cepat satu baris di tab Transaksi: ketik `kopi 15rb gopay` dan
+  parser lokal (tanpa AI, jalan luring) mengisi pratinjau jenis, nominal,
+  rekening, kategori, keterangan, dan tanggal untuk ditinjau/dikoreksi
+  sebelum simpan — tidak ada simpan otomatis, dan yang ragu (dua nominal,
+  rekening tidak disebut) dikosongkan dengan peringatan. Teks dari
+  aplikasi lain bisa dibagikan ke MyDuit (share-target) dan mendarat di
+  kolom yang sama untuk ditinjau. Sesudah tersimpan, sisa anggaran
+  kategori itu bulan ini langsung dibalas bila anggarannya ada, dan toast
+  menyediakan tombol Urungkan.
 - Rekening, kategori, anggaran bulanan, utang, cicilan, dan piutang, dengan
   opsi menyembunyikan yang sudah lunas dari daftar utama.
 - Pembayaran utang dan penerimaan piutang, termasuk pembayaran sebagian,

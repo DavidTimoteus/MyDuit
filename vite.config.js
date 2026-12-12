@@ -116,6 +116,13 @@ export default defineConfig({
         orientation: 'portrait',
         start_url: '/',
         scope: '/',
+        // Share-target teks: mendarat di kolom Catat Cepat untuk ditinjau,
+        // tidak pernah langsung disimpan (handler di CatatCepat.jsx).
+        share_target: {
+          action: '/',
+          method: 'GET',
+          params: { title: 'title', text: 'text' },
+        },
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
