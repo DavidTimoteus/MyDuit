@@ -1,291 +1,268 @@
+<div align="center">
+
 # MyDuit
 
-[English](README.en.md) · [Aplikasi](https://myduit001.web.app) ·
-[Kebijakan privasi](https://myduit001.web.app/privacy.html) ·
-[Ketentuan layanan](https://myduit001.web.app/terms.html)
+**Catat keuangan pribadi dalam hitungan detik — luring dulu, tanpa login bank,
+dan setiap angka analisisnya bisa diaudit.**
 
-MyDuit adalah aplikasi web progresif (PWA) untuk mencatat keuangan pribadi:
-pemasukan, pengeluaran, pindah saldo, anggaran, utang/cicilan/piutang, dan
-analisis deskriptif dari data yang tercatat. Aplikasi dapat digunakan tanpa
-koneksi internet, lalu menyinkronkan data ketika koneksi tersedia kembali.
+[Buka aplikasi](https://myduit001.web.app) ·
+[English](README.en.md) ·
+[Privasi](https://myduit001.web.app/privacy.html) ·
+[Ketentuan](https://myduit001.web.app/terms.html)
 
-- **Pencatatan manual** — tanpa login bank, tanpa batas jumlah rekening.
-- **Luring dulu** — data tersimpan di perangkat dan naik lewat antrean
-  sinkronisasi (outbox) saat daring.
-- **Analisis yang bisa diaudit** — tiap angka punya rumus, komponen, sumber
-  patokan, dan periode data yang bisa dibuka. Edukasi, bukan nasihat
-  keuangan personal, tanpa skor karangan dan tanpa rekomendasi produk.
+[![CI](https://github.com/DavidTimoteus/MyDuit/actions/workflows/ci-check.yml/badge.svg)](https://github.com/DavidTimoteus/MyDuit/actions/workflows/ci-check.yml)
+[![Lisensi: MIT](https://img.shields.io/badge/lisensi-MIT-green.svg)](LICENSE)
+
+<img src="docs/assets/myduit-statistik.png" alt="Tab Statistik MyDuit mode demo: kartu Posisi, Arus Kas, Ketahanan, dan Beban Utang" width="640">
+
+<sub>Mode demo. Angka contoh, bukan data pengguna.</sub>
+
+</div>
+
+| | |
+| --- | --- |
+| ✍️ **Catat cepat** | Satu baris `kopi 15rb gopay`, pindai struk, atau impor CSV |
+| 📴 **Luring dulu** | Data tersimpan di perangkat, naik saat daring |
+| 🔍 **Bisa diaudit** | Tiap angka punya rumus, komponen, sumber, dan periode |
+| 🏦 **Tanpa login bank** | Pencatatan manual, rekening tanpa batas jumlah |
+
+> [!NOTE]
+> Analisis MyDuit adalah edukasi dari data tercatat — bukan nasihat keuangan
+> personal, bukan skor resmi, dan tanpa rekomendasi produk/investasi.
 
 ## Daftar isi
 
-- [Status](#status)
 - [Cara pakai](#cara-pakai)
 - [Fitur](#fitur)
-- [Analisis keuangan: definisi dan patokan](#analisis-keuangan-definisi-dan-patokan)
+- [Analisis keuangan](#analisis-keuangan)
 - [Keamanan dan privasi](#keamanan-dan-privasi)
-- [Teknologi](#teknologi)
-- [Struktur proyek](#struktur-proyek)
-- [Pengembangan, pengujian, dan deploy](#pengembangan-pengujian-dan-deploy)
-- [Rollback](#rollback)
-- [Batasan jujur](#batasan-jujur)
-- [Dokumentasi](#dokumentasi)
+- [Status dan batasan](#status-dan-batasan)
+- [Untuk pengembang](#untuk-pengembang)
 - [Lisensi](#lisensi)
-
-## Status
-
-| Hal | Keadaan |
-| --- | --- |
-| Backend produksi | Supabase Auth dan PostgreSQL dengan Row Level Security (RLS) |
-| Hosting | Firebase Hosting hanya menyajikan berkas aplikasi |
-| Varian Firestore | Dipertahankan sebagai varian pengujian dan rilis unduhan pribadi |
-| Ketersediaan | Belum dibuka untuk publik secara massal |
-| Belum selesai | Uji konflik dua perangkat nyata dan uji RLS dengan dua JWT pengguna nyata |
 
 ## Cara pakai
 
-1. Buka [aplikasi](https://myduit001.web.app) dan masuk dengan akun Google.
+1. Buka [aplikasi](https://myduit001.web.app), masuk dengan akun Google.
 2. Tambahkan rekening dan kategori, atau pakai kategori bawaan.
-3. Catat transaksi manual, lewat Catat Cepat satu baris, pindai struk, atau
-   impor mutasi CSV.
-4. Atur anggaran bulanan, lalu pantau Sisa Aman Belanja di layar Rekening.
+3. Catat manual, lewat Catat Cepat, pindai struk, atau impor mutasi CSV.
+4. Atur anggaran bulanan; pantau Sisa Aman Belanja di layar Rekening.
 5. Catat utang, cicilan, dan piutang beserta pembayaran/penerimaannya.
-6. Buka tab Statistik untuk empat kartu analisis; ketuk **Rumus & komponen**
-   di tiap kartu untuk melihat definisi dan komponen angkanya.
+6. Buka tab Statistik; ketuk **Rumus & komponen** di tiap kartu analisis.
 7. Cadangkan data sebagai JSON dari menu Cadangan Data kapan pun.
 
 ## Fitur
 
-### Pencatatan
+| Kelompok | Isi |
+| --- | --- |
+| **Pencatatan** | Pemasukan, pengeluaran, pindah saldo; Catat Cepat satu baris; pindai struk OCR; impor mutasi CSV |
+| **Rekening & anggaran** | Anggaran zero-based + rollover, Sisa Aman Belanja + jatah harian, rekonsiliasi saldo, urutan kartu bisa diatur |
+| **Utang & piutang** | Cicilan, pembayaran sebagian, potongan cicilan, piutang bersumber dana + tanggal diberikan, jatuh tempo opsional |
+| **Sinkronisasi** | Indikator status terlihat, antrean outbox, halaman konflik manual, pemeriksaan data |
+| **Laporan & data** | Laporan PDF, ekspor/impor cadangan JSON, hapus data/akun |
+| **Antarmuka** | Bahasa Indonesia + Inggris, konversi mata uang berkurs, ikon lokal tanpa CDN |
 
-- Pemasukan, pengeluaran, dan pindah saldo antarrekening.
-- **Catat Cepat** satu baris di tab Transaksi: ketik `kopi 15rb gopay` dan
-  parser lokal (tanpa AI, jalan luring) mengisi pratinjau jenis, nominal,
-  rekening, kategori, keterangan, dan tanggal untuk ditinjau/dikoreksi
-  sebelum simpan — tidak ada simpan otomatis, dan yang ragu (dua nominal,
-  rekening tidak disebut) dikosongkan dengan peringatan.
-  - Kategori yang ditulis eksplisit menang atas tebakan kata kunci (mis.
-    `bakpao dompet jajan 5000` masuk kategori Jajan bila ada); bila kategori
-    persis itu tidak ada, kamus sinonim Indonesia+Inggris mencari kategori
-    pengguna yang paling mendekati, dan yang sama dekatnya dikosongkan.
-  - Teks dari aplikasi lain bisa dibagikan ke MyDuit (share-target) dan
-    mendarat di kolom yang sama untuk ditinjau.
-  - Sesudah tersimpan, sisa anggaran kategori itu bulan ini langsung dibalas
-    bila anggarannya ada, dan toast menyediakan tombol Urungkan.
-  - Teks yang sering dipakai bisa disimpan jadi favorit (maks 12) dan muncul
-    sebagai chip sekali ketuk yang hanya mengisi kolom + pratinjau untuk
-    ditinjau — tidak pernah menyimpan sendiri. Favorit tersimpan lokal di
-    perangkat per pengguna (localStorage), tidak masuk sinkronisasi/server,
-    tidak ikut pindah antar perangkat, dan terhapus saat keluar akun.
-- **Pindai struk** dengan Tesseract.js di perangkat atau Gemini API dengan
-  kunci milik pengguna sendiri.
-  - Mesin OCR lokal disiapkan saat form dibuka selagi daring (indikator
-    "Siap offline"), lalu pindai berikutnya berjalan luring; progress jujur
-    per tahap dan pembacaan yang macet dihentikan dengan pesan.
-  - Merchant/keterangan hasil pindai melewati gerbang anti huruf liar
-    (kamus, struktur kata, voting kandidat): teks yang tidak terbaca yakin
-    dikosongkan dengan peringatan, bukan diisi garble ke form.
-  - Hasil pindai divalidasi matematikanya: jumlah item ber-harga ditambah
-    pajak/layanan lalu dikurangi diskon/voucher dicocokkan ke total tercetak
-    (toleransi pembulatan Rp100). Cocok berarti diam; selisih menyorot
-    nominal dan keterangan dengan pesan berisi selisihnya, dan item yang
-    belum menjumlah ke total ditandai sebagai kemungkinan item tidak
-    terbaca — nominal tidak pernah diubah diam-diam dan simpan tidak
-    diblokir.
-- **Impor mutasi bank CSV generik** di menu Cadangan Data (PDF mutasi tidak
-  didukung): berkas dibaca lokal di perangkat dan tidak diunggah ke mana pun.
-  - Pemisah (`;`/`,`/tab), kop/footer bank, pemetaan kolom tanggal,
-    keterangan, dan debit/kredit atau nominal bertanda/DB-CR ditinjau di
-    pratinjau sebelum impor; nominal format Indonesia dan internasional
-    serta tanggal Indonesia dan ISO dikenali.
-  - Baris gagal dibaca dan duplikat (terhadap transaksi yang sudah ada
-    maupun di dalam berkas) ditandai dan default tidak ikut; baris pindah
-    saldo antar-rekening sendiri bisa ditandai untuk dilewati.
-  - Kategori dipilih manual di pratinjau atau dari aturan kata kunci yang
-    tersimpan lokal di perangkat. Saldo sebelum/sesudah ditampilkan, impor
-    yang membuat saldo akhir minus diblokir (koreksi saldo awal dulu), dan
-    transaksi masuk lewat jalur simpan/outbox/sinkronisasi yang sama seperti
-    catat manual. Batas 2 MB dan 500 baris per impor.
+<details>
+<summary><strong>Detail pencatatan: Catat Cepat, OCR, impor CSV</strong></summary>
 
-### Rekening, anggaran, dan sisa aman
+### Catat Cepat
 
-- Rekening, kategori, dan anggaran bulanan. Urutan kartu rekening dapat
-  diatur pengguna (seret kartu di web, seret pegangan di mobile), tersimpan
-  di perangkat dan berlaku di pilihan rekening.
-- Di modal edit rekening, memasukkan saldo nyata menampilkan selisih
-  rekonsiliasi terhadap saldo tercatat tanpa mengubah data; koreksi hanya
-  diterapkan lewat tombol Simpan (jalur koreksi saldo yang sudah ada).
-- **Anggaran zero-based + rollover** di sub-tab Anggaran, diturunkan dari
-  data yang sudah ada tanpa format/migrasi baru:
-  - "Belum dialokasikan bulan ini" = pemasukan tercatat bulan ini dikurangi
-    total batas anggaran bulan ini (rollover tidak dihitung di sini karena
-    sudah dialokasikan bulan lalu; bila pemasukan belum tercatat hasilnya
-    bisa minus dan tidak pernah dikarang dari saldo).
-  - Sisa tersedia tiap kategori di akhir bulan lalu (batas + rollover −
-    terpakai) bergeser ke bulan ini, berantai selama anggarannya ada tiap
-    bulan (maks 12 bulan); kelebihan belanja bulan lalu ikut mengurangi
-    jatah bulan ini, dan jeda sebulan tanpa anggaran berarti mulai bersih.
-  - Kartu kategori menampilkan tersedia bertanda minus bila lewat.
-- **Panel Sisa Aman Belanja** di layar Rekening: satu angka aman belanja
-  bulan ini, jatah harian tambahan di luar anggaran, rincian komponen yang
-  bisa dibuka untuk audit, perkiraan kewajiban bulan depan dari jadwal yang
-  ada, dan strip tagihan/cicilan terdekat (piutang tampil terpisah).
-  Definisinya ada di
-  [Analisis keuangan](#analisis-keuangan-definisi-dan-patokan).
+Ketik satu baris di tab Transaksi, misalnya `kopi 15rb gopay`. Parser lokal
+(tanpa AI, jalan luring) mengisi pratinjau jenis, nominal, rekening, kategori,
+keterangan, dan tanggal untuk ditinjau sebelum simpan.
 
-### Utang, cicilan, dan piutang
+- Tidak ada simpan otomatis. Yang ragu — dua nominal, rekening tidak disebut —
+  dikosongkan dengan peringatan.
+- Kategori eksplisit menang atas tebakan kata kunci:
+  `bakpao dompet jajan 5000` masuk kategori Jajan bila ada.
+- Bila kategori persis tidak ada, kamus sinonim Indonesia+Inggris mencari
+  kategori pengguna yang paling mendekati. Yang sama dekatnya dikosongkan.
+- Teks dari aplikasi lain bisa dibagikan ke MyDuit (share-target) dan
+  mendarat di kolom yang sama untuk ditinjau.
+- Sesudah tersimpan, sisa anggaran kategori bulan ini dibalas bila ada.
+  Toast menyediakan tombol Urungkan.
+- Favorit maks 12 chip sekali ketuk; hanya mengisi pratinjau, tidak pernah
+  menyimpan sendiri. Tersimpan lokal per perangkat per pengguna, tidak masuk
+  sinkronisasi, terhapus saat keluar akun.
 
-- Utang, cicilan, dan piutang, dengan opsi menyembunyikan yang sudah lunas
-  dari daftar utama.
-- Pembayaran utang dan penerimaan piutang, termasuk pembayaran sebagian,
-  pelunasan, dan potongan cicilan.
-- Piutang baru wajib memilih sumber dana: saldo rekening itu dipotong tepat
-  sekali lewat transaksi pengeluaran kategori Piutang (hanya rekening
-  bersaldo cukup yang bisa dipilih), dan mengedit piutang lama tidak
-  memotong saldo lagi.
-- Form piutang menyediakan tanggal diberikan (default hari ini, boleh
-  tanggal lampau, tidak boleh masa depan): transaksi pengeluaran "Beri
-  piutang" tercatat pada tanggal itu, daftar piutang menampilkan tanggal +
-  umurnya, dan koreksi tanggal di edit menggeser transaksi beri yang cocok
-  unik tanpa memotong saldo lagi.
-- Jatuh tempo utang/piutang non-cicilan bersifat opsional (default kosong,
-  tampil "Tanpa jatuh tempo" dan tidak ditandai terlambat).
+### Pindai struk (OCR)
 
-### Sinkronisasi dan data
+- Tesseract.js di perangkat, atau Gemini API dengan kunci milik pengguna.
+- Mesin lokal disiapkan selagi daring, lalu pindai berikutnya berjalan luring.
+- Teks yang tidak terbaca yakin dikosongkan dengan peringatan — bukan garble.
+- Validasi matematika: item + pajak/layanan − diskon/voucher dicocokkan ke
+  total tercetak (toleransi Rp100). Selisih disorot dengan pesannya; nominal
+  tidak pernah diubah diam-diam dan simpan tidak diblokir.
 
-- **Indikator status sinkronisasi** yang terlihat (sidebar desktop dan di
-  atas konten mobile): tersinkron, menyinkronkan, menunggu N perubahan,
-  luring, gagal dengan tombol coba lagi, atau konflik yang perlu ditinjau —
-  diketuk untuk detail jumlah menunggu/konflik dan waktu terakhir
-  tersinkron. Keadaan diturunkan dari antrean outbox nyata, jadi tidak
-  pernah mengklaim tersinkron selagi ada perubahan tertahan.
-- Sinkronisasi luring ke daring mengirim antrean operasi secara batch
-  (maksimal 100 operasi per permintaan) bila server mendukung.
+### Impor mutasi CSV
+
+- CSV generik di menu Cadangan Data; PDF mutasi tidak didukung.
+- Berkas dibaca lokal di perangkat, tidak diunggah ke mana pun.
+- Pemisah, kop/footer bank, dan pemetaan kolom ditinjau di pratinjau.
+  Nominal dan tanggal format Indonesia maupun internasional dikenali.
+- Baris gagal dan duplikat ditandai, default tidak ikut. Pindah saldo
+  antar-rekening sendiri bisa ditandai untuk dilewati.
+- Kategori manual atau dari aturan kata kunci lokal. Saldo sebelum/sesudah
+  ditampilkan; impor yang membuat saldo akhir minus diblokir.
+- Batas 2 MB dan 500 baris per impor.
+
+</details>
+
+<details>
+<summary><strong>Detail anggaran, utang, dan sinkronisasi</strong></summary>
+
+### Anggaran dan sisa aman
+
+- **Belum dialokasikan** = pemasukan tercatat bulan ini − total batas
+  anggaran. Rollover tidak dihitung di sini; hasil bisa minus dan tidak
+  pernah dikarang dari saldo.
+- **Rollover**: sisa tersedia kategori bergeser ke bulan berikutnya, berantai
+  maks 12 bulan selama anggaran ada tiap bulan. Kelebihan belanja ikut
+  mengurangi jatah bulan ini; jeda sebulan berarti mulai bersih.
+- **Sisa Aman Belanja** di layar Rekening: satu angka, jatah harian tambahan
+  di luar anggaran, rincian komponen, perkiraan kewajiban bulan depan, dan
+  strip tagihan terdekat. Piutang tampil terpisah.
+- **Rekonsiliasi**: masukkan saldo nyata di modal edit rekening untuk melihat
+  selisihnya. Data berubah hanya lewat tombol Simpan.
+
+### Utang, cicilan, piutang
+
+- Yang sudah lunas bisa disembunyikan dari daftar utama.
+- Pembayaran sebagian, pelunasan, dan potongan cicilan didukung.
+- Piutang baru wajib memilih sumber dana bersaldo cukup; saldo dipotong tepat
+  sekali. Mengedit piutang lama tidak memotong lagi.
+- Tanggal diberikan bisa tanggal lampau, tidak boleh masa depan. Daftar
+  menampilkan tanggal + umurnya; koreksi tanggal menggeser transaksi beri
+  yang cocok unik tanpa memotong saldo lagi.
+- Jatuh tempo non-cicilan opsional: kosong tampil "Tanpa jatuh tempo" dan
+  tidak ditandai terlambat.
+
+### Sinkronisasi dan konflik
+
+- Indikator status terlihat: tersinkron, menyinkronkan, menunggu N, luring,
+  gagal, atau konflik. Keadaan diturunkan dari antrean nyata.
 - Sinkronisasi jalan saat aplikasi dibuka, kembali fokus/terlihat, berkala
-  selagi terlihat, kembali daring, dan langsung sesudah mencatat (operasi
-  naik satu batch sesudah jeda pendek) — perubahan dari perangkat lain tidak
-  menunggu muat ulang. Jeda acak lebar (0–5 detik bila ada operasi tertunda,
-  5–30 detik bila tidak) hanya untuk kembali daring, satu-satunya pemicu
-  yang bisa serentak massal; membuka aplikasi nyaris langsung. Tarikan data
-  bersifat delta berkursor per tabel dan kegagalan sementara di-backoff.
-- **Pemeriksaan data** untuk duplikat, transaksi tanpa kategori, dan konflik
-  sinkronisasi yang harus diputuskan pengguna.
-- **Halaman khusus konflik sinkronisasi**: penjelasan ringkas per konflik
-  (termasuk alasan persis dari server) dan pilihan pakai versi saya atau
-  versi server; tidak ada penghapusan otomatis. "Pakai versi saya" mengirim
-  ulang di atas versi server terbaru dan memberi tahu bila perubahan bentrok
-  lagi, bukan diam.
-- Laporan PDF, serta ekspor dan impor cadangan JSON.
+  selagi terlihat, kembali daring, dan langsung sesudah mencatat.
+- Jeda acak lebar hanya untuk kembali daring — satu-satunya pemicu yang bisa
+  serentak massal. Tarikan data delta berkursor; kegagalan di-backoff.
+  Antrean dikirim batch maks 100 operasi per permintaan.
+- Konflik tidak pernah dihapus otomatis. Halaman khusus menjelaskan alasan
+  server dan menyediakan pilihan versi saya atau versi server.
+- Pemeriksaan data: duplikat, transaksi tanpa kategori, konflik sinkronisasi.
 
-### Antarmuka dan mata uang
+</details>
 
-- Antarmuka Bahasa Indonesia dan Bahasa Inggris.
-- Mata uang pencatatan tetap, dengan tampilan konversi berdasarkan kurs
-  historis transaksi. Kurs terkini intraday dari Coinbase (tanpa kunci API,
-  cache 5 menit), cadangan harian open.er-api/currency-api/Frankfurter, dan
-  cadangan luring; label menampilkan sumber serta waktu ambil/publikasi.
-- Font ikon Material Symbols subset yang disimpan lokal dan dimuat melalui
-  precache, sehingga ikon tetap tampil tanpa CDN.
-- Pesan kepercayaan eksplisit di layar masuk dan menu Cadangan Data: gratis
-  tanpa batas jumlah rekening, tanpa login bank (pencatatan manual), data
-  bisa diekspor/dicadangkan JSON, data tidak dijual, dan hapus data/akun
-  tersedia — sesuai fitur dan kebijakan privasi yang berlaku.
+## Analisis keuangan
 
-## Analisis keuangan: definisi dan patokan
-
-Tab Statistik menampilkan empat kelompok kartu — **Posisi**, **Arus Kas**,
-**Ketahanan**, **Beban Utang** — plus insight deskriptif periode terpilih.
-Semua angka dihitung dari data tercatat pengguna sendiri; cakupan data
-(tanggal mulai–akhir dan jumlah transaksi) ditampilkan di panel. Ini edukasi,
-bukan nasihat keuangan personal: tidak ada vonis sehat/boros, skor resmi,
-atau rekomendasi produk/investasi.
+Tab Statistik: **Posisi · Arus Kas · Ketahanan · Beban Utang**, plus insight
+deskriptif. Cakupan data selalu ditampilkan. Tanpa vonis sehat/boros.
 
 ### Tiga kelas arus
 
-| Kelas | Isi | Perlakuan |
+| Kelas | Isi | Savings rate |
 | --- | --- | --- |
-| Konsumsi | Pengeluaran hidup sehari-hari | Masuk savings rate |
-| Neraca | Pokok utang, beri/terima piutang, pinjaman masuk, transfer antar-rekening sendiri | Di luar savings rate; mengubah saldo dan utang/piutang berlawanan arah |
-| Biaya keuangan | Bunga/admin/denda yang terdeteksi dari kategori atau catatan | Masuk savings rate |
+| Konsumsi | Pengeluaran hidup sehari-hari | Masuk |
+| Neraca | Pokok utang, piutang, pinjaman masuk, transfer sendiri | Di luar |
+| Biaya keuangan | Bunga/admin/denda yang terdeteksi | Masuk |
 
-Batas deteksi biaya keuangan: bunga yang menyatu di dalam cicilan tanpa
-catatan terpisah tidak bisa dipisahkan dari data yang ada, jadi pembayaran
-cicilan tercatat masuk neraca apa adanya.
+<details>
+<summary><strong>Definisi persis tiap angka dan patokannya</strong></summary>
 
-### Definisi tiap angka
-
-| Angka | Definisi persis | Patokan/sumber |
+| Angka | Definisi | Patokan |
 | --- | --- | --- |
-| Kekayaan bersih | Saldo semua rekening aktif + sisa piutang − sisa utang/cicilan. Aset di luar rekening dan utang tak tercatat tidak masuk | — |
-| Tren posisi 6 bulan | Perkiraan: bulan lalu ditarik mundur dari posisi sekarang memakai perubahan arus sejati tiap bulan (pemasukan sejati − konsumsi − biaya keuangan) | — |
-| Savings rate | (Pemasukan tercatat sejati − konsumsi − biaya keuangan) / pemasukan tercatat sejati, tren 3/6/12 bulan. Disebut "pemasukan tercatat" karena data tidak tahu penghasilan kotor/bersih | Tanpa vonis; angka dan tren saja |
-| Baseline penghasilan | Persentil 25 pemasukan sejati 6 bulan penuh terakhir, bukan rata-rata, supaya bulan sepi tetap tertutup | Praktik penghasilan tidak tetap |
-| Kewajiban pasti | Cicilan/utang terjadwal jatuh tempo bulan ini dan bulan depan dari jadwal yang ada; pemasukan masa depan tidak dihitung | Jadwal tercatat pengguna |
-| Dana darurat | Saldo rekening tercatat saja / rata-rata pengeluaran wajib per bulan (3 bulan penuh terakhir). Kategori wajib bisa diubah pengguna; penanda tersimpan lokal di perangkat per pengguna, default dari nama kategori bawaan (makanan, transportasi, tagihan, kesehatan, pendidikan, dst.) | Rentang edukasi OJK: 3–6x pengeluaran bulanan untuk lajang, 6–12x bila ada tanggungan |
-| Rasio cicilan | Total cicilan per bulan tercatat / rata-rata pemasukan tercatat sejati 3 bulan penuh terakhir. Utang tanpa cicilan per bulan tidak masuk rasio dan dilaporkan terpisah. Cicilan konsumtif dipisah bila terdeteksi dari nama/deskripsi | Edukasi OJK: cicilan total maksimal 30% penghasilan bulanan — batas atas, bukan target/zona aman |
-| Tagihan tepat waktu | Pembayaran tercatat pada/sebelum hari jatuh tempo, dari riwayat pembayaran 6 bulan terakhir | Data tercatat pengguna |
-| Hari tanpa utang baru | Hari sejak utang baru terakhir tercatat; tidak dihitung bila tanggalnya tidak tercatat | Data tercatat pengguna |
-| Rata-rata harian | Pengeluaran periode dibagi hari yang sudah berlalu (bulan berjalan tidak dibagi sebulan penuh), dengan tanda cakupan s.d. tanggal | — |
-| Sisa aman belanja | Total saldo − kewajiban jatuh tempo s.d. akhir bulan ini − cadangan anggaran belum terpakai di luar kewajiban itu (termasuk rollover); piutang tidak dihitung sebagai uang. Jatah harian = sisa aman / sisa hari termasuk hari ini, dibulatkan ke bawah, dan merupakan tambahan di luar anggaran menurut definisi ini | — |
+| Kekayaan bersih | Saldo rekening aktif + sisa piutang − sisa utang/cicilan | — |
+| Tren posisi 6 bulan | Perkiraan mundur dari posisi sekarang memakai arus sejati tiap bulan | — |
+| Savings rate | (Pemasukan tercatat sejati − konsumsi − biaya) / pemasukan tercatat sejati; tren 3/6/12 bulan | Tanpa vonis |
+| Baseline penghasilan | Persentil 25 pemasukan sejati 6 bulan penuh terakhir | Penghasilan tidak tetap |
+| Kewajiban pasti | Cicilan/utang terjadwal jatuh tempo bulan ini + bulan depan | Jadwal tercatat |
+| Dana darurat | Saldo tercatat / rata-rata pengeluaran wajib per bulan (3 bulan penuh); penanda wajib bisa diubah, lokal per perangkat | Rentang edukasi OJK 3–6x lajang, 6–12x bertanggungan |
+| Rasio cicilan | Cicilan per bulan / rata-rata pemasukan sejati 3 bulan penuh; konsumtif dipisah bila terdeteksi | Batas atas edukasi OJK 30% — bukan target |
+| Tagihan tepat waktu | Pembayaran pada/sebelum jatuh tempo, riwayat 6 bulan | Data tercatat |
+| Hari tanpa utang baru | Hari sejak utang baru terakhir tercatat | Data tercatat |
+| Rata-rata harian | Pengeluaran / hari yang sudah berlalu, dengan tanda cakupan | — |
+| Sisa aman belanja | Saldo − kewajiban s.d. akhir bulan − cadangan anggaran di luar kewajiban itu; jatah harian = sisa aman / sisa hari, tambahan di luar anggaran | — |
 
-Anti dobel sisa aman: anggaran manual seperti "Tagihan" bisa berisi cicilan
-yang sama dengan kewajiban terjadwal, dan isinya tidak bisa dibedakan dari
-data. Karena itu cadangan anggaran yang dikurangi adalah sisa anggaran total
-dikurangi tumpang tindih maksimum sebesar kewajiban bulan ini — kewajiban
-yang sama tidak pernah dikurangi dua kali. Bila anggaran itu sebenarnya
-bukan untuk kewajiban tersebut, cadangan yang dikurangi bisa lebih kecil
-dari sisa anggaran penuh (maks sebesar kewajiban); komponen tumpang tindih
-ditampilkan di rincian panel agar bisa diaudit.
+Catatan definisi:
+
+- Disebut "pemasukan tercatat" karena data tidak tahu kotor/bersih.
+- Bunga yang menyatu di cicilan tanpa catatan terpisah tidak bisa dipisahkan;
+  pembayaran cicilan tercatat masuk neraca apa adanya.
+- Aset di luar rekening dan utang tak tercatat tidak masuk angka mana pun.
+- Anti dobel sisa aman: cadangan anggaran dikurangi tumpang tindih maksimum
+  sebesar kewajiban bulan ini, jadi kewajiban yang sama — misalnya anggaran
+  manual "Tagihan" berisi cicilan — tidak dikurangi dua kali. Komponennya
+  tampil di rincian panel.
+
+</details>
 
 ## Keamanan dan privasi
 
-- **Backend produksi**: Supabase Auth (Google) dan PostgreSQL dengan Row
-  Level Security per pengguna; Firebase Hosting hanya menyajikan berkas
-  aplikasi. Rincian ada di [kebijakan privasi](https://myduit001.web.app/privacy.html)
-  dan [ketentuan layanan](https://myduit001.web.app/terms.html).
-- **Tanpa login bank**: pencatatan manual; impor CSV dibaca lokal di
-  perangkat dan tidak diunggah.
-- **Data bisa dibawa pergi**: ekspor/cadangan JSON dan hapus data/akun
-  tersedia. Data tidak dijual.
-- **Kunci aplikasi lokal**: PIN 6 digit atau pola 3×3 smooth (minimal 4
-  titik, garis mengikuti jari), tersimpan sebagai hash PBKDF2 tersalt dengan
+- **Backend produksi**: Supabase Auth (Google) + PostgreSQL Row Level Security
+  per pengguna. Firebase Hosting hanya menyajikan berkas aplikasi.
+- **Tanpa login bank**. Impor CSV dibaca lokal, tidak diunggah.
+- **Data bisa dibawa pergi**: ekspor/cadangan JSON, hapus data/akun tersedia.
+  Data tidak dijual.
+- **Kunci aplikasi lokal**: PIN 6 digit atau pola 3×3, hash PBKDF2 tersalt,
   masa tunggu sesudah 5 kali salah.
-- **Penyimpanan lokal per perangkat** (tidak ikut sinkron): favorit Catat
-  Cepat, penanda kategori wajib, urutan kartu rekening, dan aturan kata
-  kunci impor CSV. Kunci Gemini OCR adalah milik pengguna sendiri dan
-  disimpan di perangkat.
-- **Konflik sinkronisasi** tidak pernah dihapus otomatis; pengguna memilih
-  versi saya atau versi server.
+- Rincian: [kebijakan privasi](https://myduit001.web.app/privacy.html) ·
+  [ketentuan layanan](https://myduit001.web.app/terms.html).
 
-## Teknologi
+> [!WARNING]
+> Penyimpanan lokal per perangkat tidak ikut sinkron: favorit Catat Cepat,
+> penanda kategori wajib, urutan rekening, aturan kata kunci CSV, dan kunci
+> Gemini OCR milik pengguna.
+
+## Status dan batasan
+
+| Hal | Keadaan |
+| --- | --- |
+| Produksi | Supabase + Firebase Hosting, belum dibuka publik massal |
+| Varian Firestore | Pengujian dan rilis unduhan pribadi |
+| Belum selesai | Uji konflik dua perangkat nyata; RLS dua JWT nyata |
+
+- Analisis hanya sebaik data yang dicatat.
+- Tren posisi adalah perkiraan; koreksi saldo manual tidak tertangkap.
+- Panel analisis membaca maks 1.000 transaksi 12 bulan terakhir.
+- Angka analisis adalah edukasi, bukan skor resmi lembaga mana pun.
+
+## Untuk pengembang
+
+<details>
+<summary><strong>Teknologi, struktur, dan arsitektur</strong></summary>
 
 | Bagian | Teknologi |
 | --- | --- |
 | Antarmuka | React 19, Vite 6, Tailwind CSS v4 |
-| PWA | vite-plugin-pwa dan Workbox |
-| Backend produksi | Supabase Auth, PostgreSQL, RLS, RPC |
-| Penyimpanan lokal | IndexedDB dan antrean operasi keluar (outbox) |
+| PWA | vite-plugin-pwa, Workbox |
+| Backend | Supabase Auth, PostgreSQL, RLS, RPC |
+| Lokal | IndexedDB, antrean outbox |
 | Hosting | Firebase Hosting |
-| OCR | Tesseract.js dan Gemini API opsional |
-| Grafik dan laporan | Chart.js, jsPDF, jspdf-autotable |
-| Spreadsheet | SheetJS |
+| OCR | Tesseract.js, Gemini API opsional |
+| Laporan | Chart.js, jsPDF, SheetJS |
 
-## Struktur proyek
+```mermaid
+flowchart LR
+  A[Perangkat<br>IndexedDB + outbox] -->|daring: batch maks 100 op| B[Supabase<br>Auth + PostgreSQL RLS]
+  B -->|delta berkursor| A
+  C[Firebase Hosting] -->|berkas aplikasi| A
+```
 
 ```text
 desktop/       Pembungkus Electron untuk Windows
 mobile/twa/    Pembungkus Android Trusted Web Activity
-public/        Ikon, font lokal, halaman privasi, dan ketentuan layanan
+public/        Ikon, font lokal, privasi, ketentuan
 src/           Kode aplikasi React
-supabase/      Migrasi PostgreSQL, RLS, RPC, dan pengujian skema
-docs/          Dokumen rancangan dan status migrasi
-scripts/       Skrip bantu (gabung migrasi, generator desain)
+supabase/      Migrasi PostgreSQL, RLS, RPC, uji skema
+docs/          Rancangan dan status migrasi
+scripts/       Skrip bantu
 services/      Layanan pendamping (mis. OCR Python)
-.github/       Workflow CI
 ```
 
-## Pengembangan, pengujian, dan deploy
+</details>
 
-Prasyarat: Node.js 20 atau lebih baru dan npm.
+<details>
+<summary><strong>Jalan lokal, pengujian, deploy, rollback</strong></summary>
+
+Prasyarat: Node.js 20+ dan npm.
 
 ```bash
 git clone https://github.com/DavidTimoteus/MyDuit.git
@@ -295,75 +272,36 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Isi `.env.local` sesuai backend yang digunakan. Untuk Supabase, tetapkan
-`VITE_BACKEND=supabase`, `VITE_SUPABASE_URL`, dan `VITE_SUPABASE_ANON_KEY`.
-Untuk Firestore, isi konfigurasi Firebase dan `VITE_FIREBASE_DATABASE_ID`
-apabila basis data yang digunakan bukan `(default)`. Nilai rahasia tidak
-pernah dicantumkan di repo.
+Isi `.env.local` sesuai backend: Supabase memakai `VITE_BACKEND=supabase`,
+`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Firestore memakai konfigurasi
+Firebase dan `VITE_FIREBASE_DATABASE_ID` bila bukan `(default)`.
+Nilai rahasia tidak pernah dicantumkan di repo.
 
-Perintah utama:
+| Perintah | Kegunaan |
+| --- | --- |
+| `npm run check` | Pengujian, lint, build |
+| `npm run build` | Build ke `dist/` |
+| `npm run test:platform` | Cek Supabase produksi tanpa menulis data |
+| `npm run deploy:cutover` | Deploy produksi Supabase |
+| `npm run deploy:hosting` | Varian Firestore — bukan deploy produksi |
 
-```bash
-npm run check          # Pengujian, lint, dan build
-npm run build          # Build ke dist/
-npm run test:platform  # Pemeriksaan Supabase produksi tanpa menulis data
-npm run deploy:cutover # Pemeriksaan dan deploy produksi Supabase
-```
+Sebelum deploy: bandingkan versi live dengan build repo, pastikan
+`.env.local` lengkap, verifikasi hash bundle live sama dengan `dist/` lokal.
+Bila live punya fitur yang tidak ada di repo, berhenti — jangan menimpa.
 
-`npm run deploy:hosting` membangun varian Firestore dan bukan perintah deploy
-produksi Supabase.
+**Rollback**: worktree bersih dari commit titik kembali, salin `.env.local`
+lengkap, build, pastikan nama bundle persis bundle live titik kembali
+(beda hash = berhenti), deploy ulang `deploy:cutover`, verifikasi root 200 +
+bundle + demo tanpa page error + CSP/HSTS, lalu hapus worktree dan salinan
+env. Paket analisis tidak memakai migrasi, jadi rollback tidak menyentuh data.
 
-Sebelum deploy, bandingkan versi live dengan build repo (fitur dan hash
-bundle), pastikan `.env.local` lengkap, dan verifikasi isi bundle live
-sesudah deploy: hash bundle live harus sama dengan `dist/` lokal. Bila versi
-live punya fitur yang tidak ada di repo, berhenti dan laporkan — jangan
-deploy menimpa.
+</details>
 
-## Rollback
-
-Titik kembali adalah commit produksi terakhir yang terverifikasi beserta hash
-bundle live-nya. Prosedur:
-
-1. Buat worktree bersih dari commit titik kembali (jangan sentuh checkout
-   kerja yang kotor).
-2. Salin `.env.local` lengkap ke worktree itu; hapus salinannya sesudah
-   selesai. Nilai env tidak pernah ditampilkan.
-3. Build dengan `VITE_BACKEND=supabase npx vite build` dan pastikan nama
-   bundle `dist/assets/index-*.js` persis sama dengan bundle live titik
-   kembali. Beda hash = berhenti, jangan deploy.
-4. Deploy ulang titik kembali dengan `npm run deploy:cutover`.
-5. Verifikasi: root 200, bundle live kembali ke hash titik kembali, mode demo
-   tanpa page error, header keamanan (CSP/HSTS) ada.
-6. Hapus worktree rollback beserta salinan `.env.local` di dalamnya.
-
-Paket analisis keuangan tidak memakai migrasi produksi: penanda kategori
-wajib lokal per perangkat, jadi versi lama mengabaikannya dan rollback tidak
-menyentuh data pengguna.
-
-## Batasan jujur
-
-- Belum dibuka untuk publik secara massal; uji konflik dua perangkat nyata
-  dan RLS dua JWT pengguna nyata belum selesai.
-- Analisis hanya sebaik data yang dicatat: transaksi yang tidak dicatat,
-  aset di luar rekening, dan utang tak tercatat tidak terlihat oleh angka
-  mana pun di aplikasi.
-- Tren posisi adalah perkiraan dari arus tercatat; utang/piutang baru tanpa
-  transaksi dan koreksi saldo manual tidak tertangkap.
-- Biaya keuangan yang menyatu di cicilan tanpa catatan terpisah tidak bisa
-  dipisahkan; deteksi konsumtif hanya dari nama/deskripsi tercatat.
-- Panel analisis membaca maksimal 1.000 transaksi 12 bulan terakhir; cakupan
-  nyata selalu ditampilkan, dan data yang lebih tua dari itu tidak masuk.
-- Penanda kategori wajib, favorit, dan urutan rekening tersimpan per
-  perangkat dan tidak ikut pindah antar perangkat.
-- Angka analisis adalah edukasi dari data tercatat, bukan nasihat keuangan
-  personal dan bukan skor resmi lembaga mana pun.
-
-## Dokumentasi
-
-- [Status dan rancangan migrasi Supabase](docs/MIGRASI-SUPABASE.md)
-- [Panduan kontribusi](CONTRIBUTING.md)
-- [Font ikon lokal](public/fonts/README.md)
+Dokumentasi lain:
+[migrasi Supabase](docs/MIGRASI-SUPABASE.md) ·
+[kontribusi](CONTRIBUTING.md) ·
+[font ikon lokal](public/fonts/README.md)
 
 ## Lisensi
 
-Proyek ini dilisensikan di bawah [Lisensi MIT](LICENSE).
+[MIT](LICENSE)
