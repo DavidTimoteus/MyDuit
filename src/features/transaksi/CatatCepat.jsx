@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { buatTransaksiId, simpanTransaksi } from '../../lib/db.js'
-import { parseCatatCepat, teksBerbagiDariUrl } from '../../lib/catatCepat.js'
+import { buatTransaksiId, hapusTransaksi, simpanTransaksi } from '../../lib/db.js'
+import { parseCatatCepat, sisaAnggaranSetelah, teksBerbagiDariUrl } from '../../lib/catatCepat.js'
+import { useBudgetBulan } from '../budget/useBudgetBulan.js'
+import { ambilTransaksiBudgetBulan } from '../budget/dataBudget.js'
+import { IS_DEMO_UID, MOCK_TRANSAKSI } from '../../lib/mockData.js'
 import { formatRupiah, tanggalTampil } from '../../lib/format.js'
 import { pesanErrorSimpan } from '../../lib/pesanError.js'
 import { useBahasa } from '../../lib/i18n.js'
@@ -40,6 +43,8 @@ export default function CatatCepat({ uid, akunList, kategoriList }) {
     && (Number(akun.saldo) || 0) < hasil.jumlah
   const bisaSimpan = Boolean(hasil?.jumlah > 0 && akunId && kategoriId && !saldoKurang && !menyimpan)
   const kategoriPilihan = kategoriList.filter((k) => k.jenis === jenis)
+  const [tahunTx, bulanTx] = (hasil?.tanggal || new Date().toISOString().slice(0, 10)).split('-').map(Number)
+  const budgets = useBudgetBulan(uid, bulanTx - 1, tahunTx)
 
   function ubahTeks(v) {
     setTeks(v)
@@ -74,8 +79,51 @@ export default function CatatCepat({ uid, akunList, kategoriList }) {
           },
         },
       }))
+      // Umpan balik sisa anggaran kategori bulan itu, hanya bila
+      // anggarannya memang ada — pola pemenang catat-via-chat: sisa
+      // langsung dibalas tiap selesai catat, tanpa mengarang angka.
+      let pesan = tr('catat_cepat_tersimpan')
+      if (jenis === 'pengeluaran') {
+        try {
+          const [th, bl] = hasil.tanggal.split('-').map(Number)
+          const awal = `${hasil.tanggal.slice(0, 8)}01`
+          const akhir = `${hasil.tanggal.slice(0, 8)}${String(new Date(th, bl, 0).getDate()).padStart(2, '0')}`
+          const transaksiBulan = IS_DEMO_UID(uid)
+            ? MOCK_TRANSAKSI.filter((t) => !t.deleted && t.tanggal >= awal && t.tanggal <= akhir)
+            : await ambilTransaksiBudgetBulan(uid, { start: awal, end: akhir, batas: 1000 })
+          const sisa = transaksiBulan && sisaAnggaranSetelah({
+            budgets, transaksiBulan, kategoriId, jumlah: hasil.jumlah, idBaru: docId,
+          })
+          if (sisa != null) {
+            pesan += ` ${tr(sisa >= 0 ? 'catat_cepat_sisa_anggaran' : 'catat_cepat_lewat_anggaran', {
+              kategori: kategori?.nama ?? '', sisa: formatRupiah(Math.abs(sisa)),
+            })}`
+          }
+        } catch { /* umpan balik anggaran opsional; transaksi sudah tersimpan */ }
+      }
+      const itemTersimpan = {
+        id: docId, jumlah: hasil.jumlah, jenis, kategoriId,
+        kategoriNama: kategori?.nama ?? '', akunId, akunNama: akun?.nama ?? '',
+        tanggal: hasil.tanggal, catatan, deleted: false,
+      }
       window.dispatchEvent(new CustomEvent('myduit:toast', {
-        detail: { type: 'success', msg: tr('catat_cepat_tersimpan') },
+        detail: {
+          type: 'success', msg: pesan,
+          actionLabel: tr('catat_cepat_urungkan'),
+          onAction: async () => {
+            try {
+              await hapusTransaksi(uid, itemTersimpan)
+              window.dispatchEvent(new CustomEvent('myduit:transaksi-deleted', { detail: { ids: [docId] } }))
+              window.dispatchEvent(new CustomEvent('myduit:toast', {
+                detail: { type: 'info', msg: tr('catat_cepat_diurungkan') },
+              }))
+            } catch (err) {
+              window.dispatchEvent(new CustomEvent('myduit:toast', {
+                detail: { type: 'error', msg: pesanErrorSimpan(tr('aksi_menghapus_transaksi'), err) },
+              }))
+            }
+          },
+        },
       }))
       setTeks('')
       setKoreksi({})

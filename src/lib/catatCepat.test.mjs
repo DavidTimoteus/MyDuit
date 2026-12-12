@@ -1,5 +1,5 @@
 // Tes parser catat cepat satu baris — murni, tanpa DOM/jaringan.
-import { parseCatatCepat, teksBerbagiDariUrl } from './catatCepat.js'
+import { parseCatatCepat, sisaAnggaranSetelah, teksBerbagiDariUrl } from './catatCepat.js'
 
 let lulus = 0
 let gagal = 0
@@ -62,6 +62,18 @@ cek('berbagi teks', teksBerbagiDariUrl('?text=kopi%2015rb%20gopay'), 'kopi 15rb 
 cek('berbagi html dibuang', teksBerbagiDariUrl('?text=%3Cb%3Ekopi%3C/b%3E%2015rb'), 'kopi 15rb')
 cek('berbagi kosong', teksBerbagiDariUrl(''), '')
 cek('berbagi dibatasi 200', teksBerbagiDariUrl(`?text=${'a'.repeat(300)}`).length, 200)
+
+// Sisa anggaran: hanya bila anggaran ada, transaksi baru dihitung sekali.
+const budgets = [{ kategoriId: 'k1', limitNominal: 2000000, deleted: false }]
+const bulanTx = [
+  { id: 'x1', jenis: 'pengeluaran', kategoriId: 'k1', jumlah: 75000 },
+  { id: 'baru', jenis: 'pengeluaran', kategoriId: 'k1', jumlah: 15000 },
+  { id: 'x2', jenis: 'pemasukan', kategoriId: 'k1', jumlah: 999999 },
+]
+cek('sisa anggaran', sisaAnggaranSetelah({ budgets, transaksiBulan: bulanTx, kategoriId: 'k1', jumlah: 15000, idBaru: 'baru' }), 1910000)
+cek('tanpa anggaran null', sisaAnggaranSetelah({ budgets: [], transaksiBulan: bulanTx, kategoriId: 'k1', jumlah: 15000, idBaru: 'baru' }), null)
+cek('anggaran kategori lain null', sisaAnggaranSetelah({ budgets, transaksiBulan: bulanTx, kategoriId: 'k2', jumlah: 15000, idBaru: 'baru' }), null)
+cek('lewat anggaran negatif', sisaAnggaranSetelah({ budgets, transaksiBulan: bulanTx, kategoriId: 'k1', jumlah: 3000000, idBaru: 'baru' }), -1075000)
 
 console.log(`catatCepat: ${lulus} lulus, ${gagal} gagal`)
 if (gagal) process.exit(1)

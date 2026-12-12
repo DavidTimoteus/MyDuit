@@ -28,7 +28,9 @@ pengguna nyata juga belum selesai.
   sebelum simpan — tidak ada simpan otomatis, dan yang ragu (dua nominal,
   rekening tidak disebut) dikosongkan dengan peringatan. Teks dari
   aplikasi lain bisa dibagikan ke MyDuit (share-target) dan mendarat di
-  kolom yang sama untuk ditinjau.
+  kolom yang sama untuk ditinjau. Sesudah tersimpan, sisa anggaran
+  kategori itu bulan ini langsung dibalas bila anggarannya ada, dan toast
+  menyediakan tombol Urungkan.
 - Rekening, kategori, anggaran bulanan, utang, cicilan, dan piutang, dengan
   opsi menyembunyikan yang sudah lunas dari daftar utama.
 - Pembayaran utang dan penerimaan piutang, termasuk pembayaran sebagian,

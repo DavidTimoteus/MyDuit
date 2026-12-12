@@ -192,3 +192,16 @@ export function teksBerbagiDariUrl(search) {
     return ''
   }
 }
+
+// Sisa anggaran kategori sesudah transaksi baru, HANYA bila anggaran
+// kategori itu memang ada bulan tersebut — selain itu null (jangan
+// mengarang angka). Transaksi baru dihitung sekali walau sudah ikut
+// terbaca di daftar bulan.
+export function sisaAnggaranSetelah({ budgets = [], transaksiBulan = [], kategoriId, jumlah, idBaru }) {
+  const budget = budgets.find((b) => b.kategoriId === kategoriId && !b.deleted)
+  if (!budget || !(Number(budget.limitNominal) > 0)) return null
+  const terpakaiLain = (transaksiBulan || [])
+    .filter((t) => t && !t.deleted && t.jenis === 'pengeluaran' && t.kategoriId === kategoriId && t.id !== idBaru)
+    .reduce((s, t) => s + (Number(t.jumlah) || 0), 0)
+  return Number(budget.limitNominal) - terpakaiLain - (Number(jumlah) || 0)
+}
