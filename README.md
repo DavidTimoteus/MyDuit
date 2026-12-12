@@ -40,6 +40,12 @@ pengguna nyata juga belum selesai.
   mengedit piutang lama tidak memotong saldo lagi. Jatuh tempo utang/piutang
   non-cicilan bersifat opsional (default kosong, tampil "Tanpa jatuh tempo"
   dan tidak ditandai terlambat).
+- Indikator status sinkronisasi yang terlihat (sidebar desktop dan di atas
+  konten mobile): tersinkron, menyinkronkan, menunggu N perubahan, luring,
+  gagal dengan tombol coba lagi, atau konflik yang perlu ditinjau — diketuk
+  untuk detail jumlah menunggu/konflik dan waktu terakhir tersinkron.
+  Keadaan diturunkan dari antrean outbox nyata, jadi tidak pernah mengklaim
+  tersinkron selagi ada perubahan tertahan.
 - Statistik, laporan PDF, serta ekspor dan impor cadangan JSON.
 - Pemeriksaan data untuk duplikat, transaksi tanpa kategori, dan konflik
   sinkronisasi yang harus diputuskan pengguna.

@@ -32,6 +32,11 @@ also incomplete.
   can be chosen), and editing an existing receivable never deducts again.
   Due dates for non-instalment debts/receivables are optional (empty by
   default, shown as "No due date" and never marked overdue).
+- A visible sync status indicator (desktop sidebar and above the mobile
+  content): synced, syncing, N changes waiting, offline, failed with a
+  retry button, or conflicts to review — tap it for pending/conflict counts
+  and the last synced time. The state is derived from the real outbox
+  queue, so it never claims "synced" while changes are still held back.
 - Statistics, PDF reports, and JSON backup export and import.
 - Data checks for duplicates, uncategorised transactions, and synchronisation
   conflicts that require a user decision.

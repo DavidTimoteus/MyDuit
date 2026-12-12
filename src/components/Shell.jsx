@@ -1,12 +1,15 @@
 import { signOut } from "firebase/auth";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import InstallButton from "./InstallButton.jsx";
 import ModulSkeleton from "./ModulSkeleton.jsx";
 import UserMenuSheet from "./UserMenuSheet.jsx";
 import SyncConflictPopup from "./SyncConflictPopup.jsx";
+import IndikatorSync from "./IndikatorSync.jsx";
+import { turunkanStatusSync } from "../lib/statusSync.js";
+import { IS_DEMO_UID } from "../lib/mockData.js";
 import { mintaStoragePersisten, statusBelumSync } from "../lib/outbox.js";
 import { bersihkanLokalSaatLogout } from "../lib/supabaseSync.js";
-import { DEBOUNCE_MUTASI_MS, INTERVAL_SYNC_MS, buatPenunda, cobaDenganBackoff, hitungJedaSync, perluSync, tulisSyncTerakhir } from "../lib/syncAntiBurst.js";
+import { DEBOUNCE_MUTASI_MS, INTERVAL_SYNC_MS, bacaSyncTerakhir, buatPenunda, cobaDenganBackoff, hitungJedaSync, perluSync, tulisSyncTerakhir } from "../lib/syncAntiBurst.js";
 import { bacaSesi, logoutSupabase, pastikanProfil, pastikanSesiSegar, simpanSesi, tukarKodePkce, uidDariSesi } from "../lib/supabaseAuth.js";
 import { buatAdaptorSupabase, konfigurasiSupabase } from "../lib/supabaseAdapter.js";
 // Theme locked to Neumorphism
@@ -615,8 +618,35 @@ export default function Shell({ user }) {
   const [online, setOnline] = useState(
     typeof navigator !== "undefined" ? navigator.onLine : true,
   );
+  // Fakta indikator status sync: antrean outbox + konflik (statusBelumSync),
+  // sync yang benar-benar jalan, kegagalan terakhir, dan penanda sync
+  // terakhir. Keadaan tampil diturunkan murni di lib/statusSync.js.
+  // Demo tidak pernah mengklaim tersinkron; backend Firestore lama tidak
+  // punya outbox Supabase, jadi indikatornya tidak ditampilkan di sana.
+  const demoSync = IS_DEMO_UID(user.uid);
+  const [supabaseAktifSync] = useState(() => {
+    try { return konfigurasiSupabase().aktif; } catch { return false; }
+  });
+  const tampilIndikatorSync = demoSync || supabaseAktifSync;
+  const [faktaSync, setFaktaSync] = useState({
+    pending: null, konflik: 0, berjalan: false, gagal: false,
+    gagalPeriksa: false, terakhirSync: null,
+  });
+  const segarkanFaktaSync = useCallback(async () => {
+    if (demoSync || !supabaseAktifSync) return;
+    const belum = await statusBelumSync(user.uid).catch(() => null);
+    setFaktaSync((f) => ({
+      ...f,
+      pending: belum && !belum.gagalPeriksa ? belum.pending : f.pending,
+      konflik: belum && !belum.gagalPeriksa ? belum.konflik : f.konflik,
+      gagalPeriksa: !!belum?.gagalPeriksa,
+      terakhirSync: bacaSyncTerakhir(localStorage, user.uid),
+    }));
+  }, [demoSync, supabaseAktifSync, user.uid]);
+  const statusSync = turunkanStatusSync({ online, demo: demoSync, ...faktaSync });
   const [backupOpen, setBackupOpen] = useState(false);
   const [halamanKonflik, setHalamanKonflik] = useState(false);
+  useEffect(() => { segarkanFaktaSync(); }, [halamanKonflik, segarkanFaktaSync]);
   useEffect(() => {
     const buka = () => setHalamanKonflik(true);
     window.addEventListener("myduit:buka-konflik", buka);
@@ -659,12 +689,12 @@ export default function Shell({ user }) {
         penyimpanan, uid: uidAwal, pemicu,
         adaOpTertunda: (belum?.pending || 0) > 0,
         adaKonflik: (belum?.konflik || 0) > 0,
-      })) return;
+      })) { segarkanFaktaSync(); return; }
     }
     const lanjut = await penundaSyncRef.current.tunggu(
       hitungJedaSync({ adaOpTertunda: (belum?.total || 0) > 0, pemicu }),
     );
-    if (!lanjut) return;
+    if (!lanjut) { segarkanFaktaSync(); return; }
     if (sinkronBerjalanRef.current) {
       if (pemicu === "mutasi") sinkronUlangRef.current = true;
       return;
@@ -685,18 +715,34 @@ export default function Shell({ user }) {
         const siap = await pastikanProfil({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token, user: sesi.user }).then(() => true).catch(() => false);
         if (siap) { try { penyimpanan?.setItem(kunciProfil, "1"); } catch { /* sync tetap jalan */ } }
       }
+      setFaktaSync((f) => ({ ...f, berjalan: true, gagal: false }));
       const { sinkronSupabase } = await import("../lib/supabaseSync.js");
       const hasil = await cobaDenganBackoff(() => sinkronSupabase(
         buatAdaptorSupabase({ url: cfg.url, anonKey: cfg.anonKey, token: sesi.access_token }),
         uidDariSesi(sesi),
-      ));
-      tulisSyncTerakhir(penyimpanan, uidDariSesi(sesi));
+      ), {
+        // Tidur backoff adalah jeda, bukan menyinkronkan: indikator turun
+        // ke menunggu/gagal selama menunggu, naik lagi saat percobaan jalan.
+        tidur: async (ms) => {
+          setFaktaSync((f) => ({ ...f, berjalan: false }));
+          await new Promise((r) => setTimeout(r, ms));
+          setFaktaSync((f) => ({ ...f, berjalan: true, gagal: false }));
+        },
+      });
+      if (hasil.gagal) {
+        // Push berhenti karena galat: jangan catat sebagai sync terakhir.
+        setFaktaSync((f) => ({ ...f, gagal: true }));
+      } else {
+        tulisSyncTerakhir(penyimpanan, uidDariSesi(sesi));
+        setFaktaSync((f) => ({ ...f, gagal: false, terakhirSync: Date.now() }));
+      }
       const idKonflik = (hasil.konflikTersimpan || []).map((k) => k.opId);
       if (idKonflik.some((id) => !konflikDikenalRef.current.has(id))) {
         setHalamanKonflik(true);
       }
       konflikDikenalRef.current = new Set(idKonflik);
     } catch (e) {
+      setFaktaSync((f) => ({ ...f, gagal: true }));
       // Gerbang versi migrasi: user harus tahu sinkronisasi ditahan
       // karena server belum lengkap, bukan gagal diam-diam.
       if (!toastMigrasiRef.current && String(e?.message || "").startsWith("MIGRASI_BELUM_LENGKAP")) {
@@ -706,6 +752,8 @@ export default function Shell({ user }) {
       /* backend Supabase opsional; Firestore tetap jalan */
     } finally {
       sinkronBerjalanRef.current = false;
+      setFaktaSync((f) => ({ ...f, berjalan: false }));
+      segarkanFaktaSync();
       if (sinkronUlangRef.current) {
         sinkronUlangRef.current = false;
         sinkronSupabaseAktif(null, "mutasi");
@@ -716,6 +764,7 @@ export default function Shell({ user }) {
     // Salin ref sekali: cleanup memakai salinan, bukan ref yang bisa berubah.
     const penunda = penundaSyncRef.current;
     mintaStoragePersisten();
+    segarkanFaktaSync();
     (async () => {
       try {
         const cfg = konfigurasiSupabase();
@@ -736,7 +785,7 @@ export default function Shell({ user }) {
       }
     })();
     return () => penunda?.batalkan();
-  }, []);
+  }, [segarkanFaktaSync]);
 
   // Pintasan keyboard tambah transaksi (Ctrl+Alt+I pemasukan,
   // Ctrl+Alt+E pengeluaran) — memakai jalur aksi cepat yang sama dengan
@@ -822,10 +871,11 @@ export default function Shell({ user }) {
   useEffect(() => {
     const on = () => {
       setOnline(true);
+      segarkanFaktaSync();
       segarkanKursGlobal().catch(() => {});
       sinkronSupabaseAktif(null, "online");
     };
-    const off = () => setOnline(false);
+    const off = () => { setOnline(false); segarkanFaktaSync(); };
     // Pindah perangkat = aplikasi ini kembali fokus/terlihat: tarik
     // perubahan perangkat lain sekarang, bukan menunggu reload. Jarak
     // minimum pemicu pasif dijaga perluSync supaya tidak jadi polling.
@@ -833,6 +883,9 @@ export default function Shell({ user }) {
     // Mutasi lokal: debounce pendek supaya catat beruntun naik satu batch.
     let timerMutasi = null;
     const opTertunda = () => {
+      // Op baru masuk antrean: tampil menunggu selama debounce, bukan
+      // menyinkronkan dan bukan tersinkron.
+      segarkanFaktaSync();
       clearTimeout(timerMutasi);
       timerMutasi = setTimeout(() => sinkronSupabaseAktif(null, "mutasi"), DEBOUNCE_MUTASI_MS);
     };
@@ -856,7 +909,7 @@ export default function Shell({ user }) {
       document.removeEventListener("visibilitychange", fokus);
       window.removeEventListener("myduit:op-tertunda", opTertunda);
     };
-  }, []);
+  }, [segarkanFaktaSync]);
 
   async function keluar() {
     // Audit V-02/F-09: logout global Supabase + hapus sesi + hapus IndexedDB
@@ -1023,6 +1076,18 @@ export default function Shell({ user }) {
               </div>
             </div>
 
+            {tampilIndikatorSync && (
+              <div className="mt-2.5 px-1">
+                <IndikatorSync
+                  varian="sidebar"
+                  status={statusSync}
+                  terakhirSync={faktaSync.terakhirSync}
+                  onCobaLagi={() => sinkronSupabaseAktif(null, "mutasi")}
+                  onBukaKonflik={() => setHalamanKonflik(true)}
+                />
+              </div>
+            )}
+
             {/* Quick Controls Row: Backup, Logout */}
             <div className="mt-2.5 flex items-center justify-between gap-2 px-1">
               <button
@@ -1147,6 +1212,17 @@ export default function Shell({ user }) {
                   </button>
                 </div>
               </header>
+            )}
+
+            {tampilIndikatorSync && (
+              <div className="flex justify-end pt-2 md:hidden">
+                <IndikatorSync
+                  status={statusSync}
+                  terakhirSync={faktaSync.terakhirSync}
+                  onCobaLagi={() => sinkronSupabaseAktif(null, "mutasi")}
+                  onBukaKonflik={() => setHalamanKonflik(true)}
+                />
+              </div>
             )}
 
             {/* Konten modul aktif */}
