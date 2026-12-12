@@ -87,6 +87,17 @@ cek('kartu Beban Utang tampil', html, 'data-analisis-kartu="beban"')
 cek('label edukasi bukan nasihat tampil', html, 'bukan nasihat pribadi')
 cek('tidak ada badge vonis Hebat/Boros', html, (s) => !s.includes('>Hebat<') && !s.includes('>Boros<'))
 
+// Rapikan daftar temuan 12 Des 2026: hierarki tipografi per jenis temuan
+// (ikon + label uppercase + angka kunci mono), bukan baris info seragam.
+const sumberAturan = readFileSync('src/features/statistik/_aturan.js', 'utf8')
+cek('temuan membawa jenis+angka+nada dari mesin aturan', sumberAturan,
+  (s) => s.includes("jenis: 'saldo'") && s.includes("jenis: 'proyeksi'") && s.includes("nada: 'negatif'"))
+cek('daftar temuan kartu ringan per jenis, bukan ikon info seragam', sumberStatistik,
+  (s) => s.includes('TEMUAN_GAYA') && s.includes('analisis_label_') && s.includes('lg:grid-cols-2'))
+cek('kunci label temuan ID+EN lengkap', sumberI18n,
+  (s) => ['saldo', 'rasio', 'tren', 'kategori', 'rata', 'proyeksi', 'puncak', 'info']
+    .every((j) => (s.match(new RegExp(`analisis_label_${j}:`, 'g')) ?? []).length === 2))
+
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${total - galat.length}/${total} cek lolos`)
 if (galat.length) throw new Error(`Render StatistikView gagal: ${galat.join(' | ')}`)
 console.log(`statistikRender: OK (${total} kasus lulus)`)

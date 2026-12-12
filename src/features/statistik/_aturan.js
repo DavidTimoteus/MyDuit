@@ -28,24 +28,30 @@ export function aturanAnalitik({ mode, ringkas, tren, jumlahHariBulan, bulan, ta
         })
       : tr('analisis_periode_tahun', { tahun })
 
-  const R = (level, judul, detail) => saran.push({ level, judul, detail })
+  // meta: jenis temuan + angka kunci + nada makna untuk hierarki visual
+  // (ikon/label/warna di UI). Angka sama persis dengan yang ada di judul;
+  // isi dan definisi tidak berubah.
+  const R = (level, judul, detail, meta = {}) =>
+    saran.push({ level, judul, detail, jenis: 'info', angka: null, nada: 'netral', ...meta })
   const rp = (n) => `Rp${Math.round(Number(n) || 0).toLocaleString('id-ID')}`
   const arus = ringkas.arus || null
 
   if (!ringkas.jmlTransaksi) {
-    R('info', tr('analisis_belum_transaksi', { periode }), tr('analisis_belum_transaksi_detail'))
+    R('info', tr('analisis_belum_transaksi', { periode }), tr('analisis_belum_transaksi_detail'), { jenis: 'info' })
     return saran
   }
 
   // 1) Selisih tercatat periode ini, apa adanya.
   if (ringkas.saldo < 0) {
     R('info', tr('analisis_saldo_minus', { periode, nominal: rp(Math.abs(ringkas.saldo)) }),
-      tr('analisis_saldo_minus_detail', { masuk: rp(ringkas.in_), keluar: rp(ringkas.out) }))
+      tr('analisis_saldo_minus_detail', { masuk: rp(ringkas.in_), keluar: rp(ringkas.out) }),
+      { jenis: 'saldo', angka: `−${rp(Math.abs(ringkas.saldo))}`, nada: 'negatif' })
   } else if (ringkas.saldo === 0 && ringkas.out > 0) {
-    R('info', tr('analisis_impas', { periode }), tr('analisis_impas_detail'))
+    R('info', tr('analisis_impas', { periode }), tr('analisis_impas_detail'), { jenis: 'saldo', angka: rp(0) })
   } else if (ringkas.saldo > 0) {
     R('info', tr('analisis_saldo_positif', { periode, nominal: rp(ringkas.saldo) }),
-      tr('analisis_saldo_positif_detail', { masuk: rp(ringkas.in_), keluar: rp(ringkas.out) }))
+      tr('analisis_saldo_positif_detail', { masuk: rp(ringkas.in_), keluar: rp(ringkas.out) }),
+      { jenis: 'saldo', angka: `+${rp(ringkas.saldo)}`, nada: 'positif' })
   }
 
   // 2) Savings rate dengan definisi kelas arus (neraca di luar hitungan).
@@ -54,7 +60,8 @@ export function aturanAnalitik({ mode, ringkas, tren, jumlahHariBulan, bulan, ta
     R('info', tr('analisis_rasio_tercatat', { rasio }),
       tr('analisis_rasio_tercatat_detail', {
         pemasukan: rp(arus.pemasukan), konsumsi: rp(arus.konsumsi), biaya: rp(arus.biaya),
-      }))
+      }),
+      { jenis: 'rasio', angka: `${rasio}%`, nada: rasio < 0 ? 'negatif' : 'positif' })
   }
 
   // 3) Pengeluaran dibanding periode sebelumnya.
@@ -63,7 +70,8 @@ export function aturanAnalitik({ mode, ringkas, tren, jumlahHariBulan, bulan, ta
     if (delta !== 0) {
       R('info',
         tr(delta > 0 ? 'analisis_pengeluaran_naik' : 'analisis_pengeluaran_turun', { delta: Math.abs(delta) }),
-        tr('analisis_pengeluaran_banding_detail', { sekarang: rp(ringkas.out), sebelumnya: rp(tren.out) }))
+        tr('analisis_pengeluaran_banding_detail', { sekarang: rp(ringkas.out), sebelumnya: rp(tren.out) }),
+        { jenis: 'tren', angka: `${delta > 0 ? '+' : '−'}${Math.abs(delta)}%`, nada: delta > 0 ? 'negatif' : 'positif' })
     }
   }
 
@@ -72,7 +80,8 @@ export function aturanAnalitik({ mode, ringkas, tren, jumlahHariBulan, bulan, ta
     const [top] = ringkas.pengeluaran
     const porsi = Math.round((top.total / ringkas.out) * 100)
     R('info', tr('analisis_kategori_terbesar', { kategori: top.nama, porsi }),
-      tr('analisis_kategori_terbesar_detail', { nominal: rp(top.total), total: rp(ringkas.out) }))
+      tr('analisis_kategori_terbesar_detail', { nominal: rp(top.total), total: rp(ringkas.out) }),
+      { jenis: 'kategori', angka: `${porsi}%` })
   }
 
   // 5) Bulan berjalan: rata-rata harian hari berlalu + proyeksi aritmetik
@@ -85,10 +94,12 @@ export function aturanAnalitik({ mode, ringkas, tren, jumlahHariBulan, bulan, ta
       : jumlahHariBulan
     const rata = ringkas.out / hariBerlalu
     R('info', tr('analisis_rata_harian', { nominal: rp(rata), hari: hariBerlalu }),
-      tr('analisis_rata_harian_detail', { total: rp(ringkas.out), hari: hariBerlalu }))
+      tr('analisis_rata_harian_detail', { total: rp(ringkas.out), hari: hariBerlalu }),
+      { jenis: 'rata', angka: rp(rata) })
     if (isBulanBerjalan && hariBerlalu < jumlahHariBulan) {
       R('info', tr('analisis_proyeksi', { nominal: rp(rata * jumlahHariBulan) }),
-        tr('analisis_proyeksi_detail', { laju: rp(rata), hari: hariBerlalu }))
+        tr('analisis_proyeksi_detail', { laju: rp(rata), hari: hariBerlalu }),
+        { jenis: 'proyeksi', angka: rp(rata * jumlahHariBulan) })
     }
   }
 
@@ -99,7 +110,8 @@ export function aturanAnalitik({ mode, ringkas, tren, jumlahHariBulan, bulan, ta
     const tglPuncak = parseTanggalIsoAman(puncak[0])
     if (tglPuncak) {
       R('info', tr('analisis_puncak', { tanggal: tanggalTampil(puncak[0]) }),
-        tr('analisis_puncak_detail', { nominal: rp(puncak[1].out) }))
+        tr('analisis_puncak_detail', { nominal: rp(puncak[1].out) }),
+        { jenis: 'puncak', angka: rp(puncak[1].out) })
     }
   }
 
