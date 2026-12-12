@@ -1323,7 +1323,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                     }
                   }
                   return sesuaiJenis
-                })().map((k) => ({ value: k.id, label: String(k?.nama ?? '') }))}
+                })().map((k) => ({ value: k.id, label: String(k?.nama ?? ''), sublabel: `${k?.jenis === 'pemasukan' ? '↗' : '↘'} ${tr(k?.jenis === 'pemasukan' ? 'pemasukan' : 'pengeluaran')}` }))}
               />
             </div>
 

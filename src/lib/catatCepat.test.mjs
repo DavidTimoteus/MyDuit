@@ -57,6 +57,77 @@ cek('kategori absen dari daftar', parseCatatCepat('bensin 50rb gopay', { akunLis
 cek('jenis bentrok ditandai', p('terima bayar 15rb gopay').ragu.includes('jenis'), true)
 cek('teks kosong', p('').jumlah, null)
 
+
+// Kategori eksplisit + sinonim (perintah Boss 12 Des 2026): nama persis
+// menang mutlak, sinonim mencari kategori terdekat, kata isi cuma tebakan.
+const katJajan = [
+  { id: 'kj', nama: 'Jajan', jenis: 'pengeluaran' },
+  { id: 'k1', nama: 'Makanan & Minuman', jenis: 'pengeluaran' },
+  { id: 'k2', nama: 'Transportasi', jenis: 'pengeluaran' },
+  { id: 'k5', nama: 'Gaji Pokok', jenis: 'pemasukan' },
+]
+const pj = (s, list = katJajan) => parseCatatCepat(s, { akunList, kategoriList: list, hariIni: '2026-12-12' })
+cek('contoh Boss persis: jajan ada -> Jajan, keterangan Bakpao',
+  [pj('bakpao dompet jajan 5000').kategoriId, pj('bakpao dompet jajan 5000').catatan, pj('bakpao dompet jajan 5000').akunId, pj('bakpao dompet jajan 5000').jumlah],
+  ['kj', 'Bakpao', 'a3', 5000])
+cek('urutan bebas kategori di depan', [pj('jajan bakpao 5000 dompet').kategoriId, pj('jajan bakpao 5000 dompet').catatan], ['kj', 'Bakpao'])
+cek('tanpa Jajan -> terdekat Makanan & Minuman',
+  pj('bakpao dompet jajan 5000', katJajan.filter((k) => k.id !== 'kj')).kategoriId, 'k1')
+cek('tanpa Jajan & M&M, ada Makanan -> Makanan',
+  pj('bakpao dompet jajan 5000', [{ id: 'km', nama: 'Makanan', jenis: 'pengeluaran' }]).kategoriId, 'km')
+cek('sinonim cemilan -> Jajan bila Cemilan tidak ada', pj('cemilan 10rb dompet').kategoriId, 'kj')
+cek('sinonim snack EN -> Jajan', pj('snack 10k dompet').kategoriId, 'kj')
+cek('kategori Cemilan persis menang atas Jajan',
+  pj('cemilan 10rb dompet', [...katJajan, { id: 'kc', nama: 'Cemilan', jenis: 'pengeluaran' }]).kategoriId, 'kc')
+cek('jajan tanpa Jajan: Makanan lebih dekat dari Minuman',
+  pj('jajan 10rb dompet', [
+    { id: 'ka', nama: 'Makanan', jenis: 'pengeluaran' },
+    { id: 'kb', nama: 'Minuman', jenis: 'pengeluaran' },
+  ]).kategoriId, 'ka')
+cek('dua sama dekat (Makanan vs Food untuk jajan) ambigu',
+  pj('jajan 10rb dompet', [
+    { id: 'ka', nama: 'Makanan', jenis: 'pengeluaran' },
+    { id: 'kb', nama: 'Food', jenis: 'pengeluaran' },
+  ]).ragu.includes('kategori_ambigu'), true)
+cek('sinonim tanpa kategori dekat kosong, kata tetap di keterangan',
+  [pj('jajan 10rb dompet', [{ id: 'k2', nama: 'Transportasi', jenis: 'pengeluaran' }]).kategoriId,
+   pj('jajan 10rb dompet', [{ id: 'k2', nama: 'Transportasi', jenis: 'pengeluaran' }]).catatan], ['', 'Jajan'])
+cek('kategori multi-kata persis dikeluarkan dari keterangan',
+  [pj('makanan minuman 50rb dompet').kategoriId, pj('makanan minuman 50rb dompet').catatan], ['k1', ''])
+cek('dua kategori eksplisit ambigu',
+  pj('jajan transportasi 50rb dompet').ragu.includes('kategori_ambigu'), true)
+cek('sinonim transport EN -> Transportasi', pj('transport 20k gopay').kategoriId, 'k2')
+cek('isi bensin -> Transportasi, kata tetap', [pj('bensin 50rb gopay').kategoriId, pj('bensin 50rb gopay').catatan], ['k2', 'Bensin'])
+cek('isi fuel EN -> Transportasi', pj('fuel 50k gopay').kategoriId, 'k2')
+cek('kopi tetap Makanan & Minuman, kata tetap', [pj('kopi 15rb gopay').kategoriId, pj('kopi 15rb gopay').catatan], ['k1', 'Kopi'])
+cek('kategori Kopi persis menang', pj('kopi 15rb gopay', [...katJajan, { id: 'kk', nama: 'Kopi', jenis: 'pengeluaran' }]).kategoriId, 'kk')
+cek('gaji tetap pemasukan + Gaji Pokok', [pj('gaji 12jt bca').jenis, pj('gaji 12jt bca').kategoriId], ['pemasukan', 'k5'])
+cek('salary EN -> Gaji Pokok', pj('salary 12jt bca').kategoriId, 'k5')
+cek('jenis tidak cocok: bayar gaji tidak masuk kategori pemasukan',
+  pj('bayar gaji 5jt bca').kategoriId, '')
+cek('sinonim tagihan/utilitas', pj('listrik 200rb dompet', [...katJajan, { id: 'kt', nama: 'Utilitas', jenis: 'pengeluaran' }]).kategoriId, 'kt')
+cek('sinonim bills EN -> Tagihan', pj('bills 200k dompet', [...katJajan, { id: 'kt', nama: 'Tagihan', jenis: 'pengeluaran' }]).kategoriId, 'kt')
+cek('sinonim kesehatan/health', pj('obat 75rb dompet', [...katJajan, { id: 'kh', nama: 'Health', jenis: 'pengeluaran' }]).kategoriId, 'kh')
+cek('sinonim hiburan/entertainment', pj('nonton 50rb dompet', [...katJajan, { id: 'ke', nama: 'Entertainment', jenis: 'pengeluaran' }]).kategoriId, 'ke')
+cek('sinonim belanja/shopping', pj('belanja 100rb dompet', [...katJajan, { id: 'ks', nama: 'Shopping', jenis: 'pengeluaran' }]).kategoriId, 'ks')
+cek('rekening tidak jadi kategori: dompet tetap rekening', pj('bakpao dompet jajan 5000').akunId, 'a3')
+
+
+// Tanpa kategori eksplisit: simpulkan dari barang yang dibeli (Boss
+// 12 Des 2026 13:28), kata barang tetap di keterangan.
+cek('bakpao tanpa kategori -> Makanan & Minuman yang ada',
+  [pj('bakpao dompet 5000').kategoriId, pj('bakpao dompet 5000').catatan, pj('bakpao dompet 5000').akunId],
+  ['k1', 'Bakpao', 'a3'])
+cek('bakpao tanpa kategori, ada Makanan persis -> Makanan',
+  pj('bakpao dompet 5000', [{ id: 'km', nama: 'Makanan', jenis: 'pengeluaran' }]).kategoriId, 'km')
+cek('bakpao tanpa kategori, hanya Jajan -> Jajan terdekat',
+  pj('bakpao dompet 5000', [{ id: 'kj', nama: 'Jajan', jenis: 'pengeluaran' }]).kategoriId, 'kj')
+cek('barang bensin tanpa kategori -> Transportasi', pj('bensin 50rb dompet').kategoriId, 'k2')
+cek('barang obat tanpa kategori -> Kesehatan',
+  pj('obat 75rb dompet', [...katJajan, { id: 'kh', nama: 'Kesehatan', jenis: 'pengeluaran' }]).kategoriId, 'kh')
+cek('barang tidak dikenal tanpa kategori -> kosong',
+  [pj('xyzabc 50rb dompet').kategoriId, pj('xyzabc 50rb dompet').ragu], ['', ['kategori']])
+
 // Share-target: sanitasi + batas panjang, tidak ada HTML.
 cek('berbagi teks', teksBerbagiDariUrl('?text=kopi%2015rb%20gopay'), 'kopi 15rb gopay')
 cek('berbagi html dibuang', teksBerbagiDariUrl('?text=%3Cb%3Ekopi%3C/b%3E%2015rb'), 'kopi 15rb')

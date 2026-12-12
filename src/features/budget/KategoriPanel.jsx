@@ -62,7 +62,10 @@ export default function KategoriPanel({ uid, kategoriList }) {
       {kelompok.map(({ jenis, daftar }) =>
         daftar.length > 0 ? (
           <div key={jenis} className="neu-card mb-3 rounded-2xl bg-[#E5E5E5] p-3">
-            <p className="mb-1 flex items-center gap-2 px-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            <p className={`mb-1 flex items-center gap-1.5 px-1 text-[11px] font-extrabold uppercase tracking-wide ${jenis === 'pemasukan' ? 'text-incomeText' : 'text-expenseText'}`}>
+              <span className="material-symbols-outlined icon-sm" aria-hidden="true">
+                {jenis === 'pemasukan' ? 'trending_up' : 'trending_down'}
+              </span>
               {jenis === 'pemasukan' ? tr('pemasukan') : tr('pengeluaran')}
               <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-slate-600">{daftar.length}</span>
             </p>
@@ -70,6 +73,12 @@ export default function KategoriPanel({ uid, kategoriList }) {
               <div key={k.id} className={`flex items-center gap-2 py-2 ${i > 0 ? 'border-t border-slate-300/60' : ''}`}>
                 <span className="min-w-0 flex-1 break-words text-[15px] font-extrabold leading-snug text-slate-800" title={k.nama}>
                   {k.nama}
+                </span>
+                <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${jenis === 'pemasukan' ? 'bg-emerald-100 text-incomeText' : 'bg-red-50 text-expenseText'}`}>
+                  <span className="material-symbols-outlined icon-2xs" aria-hidden="true">
+                    {jenis === 'pemasukan' ? 'trending_up' : 'trending_down'}
+                  </span>
+                  {jenis === 'pemasukan' ? tr('pemasukan') : tr('pengeluaran')}
                 </span>
                 <button
                   type="button"

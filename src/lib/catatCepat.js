@@ -18,20 +18,78 @@ const ALIAS_AKUN = {
 const KATA_MASUK = ['gaji', 'salary', 'terima', 'received', 'masuk', 'income', 'pemasukan', 'penjualan', 'freelance', 'bonus', 'hadiah', 'gift']
 const KATA_KELUAR = ['bayar', 'beli', 'keluar', 'pengeluaran', 'paid', 'pay', 'buy', 'bought', 'expense', 'spent']
 
-// Kata kunci -> potongan nama kategori yang dicari di daftar pengguna.
-// Kategori hanya dipakai bila benar-benar ada (dan jenisnya cocok).
-const KATA_KATEGORI = [
-  { kata: ['kopi', 'coffee', 'makan', 'makanan', 'minum', 'nasi', 'ayam', 'resto', 'warteg', 'food', 'lunch', 'dinner', 'breakfast', 'snack', 'jajan'], nama: ['makanan', 'food', 'minuman'] },
-  { kata: ['bensin', 'ojek', 'grab', 'gojek', 'transport', 'parkir', 'tol', 'kereta', 'bus', 'fuel', 'parking'], nama: ['transportasi', 'transport'] },
-  { kata: ['listrik', 'internet', 'pulsa', 'tagihan', 'air', 'wifi', 'bill', 'bills', 'electricity'], nama: ['tagihan', 'utilitas', 'bills'] },
-  { kata: ['belanja', 'shopping', 'groceries', 'sembako', 'indomaret', 'alfamart'], nama: ['belanja', 'shopping'] },
-  { kata: ['nonton', 'film', 'game', 'hiburan', 'movie', 'entertainment'], nama: ['hiburan', 'entertainment'] },
-  { kata: ['obat', 'dokter', 'kesehatan', 'apotek', 'health', 'medicine'], nama: ['kesehatan', 'health'] },
-  { kata: ['sekolah', 'kursus', 'buku', 'pendidikan', 'education', 'course'], nama: ['pendidikan', 'education'] },
-  { kata: ['gaji', 'salary'], nama: ['gaji', 'salary'] },
-  { kata: ['bonus', 'freelance'], nama: ['bonus', 'freelance'] },
-  { kata: ['hadiah', 'gift'], nama: ['hadiah', 'gift'] },
-  { kata: ['penjualan', 'sales', 'sold'], nama: ['penjualan', 'sales'] },
+// Keluarga kategori: label = kata yang ditulis pengguna sebagai nama
+// kategori (sinonim ID+EN, dikeluarkan dari keterangan bila terpakai),
+// isi = kata isi transaksi yang cuma jadi petunjuk tebakan (tetap di
+// keterangan). target = tingkat kedekatan nama kategori pengguna,
+// dari paling dekat; tingkat yang sama berisi nama yang sama dekatnya.
+const KELUARGA_KATEGORI = [
+  { jenis: 'pengeluaran', label: ['jajan', 'cemilan', 'camilan', 'snack', 'snacks', 'kudapan'],
+    isi: ['gorengan', 'keripik', 'cokelat', 'permen', 'eskrim', 'boba', 'donat'],
+    target: [['jajan'], ['cemilan', 'camilan', 'kudapan'], ['snack'], ['makanan minuman', 'makanan dan minuman', 'food beverage'], ['makanan', 'food'], ['minuman', 'beverage']] },
+  { jenis: 'pengeluaran', label: ['kuliner', 'makanan', 'minuman', 'food', 'beverage'],
+    isi: ['kopi', 'coffee', 'ngopi', 'makan', 'minum', 'nasi', 'ayam', 'resto', 'warteg', 'lunch', 'dinner', 'breakfast', 'sarapan', 'bakpao', 'mie', 'bakso', 'sate', 'rendang', 'pizza', 'burger', 'sushi', 'teh', 'susu', 'jus', 'roti', 'kue', 'warung', 'kantin'],
+    target: [['makanan minuman', 'makanan dan minuman', 'food beverage'], ['makanan', 'food'], ['minuman', 'beverage'], ['kuliner'], ['jajan', 'cemilan']] },
+  { jenis: 'pengeluaran', label: ['transportasi', 'transport', 'angkutan'],
+    isi: ['bensin', 'pertalite', 'pertamax', 'solar', 'ojek', 'grab', 'parkir', 'tol', 'kereta', 'bus', 'angkot', 'taksi', 'taxi', 'fuel', 'petrol', 'parking', 'toll', 'train', 'tiket', 'pesawat', 'kapal'],
+    target: [['transportasi', 'transport'], ['bahan bakar'], ['angkutan'], ['perjalanan', 'travel']] },
+  { jenis: 'pengeluaran', label: ['tagihan', 'utilitas', 'utilities', 'bills'],
+    isi: ['listrik', 'internet', 'pulsa', 'air', 'wifi', 'pln', 'pdam', 'bpjs', 'asuransi', 'insurance', 'langganan', 'subscription', 'netflix', 'spotify', 'telepon', 'phone', 'electricity', 'water', 'token'],
+    target: [['tagihan'], ['utilitas', 'utilities'], ['bills'], ['langganan', 'subscription']] },
+  { jenis: 'pengeluaran', label: ['belanja', 'shopping', 'groceries', 'sembako'],
+    isi: ['indomaret', 'alfamart', 'supermarket', 'pasar', 'mall', 'shopee', 'tokopedia', 'lazada', 'pakaian', 'baju', 'sepatu', 'beras', 'sabun', 'deterjen'],
+    target: [['belanja', 'shopping'], ['sembako', 'groceries'], ['kebutuhan rumah tangga', 'kebutuhan']] },
+  { jenis: 'pengeluaran', label: ['hiburan', 'entertainment'],
+    isi: ['nonton', 'film', 'game', 'bioskop', 'movie', 'konser', 'concert', 'wisata', 'liburan', 'holiday', 'vacation', 'hobi', 'hobby'],
+    target: [['hiburan', 'entertainment'], ['wisata', 'liburan', 'travel'], ['hobi', 'hobby']] },
+  { jenis: 'pengeluaran', label: ['kesehatan', 'health', 'medis', 'medical'],
+    isi: ['obat', 'dokter', 'apotek', 'klinik', 'vitamin', 'dentist', 'gigi', 'terapi', 'therapy'],
+    target: [['kesehatan', 'health'], ['medis', 'medical'], ['obat']] },
+  { jenis: 'pengeluaran', label: ['pendidikan', 'education'],
+    isi: ['sekolah', 'kursus', 'buku', 'kuliah', 'spp', 'les', 'training', 'seminar', 'course', 'school', 'tuition'],
+    target: [['pendidikan', 'education'], ['sekolah', 'school'], ['kursus', 'course']] },
+  { jenis: 'pengeluaran', label: ['perumahan', 'housing', 'tempat tinggal'],
+    isi: ['kos', 'kontrakan', 'sewa', 'rent', 'kpr', 'renovasi', 'furniture', 'perabot'],
+    target: [['perumahan', 'housing'], ['tempat tinggal'], ['sewa', 'rent'], ['rumah']] },
+  { jenis: 'pengeluaran', label: ['keluarga', 'family', 'anak', 'children'],
+    isi: ['popok', 'diaper'],
+    target: [['keluarga', 'family'], ['anak', 'children']] },
+  { jenis: 'pengeluaran', label: ['kecantikan', 'beauty', 'perawatan', 'personal care'],
+    isi: ['salon', 'barber', 'skincare', 'makeup', 'parfum', 'laundry', 'cukur'],
+    target: [['kecantikan', 'beauty'], ['perawatan', 'personal care']] },
+  { jenis: 'pengeluaran', label: ['olahraga', 'sport', 'sports', 'fitness'],
+    isi: ['gym', 'renang', 'sepeda', 'lari', 'badminton', 'futsal', 'yoga'],
+    target: [['olahraga', 'sport', 'sports'], ['fitness', 'kebugaran']] },
+  { jenis: 'pengeluaran', label: ['donasi', 'charity', 'sedekah', 'zakat', 'infak'],
+    isi: ['sumbangan', 'donation'],
+    target: [['donasi', 'charity'], ['sedekah', 'zakat', 'infak']] },
+  { jenis: 'pengeluaran', label: ['hewan', 'peliharaan', 'pet', 'pets'],
+    isi: ['kucing', 'anjing', 'cat', 'dog'],
+    target: [['hewan peliharaan', 'peliharaan', 'pet'], ['hewan']] },
+  { jenis: 'pengeluaran', label: ['otomotif', 'kendaraan', 'vehicle'],
+    isi: ['servis', 'bengkel', 'oli', 'ban', 'sparepart'],
+    target: [['otomotif'], ['servis kendaraan', 'kendaraan', 'vehicle'], ['transportasi', 'transport']] },
+  { jenis: 'pengeluaran', label: ['utang', 'hutang', 'cicilan', 'debt', 'installment', 'angsuran'],
+    isi: ['pinjaman', 'loan'],
+    target: [['utang', 'hutang', 'cicilan', 'debt', 'installment'], ['angsuran'], ['pinjaman', 'loan']] },
+  { jenis: 'pengeluaran', label: ['investasi', 'investment'],
+    isi: ['saham', 'crypto', 'reksadana', 'emas', 'stocks', 'gold'],
+    target: [['investasi', 'investment']] },
+  { jenis: 'pemasukan', label: ['gaji', 'salary', 'upah', 'wage'],
+    isi: ['thr', 'payroll'],
+    target: [['gaji', 'salary'], ['upah', 'wage'], ['pemasukan', 'income']] },
+  { jenis: 'pemasukan', label: ['bonus', 'freelance', 'komisi', 'commission'],
+    isi: ['proyek', 'project'],
+    target: [['bonus'], ['freelance'], ['komisi', 'commission'], ['pemasukan', 'income']] },
+  { jenis: 'pemasukan', label: ['hadiah', 'gift'],
+    isi: ['angpao', 'prize'],
+    target: [['hadiah', 'gift'], ['pemasukan', 'income']] },
+  { jenis: 'pemasukan', label: ['penjualan', 'sales', 'jualan'],
+    isi: ['sold', 'dagang'],
+    target: [['penjualan', 'sales'], ['jualan'], ['pemasukan', 'income']] },
+  { jenis: 'pemasukan', label: ['dividen', 'dividend', 'bunga', 'interest'],
+    isi: ['deposito'],
+    target: [['dividen', 'dividend'], ['bunga', 'interest'], ['investasi', 'investment'], ['pemasukan', 'income']] },
 ]
 
 function normal(s) {
@@ -105,17 +163,103 @@ function cariAkun(teksNormal, akunList) {
   return cocok
 }
 
-function cariKategori(teksNormal, kategoriList, jenis) {
-  const kata = new Set(teksNormal.split(' '))
-  const ketemu = []
-  for (const grup of KATA_KATEGORI) {
-    if (!grup.kata.some((k) => kata.has(k))) continue
-    const kat = (kategoriList || []).find(
-      (k) => k.jenis === jenis && grup.nama.some((n) => normal(k.nama).includes(n)),
-    )
-    if (kat && !ketemu.includes(kat)) ketemu.push(kat)
+// Kategori pengguna paling dekat untuk satu keluarga, menurut tingkat
+// target. Nama persis mengalahkan nama yang cuma mengandung target pada
+// tingkat yang sama; dua nama sama dekatnya = ambigu, bukan ditebak.
+function pilihDariKeluarga(keluarga, kategoriList) {
+  const daftar = (kategoriList || []).filter((k) => k.jenis === keluarga.jenis)
+  for (const tingkat of keluarga.target) {
+    const persis = daftar.filter((k) => tingkat.includes(normal(k.nama)))
+    if (persis.length === 1) return { kategori: persis[0] }
+    if (persis.length > 1) return { ambigu: true }
+    const mengandung = daftar.filter((k) => tingkat.some((t) => normal(k.nama).includes(t)))
+    if (mengandung.length === 1) return { kategori: mengandung[0] }
+    if (mengandung.length > 1) return { ambigu: true }
   }
-  return ketemu
+  return {}
+}
+
+// Frasa (satu/lebih kata) ada di token? Mengembalikan indeks tokennya.
+function indeksFrasa(token, frasa) {
+  const bagian = normal(frasa).split(' ').filter((t) => t && !['dan', 'and'].includes(t))
+  if (!bagian.length) return null
+  const terpakai = new Set()
+  const indeks = []
+  for (const b of bagian) {
+    const i = token.findIndex((t, j) => t === b && !terpakai.has(j))
+    if (i < 0) return null
+    terpakai.add(i); indeks.push(i)
+  }
+  return indeks
+}
+
+// Urutan kedekatan: (1) nama kategori persis yang ditulis pengguna,
+// (2) sinonim kategori eksplisit -> kategori terdekat, (3) kata isi
+// sebagai petunjuk tebakan. Mengembalikan kategori + token yang harus
+// dikeluarkan dari keterangan (hanya tingkat 1-2; kata isi tetap).
+function cariKategori(token, kategoriList, jenisAwal, adaMasuk, adaKeluar, tokenAkun) {
+  // 1) Nama persis, frasa terpanjang dulu. Token rekening yang sudah
+  // terpakai tidak ikut jadi kategori (tabrakan nama).
+  const persis = []
+  const diklaim = new Set(tokenAkun)
+  const urut = [...(kategoriList || [])].sort(
+    (a, b) => normal(b.nama).split(' ').length - normal(a.nama).split(' ').length,
+  )
+  for (const kat of urut) {
+    const indeks = indeksFrasa(token.map((t, i) => (diklaim.has(i) ? '' : t)), kat.nama)
+    if (!indeks) continue
+    persis.push({ kat, indeks })
+    indeks.forEach((i) => diklaim.add(i))
+  }
+  if (persis.length === 1) {
+    const { kat, indeks } = persis[0]
+    const bentrokJenis = (adaKeluar && kat.jenis === 'pemasukan') || (adaMasuk && kat.jenis === 'pengeluaran')
+    if (bentrokJenis) return { ambigu: false, tidakCocok: true, buangIndeks: [] }
+    return { kategori: kat, jenis: kat.jenis, buangIndeks: indeks }
+  }
+  if (persis.length > 1) {
+    return { ambigu: true, buangIndeks: persis.flatMap((x) => x.indeks) }
+  }
+
+  // 2) Sinonim kategori eksplisit.
+  const sinonim = []
+  for (const keluarga of KELUARGA_KATEGORI) {
+    for (const label of keluarga.label) {
+      const indeks = indeksFrasa(token.map((t, i) => (tokenAkun.has(i) ? '' : t)), label)
+      if (indeks) { sinonim.push({ keluarga, indeks }); break }
+    }
+  }
+  if (sinonim.length) {
+    const hasil = []
+    for (const { keluarga, indeks } of sinonim) {
+      const bentrokJenis = (adaKeluar && keluarga.jenis === 'pemasukan') || (adaMasuk && keluarga.jenis === 'pengeluaran')
+      if (bentrokJenis) continue
+      const pilih = pilihDariKeluarga(keluarga, kategoriList)
+      if (pilih.kategori) hasil.push({ kategori: pilih.kategori, jenis: keluarga.jenis, indeks })
+      else if (pilih.ambigu) hasil.push({ ambigu: true, indeks })
+    }
+    const unik = [...new Map(hasil.filter((h) => h.kategori).map((h) => [h.kategori.id, h])).values()]
+    if (unik.length === 1 && !hasil.some((h) => h.ambigu)) {
+      return { kategori: unik[0].kategori, jenis: unik[0].jenis, buangIndeks: hasil.flatMap((h) => h.indeks) }
+    }
+    if (hasil.length) return { ambigu: true, buangIndeks: hasil.flatMap((h) => h.indeks) }
+    // Sinonim disebut tapi tidak ada kategori yang cukup dekat:
+    // kosongkan, kata itu tetap di keterangan supaya tidak hilang.
+    return { tidakAda: true, buangIndeks: [] }
+  }
+
+  // 3) Kata isi sebagai petunjuk tebakan; tokennya tetap di keterangan.
+  const ketemu = []
+  for (const keluarga of KELUARGA_KATEGORI) {
+    if (keluarga.jenis !== jenisAwal) continue
+    if (!keluarga.isi.some((k) => indeksFrasa(token, k))) continue
+    const pilih = pilihDariKeluarga(keluarga, kategoriList)
+    if (pilih.kategori && !ketemu.includes(pilih.kategori)) ketemu.push(pilih.kategori)
+    else if (pilih.ambigu) return { ambigu: true, buangIndeks: [] }
+  }
+  if (ketemu.length === 1) return { kategori: ketemu[0], jenis: jenisAwal, buangIndeks: [] }
+  if (ketemu.length > 1) return { ambigu: true, buangIndeks: [] }
+  return { tidakAda: true, buangIndeks: [] }
 }
 
 export function parseCatatCepat(teksMentah, { akunList = [], kategoriList = [], hariIni = null } = {}) {
@@ -162,10 +306,28 @@ export function parseCatatCepat(teksMentah, { akunList = [], kategoriList = [], 
   if (akunCocok.length === 1) akunId = akunCocok[0].id
   else ragu.push(akunCocok.length > 1 ? 'rekening_ambigu' : 'rekening')
 
-  const katCocok = cariKategori(teksNormal, kategoriList, jenis)
+  const token = teksNormal.split(' ').filter(Boolean)
+  const tokenAkun = new Set()
+  for (const akun of akunCocok) {
+    for (const t of normal(akun.nama).split(' ')) token.forEach((x, i) => { if (x === t) tokenAkun.add(i) })
+    for (const alias of Object.values(ALIAS_AKUN).flat()) {
+      const indeks = indeksFrasa(token, alias)
+      if (indeks && akunCocok.length === 1) indeks.forEach((i) => tokenAkun.add(i))
+    }
+  }
+  const hasilKategori = cariKategori(token, kategoriList, jenis, adaMasuk, adaKeluar, tokenAkun)
   let kategoriId = ''
-  if (katCocok.length === 1) kategoriId = katCocok[0].id
-  else ragu.push(katCocok.length > 1 ? 'kategori_ambigu' : 'kategori')
+  let jenisFinal = jenis
+  if (hasilKategori.kategori) {
+    kategoriId = hasilKategori.kategori.id
+    jenisFinal = hasilKategori.jenis || jenis
+  } else ragu.push(hasilKategori.ambigu ? 'kategori_ambigu' : 'kategori')
+  // Kata kategori eksplisit/sinonim yang terpakai dikeluarkan dari
+  // keterangan (sekali per kemunculan); kata isi tetap tinggal.
+  const buangKata = new Map()
+  for (const i of hasilKategori.buangIndeks || []) {
+    buangKata.set(token[i], (buangKata.get(token[i]) || 0) + 1)
+  }
 
   // Keterangan = sisa teks tanpa nominal, nama rekening, kata jenis.
   let catatan = sisa
@@ -173,11 +335,16 @@ export function parseCatatCepat(teksMentah, { akunList = [], kategoriList = [], 
   const buang = new Set([...KATA_MASUK, ...KATA_KELUAR])
   for (const akun of akunCocok) for (const t of normal(akun.nama).split(' ')) buang.add(t)
   for (const alias of Object.values(ALIAS_AKUN).flat()) for (const t of normal(alias).split(' ')) buang.add(t)
-  catatan = catatan.split(/\s+/).filter((w) => w && !buang.has(normal(w))).join(' ')
+  catatan = catatan.split(/\s+/).filter((w) => {
+    if (!w || buang.has(normal(w))) return false
+    const sisaBuang = buangKata.get(normal(w)) || 0
+    if (sisaBuang > 0) { buangKata.set(normal(w), sisaBuang - 1); return false }
+    return true
+  }).join(' ')
     .replace(/^[\s,.\-–—:;]+|[\s,.\-–—:;]+$/g, '').trim()
   if (catatan) catatan = catatan.charAt(0).toUpperCase() + catatan.slice(1)
 
-  return { jenis, jumlah, akunId, kategoriId, catatan, tanggal, ragu }
+  return { jenis: jenisFinal, jumlah, akunId, kategoriId, catatan, tanggal, ragu }
 }
 
 // Teks dari share-target (?text= / ?title=): dibatasi + dibersihkan,

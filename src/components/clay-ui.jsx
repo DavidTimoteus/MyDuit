@@ -285,7 +285,10 @@ export function ClayCombobox({ id, value, onChange, options, placeholder, requir
                     setOpen(false)
                   }}
                 >
-                  {o.label}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{o.label}</span>
+                    {o.sublabel && <span className="clay-select-sublabel">{o.sublabel}</span>}
+                  </span>
                 </div>
               ))
             )}
