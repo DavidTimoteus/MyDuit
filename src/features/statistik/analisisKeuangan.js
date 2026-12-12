@@ -19,7 +19,7 @@
 // / pemasukan tercatat sejati. Disebut "pemasukan tercatat" karena data
 // transaksi tidak tahu penghasilan kotor/bersih pengguna.
 
-import { hitungSisaAman } from '../budget/sisaAman.js'
+import { hitungSisaAman, jadwalBayaran } from '../budget/sisaAman.js'
 
 const angka = (v) => {
   const n = Math.round(Number(v) || 0)
@@ -248,34 +248,58 @@ export function hitungAnalisis({
     : null
   const danaDaruratBulan = wajibBulanan && wajibBulanan > 0 ? saldo / wajibBulanan : null
 
-  // --- Beban utang: rasio cicilan vs batas atas OJK 30% ---
-  let cicilanBulanan = 0
+  // --- Beban utang: beban bulan berjalan vs batas atas OJK 30% ---
+  // Beban bulan berjalan = cicilan terjadwal bulan ini (termasuk
+  // tunggakan periode lampau yang belum lunas) + sisa utang non-cicilan
+  // yang jatuh tempo bulan ini atau sudah lewat tempo (dihitung sekali).
+  // Beban bulan depan = cicilan terjadwal bulan depan + utang non-cicilan
+  // jatuh tempo bulan depan; tampil terpisah, tidak masuk persen bulan
+  // ini. Jadwalnya jadwalBayaran sisaAman yang sama persis, kecuali satu
+  // beda yang disengaja: utang tanpa tanggal jatuh tempo di sisa aman
+  // dihitung sekarang (konservatif), di sini tidak dikarang bulannya —
+  // disebut belum terjadwal dan tidak masuk persen. Piutang tidak pernah
+  // masuk. Cicilan per bulan dibatasi sisa (jadwalBayaran), jadi sisa
+  // total tidak dobel dengan cicilannya.
+  const akhirBulanIni = new Date(now.getFullYear(), now.getMonth() + 1, 0)
+  const akhirBulanDepan = new Date(now.getFullYear(), now.getMonth() + 2, 0)
+  let cicilanBulanIni = 0
+  let utangBulanIni = 0
+  let cicilanBulanDepan = 0
+  let utangBulanDepan = 0
   let cicilanKonsumtif = 0
   const konsumtifTerdeteksi = []
-  let utangTanpaCicilanJumlah = 0
-  let utangTanpaCicilanSisa = 0
+  let belumTerjadwalJumlah = 0
+  let belumTerjadwalSisa = 0
   for (const u of utangList || []) {
     if (!u || u.deleted || u.arah === 'piutang') continue
     const sisa = Math.max(0, angka(u.sisa))
     if (sisa <= 0) continue
-    if (u.tipe === 'Cicilan' && angka(u.cicilanPerBulan) > 0) {
-      const perBulan = Math.min(sisa, angka(u.cicilanPerBulan))
-      cicilanBulanan += perBulan
-      if (KONSUMTIF_TERDETEKSI.test(teks(`${u.namaPihak || ''} ${u.deskripsi || ''}`))) {
-        cicilanKonsumtif += perBulan
-        konsumtifTerdeteksi.push(u.namaPihak || '')
+    const cicilan = u.tipe === 'Cicilan' && angka(u.cicilanPerBulan) > 0
+    if (cicilan && KONSUMTIF_TERDETEKSI.test(teks(`${u.namaPihak || ''} ${u.deskripsi || ''}`))) {
+      cicilanKonsumtif += Math.min(sisa, angka(u.cicilanPerBulan))
+      konsumtifTerdeteksi.push(u.namaPihak || '')
+    }
+    for (const j of jadwalBayaran(u, now, akhirBulanDepan)) {
+      if (j.tanpaTempo) {
+        belumTerjadwalJumlah += 1
+        belumTerjadwalSisa += sisa
+      } else if (j.tanggal <= akhirBulanIni) {
+        if (cicilan) cicilanBulanIni += j.nominal
+        else utangBulanIni += j.nominal
+      } else if (j.tanggal <= akhirBulanDepan) {
+        if (cicilan) cicilanBulanDepan += j.nominal
+        else utangBulanDepan += j.nominal
       }
-    } else {
-      utangTanpaCicilanJumlah += 1
-      utangTanpaCicilanSisa += sisa
     }
   }
+  const bebanBulanIni = cicilanBulanIni + utangBulanIni
+  const bebanBulanDepan = cicilanBulanDepan + utangBulanDepan
   const bulanPenghasilan = bulanPenuh(3)
   const penghasilanRata = bulanPenghasilan.length
     ? Math.round(bulanPenghasilan.reduce((s, mk) => s + ringkasBulan(mk).pemasukan, 0) / bulanPenghasilan.length)
     : null
-  const rasioCicilan = penghasilanRata && penghasilanRata > 0
-    ? cicilanBulanan / penghasilanRata
+  const rasioBeban = penghasilanRata && penghasilanRata > 0
+    ? bebanBulanIni / penghasilanRata
     : null
 
   // --- Kendali deskriptif: tagihan tepat waktu + hari tanpa utang baru ---
@@ -330,14 +354,19 @@ export function hitungAnalisis({
       kategoriWajib: wajibKategori,
     },
     beban: {
-      cicilanBulanan,
+      cicilanBulanIni,
+      utangBulanIni,
+      bebanBulanIni,
+      cicilanBulanDepan,
+      utangBulanDepan,
+      bebanBulanDepan,
       penghasilanRata,
       periodePenghasilan: bulanPenghasilan,
-      rasio: rasioCicilan,
+      rasio: rasioBeban,
       cicilanKonsumtif,
       konsumtifTerdeteksi,
-      utangTanpaCicilanJumlah,
-      utangTanpaCicilanSisa,
+      belumTerjadwalJumlah,
+      belumTerjadwalSisa,
     },
     kendali: {
       tepat,

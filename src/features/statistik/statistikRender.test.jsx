@@ -10,6 +10,7 @@
 import { createElement as h } from 'react'
 import { renderToString } from 'react-dom/server'
 import StatistikView from './StatistikView.jsx'
+import AnalisisKeuanganPanel from './AnalisisKeuanganPanel.jsx'
 import { readFileSync } from 'node:fs'
 
 const galat = []
@@ -97,6 +98,48 @@ cek('daftar temuan kartu ringan per jenis, bukan ikon info seragam', sumberStati
 cek('kunci label temuan ID+EN lengkap', sumberI18n,
   (s) => ['saldo', 'rasio', 'tren', 'kategori', 'rata', 'proyeksi', 'puncak', 'info']
     .every((j) => (s.match(new RegExp(`analisis_label_${j}:`, 'g')) ?? []).length === 2))
+
+// Beban Utang jatuh tempo: contoh cicilan bulan depan 230rb (sudah bayar
+// bulan ini) + utang 70rb jatuh tempo bulan depan -> beban bulan depan
+// tampil di badan kartu ID+EN, persen bulan ini 0,0% (70rb tidak masuk).
+{
+  const kini = new Date()
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const transaksi = [1, 2, 3].map((n) => ({
+    jenis: 'pemasukan', kategoriId: 'kGaji', jumlah: 1000000,
+    tanggal: iso(new Date(kini.getFullYear(), kini.getMonth() - n, 1)),
+  }))
+  const utangList = [
+    { id: 'u1', namaPihak: 'Cicilan Barang', sisa: 460000, tipe: 'Cicilan', cicilanPerBulan: 230000, tglJatuhTempo: iso(kini), terakhirBayar: iso(kini) },
+    { id: 'u2', namaPihak: 'Utang Teman', sisa: 70000, tipe: 'Utang', tglJatuhTempo: iso(new Date(kini.getFullYear(), kini.getMonth() + 1, 10)) },
+  ]
+  const kategoriList = [{ id: 'kGaji', nama: 'Gaji', jenis: 'pemasukan' }]
+  const renderPanel = (bahasa) => {
+    globalThis.localStorage = {
+      getItem: (k) => (k === 'myduit:bahasa' ? bahasa : null),
+      setItem: () => {},
+      removeItem: () => {},
+    }
+    return renderToString(h(AnalisisKeuanganPanel, {
+      uid: 'u1', transaksi, akunList: [], utangList, kategoriList,
+    }))
+  }
+  const htmlId = renderPanel('id')
+  cek('beban ID: label cicilan + utang jatuh tempo tampil', htmlId,
+    'Cicilan + utang jatuh tempo dibanding pemasukan')
+  cek('beban ID: beban bulan depan tampil di kartu', htmlId, 'Beban bulan depan')
+  cek('beban ID: persen bulan ini 0,0% tanpa utang bulan depan', htmlId, '0,0%')
+  const htmlEn = renderPanel('en')
+  cek('beban EN: label installments + due debts tampil', htmlEn,
+    'Installments + due debts compared to income')
+  cek('beban EN: burden next month tampil di kartu', htmlEn, 'Burden next month')
+  delete globalThis.localStorage
+  cek('kunci i18n beban bulan ini/depan ID+EN lengkap', sumberI18n,
+    (s) => ['cicilan_bulan_ini_label', 'utang_jatuh_tempo_bulan_ini_label', 'beban_bulan_ini_label',
+      'cicilan_bulan_depan_label', 'utang_jatuh_tempo_bulan_depan_label', 'beban_bulan_depan_label',
+      'utang_belum_terjadwal_detail']
+      .every((k) => (s.match(new RegExp(`${k}:`, 'g')) ?? []).length === 2))
+}
 
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${total - galat.length}/${total} cek lolos`)
 if (galat.length) throw new Error(`Render StatistikView gagal: ${galat.join(' | ')}`)
