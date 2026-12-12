@@ -40,6 +40,15 @@ pengguna nyata juga belum selesai.
   mengedit piutang lama tidak memotong saldo lagi. Jatuh tempo utang/piutang
   non-cicilan bersifat opsional (default kosong, tampil "Tanpa jatuh tempo"
   dan tidak ditandai terlambat).
+- Panel Sisa Aman Belanja di layar Rekening: satu angka aman belanja
+  bulan ini (total saldo dikurangi kewajiban utang/cicilan yang jatuh
+  tempo sampai akhir bulan ini dan sisa anggaran bulan ini yang belum
+  terpakai; piutang tidak dihitung sebagai uang), jatah aman harian
+  (dibagi sisa hari bulan ini termasuk hari ini, dibulatkan ke bawah),
+  rincian komponen yang bisa dibuka untuk audit, perkiraan kewajiban
+  bulan depan dari jadwal yang ada, dan strip tagihan/cicilan terdekat
+  (piutang tampil terpisah). Anggaran kategori utang/cicilan tidak
+  dikurangi dua kali.
 - Indikator status sinkronisasi yang terlihat (sidebar desktop dan di atas
   konten mobile): tersinkron, menyinkronkan, menunggu N perubahan, luring,
   gagal dengan tombol coba lagi, atau konflik yang perlu ditinjau — diketuk

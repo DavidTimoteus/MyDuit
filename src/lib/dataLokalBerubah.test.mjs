@@ -18,7 +18,7 @@ const PEMBACA = [
   './useAkunKategori.js',
   '../features/budget/useBudgetBulan.js',
   '../features/budget/useMutasiLog.js',
-  '../features/utang/UtangView.jsx',
+  '../features/utang/useUtangList.js',
   '../features/transaksi/useTransaksi.js',
 ]
 for (const p of PEMBACA) {

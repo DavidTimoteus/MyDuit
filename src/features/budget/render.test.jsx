@@ -13,6 +13,7 @@ import RiwayatMutasiModal from './RiwayatMutasiModal.jsx'
 import RekeningPanel from './RekeningPanel.jsx'
 import KategoriPanel from './KategoriPanel.jsx'
 import BudgetView from './BudgetView.jsx'
+import SisaAmanPanel from './SisaAmanPanel.jsx'
 
 const galat = []
 let total = 0
@@ -81,6 +82,19 @@ cek('menu Rekening: mendarat di sub-tab Rekening', htmlView, 'Total Semua Saldo'
 cek('budget view: sub-tab Rekening tersedia', htmlView, 'Rekening')
 cek('budget view: sub-tab Anggaran tersedia', htmlView, 'Anggaran')
 cek('budget view: sub-tab Kategori tersedia', htmlView, 'Kategori')
+
+// ===== 3b. Panel Sisa Aman Belanja (roadmap #4) =====
+// renderToString tidak menjalankan effect, jadi data hook kosong: panel
+// harus tetap jujur Rp0 + definisi + strip kosong, bukan NaN/blank.
+const htmlSisaAman = renderToString(h(SisaAmanPanel, { uid: 'u1', akunList: [] }))
+cek('sisa aman: judul tampil', htmlSisaAman, 'Sisa Aman Belanja')
+cek('sisa aman: jatah aman harian tampil', htmlSisaAman, 'Jatah aman harian')
+cek('sisa aman: definisi satu kalimat tampil', htmlSisaAman, 'piutang tidak dihitung sebagai uang')
+cek('sisa aman: strip tagihan terdekat tampil', htmlSisaAman, 'Tagihan terdekat')
+cek('sisa aman: keadaan kosong jujur', htmlSisaAman, 'Tidak ada tagihan terjadwal.')
+cek('sisa aman: tombol rincian aria-expanded', htmlSisaAman, 'aria-expanded="false"')
+cek('sisa aman: tidak ada NaN', htmlSisaAman, (s) => !s.includes('NaN'))
+cek('panel rekening: sisa aman ikut terpasang', htmlPanel, 'Sisa Aman Belanja')
 
 // ===== 4. Panel Kategori (kelola kategori, audit 7 Des 2026) =====
 const kategoriList = [
