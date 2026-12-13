@@ -52,14 +52,14 @@ export function deltaMutasi(t, akunId) {
 export function infoMutasi(t, akunId) {
   if (t?.jenis === 'pindah saldo') {
     if (t.dariId === akunId && t.keId === akunId) {
-      return { label: tr('pindah_saldo'), ikon: 'swap_horiz', kelas: 'text-info bg-[#187498]/10' }
+      return { label: tr('pindah_saldo'), ikon: 'swap_horiz', kelas: 'text-info bg-[#A9C7E8]/10' }
     }
     return t.dariId === akunId
-      ? { label: tr('transfer_keluar'), ikon: 'swap_horiz', kelas: 'text-info bg-[#187498]/10' }
-      : { label: tr('transfer_masuk'), ikon: 'swap_horiz', kelas: 'text-info bg-[#187498]/10' }
+      ? { label: tr('transfer_keluar'), ikon: 'swap_horiz', kelas: 'text-info bg-[#A9C7E8]/10' }
+      : { label: tr('transfer_masuk'), ikon: 'swap_horiz', kelas: 'text-info bg-[#A9C7E8]/10' }
   }
-  if (t?.jenis === 'pemasukan') return { label: tr('pemasukan'), ikon: 'trending_up', kelas: 'text-primary bg-[#36AE7C]/10' }
-  return { label: tr('pengeluaran'), ikon: 'trending_down', kelas: 'text-danger bg-[#EB5353]/10' }
+  if (t?.jenis === 'pemasukan') return { label: tr('pemasukan'), ikon: 'trending_up', kelas: 'text-primary bg-[#A9D9BC]/10' }
+  return { label: tr('pengeluaran'), ikon: 'trending_down', kelas: 'text-danger bg-[#F3B8B8]/10' }
 }
 
 // Bangun baris riwayat mutasi untuk satu akun.

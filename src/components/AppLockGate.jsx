@@ -20,8 +20,8 @@ function KeypadGrid({ pin, onDigit, onBackspace, disabled }) {
             key={i}
             className={`h-3.5 w-3.5 rounded-full transition-all duration-150 ${
               i < pin.length
-                ? 'scale-110 bg-[#36AE7C] shadow-[0_2px_6px_rgba(54,174,124,0.45)]'
-                : 'neu-inset bg-[#E5E5E5]'
+                ? 'scale-110 bg-[#A9D9BC] shadow-[0_2px_6px_rgba(111,185,140,0.45)]'
+                : 'neu-inset bg-[#E9EEF2]'
             }`}
           />
         ))}
@@ -99,7 +99,7 @@ function PatternGrid({ disabled, onComplete, label, labelSelesai }) {
     for (let i = 0; i < 9; i++) {
       const c = pos(i), terpilih = urutan.includes(i)
       ctx.beginPath(); ctx.arc(c.x, c.y, 23, 0, 7)
-      ctx.fillStyle = '#E5E5E5'; ctx.fill()
+      ctx.fillStyle = '#E9EEF2'; ctx.fill()
       ctx.lineWidth = 2; ctx.strokeStyle = terpilih ? warna : 'rgba(0,0,0,0.08)'; ctx.stroke()
       ctx.beginPath(); ctx.arc(c.x, c.y, terpilih ? 10 : 7, 0, 7)
       ctx.fillStyle = terpilih ? warna : '#94A3B8'; ctx.fill()

@@ -1119,7 +1119,7 @@ export default function Shell({ user }) {
                 type="button"
                 onClick={() => setBackupOpen(true)}
                 title={tr("backup_restore")}
-                className="neu-btn flex flex-1 items-center justify-center gap-1.5 h-8 rounded-xl bg-[#E5E5E5] text-[11px] font-bold text-slate-600 hover:text-slate-900 active:scale-95"
+                className="neu-btn flex flex-1 items-center justify-center gap-1.5 h-8 rounded-xl bg-[#E9EEF2] text-[11px] font-bold text-slate-600 hover:text-slate-900 active:scale-95"
               >
                 <span className="material-symbols-outlined icon-sm">backup</span>
                 <span>{tr("backup")}</span>
@@ -1128,7 +1128,7 @@ export default function Shell({ user }) {
                 type="button"
                 onClick={keluar}
                 title={tr("keluar")}
-                className="neu-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-danger hover:text-red-700 active:scale-95"
+                className="neu-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E9EEF2] text-danger hover:text-red-700 active:scale-95"
               >
                 <span className="material-symbols-outlined icon-sm">logout</span>
               </button>
@@ -1524,12 +1524,12 @@ export default function Shell({ user }) {
               }
               className={`clay-fab group relative z-10 flex h-14 w-14 items-center justify-center rounded-full text-white touch-manipulation ${
                 tab === "budget"
-                  ? "clay-key-blue solid-blue bg-[#187498]"
+                  ? "clay-key-blue solid-blue bg-[#A9C7E8]"
                   : tab === "utang"
-                    ? "clay-key-danger solid-danger bg-[#EB5353]"
+                    ? "clay-key-danger solid-danger bg-[#F3B8B8]"
                     : tab === "statistik"
-                      ? "clay-key-blue solid-blue bg-[#187498]"
-                      : "clay-key-primary solid-primary bg-[#36AE7C]"
+                      ? "clay-key-blue solid-blue bg-[#A9C7E8]"
+                      : "clay-key-primary solid-primary bg-[#A9D9BC]"
               }`}
             >
               <span

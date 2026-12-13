@@ -17,7 +17,7 @@ export default function ZeroBasedPanel({ zero }) {
       aria-label={tr('zero_based_judul')}
       data-belum-dialokasikan={zero.belumDialokasikan}
       data-rollover-total={zero.totalRollover}
-      className="neu-card mb-3 shrink-0 rounded-2xl p-4 bg-[#E5E5E5]"
+      className="neu-card mb-3 shrink-0 rounded-2xl p-4 bg-[#E9EEF2]"
     >
       <div className="mb-2 flex items-center gap-2.5">
         <span

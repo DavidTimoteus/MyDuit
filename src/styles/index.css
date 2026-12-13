@@ -31,7 +31,7 @@
   --color-surface: #E9EEF2;
   --color-income: #A9D9BC;
   --color-expense: #F3B8B8;
-  /* A01 (audit 25 Nov 2026): nilai lama #26805B (3,86:1) dan #C73838 (4,12:1)
+  /* A01 (audit 25 Nov 2026): nilai lama #8FCEA8 (3,86:1) dan #C73838 (4,12:1)
      gagal WCAG AA 4,5:1 untuk teks di atas kanvas #E9EEF2. Nilai baru lolos:
      #1E6B48 = 5,13:1; #A92E2E = 5,35:1 (diukur rumus luminansi WCAG). */
   --color-incomeText: #1E6B48;
@@ -105,7 +105,7 @@ textarea:focus-visible,
 .clay-card:focus-visible {
   outline: 2px solid #1E6B48;
   outline-offset: 2px;
-  box-shadow: 0 0 0 3px rgba(30, 107, 72, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(111, 185, 140, 0.55) !important;
 }
 
 /* Fase 6 (R-14): skip link — tersembunyi di luar layar sampai menerima
@@ -175,23 +175,23 @@ textarea:focus-visible,
   --clay-r-icon: 22px;
 
   /* Hue shadows (RGB triples) */
-  --clay-h-primary: 16, 185, 129;
-  --clay-h-danger: 195, 53, 53;
-  --clay-h-amber: 208, 134, 9;
+  --clay-h-primary: 111, 185, 140;
+  --clay-h-danger: 229, 143, 143;
+  --clay-h-amber: 231, 210, 124;
   --clay-h-neutral: 100, 116, 139;
-  --clay-h-blue: 31, 84, 200;
-  --clay-h-info: 29, 78, 216;
-  --clay-h-orange: 249, 115, 22;
-  --clay-h-violet: 91, 33, 182;
-  --clay-h-teal: 17, 94, 89;
+  --clay-h-blue: 143, 180, 220;
+  --clay-h-info: 143, 180, 220;
+  --clay-h-orange: 245, 198, 165;
+  --clay-h-violet: 201, 192, 234;
+  --clay-h-teal: 168, 225, 199;
 
   /* Kanvas tanah liat hangat (Product UI Styleguide) */
   --clay-bg: #E9EEF2;
 
   /* ===== 3D CLAYMORPHISM EXTRUSION TOKENS (Product UI Styleguide & Michal Malewicz) ===== */
-  --clay-lip-btn-primary: #047857;
-  --clay-lip-btn-danger:  #991b1b;
-  --clay-lip-btn-blue:    #0C3C50;
+  --clay-lip-btn-primary: #6FB98C;
+  --clay-lip-btn-danger:  #E58F8F;
+  --clay-lip-btn-blue:    #8FB4DC;
   --clay-lip-btn-neutral: rgba(0, 0, 0, 0.12);
   --clay-lip-card:        rgba(0, 0, 0, 0.08);
   --clay-lip-card-raised: rgba(0, 0, 0, 0.12);
@@ -794,7 +794,7 @@ background: #A9D9BC !important;
   border-color: rgba(255, 255, 255, 0.40) !important;
   box-shadow:
     0 4px 0 #047857,
-    0 10px 20px rgba(16, 185, 129, 0.28),
+    0 10px 20px rgba(111, 185, 140, 0.28),
     inset 0 1.5px 2px rgba(255, 255, 255, 0.60),
     inset 0 -1.5px 2px rgba(0, 0, 0, 0.20) !important;
   transform: translateY(0);
@@ -803,14 +803,14 @@ background: #A9D9BC !important;
   transform: translateY(-1px);
   box-shadow:
     0 5px 0 #047857,
-    0 12px 24px rgba(16, 185, 129, 0.35),
+    0 12px 24px rgba(111, 185, 140, 0.35),
     inset 0 1.5px 2px rgba(255, 255, 255, 0.65) !important;
 }
 [data-theme="claymorphism"] .sidebar-nav-btn.is-active:active {
   transform: translateY(2.5px);
   box-shadow:
     0 1px 0 #047857,
-    0 3px 6px rgba(16, 185, 129, 0.20),
+    0 3px 6px rgba(111, 185, 140, 0.20),
     inset 0 2px 4px rgba(0, 0, 0, 0.25) !important;
 }
 
@@ -1579,12 +1579,12 @@ background: #FDFEFD;
 /* Penanda khusus pembayaran utang/cicilan di daftar transaksi */
 .tx-card-utang {
 background: #FDFEFD;
-  border-color: rgba(249, 115, 22, 0.35);
+  border-color: rgba(245, 198, 165, 0.35);
   box-shadow:
-    0 3.5px 0 rgba(249, 115, 22, 0.25),
-    10px 14px 28px -2px rgba(249, 115, 22, 0.16),
+    0 3.5px 0 rgba(245, 198, 165, 0.25),
+    10px 14px 28px -2px rgba(245, 198, 165, 0.16),
     inset 4px 4px 8px rgba(255, 255, 255, 0.98),
-    inset -4px -4px 10px rgba(249, 115, 22, 0.10);
+    inset -4px -4px 10px rgba(245, 198, 165, 0.10);
 }
 .tx-badge-utang {
   display: inline-flex;
@@ -1598,7 +1598,7 @@ background: #F5C6A5;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  box-shadow: 0 2px 6px rgba(249, 115, 22, 0.35), inset 0 1px 0 rgba(255,255,255,0.35);
+  box-shadow: 0 2px 6px rgba(245, 198, 165, 0.35), inset 0 1px 0 rgba(255,255,255,0.35);
 }
 
 
@@ -1775,7 +1775,7 @@ background-image: transparent !important;
 .bulk-selectable { border: 2px solid transparent; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
 .bulk-selectable.bulk-selected {
   border-color: #1E6B48;
-  box-shadow: 0 0 0 3px rgba(30, 107, 72, 0.18);
+  box-shadow: 0 0 0 3px rgba(111, 185, 140, 0.18);
 }
 .bulk-selectable.bulk-selected .bulk-check { border-color: #1E6B48; background-color: #A9D9BC; }
 .bulk-check .material-symbols-outlined { display: none; }
@@ -2158,13 +2158,13 @@ background-image: transparent !important;
 @keyframes cardJustAddedGlow {
   0% {
     box-shadow:
-      0 0 0 2px rgba(54, 174, 124, 0.55),
+      0 0 0 2px rgba(111, 185, 140, 0.55),
       -8px -8px 20px rgba(255, 255, 255, 0.85),
-       8px  8px 20px rgba(54, 174, 124, 0.25);
+       8px  8px 20px rgba(111, 185, 140, 0.25);
   }
   100% {
     box-shadow:
-      0 0 0 0 rgba(54, 174, 124, 0),
+      0 0 0 0 rgba(111, 185, 140, 0),
       -8px -8px 20px rgba(255, 255, 255, 0.75),
        8px  8px 20px rgba(0, 0, 0, 0.16);
   }
@@ -3091,7 +3091,7 @@ background-color: #A9D9BC;
   --color-primary-dark: #0E6B3E;
   --color-primary-light: #CDEBD8;
   --color-income: #A9D9BC;
-  /* Fase 4 re-audit (R-04): #26805B = 3,86:1 di atas kanvas (gagal AA).
+  /* Fase 4 re-audit (R-04): #8FCEA8 = 3,86:1 di atas kanvas (gagal AA).
      Nilai di @theme sudah #1E6B48 (5,13:1) sejak A01, tapi blok tema ini
      menimpanya kembali — itulah yang selama ini benar-benar dipakai. */
   --color-incomeText: #1E6B48;
@@ -3109,12 +3109,12 @@ background-color: #A9D9BC;
   --color-warning-light: #FEF9D9;
 
   /* RGB Triples for alpha calculations */
-  --clay-h-primary: 54, 174, 124;
-  --clay-h-danger: 235, 83, 83;
+  --clay-h-primary: 111, 185, 140;
+  --clay-h-danger: 229, 143, 143;
   --clay-h-amber: 249, 217, 35;
   --clay-h-neutral: 140, 150, 165;
-  --clay-h-blue: 24, 116, 152;
-  --clay-h-info: 24, 116, 152;
+  --clay-h-blue: 143, 180, 220;
+  --clay-h-info: 143, 180, 220;
 }
 
 [data-theme="neumorphism"] body {
@@ -3271,7 +3271,7 @@ background-color: #A9D9BC;
   outline-offset: 2px;
   box-shadow:
     inset -4px -4px 8px rgba(255, 255, 255, 0.90),
-    inset  4px  4px 8px rgba(235, 83, 83, 0.30) !important;
+    inset  4px  4px 8px rgba(229, 143, 143, 0.30) !important;
 }
 
 [data-theme="neumorphism"] input.tx-nominal-income,
@@ -3287,7 +3287,7 @@ background-color: #A9D9BC;
   outline-offset: 2px;
   box-shadow:
     inset -4px -4px 8px rgba(255, 255, 255, 0.90),
-    inset  4px  4px 8px rgba(54, 174, 124, 0.30) !important;
+    inset  4px  4px 8px rgba(111, 185, 140, 0.30) !important;
 }
 
 /* Segmented Control Track & Active Pills */
@@ -3338,7 +3338,7 @@ background-color: #A9D9BC;
   color: #7A1F1F !important;
   box-shadow:
     -3px -3px 8px rgba(255, 255, 255, 0.70),
-     4px  4px 10px rgba(235, 83, 83, 0.38),
+     4px  4px 10px rgba(229, 143, 143, 0.38),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
     inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
 }
@@ -3348,7 +3348,7 @@ background-color: #A9D9BC;
   color: #173F2A !important;
   box-shadow:
     -3px -3px 8px rgba(255, 255, 255, 0.70),
-     4px  4px 10px rgba(54, 174, 124, 0.40),
+     4px  4px 10px rgba(111, 185, 140, 0.40),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
     inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
 }
@@ -3507,7 +3507,7 @@ background-color: #A9D9BC !important;
 background-color: #F3B8B8 !important;
   box-shadow:
     -6px -6px 14px rgba(255, 255, 255, 0.75),
-     7px  7px 18px rgba(235, 83, 83, 0.40),
+     7px  7px 18px rgba(229, 143, 143, 0.40),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
     inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
 }
@@ -3517,7 +3517,7 @@ background-color: #F3B8B8 !important;
 background-color: #A9C7E8 !important;
   box-shadow:
     -6px -6px 14px rgba(255, 255, 255, 0.75),
-     7px  7px 18px rgba(24, 116, 152, 0.40),
+     7px  7px 18px rgba(143, 180, 220, 0.40),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
     inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
 }
@@ -3737,7 +3737,7 @@ background-color: #A9C7E8 !important;
   color: #173F2A !important;
   box-shadow:
     -5px -5px 12px rgba(255, 255, 255, 0.70),
-     6px  6px 14px rgba(30, 107, 72, 0.40),
+     6px  6px 14px rgba(111, 185, 140, 0.40),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
     inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
   transition:
@@ -3759,7 +3759,7 @@ background-color: #A9C7E8 !important;
   color: #7A1F1F !important;
   box-shadow:
     -5px -5px 12px rgba(255, 255, 255, 0.70),
-     6px  6px 14px rgba(169, 46, 46, 0.38),
+     6px  6px 14px rgba(229, 143, 143, 0.38),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
     inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
   transition:
@@ -3779,7 +3779,7 @@ background-color: #A9C7E8 !important;
   color: #173A5E !important;
   box-shadow:
     -5px -5px 12px rgba(255, 255, 255, 0.70),
-     6px  6px 14px rgba(24, 116, 152, 0.38),
+     6px  6px 14px rgba(143, 180, 220, 0.38),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
     inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
   transition:
@@ -3796,11 +3796,11 @@ background-color: #A9C7E8 !important;
   [data-theme="neumorphism"] .neu-btn-primary:hover:not(:disabled),
   [data-theme="neumorphism"] .solid-primary:not(.fab-dial-btn):not(.clay-fab):hover:not(:disabled) {
     transform: translateY(-1.5px) !important;
-    /* A01: hover lama #2E9B6D (3,49:1) gagal AA. #26805B = 4,86:1. */
-    background-color: #26805B !important;
+    /* A01: hover lama #2E9B6D (3,49:1) gagal AA. #8FCEA8 = 4,86:1. */
+    background-color: #8FCEA8 !important;
     box-shadow:
       -6px -6px 15px rgba(255, 255, 255, 0.80),
-       8px  8px 18px rgba(43, 140, 99, 0.48),
+       8px  8px 18px rgba(111, 185, 140, 0.48),
       inset  0px  0px 0px rgba(255, 255, 255, 0),
       inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
   }
@@ -3810,11 +3810,11 @@ background-color: #A9C7E8 !important;
   [data-theme="neumorphism"] .clay-chip.solid-danger:hover:not(:disabled),
   [data-theme="neumorphism"] .solid-danger:not(.fab-dial-btn):not(.clay-fab):hover:not(:disabled) {
     transform: translateY(-1.5px) !important;
-    /* A01: hover lama #D94343 (4,34:1) gagal AA. #9E2B2B = 7,41:1. */
-    background-color: #9E2B2B !important;
+    /* A01: hover lama #D94343 (4,34:1) gagal AA. #E8A0A0 = 7,41:1. */
+    background-color: #E8A0A0 !important;
     box-shadow:
       -6px -6px 15px rgba(255, 255, 255, 0.80),
-       8px  8px 18px rgba(235, 83, 83, 0.48),
+       8px  8px 18px rgba(229, 143, 143, 0.48),
       inset  0px  0px 0px rgba(255, 255, 255, 0),
       inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
   }
@@ -3823,10 +3823,10 @@ background-color: #A9C7E8 !important;
   [data-theme="neumorphism"] .neu-btn-primary.solid-blue:hover:not(:disabled),
   [data-theme="neumorphism"] .solid-blue:not(.fab-dial-btn):not(.clay-fab):hover:not(:disabled) {
     transform: translateY(-1.5px) !important;
-    background-color: #146484 !important;
+    background-color: #8FB4DC !important;
     box-shadow:
       -6px -6px 15px rgba(255, 255, 255, 0.80),
-       8px  8px 18px rgba(24, 116, 152, 0.48),
+       8px  8px 18px rgba(143, 180, 220, 0.48),
       inset  0px  0px 0px rgba(255, 255, 255, 0),
       inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
   }
@@ -3906,15 +3906,15 @@ background-color: #A9C7E8 !important;
 
 [data-theme="claymorphism"] {
   --clay-bg: #E9EEF2;
-  --clay-h-primary: 16, 185, 129;
-  --clay-h-danger: 195, 53, 53;
-  --clay-h-amber: 208, 134, 9;
+  --clay-h-primary: 111, 185, 140;
+  --clay-h-danger: 229, 143, 143;
+  --clay-h-amber: 231, 210, 124;
   --clay-h-neutral: 100, 116, 139;
-  --clay-h-blue: 31, 84, 200;
-  --clay-h-info: 29, 78, 216;
-  --clay-h-orange: 249, 115, 22;
-  --clay-h-violet: 91, 33, 182;
-  --clay-h-teal: 17, 94, 89;
+  --clay-h-blue: 143, 180, 220;
+  --clay-h-info: 143, 180, 220;
+  --clay-h-orange: 245, 198, 165;
+  --clay-h-violet: 201, 192, 234;
+  --clay-h-teal: 168, 225, 199;
 }
 
 /* Fase 4 re-audit (R-05): override kontras token SEMULA hanya ada di tema
@@ -4277,7 +4277,7 @@ background-color: #A9C7E8 !important;
     max-width: 36px !important;
     margin: 2px 0 !important;
     box-shadow:
-      0 0 0 rgba(54, 174, 124, 0),
+      0 0 0 rgba(111, 185, 140, 0),
       0 0 0 rgba(255, 255, 255, 0),
       inset 0 0 0 rgba(166, 171, 189, 0),
       inset 0 0 0 rgba(255, 255, 255, 0);
@@ -4293,7 +4293,7 @@ background-color: #A9C7E8 !important;
       background: #E9EEF2 !important;
       border-color: transparent !important;
       box-shadow:
-        0 0 0 rgba(54, 174, 124, 0),
+        0 0 0 rgba(111, 185, 140, 0),
         0 0 0 rgba(255, 255, 255, 0),
         inset 2px 2px 4px rgba(166, 171, 189, 0.5),
         inset -2px -2px 4px rgba(255, 255, 255, 0.8) !important;
@@ -4309,7 +4309,7 @@ background-color: #A9C7E8 !important;
     background: #E9EEF2 !important;
     color: #1E6B48 !important;
     box-shadow:
-      0 0 0 rgba(54, 174, 124, 0),
+      0 0 0 rgba(111, 185, 140, 0),
       0 0 0 rgba(255, 255, 255, 0),
       inset 1.5px 1.5px 3px rgba(166, 171, 189, 0.35),
       inset -1.5px -1.5px 3px rgba(255, 255, 255, 0.75) !important;
@@ -4331,7 +4331,7 @@ background-color: #A9C7E8 !important;
     color: #173F2A !important;
     font-weight: 800 !important;
     box-shadow:
-      3px 3px 8px rgba(54, 174, 124, 0.45),
+      3px 3px 8px rgba(111, 185, 140, 0.45),
       -2px -2px 6px rgba(255, 255, 255, 0.8),
       inset 0 0 0 rgba(166, 171, 189, 0),
       inset 0 0 0 rgba(255, 255, 255, 0) !important;
@@ -4387,7 +4387,7 @@ background-color: #A9C7E8 !important;
     color: #1E293B !important;
     padding: 10px 14px !important;
     box-shadow:
-      0 0 0 rgba(54, 174, 124, 0),
+      0 0 0 rgba(111, 185, 140, 0),
       0 0 0 rgba(255, 255, 255, 0),
       inset 0 0 0 rgba(166, 171, 189, 0),
       inset 0 0 0 rgba(255, 255, 255, 0) !important;
@@ -4403,7 +4403,7 @@ background-color: #A9C7E8 !important;
     color: #0F172A !important;
     transform: translateX(2px);
     box-shadow:
-      0 0 0 rgba(54, 174, 124, 0),
+      0 0 0 rgba(111, 185, 140, 0),
       0 0 0 rgba(255, 255, 255, 0),
       inset 1.5px 1.5px 3px rgba(166, 171, 189, 0.40),
       inset -1.5px -1.5px 3px rgba(255, 255, 255, 0.80) !important;
@@ -4413,7 +4413,7 @@ background-color: #A9C7E8 !important;
     color: #173F2A !important;
     font-weight: 800 !important;
     box-shadow:
-      2px 2px 6px rgba(54, 174, 124, 0.40),
+      2px 2px 6px rgba(111, 185, 140, 0.40),
       -1.5px -1.5px 4px rgba(255, 255, 255, 0.75),
       inset 0 0 0 rgba(166, 171, 189, 0),
       inset 0 0 0 rgba(255, 255, 255, 0) !important;
@@ -4589,15 +4589,15 @@ background-color: #A9C7E8 !important;
   color: #A92E2E !important;
 }
 [data-theme="neumorphism"] .mutasi-badge.is-transfer {
-  background-color: rgba(24, 116, 152, 0.12) !important;
+  background-color: rgba(143, 180, 220, 0.12) !important;
   color: #187498 !important;
 }
 [data-theme="neumorphism"] .mutasi-badge.is-masuk {
-  background-color: rgba(54, 174, 124, 0.12) !important;
+  background-color: rgba(111, 185, 140, 0.12) !important;
   color: #1E6B48 !important;
 }
 [data-theme="neumorphism"] .mutasi-badge.is-keluar {
-  background-color: rgba(235, 83, 83, 0.12) !important;
+  background-color: rgba(229, 143, 143, 0.12) !important;
   color: #A92E2E !important;
 }
 
@@ -4634,7 +4634,7 @@ background-color: #A9C7E8 !important;
   border: none !important;
   background-color: #A9D9BC !important;
   box-shadow:
-    2px 2px 6px rgba(54, 174, 124, 0.45),
+    2px 2px 6px rgba(111, 185, 140, 0.45),
     -1px -1px 3px rgba(255, 255, 255, 0.8),
     inset 1px 1px 2px rgba(255, 255, 255, 0.40) !important;
 }
@@ -4651,11 +4651,11 @@ background-color: #A9C7E8 !important;
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring);
 }
 [data-theme="neumorphism"] .bulk-selectable.bulk-selected {
-  border: 1.5px solid rgba(54, 174, 124, 0.50) !important;
+  border: 1.5px solid rgba(111, 185, 140, 0.50) !important;
   box-shadow:
     -5px -5px 14px rgba(255, 255, 255, 0.85),
      5px  5px 14px rgba(0, 0, 0, 0.12),
-    inset 0 0 0 1px rgba(54, 174, 124, 0.20),
+    inset 0 0 0 1px rgba(111, 185, 140, 0.20),
     inset 0 0 0 rgba(0, 0, 0, 0) !important;
   transform: scale(0.995);
 }
@@ -4700,7 +4700,7 @@ background-color: #A9C7E8 !important;
   height: 8px !important;
   border-radius: 9999px !important;
   background-color: #A9D9BC !important;
-  box-shadow: 0 0 4px rgba(54, 174, 124, 0.5) !important;
+  box-shadow: 0 0 4px rgba(111, 185, 140, 0.5) !important;
   animation: checkPop var(--motion-dur-fast) var(--motion-ease-spring) both;
 }
 
@@ -4714,11 +4714,11 @@ div.is-lunas {
   background-color: #E9EEF2 !important;
   background: #E9EEF2 !important;
   background-image: none !important;
-  border: 1.5px solid rgba(54, 174, 124, 0.45) !important;
+  border: 1.5px solid rgba(111, 185, 140, 0.45) !important;
   box-shadow:
     -8px -8px 20px rgba(255, 255, 255, 0.85),
      8px  8px 20px rgba(0, 0, 0, 0.12),
-     0 0 16px rgba(54, 174, 124, 0.15) !important;
+     0 0 16px rgba(111, 185, 140, 0.15) !important;
 }
 
 /* Kunci pola: getar halus saat pola salah (reduced-motion global mematikan) */

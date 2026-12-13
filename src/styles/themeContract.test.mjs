@@ -24,10 +24,10 @@ assertContains('--color-primary: #A9D9BC;', 'token primary flat pastel (#A9D9BC)
 assertContains('--color-danger: #F3B8B8;', 'token danger flat pastel (#F3B8B8)');
 assertContains('--color-info: #A9C7E8;', 'token info flat pastel (#A9C7E8)');
 assertContains('--color-warning: #F5DE8A;', 'token warning flat pastel (#F5DE8A)');
-assertContains('--clay-h-primary: 54, 174, 124;', 'RGB triple primary disetel ke (54, 174, 124)');
-assertContains('--clay-h-danger: 235, 83, 83;', 'RGB triple danger disetel ke (235, 83, 83)');
-assertContains('--clay-h-blue: 24, 116, 152;', 'RGB triple blue disetel ke (24, 116, 152)');
-assertContains('--clay-h-amber: 249, 217, 35;', 'RGB triple amber disetel ke (249, 217, 35)');
+assertContains('--clay-h-primary: 111, 185, 140;', 'RGB triple primary pastel (111, 185, 140)');
+assertContains('--clay-h-danger: 229, 143, 143;', 'RGB triple danger pastel (229, 143, 143)');
+assertContains('--clay-h-blue: 143, 180, 220;', 'RGB triple blue pastel (143, 180, 220)');
+assertContains('--clay-h-amber: 231, 210, 124;', 'RGB triple amber gold pastel (231, 210, 124)');
 
 // 4. Dual directional shadows
 assertContains('-8px -8px 20px rgba(255, 255, 255, 0.75)', 'dual shadow dropShadow (raised) terpasang');

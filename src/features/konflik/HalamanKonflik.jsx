@@ -74,7 +74,7 @@ export default function HalamanKonflik({ uid, onKembali }) {
           const info = ringkasKonflik(op)
           const sibuk = sibukId === op.opId
           return (
-            <article key={op.opId} className="neu-card rounded-2xl bg-[#E5E5E5] p-4">
+            <article key={op.opId} className="neu-card rounded-2xl bg-[#E9EEF2] p-4">
               <h3 className="text-sm font-extrabold text-slate-800">{info.judul}</h3>
               <p className="mt-1 text-xs leading-relaxed text-slate-600">{info.penjelasan}</p>
               <div className="neu-inset mt-3 rounded-xl p-3">
