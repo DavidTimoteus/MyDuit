@@ -18,8 +18,8 @@ for (const f of jalan('src')) {
   for (const hex of TERLARANG) assert.ok(!isi.includes(hex), `${f} masih memuat ${hex}`);
 }
 console.log('  ok    src non-tes bebas hex jenuh lama');
-ada('box-shadow: 10px 10px 20px var(--color-neu-shadow-dark), -10px -10px 20px #FFFFFF;', 'shadow kartu neumorphism.io');
-ada('box-shadow: inset 5px 5px 10px var(--color-neu-shadow-dark), inset -5px -5px 10px #FFFFFF;', 'shadow input cekung neumorphism.io');
+ada('box-shadow: 9px 9px 22px var(--color-neu-shadow-dark), -9px -9px 22px #FFFFFF !important;', 'shadow kartu neumorphism.io');
+ada('box-shadow: inset 6px 6px 14px var(--color-neu-shadow-dark), inset -6px -6px 14px #FFFFFF !important;', 'shadow input cekung neumorphism.io');
 assert.ok(!/background[^;{}]*(linear|radial)-gradient/.test(css), 'masih ada gradasi background UI');
 console.log('  ok    UI flat tanpa gradasi background');
 console.log('\nLULUS: Theme Contract pastel.\n');

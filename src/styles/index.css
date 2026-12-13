@@ -4848,33 +4848,92 @@ html[data-theme] button.solid-primary.solid-primary, html[data-theme] button.sol
 html[data-theme] .clay-fab.solid-primary.solid-primary { color: var(--color-neu-on-primary) !important; }
 html[data-theme] .clay-fab.solid-primary.solid-primary:not(.fab-dial-btn) { background-color: var(--color-neu-primary-strong) !important; background-image: var(--color-neu-primary) !important; }
 
-/* ===== FLAT PASTEL A + SHADOW NEUMORPHISM.IO (Boss 13 Des 2026) =====
-   Cahaya kiri-atas, permukaan sewarna latar putih pastel, shadow gelap
-   solid #A9C4AF + putih, blur 2x distance, tanpa border, tanpa gradasi. */
-.clay, .clay-lvl-2, .clay-card, .neu-card {
-  background: var(--color-neu-bg);
-  border: none;
-  box-shadow: 10px 10px 20px var(--color-neu-shadow-dark), -10px -10px 20px #FFFFFF;
+@layer components {
+/* ===== NEUMORPHISM.IO TUNING MANUAL + STYLEGUIDE (Boss 13 Des 2026) =====
+   Generator neumorphism.io: satu warna dasar, cahaya kiri-atas,
+   dark = channel x (1-intensity), light = min(255, channel x (1+intensity)),
+   blur ~2-2,6x distance, shape flat/pressed, radius besar, tanpa border.
+   Warna dasar putih pastel #F7FAF7: light mentok #FFFFFF, dark ditint hijau
+   #A9C4AF (intensity efektif ~30%) supaya timbul kelihatan di latar terang.
+   Parameter diatur manual per ukuran elemen (bukan satu rumus untuk semua):
+     kartu besar/modal : radius 29-32, distance 12-16, blur 30-40, flat
+     baris/kartu kecil : radius 24,    distance 9,     blur 22,    flat
+     tombol pill       : radius 999,   distance 6,     blur 14,    flat
+     chip/ikon/nav     : radius 999/16,distance 4-5,   blur 10-12, flat
+     input/search/track: radius 999/24,distance 6,     blur 14,    pressed
+     chip/segment aktif: radius 999,   distance 4,     blur 10,    pressed
+   Permukaan netral SEWARNA latar; aksen flat hijau pastel satu warna.
+   Spesifisitas html[data-theme="neumorphism"] body + !important: blok tema lama memakai
+   shadow alpha 0,38 !important yang menimpa override solid sebelumnya. */
+html[data-theme="neumorphism"] body .clay.clay, html[data-theme="neumorphism"] body .clay-lvl-2.clay-lvl-2, html[data-theme="neumorphism"] body .clay-card.clay-card,
+html[data-theme="neumorphism"] body .neu-card.neu-card, html[data-theme="neumorphism"] body .tx-card-item.tx-card-item, html[data-theme="neumorphism"] body .rek-card-item.rek-card-item {
+  background-color: var(--color-neu-bg) !important; background-image: none !important;
+  border: none !important; border-radius: 24px;
+  box-shadow: 9px 9px 22px var(--color-neu-shadow-dark), -9px -9px 22px #FFFFFF !important;
 }
-.clay-lvl-1, .clay-card-soft, .clay-sheet {
-  background: var(--color-neu-bg);
-  border: none;
-  box-shadow: 10px 10px 20px var(--color-neu-shadow-dark), -10px -10px 20px #FFFFFF;
+html[data-theme="neumorphism"] body .hero-card.hero-card, html[data-theme="neumorphism"] body .clay-lvl-3.clay-lvl-3 {
+  background-color: var(--color-neu-bg) !important; background-image: none !important;
+  border: none !important; border-radius: 29px;
+  box-shadow: 12px 12px 30px var(--color-neu-shadow-dark), -12px -12px 30px #FFFFFF !important;
 }
-.clay-btn, .neu-btn, .solid-primary, .solid-danger, .solid-blue, .clay-fab {
-  border: none;
-  box-shadow: 6px 6px 12px var(--color-neu-shadow-dark), -6px -6px 12px #FFFFFF;
+html[data-theme="neumorphism"] body .clay-lvl-1.clay-lvl-1, html[data-theme="neumorphism"] body .clay-card-soft.clay-card-soft {
+  background-color: var(--color-neu-bg) !important; background-image: none !important;
+  border: none !important; border-radius: 20px;
+  box-shadow: 7px 7px 18px var(--color-neu-shadow-dark), -7px -7px 18px #FFFFFF !important;
 }
-.clay-chip, .neu-chip, .clay-icon-tile {
-  border: none;
-  box-shadow: 5px 5px 10px var(--color-neu-shadow-dark), -5px -5px 10px #FFFFFF;
+html[data-theme="neumorphism"] body .clay-sheet.clay-sheet, html[data-theme="neumorphism"] body .neu-sheet.neu-sheet, html[data-theme="neumorphism"] body .mutasi-sheet.mutasi-sheet,
+html[data-theme="neumorphism"] body .clay-select-list.clay-select-list, html[data-theme="neumorphism"] body .flatpickr-calendar.flatpickr-calendar {
+  background-color: var(--color-neu-bg) !important; background-image: none !important;
+  border: none !important; border-radius: 32px;
+  box-shadow: 16px 16px 40px var(--color-neu-shadow-dark), -16px -16px 40px #FFFFFF !important;
 }
-input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']), select, textarea, .field-md, .field-lg, .clay-segmented-track, .neu-inset {
-  box-shadow: inset 5px 5px 10px var(--color-neu-shadow-dark), inset -5px -5px 10px #FFFFFF;
+html[data-theme="neumorphism"] body .clay-btn.clay-btn, html[data-theme="neumorphism"] body .neu-btn.neu-btn, html[data-theme="neumorphism"] body .sidebar-nav-btn.sidebar-nav-btn,
+html[data-theme="neumorphism"] body .solid-primary.solid-primary, html[data-theme="neumorphism"] body .solid-danger.solid-danger, html[data-theme="neumorphism"] body .solid-blue.solid-blue {
+  border: none !important; border-radius: 999px;
+  box-shadow: 6px 6px 14px var(--color-neu-shadow-dark), -6px -6px 14px #FFFFFF !important;
 }
-.clay-segment-item.is-active, .clay-chip-active, .neu-chip.solid-primary {
-  box-shadow: inset 4px 4px 8px var(--color-neu-primary-mid), inset -4px -4px 8px #FFFFFF;
+html[data-theme="neumorphism"] body .clay-btn.clay-btn:active, html[data-theme="neumorphism"] body .neu-btn.neu-btn:active,
+html[data-theme="neumorphism"] body .sidebar-nav-btn.sidebar-nav-btn:active, html[data-theme="neumorphism"] body .tx-card-item.tx-card-item:active {
+  box-shadow: inset 5px 5px 12px var(--color-neu-shadow-dark), inset -5px -5px 12px #FFFFFF !important;
 }
-.splash-logo, .auth-logo, .flatpickr-calendar {
-  box-shadow: 10px 10px 20px var(--color-neu-shadow-dark), -10px -10px 20px #FFFFFF !important;
+html[data-theme="neumorphism"] body .sidebar-nav-btn.sidebar-nav-btn:not(.is-active.is-active) {
+  background-color: var(--color-neu-bg) !important; background-image: none !important;
+}
+html[data-theme="neumorphism"] body .clay-chip.clay-chip, html[data-theme="neumorphism"] body .neu-chip.neu-chip, html[data-theme="neumorphism"] body .stat-pill-tab.stat-pill-tab {
+  border: none !important; border-radius: 999px;
+  box-shadow: 4px 4px 10px var(--color-neu-shadow-dark), -4px -4px 10px #FFFFFF !important;
+}
+html[data-theme="neumorphism"] body .clay-icon-tile.clay-icon-tile, html[data-theme="neumorphism"] body .nav-icon-wrap.nav-icon-wrap, html[data-theme="neumorphism"] body .clay-radio.clay-radio,
+html[data-theme="neumorphism"] body .clay-pagination-arrow.clay-pagination-arrow, html[data-theme="neumorphism"] body .fab-dial-btn.fab-dial-btn {
+  border: none !important;
+  box-shadow: 5px 5px 12px var(--color-neu-shadow-dark), -5px -5px 12px #FFFFFF !important;
+}
+html[data-theme="neumorphism"] body .clay-icon-tile { border-radius: 16px; }
+html[data-theme="neumorphism"] body .clay-fab.clay-fab {
+  border: none !important; border-radius: 999px;
+  box-shadow: 7px 7px 16px var(--color-neu-shadow-dark), -7px -7px 16px #FFFFFF !important;
+}
+html[data-theme="neumorphism"] body input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']),
+html[data-theme="neumorphism"] body select, html[data-theme="neumorphism"] body textarea,
+html[data-theme="neumorphism"] body .clay-field.clay-field, html[data-theme="neumorphism"] body .clay-input.clay-input, html[data-theme="neumorphism"] body .clay-inset.clay-inset,
+html[data-theme="neumorphism"] body .clay-select-trigger.clay-select-trigger, html[data-theme="neumorphism"] body .clay-segmented-track.clay-segmented-track, html[data-theme="neumorphism"] body .neu-inset.neu-inset {
+  background-color: var(--color-neu-bg) !important; background-image: none !important;
+  border: none !important; border-radius: 999px;
+  box-shadow: inset 6px 6px 14px var(--color-neu-shadow-dark), inset -6px -6px 14px #FFFFFF !important;
+}
+html[data-theme="neumorphism"] body .clay-segmented-track { border-radius: 999px; }
+html[data-theme="neumorphism"] body .clay-segment-item { border-radius: 999px; }
+html[data-theme="neumorphism"] body .clay-segment-item.clay-segment-item.is-active.is-active, html[data-theme="neumorphism"] body .clay-chip-active.clay-chip-active,
+html[data-theme="neumorphism"] body .stat-pill-tab.stat-pill-tab.is-active.is-active, html[data-theme="neumorphism"] body .nav-icon-wrap.nav-icon-wrap.nav-icon-active.nav-icon-active,
+html[data-theme="neumorphism"] body .clay-radio.clay-radio:checked {
+  box-shadow: inset 4px 4px 10px var(--color-neu-primary-mid), inset -4px -4px 10px #FFFFFF !important;
+}
+html[data-theme="neumorphism"] body .clay-nav.clay-nav {
+  background-color: var(--color-neu-bg) !important; background-image: none !important;
+  border: none !important;
+  box-shadow: 0 -9px 22px var(--color-neu-shadow-dark), inset 0 6px 12px #FFFFFF !important;
+}
+html[data-theme="neumorphism"] body .splash-logo.splash-logo, html[data-theme="neumorphism"] body .auth-logo.auth-logo {
+  box-shadow: 12px 12px 30px var(--color-neu-shadow-dark), -12px -12px 30px #FFFFFF !important;
+}
 }
