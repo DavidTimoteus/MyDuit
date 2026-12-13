@@ -51,7 +51,7 @@ const chip = blokChip ? blokChip[1] : ''
 cek('filter grid 3 kolom semua terlihat', chip.includes('grid-cols-3') && !chip.includes('overflow-x-auto'))
 cek('keterangan utang tanpa ellipsis', !mobile.includes('block truncate text-[11px]'))
 cek('keterangan wrap seimbang anti yatim', mobile.includes('[text-wrap:balance]'))
-cek('warna filter aktif/lunas/terlambat berbeda', ['#145E7A', '#1E6B48', '#A92E2E'].every((c) => mobile.includes(c) && desktop.includes(c)))
+cek('warna filter aktif/lunas/terlambat berbeda', ['var(--color-neu-info)', 'var(--color-neu-income)', 'var(--color-neu-expense)'].every((c) => mobile.includes(c) && desktop.includes(c)))
 cek('toggle sembunyikan lunas ada', mobile.includes("tr('sembunyikan_lunas')") && desktop.includes('myduit:sembunyi-lunas'))
 cek('tanpa pager 1 kartu', !mobile.includes('dari {total}') && !mobile.includes('Kartu berikutnya'))
 cek('chip mobile memakai tr(f.id) untuk label', chip.includes('tr(f.id)'))

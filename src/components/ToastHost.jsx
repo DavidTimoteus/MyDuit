@@ -149,7 +149,7 @@ export default function ToastHost() {
                       tutup(t.id)
                     }
                   }}
-                  className="clay-chip clay-key-primary shrink-0 self-center rounded-full px-3 py-1 text-[11px] font-extrabold text-[#1E6B48]"
+                  className="clay-chip clay-key-primary shrink-0 self-center rounded-full px-3 py-1 text-[11px] font-extrabold text-[var(--color-neu-income)]"
                 >
                   {t.actionLabel}
                 </button>

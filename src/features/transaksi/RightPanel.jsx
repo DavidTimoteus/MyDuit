@@ -189,7 +189,7 @@ export default function RightPanel({ uid }) {
                 onClick={() => aksi('pemasukan')}
                 aria-keyshortcuts="Control+Alt+I"
                 title={`${tr('tambah_pemasukan')} (Ctrl+Alt+I)`}
-                className="neu-btn flex h-10 w-full items-center justify-start gap-2.5 rounded-2xl bg-[#E5E5E5] px-3.5 text-xs font-bold text-slate-700 transition-[transform,box-shadow,color] duration-150 hover:text-slate-900 active:scale-98"
+                className="neu-btn flex h-10 w-full items-center justify-start gap-2.5 rounded-2xl bg-[var(--color-neu-bg)] px-3.5 text-xs font-bold text-slate-700 transition-[transform,box-shadow,color] duration-150 hover:text-slate-900 active:scale-98"
               >
                 <span className="material-symbols-outlined icon-md text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>add_circle</span>
                 <span>{tr('tambah_pemasukan')}</span>
@@ -199,7 +199,7 @@ export default function RightPanel({ uid }) {
                 onClick={() => aksi('pengeluaran')}
                 aria-keyshortcuts="Control+Alt+E"
                 title={`${tr('tambah_pengeluaran')} (Ctrl+Alt+E)`}
-                className="neu-btn flex h-10 w-full items-center justify-start gap-2.5 rounded-2xl bg-[#E5E5E5] px-3.5 text-xs font-bold text-slate-700 transition-[transform,box-shadow,color] duration-150 hover:text-slate-900 active:scale-98"
+                className="neu-btn flex h-10 w-full items-center justify-start gap-2.5 rounded-2xl bg-[var(--color-neu-bg)] px-3.5 text-xs font-bold text-slate-700 transition-[transform,box-shadow,color] duration-150 hover:text-slate-900 active:scale-98"
               >
                 <span className="material-symbols-outlined icon-md text-danger" style={{ fontVariationSettings: "'FILL' 1" }}>remove_circle</span>
                 <span>{tr('tambah_pengeluaran')}</span>
@@ -207,7 +207,7 @@ export default function RightPanel({ uid }) {
               <button
                 type="button"
                 onClick={() => aksi('pindah-saldo')}
-                className="neu-btn flex h-10 w-full items-center justify-start gap-2.5 rounded-2xl bg-[#E5E5E5] px-3.5 text-xs font-bold text-slate-700 transition-[transform,box-shadow,color] duration-150 hover:text-slate-900 active:scale-98"
+                className="neu-btn flex h-10 w-full items-center justify-start gap-2.5 rounded-2xl bg-[var(--color-neu-bg)] px-3.5 text-xs font-bold text-slate-700 transition-[transform,box-shadow,color] duration-150 hover:text-slate-900 active:scale-98"
               >
                 <span className="material-symbols-outlined icon-md text-info" style={{ fontVariationSettings: "'FILL' 1" }}>swap_horiz</span>
                 <span>{tr('pindah_saldo')}</span>

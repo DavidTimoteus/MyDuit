@@ -59,7 +59,7 @@ and every analysis figure can be audited.**
 | **Debts & receivables** | Instalments, partial payments, instalment discounts, receivables with funding source + date given, optional due dates |
 | **Sync** | Visible status indicator, outbox queue, manual conflict page, data checks |
 | **Reports & data** | PDF reports, JSON backup export/import, delete data/account |
-| **Interface** | Indonesian + English, currency conversion, local icons without CDN |
+| **Interface** | Mint Cream pastel neumorphism theme (central color tokens, AA text contrast), Indonesian + English, currency conversion, local icons without CDN |
 
 <details>
 <summary><strong>Recording details: Quick Add, OCR, CSV import</strong></summary>

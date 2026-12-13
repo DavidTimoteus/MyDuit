@@ -90,7 +90,7 @@ function Avatar({ user, size = "h-9 w-9 text-sm" }) {
     .toUpperCase();
   return (
     <div
-      className={`${size} flex items-center justify-center rounded-full bg-[#2d6a4f] font-extrabold text-white`}
+      className={`${size} flex items-center justify-center rounded-full bg-[var(--color-neu-income)] font-extrabold text-white`}
     >
       {inisial}
     </div>
@@ -116,7 +116,7 @@ function NavIkona({ t, active, onClick }) {
       aria-label={label}
       aria-current={active ? "page" : undefined}
       className={`nav-item group relative flex h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl py-0 transition-all active:scale-95 touch-manipulation ${
-        active ? "text-[#1E6B48]" : "text-textSecondary"
+        active ? "text-[var(--color-neu-income)]" : "text-textSecondary"
       }`}
     >
       <span
@@ -200,7 +200,7 @@ function SidebarInsightStatistik() {
         </p>
       </div>
       <div className="flex items-baseline gap-1.5">
-        <span className="font-mono font-extrabold text-xl text-[#1E6B48]">
+        <span className="font-mono font-extrabold text-xl text-[var(--color-neu-income)]">
           {streak}
         </span>
         <span className="text-[11px] font-semibold text-textSecondary">
@@ -1025,7 +1025,7 @@ export default function Shell({ user }) {
         >
           <div className="flex items-center gap-3 px-1 pb-4 pt-1">
             <div
-              className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#047857] to-[#1E6B48] text-white shadow-md shadow-emerald-900/20 shrink-0"
+              className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--color-neu-primary-soft)] to-[var(--color-neu-primary)] text-[var(--color-neu-on-primary)] shadow-md shrink-0"
             >
               <span
                 className="material-symbols-outlined icon-lg"
@@ -1119,7 +1119,7 @@ export default function Shell({ user }) {
                 type="button"
                 onClick={() => setBackupOpen(true)}
                 title={tr("backup_restore")}
-                className="neu-btn flex flex-1 items-center justify-center gap-1.5 h-8 rounded-xl bg-[#E5E5E5] text-[11px] font-bold text-slate-600 hover:text-slate-900 active:scale-95"
+                className="neu-btn flex flex-1 items-center justify-center gap-1.5 h-8 rounded-xl bg-[var(--color-neu-bg)] text-[11px] font-bold text-slate-600 hover:text-slate-900 active:scale-95"
               >
                 <span className="material-symbols-outlined icon-sm">backup</span>
                 <span>{tr("backup")}</span>
@@ -1128,7 +1128,7 @@ export default function Shell({ user }) {
                 type="button"
                 onClick={keluar}
                 title={tr("keluar")}
-                className="neu-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-danger hover:text-red-700 active:scale-95"
+                className="neu-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--color-neu-bg)] text-danger hover:text-red-700 active:scale-95"
               >
                 <span className="material-symbols-outlined icon-sm">logout</span>
               </button>
@@ -1524,12 +1524,12 @@ export default function Shell({ user }) {
               }
               className={`clay-fab group relative z-10 flex h-14 w-14 items-center justify-center rounded-full text-white touch-manipulation ${
                 tab === "budget"
-                  ? "clay-key-blue solid-blue bg-[#187498]"
+                  ? "clay-key-blue solid-blue bg-[var(--color-neu-info)]"
                   : tab === "utang"
-                    ? "clay-key-danger solid-danger bg-[#EB5353]"
+                    ? "clay-key-danger solid-danger bg-[var(--color-neu-expense-mid)]"
                     : tab === "statistik"
-                      ? "clay-key-blue solid-blue bg-[#187498]"
-                      : "clay-key-primary solid-primary bg-[#36AE7C]"
+                      ? "clay-key-blue solid-blue bg-[var(--color-neu-info)]"
+                      : "clay-key-primary solid-primary bg-[var(--color-neu-primary-mid)]"
               }`}
             >
               <span

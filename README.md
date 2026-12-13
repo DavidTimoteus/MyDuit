@@ -60,7 +60,7 @@ dan setiap angka analisisnya bisa diaudit.**
 | **Utang & piutang** | Cicilan, pembayaran sebagian, potongan cicilan, piutang bersumber dana + tanggal diberikan, jatuh tempo opsional |
 | **Sinkronisasi** | Indikator status terlihat, antrean outbox, halaman konflik manual, pemeriksaan data |
 | **Laporan & data** | Laporan PDF, ekspor/impor cadangan JSON, hapus data/akun |
-| **Antarmuka** | Bahasa Indonesia + Inggris, konversi mata uang berkurs, ikon lokal tanpa CDN |
+| **Antarmuka** | Tema neumorphism pastel Mint Cream (token warna pusat, kontras teks AA), bahasa Indonesia + Inggris, konversi mata uang berkurs, ikon lokal tanpa CDN |
 
 <details>
 <summary><strong>Detail pencatatan: Catat Cepat, OCR, impor CSV</strong></summary>

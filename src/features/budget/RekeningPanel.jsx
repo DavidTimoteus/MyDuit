@@ -77,7 +77,7 @@ function RingkasanInvestasi({ uid }) {
   return (
     <button type="button" data-ringkasan-investasi={ringkas.totalNilai}
       onClick={() => window.dispatchEvent(new CustomEvent('myduit:buka-investasi'))}
-      className="neu-card mt-2.5 flex w-full items-center gap-2.5 rounded-2xl bg-[#E5E5E5] p-3 text-left">
+      className="neu-card mt-2.5 flex w-full items-center gap-2.5 rounded-2xl bg-[var(--color-neu-bg)] p-3 text-left">
       <span className="inv-ringkasan-ikon clay-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
         <span className="material-symbols-outlined icon-md" aria-hidden="true">trending_up</span>
       </span>
@@ -266,7 +266,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
           (menjadi blok rata tanpa inset) serta berisiko white-on-white bila
           utility lain ikut menimpa. Sekarang identitas warna dibawa hero-blue
           (strip aksen) sementara teks tetap gelap di atas putih. */}
-      <div className="neu-card mt-1 rounded-2xl p-3.5 md:p-4 md:flex md:items-center md:justify-between md:gap-6 bg-[#E5E5E5]">
+      <div className="neu-card mt-1 rounded-2xl p-3.5 md:p-4 md:flex md:items-center md:justify-between md:gap-6 bg-[var(--color-neu-bg)]">
         <div className="min-w-0">
           <div className="mb-1 flex items-center gap-2">
             <span
@@ -368,7 +368,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
             if (!a) return null
             return (
               <li key={id} data-atur-id={id}
-                className={`neu-card flex items-center gap-2.5 rounded-2xl bg-[#E5E5E5] px-3 py-2.5 transition-[opacity,box-shadow] duration-150 ${seretAktif === id ? 'relative z-10 opacity-90 shadow-[0_10px_24px_rgba(0,0,0,0.18)]' : ''}`}>
+                className={`neu-card flex items-center gap-2.5 rounded-2xl bg-[var(--color-neu-bg)] px-3 py-2.5 transition-[opacity,box-shadow] duration-150 ${seretAktif === id ? 'relative z-10 opacity-90 shadow-[0_10px_24px_rgba(120,150,130,0.18)]' : ''}`}>
                 <span role="button" aria-label={`${tr('atur_urutan')} ${a.nama}`} tabIndex={0}
                   className="flex h-9 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-slate-400 active:cursor-grabbing"
                   onPointerDown={(e) => { seretId.current = id; setSeretAktif(id); e.currentTarget.setPointerCapture(e.pointerId) }}
@@ -383,12 +383,12 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                 <span className="shrink-0 font-mono text-xs font-extrabold text-slate-600">{formatRupiah(a.saldo)}</span>
                 <button type="button" aria-label={`${tr('naikkan')} ${a.nama}`} disabled={i === 0}
                   onClick={() => terapkanUrutan(geserUrutan(urutanLokal, id, -1))}
-                  className="neu-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-500 disabled:opacity-30">
+                  className="neu-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--color-neu-bg)] text-slate-500 disabled:opacity-30">
                   <span className="material-symbols-outlined icon-xs">expand_less</span>
                 </button>
                 <button type="button" aria-label={`${tr('turunkan')} ${a.nama}`} disabled={i === urutanLokal.length - 1}
                   onClick={() => terapkanUrutan(geserUrutan(urutanLokal, id, 1))}
-                  className="neu-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-500 disabled:opacity-30">
+                  className="neu-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--color-neu-bg)] text-slate-500 disabled:opacity-30">
                   <span className="material-symbols-outlined icon-xs">expand_more</span>
                 </button>
               </li>
@@ -485,7 +485,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                 key={a.id}
                 className={`rekening-stack-card clay clay-card ${
                   negatif ? 'clay-key-danger' : 'clay-key-blue'
-                } ${delta === 0 ? 'relative' : 'absolute'} inset-x-1.5 top-1.5 rounded-[22px] bg-[#E5E5E5] p-3.5 select-none min-h-[195px]`}
+                } ${delta === 0 ? 'relative' : 'absolute'} inset-x-1.5 top-1.5 rounded-[22px] bg-[var(--color-neu-bg)] p-3.5 select-none min-h-[195px]`}
                 style={{
                   transform,
                   opacity,
@@ -495,8 +495,8 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                   transition: 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease',
                   boxShadow:
                     delta === 0
-                      ? '-6px -6px 14px rgba(255, 255, 255, 0.85), 6px 6px 16px rgba(0, 0, 0, 0.15)'
-                      : '-3px -3px 8px rgba(255, 255, 255, 0.70), 3px 3px 8px rgba(0, 0, 0, 0.10)',
+                      ? '-6px -6px 14px rgba(255, 255, 255, 0.85), 6px 6px 16px rgba(120, 150, 130, 0.15)'
+                      : '-3px -3px 8px rgba(255, 255, 255, 0.70), 3px 3px 8px rgba(120, 150, 130, 0.10)',
                 }}
               >
                 {delta === 0 ? (
@@ -504,19 +504,19 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                     {/* Header Kartu — Ikon bank kecil bulat biru + nama + badge tipe + aksi */}
                     <div className="flex items-center gap-2 mb-2">
                       <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <div className="clay-icon-tile flex h-8 w-8 items-center justify-center rounded-xl bg-[#E5E5E5] shrink-0">
+                        <div className="clay-icon-tile flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--color-neu-bg)] shrink-0">
                           <span className={`material-symbols-outlined icon-xs ${getAkunVisual(a.tipe).bgCls}`} style={{ fontVariationSettings: "'FILL' 1" }}>
                             {getAkunVisual(a.tipe).icon}
                           </span>
                         </div>
-                        <span className="min-w-0"><span className="block font-bold text-base leading-tight text-slate-800 break-words">{a.nama}</span>{a.tipe && <span className="neu-inset mt-1 inline-block text-[11px] px-2.5 py-0.5 rounded-full font-bold text-info whitespace-nowrap bg-[#E5E5E5]">{labelTipeAkun(a.tipe, tr)}</span>}</span>
+                        <span className="min-w-0"><span className="block font-bold text-base leading-tight text-slate-800 break-words">{a.nama}</span>{a.tipe && <span className="neu-inset mt-1 inline-block text-[11px] px-2.5 py-0.5 rounded-full font-bold text-info whitespace-nowrap bg-[var(--color-neu-bg)]">{labelTipeAkun(a.tipe, tr)}</span>}</span>
                       </div>
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); setRiwayatId(a.id) }}
                         title={tr('detail_perubahan')}
                         aria-label={tr('detail_perubahan_nama', { nama: a.nama })}
-                        className="neu-btn w-8 h-8 rounded-xl flex items-center justify-center text-slate-500 hover:text-info bg-[#E5E5E5] transition-all shrink-0 active:scale-95"
+                        className="neu-btn w-8 h-8 rounded-xl flex items-center justify-center text-slate-500 hover:text-info bg-[var(--color-neu-bg)] transition-all shrink-0 active:scale-95"
                       >
                         <span className="material-symbols-outlined icon-xs">history</span>
                       </button>
@@ -525,7 +525,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                         onClick={(e) => { e.stopPropagation(); setModal({ open: true, edit: a }) }}
                         title={tr('edit_rekening')}
                         aria-label={tr('edit_rekening')}
-                        className="neu-btn w-8 h-8 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 bg-[#E5E5E5] transition-all shrink-0 active:scale-95"
+                        className="neu-btn w-8 h-8 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 bg-[var(--color-neu-bg)] transition-all shrink-0 active:scale-95"
                       >
                         <span className="material-symbols-outlined icon-xs">edit</span>
                       </button>
@@ -534,7 +534,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                         onClick={(e) => { e.stopPropagation(); setHapusTarget(a) }}
                         title={tr('hapus_rekening')}
                         aria-label={tr('hapus_rekening')}
-                        className="neu-btn w-8 h-8 rounded-xl flex items-center justify-center text-slate-500 hover:text-danger bg-[#E5E5E5] transition-all shrink-0 active:scale-95"
+                        className="neu-btn w-8 h-8 rounded-xl flex items-center justify-center text-slate-500 hover:text-danger bg-[var(--color-neu-bg)] transition-all shrink-0 active:scale-95"
                       >
                         <span className="material-symbols-outlined icon-xs">delete</span>
                       </button>
@@ -554,7 +554,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                       type="button"
                       onClick={() => setRiwayatId(a.id)}
                       aria-label={tr('lihat_detail_perubahan', { nama: a.nama })}
-                      className="neu-well block w-full rounded-xl bg-[#E5E5E5] p-2.5 text-left transition-all active:scale-[0.99] focus:outline-none"
+                      className="neu-well block w-full rounded-xl bg-[var(--color-neu-bg)] p-2.5 text-left transition-all active:scale-[0.99] focus:outline-none"
                     >
                       <span className="block text-xs font-semibold text-slate-500 mb-1">{tr('perubahan_terakhir')}</span>
                       {log ? (
@@ -610,11 +610,11 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                   simpanUrutanRekening(uid, pindahUrutan(akunList.map((x) => x.id), dari, a.id)); setTargetSeret(null)
                 }
               }}
-              className={`neu-card rounded-2xl p-4 bg-[#E5E5E5] transition-[opacity,transform,box-shadow] duration-150 ${seretAktif === a.id ? 'scale-[0.98] opacity-50' : ''} ${targetSeret === a.id ? 'shadow-[inset_0_0_0_2px_#1E6B48]' : ''}`}
+              className={`neu-card rounded-2xl p-4 bg-[var(--color-neu-bg)] transition-[opacity,transform,box-shadow] duration-150 ${seretAktif === a.id ? 'scale-[0.98] opacity-50' : ''} ${targetSeret === a.id ? 'shadow-[inset_0_0_0_2px_var(--color-neu-income)]' : ''}`}
             >
               <div className="flex items-start justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <div className="clay-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5]">
+                  <div className="clay-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-neu-bg)]">
                     <span className={`material-symbols-outlined icon-md ${visual.bgCls}`} style={{ fontVariationSettings: "'FILL' 1" }}>
                       {visual.icon}
                     </span>
@@ -622,7 +622,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-bold text-base leading-tight text-slate-800" title={a.nama}>{a.nama}</p>
                     {a.tipe && (
-                      <span className="neu-inset text-[10px] px-2.5 py-0.5 rounded-full bg-[#E5E5E5] font-bold text-slate-600 inline-block mt-0.5">
+                      <span className="neu-inset text-[10px] px-2.5 py-0.5 rounded-full bg-[var(--color-neu-bg)] font-bold text-slate-600 inline-block mt-0.5">
                         {labelTipeAkun(a.tipe, tr)}
                       </span>
                     )}
@@ -643,7 +643,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                     onClick={() => setRiwayatId(a.id)}
                     aria-label={tr('detail_perubahan_nama', { nama: a.nama })}
                     title={tr('detail_mutasi')}
-                    className="neu-btn flex h-8 w-8 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-500 hover:text-slate-800 active:scale-95 transition-all"
+                    className="neu-btn flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--color-neu-bg)] text-slate-500 hover:text-slate-800 active:scale-95 transition-all"
                   >
                     <span className="material-symbols-outlined icon-xs">history</span>
                   </button>
@@ -652,7 +652,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                     onClick={() => setModal({ open: true, edit: a })}
                     aria-label={tr('edit_rekening')}
                     title={tr('edit_rekening')}
-                    className="neu-btn flex h-8 w-8 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-500 hover:text-slate-800 active:scale-95 transition-all"
+                    className="neu-btn flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--color-neu-bg)] text-slate-500 hover:text-slate-800 active:scale-95 transition-all"
                   >
                     <span className="material-symbols-outlined icon-xs">edit</span>
                   </button>
@@ -661,7 +661,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                     onClick={() => setHapusTarget(a)}
                     aria-label={tr('hapus_rekening')}
                     title={tr('hapus_rekening')}
-                    className="neu-btn flex h-8 w-8 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-500 hover:text-danger active:scale-95 transition-all"
+                    className="neu-btn flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--color-neu-bg)] text-slate-500 hover:text-danger active:scale-95 transition-all"
                   >
                     <span className="material-symbols-outlined icon-xs">delete</span>
                   </button>
@@ -678,7 +678,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                 type="button"
                 onClick={() => setRiwayatId(a.id)}
                 aria-label={tr('lihat_detail_perubahan', { nama: a.nama })}
-                className="neu-well block w-full rounded-xl bg-[#E5E5E5] p-2.5 text-left transition-all active:scale-[0.99] focus:outline-none"
+                className="neu-well block w-full rounded-xl bg-[var(--color-neu-bg)] p-2.5 text-left transition-all active:scale-[0.99] focus:outline-none"
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{tr('perubahan_terakhir')}</span>

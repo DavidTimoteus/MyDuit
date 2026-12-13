@@ -385,7 +385,7 @@ export default function BudgetView({ user, indikatorSync = null }) {
           {/* Total Budget — kartu clay (bukan gradient biru).
               Aksen warna dibawa .hero-blue; teks tetap gelap di atas putih
               supaya kontrasnya terukur dan tidak pernah white-on-white. */}
-          <div className="neu-card mb-3 shrink-0 rounded-2xl p-4 bg-[#E5E5E5]">
+          <div className="neu-card mb-3 shrink-0 rounded-2xl p-4 bg-[var(--color-neu-bg)]">
             <div className="mb-2 flex items-center gap-2.5">
               <span
                 className="material-symbols-outlined icon-md text-info"
@@ -404,9 +404,9 @@ export default function BudgetView({ user, indikatorSync = null }) {
               <span>{tr('terpakai')}: {formatRupiah(ringkasan.totalTerpakai)}</span>
               <span className={ringkasan.sisa < 0 ? 'font-bold text-danger' : ''}>{tr('sisa')}: {formatRupiah(ringkasan.sisa)}</span>
             </div>
-            <div className="neu-inset mt-3 h-2 w-full overflow-hidden rounded-full bg-[#E5E5E5]">
+            <div className="neu-inset mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--color-neu-bg)]">
               <div
-                className={`progress-bar-fill h-full rounded-full ${ringkasan.lewat ? 'bg-[#EB5353]' : 'bg-[#187498]'}`}
+                className={`progress-bar-fill h-full rounded-full ${ringkasan.lewat ? 'bg-[var(--color-neu-expense-mid)]' : 'bg-[var(--color-neu-info)]'}`}
                 style={{ width: `${Math.min(100, ringkasan.persen)}%` }}
               />
             </div>
