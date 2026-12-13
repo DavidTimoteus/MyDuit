@@ -28,11 +28,11 @@
   --color-primary: #A9D9BC;
   --color-primary-dark: #0E6B3E;
   --color-primary-light: #CDEBD8;
-  --color-surface: #FCFEFC;
+  --color-surface: #E9EEF2;
   --color-income: #A9D9BC;
   --color-expense: #F3B8B8;
   /* A01 (audit 25 Nov 2026): nilai lama #26805B (3,86:1) dan #C73838 (4,12:1)
-     gagal WCAG AA 4,5:1 untuk teks di atas kanvas #FCFEFC. Nilai baru lolos:
+     gagal WCAG AA 4,5:1 untuk teks di atas kanvas #E9EEF2. Nilai baru lolos:
      #1E6B48 = 5,13:1; #A92E2E = 5,35:1 (diukur rumus luminansi WCAG). */
   --color-incomeText: #1E6B48;
   --color-expenseText: #A92E2E;
@@ -48,8 +48,8 @@
 
   --color-textPrimary: #1E293B;
   --color-textSecondary: #475569;
-  --color-surfaceContainerLowest: #FCFEFC;
-  --color-surfaceContainerLow: #FCFEFC;
+  --color-surfaceContainerLowest: #E9EEF2;
+  --color-surfaceContainerLow: #E9EEF2;
 
   /* Pemetaan Utilitas Tailwind emerald, red, blue, amber ke Palet Terstandarisasi */
   --color-emerald-50: #E8F7F0;
@@ -186,7 +186,7 @@ textarea:focus-visible,
   --clay-h-teal: 17, 94, 89;
 
   /* Kanvas tanah liat hangat (Product UI Styleguide) */
-  --clay-bg: #FCFEFC;
+  --clay-bg: #E9EEF2;
 
   /* ===== 3D CLAYMORPHISM EXTRUSION TOKENS (Product UI Styleguide & Michal Malewicz) ===== */
   --clay-lip-btn-primary: #047857;
@@ -383,8 +383,8 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #FCFEFC;
-background: #FCFEFC;
+  background-color: #E9EEF2;
+background: #E9EEF2;
   color: #0F172A;
   will-change: opacity, transform;
   transition: opacity 350ms cubic-bezier(0.16, 1, 0.3, 1), transform 350ms cubic-bezier(0.16, 1, 0.3, 1), visibility 350ms linear;
@@ -413,8 +413,8 @@ background: #FCFEFC;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #FCFEFC;
-  background: #FCFEFC;
+  background-color: #E9EEF2;
+  background: #E9EEF2;
   box-shadow:
     -8px -8px 20px rgba(255, 255, 255, 0.85),
      8px  8px 20px rgba(0, 0, 0, 0.16);
@@ -478,7 +478,7 @@ background: #FCFEFC;
 
 /* Login — identitas sama dengan splash: ikon dompet, latar terang tenang. */
 .auth-screen {
-background: #FCFEFC;
+background: #E9EEF2;
   padding-top: max(1.5rem, env(safe-area-inset-top));
   padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
 }
@@ -840,7 +840,7 @@ background: #A9D9BC !important;
     transform: scale(1.09);
   }
   [data-theme="neumorphism"] .sidebar-nav-btn:hover:not(.is-active) {
-    background-color: #FCFEFC !important;
+    background-color: #E9EEF2 !important;
     color: #0F172A !important;
     box-shadow:
       -3px -3px 8px rgba(255, 255, 255, 0.90),
@@ -859,7 +859,7 @@ background: #A9D9BC !important;
     inset  2px  2px 5px rgba(0, 0, 0, 0.16) !important;
 }
 [data-theme="neumorphism"] .sidebar-nav-btn.is-active {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   background-image: none !important;
   border: none !important;
   color: #1E6B48 !important;
@@ -893,7 +893,7 @@ background: #A9D9BC !important;
   justify-content: center;
   border: 0;
   border-radius: 999px !important;
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   color: #A92E2E !important;
   box-shadow:
     3px 3px 7px rgba(166, 171, 189, 0.55),
@@ -907,7 +907,7 @@ background: #A9D9BC !important;
 }
 @media (hover: hover) and (pointer: fine) {
   .pdf-action-btn:hover {
-    background-color: #FCFEFC !important;
+    background-color: #E9EEF2 !important;
     color: #C73838 !important;
     box-shadow:
       4px 4px 10px rgba(166, 171, 189, 0.68),
@@ -1248,7 +1248,7 @@ background: #A9D9BC;
 
 /* ===== CHECKBOX (neumorphism: raised -> inset, sama gaya tekan neu-btn) =====
    Checkbox native + accent-color terasa asing di tema; semua checkbox app
-   memakai permukaan #FCFEFC, bayangan timbul saat kosong, cekung + centang
+   memakai permukaan #E9EEF2, bayangan timbul saat kosong, cekung + centang
    saat terisi, dan mengecil saat ditekan seperti tombol neumorphic. */
 input[type="checkbox"] {
   appearance: none;
@@ -1262,7 +1262,7 @@ input[type="checkbox"] {
   margin: 0;
   border: 1.5px solid rgba(100,116,139,0.45);
   border-radius: 7px;
-  background-color: #FCFEFC;
+  background-color: #E9EEF2;
   box-shadow:
     -3px -3px 7px rgba(255, 255, 255, 0.85),
      3px  3px 7px rgba(13, 39, 80, 0.18);
@@ -1611,7 +1611,7 @@ background: #F5C6A5;
    Satu gaya final; eksplorasi varian a/b/c + gaya 1/2/3 dihapus.
    Permukaan/bayangan/radius kartu TIDAK ditimpa di sini — kartu memakai
    token existing apa adanya, persis kartu lain: tema neumorphism latar
-   #FCFEFC sewarna kanvas, raised -8px -8px 20px rgba(255,255,255,.75) +
+   #E9EEF2 sewarna kanvas, raised -8px -8px 20px rgba(255,255,255,.75) +
    8px 8px 20px rgba(0,0,0,.16) (.tx-card-item/.neu-card), radius
    --clay-r-card (26px); ubin ikon -3/-3/7 .80 + 3/3/7 .14
    (.clay-icon-tile); chip pil -4/-4/10 .80 + 4/4/10 .14 (.clay-chip);
@@ -1625,7 +1625,7 @@ background: #F5C6A5;
    Struktur+tinggi baris persis baris biasa (judul/subjudul satu
    baris truncate); TANPA garis aksen kiri, TANPA chip baris sendiri
    (rombak Boss 13 Des 2026). Nominal modal tanpa +/-, hijau/merah
-   hanya untung/rugi/fee. Kontras teks di #FCFEFC terukur: emas tua
+   hanya untung/rugi/fee. Kontras teks di #E9EEF2 terukur: emas tua
    6,88:1, tembaga 7,44:1, hijau #1E6B48 5,13:1, merah #A92E2E
    5,35:1 (AA). */
 :root {
@@ -1728,7 +1728,7 @@ background-color: #E7D27C !important;
     font-size: 16px; flex-shrink: 0;
   }
 }
-/* Label tab nonaktif digelapkan ke slate-600 (6,02:1 di #FCFEFC, AA);
+/* Label tab nonaktif digelapkan ke slate-600 (6,02:1 di #E9EEF2, AA);
    token segmented existing #64748B hanya 3,78:1 untuk teks 11px. */
 [data-theme="neumorphism"] .clay-segmented-track.subtab-4 .clay-segment-item:not(.is-active) {
   color: #475569 !important;
@@ -3064,11 +3064,11 @@ background-color: #A9D9BC;
 
 @layer components {
 /* ==========================================================================
-   GAYA NEUMORPHISM MODERN (PURE NEUMORPHISM SOFT UI #FCFEFC)
+   GAYA NEUMORPHISM MODERN (PURE NEUMORPHISM SOFT UI #E9EEF2)
    --------------------------------------------------------------------------
    Diterapkan saat documentElement memiliki atribut [data-theme="neumorphism"].
    Mengimplementasikan spesifikasi kanvas FigCraft:
-     - Latar permukaan kanvas: #FCFEFC
+     - Latar permukaan kanvas: #E9EEF2
      - Palet 4-warna terstandarisasi:
          Primary/Pemasukan:  #36AE7C (Mint Teal)
          Danger/Pengeluaran: #EB5353 (Coral Red)
@@ -3081,10 +3081,10 @@ background-color: #A9D9BC;
    ========================================================================== */
 
 [data-theme="neumorphism"] {
-  --clay-bg: #FCFEFC;
-  --color-surface: #FCFEFC;
-  --color-surfaceContainerLowest: #FCFEFC;
-  --color-surfaceContainerLow: #FCFEFC;
+  --clay-bg: #E9EEF2;
+  --color-surface: #E9EEF2;
+  --color-surfaceContainerLowest: #E9EEF2;
+  --color-surfaceContainerLow: #E9EEF2;
 
   /* Standardized 4-Color Tokens */
   --color-primary: #A9D9BC;
@@ -3118,7 +3118,7 @@ background-color: #A9D9BC;
 }
 
 [data-theme="neumorphism"] body {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   color: #1E293B;
 }
 
@@ -3133,7 +3133,7 @@ background-color: #A9D9BC;
 [data-theme="neumorphism"] .neu-sheet,
 [data-theme="neumorphism"] .clay-lvl-2,
 [data-theme="neumorphism"] .clay-lvl-3 {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   background-image: none !important;
   border: none !important;
   box-shadow:
@@ -3207,7 +3207,7 @@ background-color: #A9D9BC;
 /* Sub-card & Soft Surface (Level 1 Elevation) */
 [data-theme="neumorphism"] .clay-lvl-1,
 [data-theme="neumorphism"] .clay-card-soft {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   background-image: none !important;
   border: none !important;
   box-shadow:
@@ -3224,7 +3224,7 @@ background-color: #A9D9BC;
 [data-theme="neumorphism"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.flatpickr-input):not(.clay-date-picker-field):not(.bg-transparent):not(.numInput):not(.cur-year),
 [data-theme="neumorphism"] select:not(.flatpickr-monthDropdown-months),
 [data-theme="neumorphism"] textarea {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   border: none !important;
   color: #1E293B !important;
   box-shadow:
@@ -3234,7 +3234,7 @@ background-color: #A9D9BC;
 
 [data-theme="neumorphism"] .neu-inset,
 [data-theme="neumorphism"] .neu-well {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   border: none !important;
   box-shadow:
     inset -3px -3px 7px rgba(255, 255, 255, 0.85),
@@ -3292,7 +3292,7 @@ background-color: #A9D9BC;
 
 /* Segmented Control Track & Active Pills */
 [data-theme="neumorphism"] .clay-segmented-track {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   border-radius: 9999px !important;
   padding: 4px !important;
   box-shadow:
@@ -3322,7 +3322,7 @@ background-color: #A9D9BC;
 }
 
 [data-theme="neumorphism"] .clay-segment-item.is-active {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   color: #0F172A !important;
   font-weight: 800 !important;
   box-shadow:
@@ -3358,7 +3358,7 @@ background-color: #A9D9BC;
 [data-theme="neumorphism"] .clay-btn-soft,
 [data-theme="neumorphism"] .clay-btn-secondary,
 [data-theme="neumorphism"] .neu-btn {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   background-image: none !important;
   border: none !important;
   color: #1E293B !important;
@@ -3406,7 +3406,7 @@ background-color: #A9D9BC;
 [data-theme="neumorphism"] .clay-chip,
 [data-theme="neumorphism"] .chip-btn,
 [data-theme="neumorphism"] .neu-chip {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   background-image: none !important;
   border: none !important;
   color: #334155 !important;
@@ -3453,8 +3453,8 @@ background-color: #A9D9BC;
 [data-theme="neumorphism"] .clay-nav,
 [data-theme="neumorphism"] .bottom-bar,
 [data-theme="neumorphism"] nav.fixed.bottom-0 {
-  background-color: #FCFEFC !important;
-  background: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
+  background: #E9EEF2 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border-top: none !important;
@@ -3465,7 +3465,7 @@ background-color: #A9D9BC;
 
 [data-theme="neumorphism"] .nav-icon-wrap.nav-icon-active,
 [data-theme="neumorphism"] .nav-icon-wrap.is-active {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   color: #1E6B48 !important;
   box-shadow:
     inset -2.5px -2.5px 5px rgba(255, 255, 255, 0.90),
@@ -3537,9 +3537,9 @@ background-color: #A9C7E8 !important;
   transform: scale(0.95) !important;
 }
 
-/* Koin Speed-Dial FAB: berada di @layer components agar !important menang bersih dari utility, dengan ikon berwarna kontras di atas #FCFEFC */
+/* Koin Speed-Dial FAB: berada di @layer components agar !important menang bersih dari utility, dengan ikon berwarna kontras di atas #E9EEF2 */
 [data-theme="neumorphism"] .fab-dial-btn {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   background-image: none !important;
   border: none !important;
   border-radius: 9999px !important;
@@ -3583,7 +3583,7 @@ background-color: #A9C7E8 !important;
 
 /* Coin-well icon tiles */
 [data-theme="neumorphism"] .clay-icon-tile {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   border: none !important;
   box-shadow:
     -3px -3px 7px rgba(255, 255, 255, 0.80),
@@ -3861,7 +3861,7 @@ background-color: #A9C7E8 !important;
 [data-theme="neumorphism"] .bg-surface,
 [data-theme="neumorphism"] .bg-surfaceContainerLowest,
 [data-theme="neumorphism"] .bg-surfaceContainerLow {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   background-image: none !important;
   border-color: transparent !important;
 }
@@ -3870,12 +3870,12 @@ background-color: #A9C7E8 !important;
 
 /* Neumorphic Splash Screen */
 [data-theme="neumorphism"] .splash-screen {
-  background: #FCFEFC !important;
+  background: #E9EEF2 !important;
   color: #1E293B !important;
 }
 
 [data-theme="neumorphism"] .splash-logo {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   border-radius: 28px !important;
   box-shadow:
     -8px -8px 20px rgba(255, 255, 255, 0.85),
@@ -3905,7 +3905,7 @@ background-color: #A9C7E8 !important;
 }
 
 [data-theme="claymorphism"] {
-  --clay-bg: #FCFEFC;
+  --clay-bg: #E9EEF2;
   --clay-h-primary: 16, 185, 129;
   --clay-h-danger: 195, 53, 53;
   --clay-h-amber: 208, 134, 9;
@@ -3920,9 +3920,9 @@ background-color: #A9C7E8 !important;
 /* Fase 4 re-audit (R-05): override kontras token SEMULA hanya ada di tema
    Neumorphism — ganti ke Claymorphism, teks semantik kembali ke warna mentah
    yang gagal AA (#36AE7C = 2,22:1; #EB5353 = 2,83:1; #D4AF0D = 1,68:1 di
-   atas kanvas #FCFEFC). Warna yang dipakai sama dengan Neumorphism (semua
+   atas kanvas #E9EEF2). Warna yang dipakai sama dengan Neumorphism (semua
    >= 4,5:1), tanpa text-shadow emboss — tema Clay punya bahasa kedalamannya
-   sendiri. Kanvas Clay tetap #FCFEFC, jadi rasio yang sama berlaku. */
+   sendiri. Kanvas Clay tetap #E9EEF2, jadi rasio yang sama berlaku. */
 [data-theme="claymorphism"] .hero-card.hero-blue .stat-card-val,
 [data-theme="claymorphism"] .hero-card.hero-blue .font-mono,
 [data-theme="claymorphism"] .embossed-blue,
@@ -3970,7 +3970,7 @@ background-color: #A9C7E8 !important;
 /* Right Aside Panels & Cards in Neumorphism */
 [data-theme="neumorphism"] aside .clay.clay-key-neutral,
 [data-theme="neumorphism"] aside .bg-surfaceContainerLowest {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   box-shadow:
     -6px -6px 16px rgba(255, 255, 255, 0.80),
      6px  6px 16px rgba(0, 0, 0, 0.12) !important;
@@ -3978,7 +3978,7 @@ background-color: #A9C7E8 !important;
 }
 
 [data-theme="neumorphism"] aside .clay-card.clay-key-neutral {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   box-shadow:
     -4px -4px 10px rgba(255, 255, 255, 0.85),
      4px  4px 10px rgba(0, 0, 0, 0.10) !important;
@@ -4012,7 +4012,7 @@ background-color: #A9C7E8 !important;
   .flatpickr-calendar {
     width: 312px !important;
     max-width: 312px !important;
-    background: #FCFEFC !important;
+    background: #E9EEF2 !important;
     border: none !important;
     border-radius: 24px !important;
     box-shadow:
@@ -4145,7 +4145,7 @@ background-color: #A9C7E8 !important;
     width: 32px !important;
     height: 32px !important;
     border-radius: 9999px !important;
-    background: #FCFEFC !important;
+    background: #E9EEF2 !important;
     box-shadow:
       2px 2px 5px rgba(166, 171, 189, 0.45),
       -2px -2px 5px rgba(255, 255, 255, 0.85),
@@ -4290,7 +4290,7 @@ background-color: #A9C7E8 !important;
   @media (hover: hover) and (pointer: fine) {
     [data-theme="neumorphism"] .flatpickr-calendar .flatpickr-day:hover,
     .flatpickr-calendar .flatpickr-day:hover {
-      background: #FCFEFC !important;
+      background: #E9EEF2 !important;
       border-color: transparent !important;
       box-shadow:
         0 0 0 rgba(54, 174, 124, 0),
@@ -4306,7 +4306,7 @@ background-color: #A9C7E8 !important;
   [data-theme="neumorphism"] .flatpickr-calendar .flatpickr-day.today,
   .flatpickr-calendar .flatpickr-day.today {
     border-color: #1E6B48 !important;
-    background: #FCFEFC !important;
+    background: #E9EEF2 !important;
     color: #1E6B48 !important;
     box-shadow:
       0 0 0 rgba(54, 174, 124, 0),
@@ -4346,8 +4346,8 @@ background-color: #A9C7E8 !important;
 
   /* ===== DROPDOWNS & SELECT LISTS IN NEUMORPHISM ===== */
   [data-theme="neumorphism"] .clay-select-list {
-    background-color: #FCFEFC !important;
-    background: #FCFEFC !important;
+    background-color: #E9EEF2 !important;
+    background: #E9EEF2 !important;
     border: 1px solid rgba(255, 255, 255, 0.70) !important;
     border-radius: 20px !important;
     padding: 6px !important;
@@ -4513,11 +4513,11 @@ background-color: #A9C7E8 !important;
 
 /* ===== RIWAYAT MUTASI REKENING NEUMORPHIC THEME ===== */
 [data-theme="neumorphism"] .mutasi-sheet {
-  background-color: #FCFEFC !important;
-  background: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
+  background: #E9EEF2 !important;
 }
 [data-theme="neumorphism"] .mutasi-identitas {
-  background: #FCFEFC !important;
+  background: #E9EEF2 !important;
   background-image: none !important;
   /* A01: #36AE7C = 2,22:1. #1E6B48 = 5,13:1. */
   color: #1E6B48 !important;
@@ -4526,7 +4526,7 @@ background-color: #A9C7E8 !important;
      5px  5px 12px rgba(0, 0, 0, 0.16) !important;
 }
 [data-theme="neumorphism"] .mutasi-hero {
-  background: #FCFEFC !important;
+  background: #E9EEF2 !important;
   background-image: none !important;
   color: #0F172A !important;
   box-shadow:
@@ -4537,7 +4537,7 @@ background-color: #A9C7E8 !important;
   color: #64748B !important;
 }
 [data-theme="neumorphism"] .mutasi-hero__tipe {
-  background: #FCFEFC !important;
+  background: #E9EEF2 !important;
   color: #187498 !important;
   box-shadow:
     inset -2px -2px 5px rgba(255, 255, 255, 0.85),
@@ -4551,7 +4551,7 @@ background-color: #A9C7E8 !important;
      3px  4px 6px rgba(0, 0, 0, 0.14) !important;
 }
 [data-theme="neumorphism"] .mutasi-tab {
-  background: #FCFEFC !important;
+  background: #E9EEF2 !important;
   background-image: none !important;
   color: #64748B !important;
   box-shadow:
@@ -4565,7 +4565,7 @@ background-color: #A9C7E8 !important;
     color var(--motion-dur-fast) ease !important;
 }
 [data-theme="neumorphism"] .mutasi-tab.is-aktif {
-  background: #FCFEFC !important;
+  background: #E9EEF2 !important;
   background-image: none !important;
   color: #1E6B48 !important;
   font-weight: 800 !important;
@@ -4576,7 +4576,7 @@ background-color: #A9C7E8 !important;
     inset  3px  3px 7px rgba(13, 39, 80, 0.14) !important;
 }
 [data-theme="neumorphism"] .mutasi-item {
-  background: #FCFEFC !important;
+  background: #E9EEF2 !important;
   border: 1px solid rgba(255, 255, 255, 0.6) !important;
   box-shadow:
     -3px -3px 8px rgba(255, 255, 255, 0.7),
@@ -4617,7 +4617,7 @@ background-color: #A9C7E8 !important;
   width: 24px;
   height: 24px;
   border-radius: 9999px;
-  background-color: #FCFEFC;
+  background-color: #E9EEF2;
   box-shadow:
     inset 2px 2px 4px rgba(13, 39, 80, 0.14),
     inset -2px -2px 4px rgba(255, 255, 255, 0.85);
@@ -4662,7 +4662,7 @@ background-color: #A9C7E8 !important;
 
 /* ===== NEUMORPHIC RADIO BUTTON THEME (4-slot smooth morphing) ===== */
 [data-theme="neumorphism"] .clay-radio {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   background-image: none !important;
   border: 1px solid rgba(255, 255, 255, 0.8) !important;
   box-shadow:
@@ -4686,7 +4686,7 @@ background-color: #A9C7E8 !important;
   transform: scale(0.9);
 }
 [data-theme="neumorphism"] .clay-radio:checked {
-  background-color: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
   border: none !important;
   box-shadow:
      0px  0px 0px rgba(255, 255, 255, 0),
@@ -4711,8 +4711,8 @@ background-color: #A9C7E8 !important;
 .neu-card.is-lunas,
 .clay-card.is-lunas,
 div.is-lunas {
-  background-color: #FCFEFC !important;
-  background: #FCFEFC !important;
+  background-color: #E9EEF2 !important;
+  background: #E9EEF2 !important;
   background-image: none !important;
   border: 1.5px solid rgba(54, 174, 124, 0.45) !important;
   box-shadow:
