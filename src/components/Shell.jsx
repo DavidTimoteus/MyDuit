@@ -90,7 +90,7 @@ function Avatar({ user, size = "h-9 w-9 text-sm" }) {
     .toUpperCase();
   return (
     <div
-      className={`${size} flex items-center justify-center rounded-full bg-[#2d6a4f] font-extrabold text-white`}
+      className={`${size} flex items-center justify-center rounded-full bg-[#A9D9BC] font-extrabold text-[#173F2A]`}
     >
       {inisial}
     </div>

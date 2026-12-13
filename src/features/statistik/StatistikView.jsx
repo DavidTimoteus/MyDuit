@@ -598,16 +598,16 @@ export default function StatistikView({ user, indikatorSync = null }) {
 
     // Reverse Engineering Neumorphism Chart (Image 2: Soft Capsule Pillar Slots + Smooth Wave Spline)
     const gradIn = ctx.createLinearGradient(0, 0, 0, 260);
-    gradIn.addColorStop(0, "rgba(78, 197, 147, 0.98)");
-    gradIn.addColorStop(1, "rgba(54, 174, 124, 0.75)");
+    gradIn.addColorStop(0, "rgba(169, 217, 188, 0.98)");
+    gradIn.addColorStop(1, "rgba(169, 217, 188, 0.98)");
 
     const gradOut = ctx.createLinearGradient(0, 0, 0, 260);
-    gradOut.addColorStop(0, "rgba(243, 130, 130, 0.98)");
-    gradOut.addColorStop(1, "rgba(235, 83, 83, 0.75)");
+    gradOut.addColorStop(0, "rgba(243, 184, 184, 0.98)");
+    gradOut.addColorStop(1, "rgba(243, 184, 184, 0.98)");
 
     const gradSaldo = ctx.createLinearGradient(0, 0, 0, 280);
-    gradSaldo.addColorStop(0, "rgba(24, 116, 152, 0.20)");
-    gradSaldo.addColorStop(1, "rgba(24, 116, 152, 0.00)");
+    gradSaldo.addColorStop(0, "rgba(169, 199, 232, 0.35)");
+    gradSaldo.addColorStop(1, "rgba(169, 199, 232, 0.35)");
 
     // Plugin menggambar slot kapsul Neumorphic di belakang setiap batang
     const neumorphicTrackPlugin = {

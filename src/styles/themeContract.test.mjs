@@ -15,15 +15,15 @@ function assertContains(pattern, msg) {
 // 1. Selector tema
 assertContains('[data-theme="neumorphism"]', 'selector tema [data-theme="neumorphism"] terdefinisi');
 
-// 2. Permukaan kanvas #E5E5E5
-assertContains('--clay-bg: #E5E5E5;', 'token --clay-bg disetel ke #E5E5E5');
-assertContains('background-color: #E5E5E5 !important;', 'background-color #E5E5E5 terpasang pada kartu/sheet/body');
+// 2. Permukaan kanvas putih pastel #FCFEFC (Boss 13 Des 2026)
+assertContains('--clay-bg: #FCFEFC;', 'token --clay-bg disetel ke #FCFEFC');
+assertContains('background-color: #FCFEFC !important;', 'background-color #FCFEFC terpasang pada kartu/sheet/body');
 
 // 3. Palet 4-warna terstandarisasi
-assertContains('--color-primary: #36AE7C;', 'token primary disetel ke Mint Teal (#36AE7C)');
-assertContains('--color-danger: #EB5353;', 'token danger disetel ke Coral Red (#EB5353)');
-assertContains('--color-info: #187498;', 'token info disetel ke Ocean Blue (#187498)');
-assertContains('--color-warning: #D4AF0D;', 'token warning disetel ke Sunny Yellow text-safe (#D4AF0D)');
+assertContains('--color-primary: #A9D9BC;', 'token primary flat pastel (#A9D9BC)');
+assertContains('--color-danger: #F3B8B8;', 'token danger flat pastel (#F3B8B8)');
+assertContains('--color-info: #A9C7E8;', 'token info flat pastel (#A9C7E8)');
+assertContains('--color-warning: #F5DE8A;', 'token warning flat pastel (#F5DE8A)');
 assertContains('--clay-h-primary: 54, 174, 124;', 'RGB triple primary disetel ke (54, 174, 124)');
 assertContains('--clay-h-danger: 235, 83, 83;', 'RGB triple danger disetel ke (235, 83, 83)');
 assertContains('--clay-h-blue: 24, 116, 152;', 'RGB triple blue disetel ke (24, 116, 152)');

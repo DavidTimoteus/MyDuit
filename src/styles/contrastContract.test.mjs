@@ -19,7 +19,7 @@ function rasio(fg, bg) {
   return (a + 0.05) / (b + 0.05);
 }
 
-const KANVAS = '#E5E5E5';
+const KANVAS = '#FCFEFC'; // putih pastel Boss 13 Des 2026
 const PUTIH = '#FFFFFF';
 
 console.log('--- Menjalankan Uji Contrast Contract (WCAG 2.2 AA) ---');
@@ -35,16 +35,12 @@ assertKontras('#1E6B48', KANVAS, 4.5, 'teks hijau gelap di kanvas');
 assertKontras('#A92E2E', KANVAS, 4.5, 'teks merah gelap di kanvas');
 assertKontras('#125773', KANVAS, 4.5, 'teks biru gelap di kanvas');
 assertKontras('#7A5C00', KANVAS, 4.5, 'teks kuning gelap di kanvas');
-// Teks putih di atas latar tombol baru (semua stop gradien)
-for (const [hex, nama] of [
-  ['#35795a', 'gradien hijau atas'], ['#2d6a4f', 'gradien hijau tengah'],
-  ['#1b4332', 'gradien hijau bawah'], ['#C73838', 'gradien merah atas'],
-  ['#A92E2E', 'gradien merah tengah'], ['#8F1D1D', 'gradien merah bawah'],
-  ['#187498', 'gradien biru atas'], ['#14617F', 'gradien biru tengah'],
-  ['#125773', 'gradien biru bawah'], ['#1E6B48', 'tombol neumorphism hijau'],
-  ['#26805B', 'hover tombol hijau'], ['#9E2B2B', 'hover tombol merah'],
+// Teks gelap di atas latar tombol flat pastel (Boss 13 Des 2026: tanpa gradasi)
+for (const [fg, bg, nama] of [
+  ['#173F2A', '#A9D9BC', 'tombol hijau pastel'], ['#5C1A1A', '#F3B8B8', 'tombol merah pastel'],
+  ['#173F2A', '#A9C7E8', 'tombol biru pastel'], ['#713F12', '#E7D27C', 'chip gold pastel'],
 ]) {
-  assertKontras(PUTIH, hex, 4.5, `teks putih di ${nama} ${hex}`);
+  assertKontras(fg, bg, 4.5, `teks gelap di ${nama} ${bg}`);
 }
 // Indikator fokus hijau tema (WCAG 2.4.11, >= 3:1) di atas kanvas & putih
 assertKontras('#1E6B48', KANVAS, 3, 'outline fokus di kanvas');
@@ -72,17 +68,12 @@ function assertCssAda(snippet, deskripsi) {
 assertCssAda('outline: 2px solid #1E6B48;', 'outline fokus global :focus-visible');
 assertCssAda('outline: 3px solid #1E6B48 !important;', 'outline fokus neumorphism');
 assertCssAda('rgba(30, 107, 72, 0.55)', 'cincin fokus hijau tema');
-// Latar tombol neumorphism + hover (A01)
-assertCssAda('background-color: #1E6B48 !important;', 'tombol neumorphism hijau');
-assertCssAda('background-color: #26805B !important;', 'hover tombol hijau');
-assertCssAda('background-color: #A92E2E !important;', 'tombol neumorphism merah');
-assertCssAda('background-color: #9E2B2B !important;', 'hover tombol merah');
-// Gradien dasar (A01 + ronde 2)
-assertCssAda('linear-gradient(180deg, #35795a 0%, #2d6a4f 60%, #1b4332 100%)', 'gradien tombol hijau');
-assertCssAda('linear-gradient(180deg, #C73838 0%, #A92E2E 60%, #8F1D1D 100%)', 'gradien tombol merah');
-assertCssAda('linear-gradient(180deg, #187498 0%, #14617F 60%, #125773 100%)', 'gradien tombol biru');
-assertCssAda('linear-gradient(180deg, #35795a 0%, #2d6a4f 55%, #1b4332 100%)', 'gradien FAB hijau');
-assertCssAda('linear-gradient(180deg, #C73838 0%, #A92E2E 55%, #8F1D1D 100%)', 'gradien FAB merah');
+// Latar tombol flat pastel, tanpa gradasi (Boss 13 Des 2026)
+assertCssAda('background-color: #A9D9BC;', 'tombol hijau flat pastel');
+assertCssAda('background-color: #F3B8B8;', 'tombol merah flat pastel');
+assertCssAda('background-color: #E7D27C !important;', 'gold Pastel Gold #E7D27C');
+assert.ok(!css.includes('linear-gradient'), 'index.css masih memuat linear-gradient');
+console.log('  ok    css: tanpa linear-gradient (flat pastel)');
 // Teks gelap di atas kanvas (A01 + ronde 2)
 assertCssAda('color: #1E6B48 !important;', 'teks hijau gelap neumorphism');
 assertCssAda('color: #A92E2E !important;', 'teks merah gelap neumorphism');
