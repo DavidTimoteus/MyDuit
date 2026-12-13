@@ -1025,7 +1025,7 @@ export default function Shell({ user }) {
         >
           <div className="flex items-center gap-3 px-1 pb-4 pt-1">
             <div
-              className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#047857] to-[#1E6B48] text-white shadow-md shadow-emerald-900/20 shrink-0"
+              className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#A9D9BC] text-[#173F2A] shrink-0"
             >
               <span
                 className="material-symbols-outlined icon-lg"

@@ -119,8 +119,8 @@ cek('shell: navigasi sidebar memakai .sidebar-nav-btn 3D taktil (bebas dari bug 
 // A01 (audit 25 Nov 2026): gradien logo lama from-emerald-600 to-primary
 // (#059669->#36AE7C) gagal AA untuk teks putih (2,80:1). Gradien baru tetap
 // keluarga zamrud tapi gelap: #047857 -> #1E6B48 (5,48:1 / 6,46:1).
-const brandMyDuitKonsisten = !fileShellUpdated.includes('sidebarTheme(tab)') && fileShellUpdated.includes('from-[#047857] to-[#1E6B48]')
-cek('shell: identitas logo MyDuit konsisten zamrud (bebas dari chameleon sidebarTheme per-tab)', brandMyDuitKonsisten)
+const brandMyDuitKonsisten = !fileShellUpdated.includes('sidebarTheme(tab)') && fileShellUpdated.includes('bg-[#A9D9BC] text-[#173F2A]')
+cek('shell: identitas logo MyDuit flat pastel konsisten (bebas dari chameleon sidebarTheme per-tab)', brandMyDuitKonsisten)
 
 // 20. Periksa UtangView.jsx: Filter "Semua" tidak menggunakan clay-chip-active-danger
 const fileUtangView = readFileSync(join(root, 'src/features/utang/UtangView.jsx'), 'utf8')
