@@ -62,9 +62,9 @@ cek('modal transaksi: memakai .clay-segmented-track taktil (bebas dari template 
 const toolbarBebasGenericShadow = !fileTransaksiView.includes('bg-blue-700 text-white shadow-md')
 cek('toolbar TransaksiView: chip filter memakai token solid-blue (bebas dari bg-blue-700 shadow-md generik)', toolbarBebasGenericShadow)
 
-// 10. Periksa index.css: Kanvas tanah liat hangat styleguide (--clay-bg: #FCFEFC) terdefinisi
-const kanvasClayHangat = fileCss.includes('--clay-bg: #FCFEFC;')
-cek('css: kanvas putih pastel (--clay-bg: #FCFEFC) terdefinisi', kanvasClayHangat)
+// 10. Periksa index.css: Kanvas tanah liat hangat styleguide (--clay-bg: #E9EEF2) terdefinisi
+const kanvasClayHangat = fileCss.includes('--clay-bg: #E9EEF2;')
+cek('css: kanvas abu terang neumorphism (--clay-bg: #E9EEF2) terdefinisi', kanvasClayHangat)
 
 // 11. Periksa index.css: Token ekstrusi 3D claymorphism terdefinisi di :root
 const tokenEkstrusi3DTerdefinisi =

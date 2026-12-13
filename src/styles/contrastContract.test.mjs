@@ -19,7 +19,7 @@ function rasio(fg, bg) {
   return (a + 0.05) / (b + 0.05);
 }
 
-const KANVAS = '#FCFEFC'; // putih pastel Boss 13 Des 2026
+const KANVAS = '#E9EEF2'; // abu terang neumorphism Boss 13 Des 2026
 const PUTIH = '#FFFFFF';
 
 console.log('--- Menjalankan Uji Contrast Contract (WCAG 2.2 AA) ---');

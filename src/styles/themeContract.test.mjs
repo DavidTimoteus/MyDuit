@@ -15,9 +15,9 @@ function assertContains(pattern, msg) {
 // 1. Selector tema
 assertContains('[data-theme="neumorphism"]', 'selector tema [data-theme="neumorphism"] terdefinisi');
 
-// 2. Permukaan kanvas putih pastel #FCFEFC (Boss 13 Des 2026)
-assertContains('--clay-bg: #FCFEFC;', 'token --clay-bg disetel ke #FCFEFC');
-assertContains('background-color: #FCFEFC !important;', 'background-color #FCFEFC terpasang pada kartu/sheet/body');
+// 2. Permukaan kanvas abu terang neumorphism #E9EEF2 (Boss 13 Des 2026)
+assertContains('--clay-bg: #E9EEF2;', 'token --clay-bg disetel ke #E9EEF2');
+assertContains('background-color: #E9EEF2 !important;', 'background-color #E9EEF2 terpasang pada kartu/sheet/body');
 
 // 3. Palet 4-warna terstandarisasi
 assertContains('--color-primary: #A9D9BC;', 'token primary flat pastel (#A9D9BC)');
