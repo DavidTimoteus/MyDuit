@@ -368,7 +368,7 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
             if (!a) return null
             return (
               <li key={id} data-atur-id={id}
-                className={`neu-card flex items-center gap-2.5 rounded-2xl bg-[var(--color-neu-bg)] px-3 py-2.5 transition-[opacity,box-shadow] duration-150 ${seretAktif === id ? 'relative z-10 opacity-90 shadow-[0_10px_24px_rgba(120,150,130,0.18)]' : ''}`}>
+                className={`neu-card flex items-center gap-2.5 rounded-2xl bg-[var(--color-neu-bg)] px-3 py-2.5 transition-[opacity,box-shadow] duration-150 ${seretAktif === id ? 'relative z-10 opacity-90 shadow-[0_10px_24px_rgba(96,138,110,0.18)]' : ''}`}>
                 <span role="button" aria-label={`${tr('atur_urutan')} ${a.nama}`} tabIndex={0}
                   className="flex h-9 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-slate-400 active:cursor-grabbing"
                   onPointerDown={(e) => { seretId.current = id; setSeretAktif(id); e.currentTarget.setPointerCapture(e.pointerId) }}
@@ -495,8 +495,8 @@ export default function RekeningPanel({ uid, transBulan: propTransBulan }) {
                   transition: 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease',
                   boxShadow:
                     delta === 0
-                      ? '-6px -6px 14px rgba(255, 255, 255, 0.85), 6px 6px 16px rgba(120, 150, 130, 0.15)'
-                      : '-3px -3px 8px rgba(255, 255, 255, 0.70), 3px 3px 8px rgba(120, 150, 130, 0.10)',
+                      ? '-6px -6px 14px rgba(255, 255, 255, 0.85), 6px 6px 16px rgba(96, 138, 110, 0.15)'
+                      : '-3px -3px 8px rgba(255, 255, 255, 0.70), 3px 3px 8px rgba(96, 138, 110, 0.10)',
                 }}
               >
                 {delta === 0 ? (

@@ -592,7 +592,7 @@ export default function TransaksiView({ user, indikatorSync = null }) {
                     className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-slate-500 transition-[transform,color,background-color] duration-150 active:scale-90 hover:bg-red-100 hover:text-red-500 touch-manipulation"
                     style={{
                       background: 'var(--color-surface, var(--color-neu-bg))',
-                      boxShadow: '-3px -3px 8px rgba(255,255,255,.8), 3px 3px 8px rgba(120,150,130,.14)',
+                      boxShadow: '-3px -3px 8px rgba(255,255,255,.8), 3px 3px 8px rgba(96,138,110,.14)',
                     }}
                   >
                     <span className="material-symbols-outlined icon-xs">close</span>
@@ -652,7 +652,7 @@ export default function TransaksiView({ user, indikatorSync = null }) {
             style={{
               background: jenis === 'pemasukan' ? 'var(--color-neu-primary-mid)' : 'var(--color-neu-income)',
               boxShadow:
-                '-4px -4px 10px rgba(255,255,255,.7), 4px 4px 10px rgba(120,150,130,.15)',
+                '-4px -4px 10px rgba(255,255,255,.7), 4px 4px 10px rgba(96,138,110,.15)',
             }}
           >
             <span className="material-symbols-outlined shrink-0 icon-md">add_circle</span>

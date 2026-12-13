@@ -64,7 +64,7 @@ cek('toolbar TransaksiView: chip filter memakai token solid-blue (bebas dari bg-
 
 // 10. Periksa index.css: Kanvas tanah liat hangat styleguide (--clay-bg: #f0f3f0) terdefinisi
 const kanvasClayHangat = fileCss.includes('--clay-bg: var(--color-neu-bg);')
-cek('css: kanvas pastel Mint Cream (--clay-bg token) terdefinisi', kanvasClayHangat)
+cek('css: kanvas pastel Hijau Gradasi (--clay-bg token) terdefinisi', kanvasClayHangat)
 
 // 11. Periksa index.css: Token ekstrusi 3D claymorphism terdefinisi di :root
 const tokenEkstrusi3DTerdefinisi =
@@ -78,13 +78,13 @@ cek('css: token ekstrusi 3D claymorphism (--clay-lip-*) terdefinisi di :root', t
 // terlihat di atas kanvas (campuran ~1,6:1, butuh 3:1). Diganti cincin hijau tema
 // rgba(30,107,72,0.55) + outline solid #1E6B48 (5,13:1). Rasio dijamin oleh
 // src/styles/contrastContract.test.mjs.
-const cincinFokusHijau = fileCss.includes('rgba(31,107,69,0.55)') || fileCss.includes('rgba(31, 107, 69, 0.55)') && fileCss.includes('--clay-focus-ring')
+const cincinFokusHijau = fileCss.includes('rgba(11,110,62,0.55)') || fileCss.includes('rgba(11, 110, 62, 0.55)') && fileCss.includes('--clay-focus-ring')
 cek('css: cincin fokus hijau tema terpasang pada focus-visible', cincinFokusHijau)
 
 // 13. Periksa index.css: Sumur galian input (excavated trench) terpasang pada .clay-field & .clay-input
 const sumurGalianInput =
-  fileCss.includes('inset 3px 3px 6px rgba(120, 150, 130, 0.10)') &&
-  fileCss.includes('inset -2px -2px 5px rgba(255, 255, 255, 0.95)')
+  fileCss.includes('inset 5px 5px 10px var(--color-neu-shadow-dark)') &&
+  fileCss.includes('inset -5px -5px 10px #FFFFFF')
 cek('css: sumur galian input (excavated trench) terpasang pada .clay-field & .clay-input', sumurGalianInput)
 
 // 14. Periksa index.css: Tombol 3D extruded shelf terpasang pada .clay-btn-primary
@@ -119,7 +119,7 @@ cek('shell: navigasi sidebar memakai .sidebar-nav-btn 3D taktil (bebas dari bug 
 // A01 (audit 25 Nov 2026): gradien logo lama from-emerald-600 to-primary
 // (#059669->#36AE7C) gagal AA untuk teks putih (2,80:1). Gradien baru tetap
 // keluarga zamrud tapi gelap: #047857 -> #1E6B48 (5,48:1 / 6,46:1).
-const brandMyDuitKonsisten = !fileShellUpdated.includes('sidebarTheme(tab)') && fileShellUpdated.includes('from-[var(--color-neu-primary-soft)] to-[var(--color-neu-primary)]')
+const brandMyDuitKonsisten = !fileShellUpdated.includes('sidebarTheme(tab)') && fileShellUpdated.includes('bg-[var(--color-neu-primary)]') && !fileShellUpdated.includes('bg-gradient')
 cek('shell: identitas logo MyDuit konsisten zamrud (bebas dari chameleon sidebarTheme per-tab)', brandMyDuitKonsisten)
 
 // 20. Periksa UtangView.jsx: Filter "Semua" tidak menggunakan clay-chip-active-danger

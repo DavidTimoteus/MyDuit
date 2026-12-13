@@ -623,7 +623,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
         for (let i = 0; i < count; i++) {
           const xPos = x.getPixelForTick(i);
           const barW = Math.min(24, (chartArea.width / Math.max(1, count)) * 0.75);
-          c.fillStyle = "rgba(120, 150, 130, 0.025)";
+          c.fillStyle = "rgba(96, 138, 110, 0.025)";
           if (typeof c.roundRect === "function") {
             c.beginPath();
             c.roundRect(xPos - barW / 2, topY, barW, h, 10);
@@ -753,7 +753,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
               color: (context) =>
                 context.tick?.value === 0
                   ? "rgba(84, 104, 92, 0.35)"
-                  : "rgba(120, 150, 130, 0.04)",
+                  : "rgba(96, 138, 110, 0.04)",
               lineWidth: (context) => (context.tick?.value === 0 ? 1.5 : 1),
             },
             border: { display: false },
@@ -1571,7 +1571,7 @@ function KategoriCard({
                 key={it.id}
                 onClick={() => onDblClick(jenis, it)}
                 onDoubleClick={() => onDblClick(jenis, it)}
-                className="cursor-pointer rounded-xl px-2.5 py-2 transition-all hover:bg-black/[0.03] hover:shadow-[inset_2px_2px_4px_rgba(120,150,130,0.08),inset_-2px_-2px_4px_rgba(255,255,255,0.70)] active:scale-[0.98] active:shadow-[inset_3px_3px_6px_rgba(120,150,130,0.12),inset_-3px_-3px_6px_rgba(255,255,255,0.85)] select-none touch-manipulation"
+                className="cursor-pointer rounded-xl px-2.5 py-2 transition-all hover:bg-black/[0.03] hover:shadow-[inset_2px_2px_4px_rgba(96,138,110,0.08),inset_-2px_-2px_4px_rgba(255,255,255,0.70)] active:scale-[0.98] active:shadow-[inset_3px_3px_6px_rgba(96,138,110,0.12),inset_-3px_-3px_6px_rgba(255,255,255,0.85)] select-none touch-manipulation"
                 title={tr("ketuk_kategori_rincian")}
               >
                 <div className="flex min-w-0 items-center justify-between text-[11px] font-semibold">
