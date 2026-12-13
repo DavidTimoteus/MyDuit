@@ -451,7 +451,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
                   checked={hapusAkunIkut}
                   onChange={(e) => setHapusAkunIkut(e.target.checked)}
                   disabled={loading}
-                  className="mt-0.5 [--neu-check:var(--color-neu-expense)]"
+                  className="mt-0.5 [--neu-check:#A92E2E]"
                 />
                 <span>{t('hapus_akun_label')}</span>
               </label>
@@ -509,7 +509,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
               {loading && aksi === 'hapus' && progress?.total > 0 && (
                 <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-red-200/70">
                   <div
-                    className="progress-bar-fill h-full rounded-full bg-[var(--color-neu-expense-mid)]"
+                    className="progress-bar-fill h-full rounded-full bg-[#EB5353]"
                     style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }}
                   />
                 </div>

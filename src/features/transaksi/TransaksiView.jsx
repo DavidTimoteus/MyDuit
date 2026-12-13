@@ -591,8 +591,8 @@ export default function TransaksiView({ user, indikatorSync = null }) {
                     aria-label={tr('hapus_pencarian')}
                     className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-slate-500 transition-[transform,color,background-color] duration-150 active:scale-90 hover:bg-red-100 hover:text-red-500 touch-manipulation"
                     style={{
-                      background: 'var(--color-surface, var(--color-neu-bg))',
-                      boxShadow: '-3px -3px 8px rgba(255,255,255,.8), 3px 3px 8px rgba(96,138,110,.14)',
+                      background: 'var(--color-surface, #E5E5E5)',
+                      boxShadow: '-3px -3px 8px rgba(255,255,255,.8), 3px 3px 8px rgba(0,0,0,.14)',
                     }}
                   >
                     <span className="material-symbols-outlined icon-xs">close</span>
@@ -650,9 +650,9 @@ export default function TransaksiView({ user, indikatorSync = null }) {
             aria-label={tr('catat_transaksi')}
             className="hidden h-14 min-w-[150px] flex-1 items-center justify-center gap-1.5 rounded-[22px] px-4 text-xs font-bold text-white transition-all hover:brightness-105 active:scale-95 md:flex xl:hidden"
             style={{
-              background: jenis === 'pemasukan' ? 'var(--color-neu-primary-mid)' : 'var(--color-neu-income)',
+              background: jenis === 'pemasukan' ? '#36AE7C' : '#1E6B48',
               boxShadow:
-                '-4px -4px 10px rgba(255,255,255,.7), 4px 4px 10px rgba(96,138,110,.15)',
+                '-4px -4px 10px rgba(255,255,255,.7), 4px 4px 10px rgba(0,0,0,.15)',
             }}
           >
             <span className="material-symbols-outlined shrink-0 icon-md">add_circle</span>
@@ -726,8 +726,8 @@ export default function TransaksiView({ user, indikatorSync = null }) {
         ) : loading && pageItems.length === 0 ? (
           <div className="min-h-[240px]" aria-busy="true" />
         ) : pageItems.length === 0 ? (
-          <div className="neu-card mx-auto my-6 flex max-w-sm flex-col items-center justify-center rounded-[28px] bg-[var(--color-neu-bg)] p-8 text-center">
-            <div className="neu-well mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-neu-bg)] text-primary">
+          <div className="neu-card mx-auto my-6 flex max-w-sm flex-col items-center justify-center rounded-[28px] bg-[#E5E5E5] p-8 text-center">
+            <div className="neu-well mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#E5E5E5] text-primary">
               <span className="material-symbols-outlined text-3xl">receipt_long</span>
             </div>
             <p className="text-base font-extrabold text-slate-800 tracking-tight">{tr('belum_ada_transaksi')}</p>

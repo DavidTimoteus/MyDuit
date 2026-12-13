@@ -110,8 +110,8 @@ export default defineConfig({
         categories: ['finance', 'productivity'],
         lang: 'en', // manifest statis: nama+deskripsi Inggris, lang mengikuti isinya
         dir: 'ltr',
-        theme_color: '#F7FAF7',
-        background_color: '#F7FAF7',
+        theme_color: '#E5E5E5',
+        background_color: '#E5E5E5',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',

@@ -130,7 +130,7 @@ export function autoDeskew(canvas, maxSudut = 15) {
     const ctx = outCanvas.getContext('2d', { willReadFrequently: true })
 
     // Latar belakang putih
-    ctx.fillStyle = '#FFFFFF' // kanvas OCR, bukan UI
+    ctx.fillStyle = '#FFFFFF'
     ctx.fillRect(0, 0, newW, newH)
 
     ctx.save()

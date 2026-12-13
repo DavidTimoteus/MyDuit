@@ -24,129 +24,76 @@
 }
 
 @theme {
-  /* ===== TOKEN PUSAT PASTEL NEUMORPHISM — Hijau Flat Pastel (Boss pilih varian A 13 Des 2026) =====
-     Satu-satunya tempat hex UI boleh hidup. Standar: latar pastel terang satu
-     hue, permukaan sewarna latar, shadow terang/gelap turunan latar, tanpa
-     border tegas, aksen flat pastel tanpa gradasi, shadow solid neumorphism.io, teks makna versi gelap AA di atas latar. */
-  --color-neu-bg: #F7FAF7;
-  --color-neu-surface: #F7FAF7;
-  --color-neu-raised: #FDFEFD;
-  --color-neu-inset: #ECF3ED;
-  --color-neu-shadow-dark: #A9C4AF;
-  --color-neu-shadow-light: #FFFFFF;
-  --color-neu-border: #DDE9DF;
-  --color-neu-text: #173324;
-  --color-neu-muted: #496453;
-  --color-neu-faint: #52705E;
-  --color-neu-primary: #A9D9BC;
-  --color-neu-primary-strong: #0E6B3E;
-  --color-neu-primary-mid: #6FB98C;
-  --color-neu-primary-soft: #E1F1E6;
-  --color-neu-on-primary: #173F2A;
-  --color-neu-income: #0E7A45;
-  --color-neu-expense: #B23A48;
-  --color-neu-expense-mid: #E08A94;
-  --color-neu-expense-soft: #FBE3E4;
-  --color-neu-expense-cta: #F3C2C6;
-  --color-neu-on-expense: #6B2226;
-  --color-neu-info: #33617F;
-  --color-neu-info-mid: #8FB3CC;
-  --color-neu-info-soft: #DEEAF2;
-  --color-neu-info-cta: #C2D9E8;
-  --color-neu-on-info: #1E4258;
-  --color-neu-warning: #7A5A12;
-  --color-neu-warning-mid: #E3C878;
-  --color-neu-warning-soft: #F7EBC8;
-  --color-neu-warning-cta: #F2DFA7;
-  --color-neu-on-warning: #5E4708;
-  --color-neu-invest: #713F12;
-  --color-neu-invest-mid: #D1BB9E;
-  --color-neu-invest-soft: #EAD8C0;
-  --color-neu-tukar: #7C2D12;
-  --color-neu-tukar-mid: #E8A87C;
-  --color-neu-tukar-soft: #F6DDC8;
-  /* Skala Tailwind lama dipetakan ke pastel yang sama (utility existing ikut) */
-  --color-white: #FDFEFD;
-  --color-black: #173324;
-  --color-slate-50: #FDFEFD; --color-slate-100: #F7FAF7; --color-slate-200: #E4EEE6;
-  --color-slate-300: #A9C4AF; --color-slate-400: #52705E; --color-slate-500: #496453;
-  --color-slate-600: #355242; --color-slate-700: #24402F; --color-slate-800: #173324;
-  --color-slate-900: #10261A;
-  --color-gray-50: #FDFEFD; --color-gray-100: #F7FAF7; --color-gray-200: #E4EEE6;
-  --color-gray-300: #A9C4AF; --color-gray-400: #52705E; --color-gray-500: #496453;
-  --color-gray-600: #355242; --color-gray-700: #24402F; --color-gray-800: #173324;
-  --color-gray-900: #10261A;
-  --color-orange-600: #9A4A1F;
   /* Standarisasi 4-Warna Pure Neumorphism (EB5353, F9D923, 36AE7C, 187498) */
-  --color-primary: var(--color-neu-primary);
-  --color-primary-dark: var(--color-neu-primary-strong);
-  --color-primary-light: var(--color-neu-primary-soft);
-  --color-surface: var(--color-neu-bg);
-  --color-income: var(--color-neu-primary-mid);
-  --color-expense: var(--color-neu-expense-mid);
-  /* A01 (audit 25 Nov 2026): nilai lama var(--color-neu-income) (3,86:1) dan var(--color-neu-expense) (4,12:1)
-     gagal WCAG AA 4,5:1 untuk teks di atas kanvas var(--color-neu-bg). Nilai baru lolos:
-     var(--color-neu-income) = 5,13:1; var(--color-neu-expense) = 5,35:1 (diukur rumus luminansi WCAG). */
-  --color-incomeText: var(--color-neu-income);
-  --color-expenseText: var(--color-neu-expense);
+  --color-primary: #36AE7C;
+  --color-primary-dark: #2B8C63;
+  --color-primary-light: #4EC593;
+  --color-surface: #E5E5E5;
+  --color-income: #36AE7C;
+  --color-expense: #EB5353;
+  /* A01 (audit 25 Nov 2026): nilai lama #26805B (3,86:1) dan #C73838 (4,12:1)
+     gagal WCAG AA 4,5:1 untuk teks di atas kanvas #E5E5E5. Nilai baru lolos:
+     #1E6B48 = 5,13:1; #A92E2E = 5,35:1 (diukur rumus luminansi WCAG). */
+  --color-incomeText: #1E6B48;
+  --color-expenseText: #A92E2E;
 
-  --color-danger: var(--color-neu-expense-mid);
-  --color-danger-light: var(--color-neu-expense-soft);
-  --color-warning: var(--color-neu-warning);
-  --color-warning-light: var(--color-neu-warning-soft);
-  --color-info: var(--color-neu-info);
-  --color-info-light: var(--color-neu-info-soft);
-  --color-success: var(--color-neu-primary-mid);
-  --color-success-light: var(--color-neu-primary-soft);
+  --color-danger: #EB5353;
+  --color-danger-light: #FDEDED;
+  --color-warning: #D4AF0D;
+  --color-warning-light: #FEF9D9;
+  --color-info: #187498;
+  --color-info-light: #E2F1F8;
+  --color-success: #36AE7C;
+  --color-success-light: #E8F7F0;
 
-  --color-textPrimary: var(--color-neu-text);
-  --color-textSecondary: var(--color-neu-muted);
-  --color-surfaceContainerLowest: var(--color-neu-bg);
-  --color-surfaceContainerLow: var(--color-neu-bg);
+  --color-textPrimary: #1E293B;
+  --color-textSecondary: #475569;
+  --color-surfaceContainerLowest: #E5E5E5;
+  --color-surfaceContainerLow: #E5E5E5;
 
   /* Pemetaan Utilitas Tailwind emerald, red, blue, amber ke Palet Terstandarisasi */
-  --color-emerald-50: var(--color-neu-primary-soft);
-  --color-emerald-100: var(--color-neu-primary-soft);
-  --color-emerald-200: var(--color-neu-primary-soft);
-  --color-emerald-400: var(--color-neu-primary-mid);
-  --color-emerald-500: var(--color-neu-primary-mid);
-  --color-emerald-600: var(--color-neu-primary-mid);
-  --color-emerald-700: var(--color-neu-income);
-  --color-emerald-800: var(--color-neu-income);
+  --color-emerald-50: #E8F7F0;
+  --color-emerald-100: #D1EFE2;
+  --color-emerald-200: #A8E1C7;
+  --color-emerald-400: #4EC593;
+  --color-emerald-500: #36AE7C;
+  --color-emerald-600: #2B8C63;
+  --color-emerald-700: #237452;
+  --color-emerald-800: #1B5C41;
 
-  --color-red-50: var(--color-neu-expense-soft);
-  --color-red-100: var(--color-neu-expense-soft);
-  --color-red-200: var(--color-neu-expense-mid);
-  --color-red-400: var(--color-neu-expense-mid);
-  --color-red-500: var(--color-neu-expense-mid);
-  --color-red-600: var(--color-neu-expense);
-  --color-red-700: var(--color-neu-expense);
-  --color-red-800: var(--color-neu-expense);
+  --color-red-50: #FDEDED;
+  --color-red-100: #FBDCDC;
+  --color-red-200: #F7B8B8;
+  --color-red-400: #F38282;
+  --color-red-500: #EB5353;
+  --color-red-600: #C73838;
+  --color-red-700: #A82E2E;
+  --color-red-800: #8A2525;
 
-  --color-blue-50: var(--color-neu-info-soft);
-  --color-blue-100: var(--color-neu-info-soft);
-  --color-blue-200: var(--color-neu-info-mid);
-  --color-blue-400: var(--color-neu-info-mid);
-  --color-blue-500: var(--color-neu-info);
-  --color-blue-600: var(--color-neu-info);
-  --color-blue-700: var(--color-neu-info);
-  --color-blue-800: var(--color-neu-info);
+  --color-blue-50: #E2F1F8;
+  --color-blue-100: #C5E4F1;
+  --color-blue-200: #8EC8E2;
+  --color-blue-400: #4B9EBF;
+  --color-blue-500: #187498;
+  --color-blue-600: #187498;
+  --color-blue-700: #125773;
+  --color-blue-800: #0C3C50;
 
-  --color-amber-50: var(--color-neu-warning-soft);
-  --color-amber-100: var(--color-neu-warning-soft);
-  --color-amber-200: var(--color-neu-warning-soft);
-  --color-amber-400: var(--color-neu-warning-mid);
-  --color-amber-500: var(--color-neu-warning-mid);
-  --color-amber-600: var(--color-neu-warning);
-  --color-amber-700: var(--color-neu-warning);
+  --color-amber-50: #FEFCE8;
+  --color-amber-100: #FEF9C3;
+  --color-amber-200: #FEF08A;
+  --color-amber-400: #FACC15;
+  --color-amber-500: #F9D923;
+  --color-amber-600: #D4AF0D;
+  --color-amber-700: #A18206;
 
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Hallmark Floor: Focus-visible instan.
-   C01 (audit 25 Nov 2026): outline hijau lama (var(--color-neu-primary-mid), 2,80:1 terhadap kanvas)
-   dan cincin rgba(11,110,62,0.35) (campuran ~1,6:1) praktis tak terlihat.
-   Outline hijau tema var(--color-neu-income) = 5,13:1 terhadap kanvas —
+   C01 (audit 25 Nov 2026): outline hijau lama (#36AE7C, 2,80:1 terhadap kanvas)
+   dan cincin rgba(45,106,79,0.35) (campuran ~1,6:1) praktis tak terlihat.
+   Outline hijau tema #1E6B48 = 5,13:1 terhadap kanvas —
    lolos WCAG 2.4.11 (butuh 3:1). */
 button:focus-visible,
 a:focus-visible,
@@ -156,9 +103,9 @@ textarea:focus-visible,
 .clay-btn:focus-visible,
 .clay-chip:focus-visible,
 .clay-card:focus-visible {
-  outline: 2px solid var(--color-neu-primary-strong);
+  outline: 2px solid #1E6B48;
   outline-offset: 2px;
-  box-shadow: 0 0 0 3px rgba(11, 110, 62, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(30, 107, 72, 0.55) !important;
 }
 
 /* Fase 6 (R-14): skip link — tersembunyi di luar layar sampai menerima
@@ -170,8 +117,8 @@ textarea:focus-visible,
   z-index: 10002;
   padding: 0.5rem 1rem;
   border-radius: 0.75rem;
-  background: var(--color-neu-income);
-  color: var(--color-neu-raised);
+  background: #1E6B48;
+  color: #fff;
   font-size: 0.875rem;
   font-weight: 700;
   text-decoration: none;
@@ -179,7 +126,7 @@ textarea:focus-visible,
 }
 .skip-link:focus-visible {
   top: 1rem;
-  outline: 3px solid var(--color-neu-income);
+  outline: 3px solid #1E6B48;
   outline-offset: 2px;
 }
 
@@ -208,7 +155,7 @@ textarea:focus-visible,
      `@layer utilities`. Aturan CSS yang TIDAK diberi layer SELALU menang atas
      utility, berapa pun spesifisitasnya (specificity tidak dihitung lintas
      layer — urutan layer yang menentukan). Akibatnya
-     `.clay-card { background-color:var(--color-neu-raised) }` (tak berlapis) mengalahkan
+     `.clay-card { background-color:#fff }` (tak berlapis) mengalahkan
      `bg-primary`, sehingga kartu "Total Saldo" yang teksnya `text-white`
      tampil PUTIH DI ATAS PUTIH. Kontras WCAG terukur 1.0 — buta total.
 
@@ -228,31 +175,31 @@ textarea:focus-visible,
   --clay-r-icon: 22px;
 
   /* Hue shadows (RGB triples) */
-  --clay-h-primary: 111, 185, 140;
-  --clay-h-danger: 217, 138, 141;
-  --clay-h-amber: 227, 200, 120;
-  --clay-h-neutral: 130, 165, 140;
-  --clay-h-blue: 80, 140, 175;
-  --clay-h-info: 80, 140, 175;
-  --clay-h-orange: 232, 168, 124;
-  --clay-h-violet: 167, 146, 119;
-  --clay-h-teal: 111, 185, 140;
+  --clay-h-primary: 16, 185, 129;
+  --clay-h-danger: 195, 53, 53;
+  --clay-h-amber: 208, 134, 9;
+  --clay-h-neutral: 100, 116, 139;
+  --clay-h-blue: 31, 84, 200;
+  --clay-h-info: 29, 78, 216;
+  --clay-h-orange: 249, 115, 22;
+  --clay-h-violet: 91, 33, 182;
+  --clay-h-teal: 17, 94, 89;
 
   /* Kanvas tanah liat hangat (Product UI Styleguide) */
-  --clay-bg: var(--color-neu-bg);
+  --clay-bg: #f0f3f0;
 
   /* ===== 3D CLAYMORPHISM EXTRUSION TOKENS (Product UI Styleguide & Michal Malewicz) ===== */
-  --clay-lip-btn-primary: #6FB98C;
-  --clay-lip-btn-danger:  var(--color-neu-expense);
-  --clay-lip-btn-blue:    var(--color-neu-info);
-  --clay-lip-btn-neutral: rgba(169, 196, 175, 0.29);
-  --clay-lip-card:        rgba(169, 196, 175, 0.19);
-  --clay-lip-card-raised: rgba(169, 196, 175, 0.29);
-  --clay-lip-chip:        rgba(169, 196, 175, 0.24);
+  --clay-lip-btn-primary: #047857;
+  --clay-lip-btn-danger:  #991b1b;
+  --clay-lip-btn-blue:    #0C3C50;
+  --clay-lip-btn-neutral: rgba(0, 0, 0, 0.12);
+  --clay-lip-card:        rgba(0, 0, 0, 0.08);
+  --clay-lip-card-raised: rgba(0, 0, 0, 0.12);
+  --clay-lip-chip:        rgba(0, 0, 0, 0.10);
   /* C01: cincin fokus hijau lama praktis tak terlihat di atas kanvas.
-     Hijau var(--color-neu-income) dipakai sebagai indikator fokus di seluruh app. */
-  --clay-focus-ring:      0 0 0 3px rgba(11, 110, 62, 0.55);
-  --clay-focus-glow:      0 0 12px rgba(11, 110, 62, 0.35);
+     Hijau #1E6B48 dipakai sebagai indikator fokus di seluruh app. */
+  --clay-focus-ring:      0 0 0 3px rgba(30, 107, 72, 0.55);
+  --clay-focus-glow:      0 0 12px rgba(30, 107, 72, 0.35);
 
   /* ===== UNIFIED MOTION PHYSICS TOKENS (Emil Kowalski + Jakub Krehel) ===== */
   --motion-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);    /* Deselerasi mulus tanpa bounce overshoot */
@@ -391,7 +338,7 @@ body { scrollbar-width: thin; scrollbar-color: rgba(var(--clay-h-primary), 0.3) 
 body {
   margin: 0;
   background-color: var(--clay-bg);
-  color: var(--color-neu-text);
+  color: #1a1b1e;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
@@ -428,7 +375,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
    Overlay penuh layar sebelum beranda tampil. Logo squircle clay hijau + favicon SVG +
    nama "MyDuit" + tagline + dot spinner.  Dissolve ke beranda dikontrol Splash.jsx:
    class .splash-screen.is-leaving men-trigger fade-out smooth, lalu elemen dihapus dr DOM.
-   Tema: hijau signature MyDuit — gradien var(--color-neu-income) → var(--color-neu-income) → var(--color-neu-primary-mid), teks putih/krem. */
+   Tema: hijau signature MyDuit — gradien #1b4332 → #2d6a4f → #40916c, teks putih/krem. */
 .splash-screen {
   position: fixed;
   inset: 0;
@@ -436,9 +383,9 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--color-neu-bg);
-  background: var(--color-neu-raised);
-  color: var(--color-neu-text);
+  background-color: #E5E5E5;
+  background: radial-gradient(120% 90% at 50% 0%, #F4F7F4 0%, #E5E5E5 55%, #DDE5DE 100%);
+  color: #0F172A;
   will-change: opacity, transform;
   transition: opacity 350ms cubic-bezier(0.16, 1, 0.3, 1), transform 350ms cubic-bezier(0.16, 1, 0.3, 1), visibility 350ms linear;
   opacity: 1;
@@ -466,11 +413,11 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--color-neu-bg);
-  background: var(--color-neu-bg);
+  background-color: #E5E5E5;
+  background: #E5E5E5;
   box-shadow:
     -8px -8px 20px rgba(255, 255, 255, 0.85),
-     8px  8px 20px rgba(169, 196, 175, 0.38);
+     8px  8px 20px rgba(0, 0, 0, 0.16);
   animation: splash-logo-pop 0.5s var(--motion-ease-spring) both;
 }
 .splash-logo img {
@@ -485,7 +432,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   font-weight: 800;
   font-size: 34px;
   letter-spacing: -0.02em;
-  color: var(--color-neu-text);
+  color: #0F172A;
 }
 .splash-title-letter {
   display: inline-block;
@@ -500,14 +447,14 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 .splash-tagline {
   font-size: 15px;
   font-weight: 700;
-  color: var(--color-neu-income);
+  color: #1B4332;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .splash-sub {
   font-size: 12.5px;
   font-weight: 500;
-  color: var(--color-neu-muted);
+  color: #475569;
   letter-spacing: 0.01em;
   margin-top: -6px;
 }
@@ -520,7 +467,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: var(--color-neu-primary-mid);
+  background: #2B8C63;
   animation: splash-dot-bounce 1.1s ease-in-out infinite;
 }
 .splash-dot:nth-child(2) { animation-delay: 0.12s; }
@@ -531,14 +478,14 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 
 /* Login — identitas sama dengan splash: ikon dompet, latar terang tenang. */
 .auth-screen {
-  background: var(--color-neu-raised);
+  background: radial-gradient(120% 90% at 50% 0%, #F4F7F4 0%, #E5E5E5 55%, #DDE5DE 100%);
   padding-top: max(1.5rem, env(safe-area-inset-top));
   padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
 }
 .auth-card { animation: splash-logo-pop 0.45s var(--motion-ease-spring) both; }
 .auth-logo {
   width: 88px; height: 88px; border-radius: 30px; overflow: hidden;
-  box-shadow: -8px -8px 20px rgba(255,255,255,.85), 8px 8px 20px rgba(169, 196, 175, 0.38);
+  box-shadow: -8px -8px 20px rgba(255,255,255,.85), 8px 8px 20px rgba(0,0,0,.16);
 }
 .auth-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
@@ -566,13 +513,13 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   --clay-h: var(--clay-h-neutral);
   border-radius: var(--clay-r-card);
   background-color: var(--color-surfaceContainerLowest);
-  background: var(--color-neu-raised);
+  background: linear-gradient(180deg, #ffffff 0%, #f6f9f7 100%);
   border: 1.5px solid rgba(255, 255, 255, 0.95);
   box-shadow:
     0 3.5px 0 var(--clay-lip-card),
-    10px 14px 28px -2px rgba(169, 196, 175, 0.20),
+    10px 14px 28px -2px rgba(160, 180, 200, 0.20),
     inset 4px 4px 8px rgba(255, 255, 255, 0.98),
-    inset -4px -4px 10px rgba(169, 196, 175, 0.14);
+    inset -4px -4px 10px rgba(160, 180, 200, 0.14);
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring),
@@ -584,8 +531,8 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   transform: translateY(2px) scale(0.99);
   box-shadow:
     0 1px 0 var(--clay-lip-card),
-    4px 6px 12px rgba(169, 196, 175, 0.12),
-    inset 3px 3px 6px rgba(169, 196, 175, 0.15);
+    4px 6px 12px rgba(160, 180, 200, 0.12),
+    inset 3px 3px 6px rgba(160, 180, 200, 0.15);
 }
 
 .clay-key-primary { --clay-h: var(--clay-h-primary); }
@@ -601,13 +548,13 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 .clay-lvl-1,
 .clay-card-soft {
   border-radius: 18px;
-  background: var(--color-neu-raised);
+  background: linear-gradient(180deg, #ffffff 0%, #f8faf9 100%);
   border: 1px solid rgba(255, 255, 255, 0.92);
   box-shadow:
-    0 2px 0 rgba(169, 196, 175, 0.12),
-    4px 8px 16px rgba(169, 196, 175, 0.12),
+    0 2px 0 rgba(0, 0, 0, 0.05),
+    4px 8px 16px rgba(160, 180, 200, 0.12),
     inset 2px 2px 4px rgba(255, 255, 255, 0.95),
-    inset -2px -2px 5px rgba(169, 196, 175, 0.08);
+    inset -2px -2px 5px rgba(160, 180, 200, 0.08);
 }
 
 /* Level 2: Standard Content Card (Kartu Transaksi, Rekening, Utang) */
@@ -615,13 +562,13 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 .clay-card {
   border-radius: var(--clay-r-card);
   background-color: var(--color-surfaceContainerLowest);
-  background: var(--color-neu-raised);
+  background: linear-gradient(180deg, #ffffff 0%, #f6f9f7 100%);
   border: 1.5px solid rgba(255, 255, 255, 0.95);
   box-shadow:
     0 3.5px 0 var(--clay-lip-card),
-    10px 14px 28px -2px rgba(169, 196, 175, 0.20),
+    10px 14px 28px -2px rgba(160, 180, 200, 0.20),
     inset 4px 4px 8px rgba(255, 255, 255, 0.98),
-    inset -4px -4px 10px rgba(169, 196, 175, 0.14);
+    inset -4px -4px 10px rgba(160, 180, 200, 0.14);
   overflow-x: clip;
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
@@ -634,9 +581,9 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
     transform: translateY(-1.5px);
     box-shadow:
       0 4.5px 0 var(--clay-lip-card),
-      12px 18px 34px -2px rgba(169, 196, 175, 0.24),
+      12px 18px 34px -2px rgba(160, 180, 200, 0.24),
       inset 4px 4px 8px rgba(255, 255, 255, 1),
-      inset -4px -4px 10px rgba(169, 196, 175, 0.16);
+      inset -4px -4px 10px rgba(160, 180, 200, 0.16);
   }
 }
 
@@ -646,7 +593,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
     0 3px 0 var(--clay-lip-card),
     0 8px 18px rgba(var(--clay-h), 0.16),
     inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.90),
-    inset -1.5px -1.5px 4px rgba(169, 196, 175, 0.12);
+    inset -1.5px -1.5px 4px rgba(0, 0, 0, 0.05);
 }
 
 /* ===== MODAL BACKDROP & CHOREOGRAPHY ===== */
@@ -664,13 +611,13 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 /* ===== SHEET / MODAL (Level 5 Elevation - Product UI Styleguide) ===== */
 .clay-sheet {
   border-radius: var(--clay-r-card);
-  background: var(--color-neu-raised);
+  background: linear-gradient(180deg, #ffffff 0%, #f5f8f6 100%);
   border: 1px solid rgba(255, 255, 255, 0.90);
   box-shadow:
-    0 28px 56px -10px rgba(169, 196, 175, 0.43),
-    0 4px 12px rgba(169, 196, 175, 0.19),
+    0 28px 56px -10px rgba(0, 0, 0, 0.18),
+    0 4px 12px rgba(0, 0, 0, 0.08),
     inset 3px 3px 6px rgba(255, 255, 255, 0.95),
-    inset -3px -3px 8px rgba(169, 196, 175, 0.12),
+    inset -3px -3px 8px rgba(0, 0, 0, 0.05),
     0 8px 0 var(--clay-lip-card-raised);
 }
 
@@ -678,14 +625,14 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 .clay-btn {
   border-radius: var(--clay-r-button);
   background-color: var(--color-surfaceContainerLowest);
-  background: var(--color-neu-raised);
+  background: linear-gradient(180deg, #ffffff 0%, #f4f7f5 100%);
   color: var(--color-textPrimary);
   border: 1.5px solid rgba(255, 255, 255, 0.95);
   box-shadow:
     0 3.5px 0 var(--clay-lip-btn-neutral),
-    0 8px 18px rgba(169, 196, 175, 0.16),
+    0 8px 18px rgba(160, 180, 200, 0.16),
     inset 0 2px 2px rgba(255, 255, 255, 0.98),
-    inset 0 -2px 3px rgba(169, 196, 175, 0.12);
+    inset 0 -2px 3px rgba(160, 180, 200, 0.12);
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring),
@@ -695,34 +642,34 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   transform: translateY(-1px);
   box-shadow:
     0 4.5px 0 var(--clay-lip-btn-neutral),
-    0 12px 22px rgba(169, 196, 175, 0.20),
+    0 12px 22px rgba(160, 180, 200, 0.20),
     inset 0 2px 2px rgba(255, 255, 255, 1),
-    inset 0 -2px 3px rgba(169, 196, 175, 0.14);
+    inset 0 -2px 3px rgba(160, 180, 200, 0.14);
 }
 .clay-btn:active {
   transform: translateY(2.5px);
   box-shadow:
     0 1px 0 var(--clay-lip-btn-neutral),
-    0 2px 4px rgba(169, 196, 175, 0.10),
-    inset 0 2px 4px rgba(169, 196, 175, 0.20);
+    0 2px 4px rgba(160, 180, 200, 0.10),
+    inset 0 2px 4px rgba(160, 180, 200, 0.20);
 }
 
 .clay-btn-primary,
 .clay-btn.solid-primary {
   --clay-h: var(--clay-h-primary);
-  /* A01: gradien lama var(--color-neu-primary-mid) (putih di atasnya 2,16:1) gagal AA. Gradien baru
-     memakai hijau gelap di semua stop: var(--color-neu-income) 5,21:1, var(--color-neu-income) 6,39:1,
-     var(--color-neu-income) 11,08:1 — teks putih lolos 4,5:1 di seluruh permukaan tombol. */
-  background-color: var(--color-neu-primary-strong);
-  background-image: var(--color-neu-primary);
-  color: var(--color-neu-raised);
+  /* A01: gradien lama #4EC593 (putih di atasnya 2,16:1) gagal AA. Gradien baru
+     memakai hijau gelap di semua stop: #35795a 5,21:1, #2d6a4f 6,39:1,
+     #1b4332 11,08:1 — teks putih lolos 4,5:1 di seluruh permukaan tombol. */
+  background-color: #2d6a4f;
+  background-image: linear-gradient(180deg, #35795a 0%, #2d6a4f 60%, #1b4332 100%);
+  color: #fff;
   border-radius: var(--clay-r-button);
   border: 1px solid rgba(255, 255, 255, 0.45);
   box-shadow:
     0 4px 0 var(--clay-lip-btn-primary),
     0 10px 24px rgba(var(--clay-h), 0.32),
     inset 0 2px 2px rgba(255, 255, 255, 0.70),
-    inset 0 -2px 3px rgba(169, 196, 175, 0.43);
+    inset 0 -2px 3px rgba(0, 0, 0, 0.18);
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring),
@@ -735,7 +682,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
     0 5px 0 var(--clay-lip-btn-primary),
     0 14px 28px rgba(var(--clay-h), 0.38),
     inset 0 2px 2px rgba(255, 255, 255, 0.78),
-    inset 0 -2px 3px rgba(169, 196, 175, 0.43);
+    inset 0 -2px 3px rgba(0, 0, 0, 0.18);
 }
 .clay-btn-primary:active,
 .clay-btn.solid-primary:active {
@@ -743,23 +690,23 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   box-shadow:
     0 1px 0 var(--clay-lip-btn-primary),
     0 2px 5px rgba(var(--clay-h), 0.20),
-    inset 0 2px 4px rgba(169, 196, 175, 0.6);
+    inset 0 2px 4px rgba(0, 0, 0, 0.25);
 }
 
 .clay-btn-danger {
   --clay-h: var(--clay-h-danger);
-  /* A01: gradien lama var(--color-neu-expense-mid) (2,52:1) / var(--color-neu-expense-mid) (3,56:1) gagal AA.
-     Gradien baru: var(--color-neu-expense) 5,18:1, var(--color-neu-expense) 6,74:1, var(--color-neu-expense) 8,89:1. */
-  background-color: var(--color-neu-expense);
-  background-image: var(--color-neu-expense);
-  color: var(--color-neu-raised);
+  /* A01: gradien lama #F38282 (2,52:1) / #EB5353 (3,56:1) gagal AA.
+     Gradien baru: #C73838 5,18:1, #A92E2E 6,74:1, #8F1D1D 8,89:1. */
+  background-color: #A92E2E;
+  background-image: linear-gradient(180deg, #C73838 0%, #A92E2E 60%, #8F1D1D 100%);
+  color: #fff;
   border-radius: var(--clay-r-button);
   border: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow:
     0 4px 0 var(--clay-lip-btn-danger),
     0 8px 18px rgba(var(--clay-h), 0.32),
     inset 0 1.5px 1.5px rgba(255, 255, 255, 0.35),
-    inset 0 -1.5px 2px rgba(169, 196, 175, 0.6);
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.25);
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring),
@@ -771,28 +718,28 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
     0 5px 0 var(--clay-lip-btn-danger),
     0 12px 22px rgba(var(--clay-h), 0.36),
     inset 0 1.5px 1.5px rgba(255, 255, 255, 0.40),
-    inset 0 -1.5px 2px rgba(169, 196, 175, 0.6);
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.25);
 }
 .clay-btn-danger:active {
   transform: translateY(3px);
   box-shadow:
     0 1px 0 var(--clay-lip-btn-danger),
     0 2px 5px rgba(var(--clay-h), 0.24),
-    inset 0 2px 4px rgba(169, 196, 175, 0.84);
+    inset 0 2px 4px rgba(0, 0, 0, 0.35);
 }
 
 .clay-btn-soft,
 .clay-btn-secondary {
   border-radius: var(--clay-r-button);
-  background-color: var(--color-neu-bg);
-  background: var(--color-neu-raised);
-  color: var(--color-neu-muted);
+  background-color: #f0f3f0;
+  background: linear-gradient(180deg, #ffffff 0%, #edf2ee 100%);
+  color: #475569;
   border: 1px solid rgba(255, 255, 255, 0.85);
   box-shadow:
     0 3px 0 var(--clay-lip-btn-neutral),
-    0 6px 14px rgba(169, 196, 175, 0.12),
+    0 6px 14px rgba(0, 0, 0, 0.05),
     inset 0 1.5px 1.5px rgba(255, 255, 255, 0.9),
-    inset 0 -1px 2px rgba(169, 196, 175, 0.12);
+    inset 0 -1px 2px rgba(0, 0, 0, 0.05);
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring),
@@ -803,7 +750,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   transform: translateY(-1px);
   box-shadow:
     0 4px 0 var(--clay-lip-btn-neutral),
-    0 8px 16px rgba(169, 196, 175, 0.17),
+    0 8px 16px rgba(0, 0, 0, 0.07),
     inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95);
 }
 .clay-btn-soft:active,
@@ -811,22 +758,22 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   transform: translateY(2px);
   box-shadow:
     0 1px 0 var(--clay-lip-btn-neutral),
-    0 2px 4px rgba(169, 196, 175, 0.12),
-    inset 0 1.5px 3px rgba(169, 196, 175, 0.29);
+    0 2px 4px rgba(0, 0, 0, 0.05),
+    inset 0 1.5px 3px rgba(0, 0, 0, 0.12);
 }
 
 /* ===== SIDEBAR NAV BUTTON (Anti-Ghost Button & 3D Tactile Standard) ===== */
 .sidebar-nav-btn {
   border-radius: var(--clay-r-button);
   background-color: var(--color-surfaceContainerLowest);
-  background: var(--color-neu-raised);
-  color: var(--color-neu-text);
+  background: linear-gradient(180deg, #ffffff 0%, #f4f7f5 100%);
+  color: #334155;
   border: 1px solid rgba(255, 255, 255, 0.85);
   box-shadow:
     0 3.5px 0 var(--clay-lip-btn-neutral),
-    0 6px 14px rgba(169, 196, 175, 0.1),
+    0 6px 14px rgba(0, 0, 0, 0.04),
     inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95),
-    inset 0 -1.5px 2px rgba(169, 196, 175, 0.1);
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.04);
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring),
@@ -835,36 +782,36 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 }
 .sidebar-nav-btn:hover {
   transform: translateY(-1px);
-  color: var(--color-neu-text);
+  color: #0f172a;
   box-shadow:
     0 4.5px 0 var(--clay-lip-btn-neutral),
-    0 8px 18px rgba(169, 196, 175, 0.14),
+    0 8px 18px rgba(0, 0, 0, 0.06),
     inset 0 1.5px 1.5px rgba(255, 255, 255, 0.98);
 }
 [data-theme="claymorphism"] .sidebar-nav-btn.is-active {
-  background: var(--color-neu-primary) !important;
-  color: var(--color-neu-raised) !important;
+  background: linear-gradient(180deg, #35795a 0%, #2d6a4f 60%, #1b4332 100%) !important;
+  color: #ffffff !important;
   border-color: rgba(255, 255, 255, 0.40) !important;
   box-shadow:
-    0 4px 0 var(--color-neu-primary),
-    0 10px 20px rgba(18, 130, 74, 0.28),
+    0 4px 0 #047857,
+    0 10px 20px rgba(16, 185, 129, 0.28),
     inset 0 1.5px 2px rgba(255, 255, 255, 0.60),
-    inset 0 -1.5px 2px rgba(169, 196, 175, 0.48) !important;
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.20) !important;
   transform: translateY(0);
 }
 [data-theme="claymorphism"] .sidebar-nav-btn.is-active:hover {
   transform: translateY(-1px);
   box-shadow:
-    0 5px 0 var(--color-neu-primary),
-    0 12px 24px rgba(18, 130, 74, 0.35),
+    0 5px 0 #047857,
+    0 12px 24px rgba(16, 185, 129, 0.35),
     inset 0 1.5px 2px rgba(255, 255, 255, 0.65) !important;
 }
 [data-theme="claymorphism"] .sidebar-nav-btn.is-active:active {
   transform: translateY(2.5px);
   box-shadow:
-    0 1px 0 var(--color-neu-primary),
-    0 3px 6px rgba(18, 130, 74, 0.20),
-    inset 0 2px 4px rgba(169, 196, 175, 0.6) !important;
+    0 1px 0 #047857,
+    0 3px 6px rgba(16, 185, 129, 0.20),
+    inset 0 2px 4px rgba(0, 0, 0, 0.25) !important;
 }
 
 /* Default / Neumorphism Sidebar Nav Buttons (matching Image 4, 4-slot shadow anti-snap) */
@@ -872,13 +819,13 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   background-color: transparent !important;
   background-image: none !important;
   border: none !important;
-  color: var(--color-neu-muted) !important;
+  color: #64748B !important;
   border-radius: 16px !important;
   box-shadow:
      0px  0px 0px rgba(255, 255, 255, 0),
-     0px  0px 0px rgba(169, 196, 175, 0.0),
+     0px  0px 0px rgba(0, 0, 0, 0),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
-    inset  0px  0px 0px rgba(90, 120, 175, 0) !important;
+    inset  0px  0px 0px rgba(13, 39, 80, 0) !important;
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring),
@@ -893,13 +840,13 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
     transform: scale(1.09);
   }
   [data-theme="neumorphism"] .sidebar-nav-btn:hover:not(.is-active) {
-    background-color: var(--color-neu-bg) !important;
-    color: var(--color-neu-text) !important;
+    background-color: #E5E5E5 !important;
+    color: #0F172A !important;
     box-shadow:
       -3px -3px 8px rgba(255, 255, 255, 0.90),
-       3px  3px 8px rgba(169, 196, 175, 0.29),
+       3px  3px 8px rgba(0, 0, 0, 0.12),
       inset  0px  0px 0px rgba(255, 255, 255, 0),
-      inset  0px  0px 0px rgba(90, 120, 175, 0) !important;
+      inset  0px  0px 0px rgba(13, 39, 80, 0) !important;
     transform: translateY(-1px) !important;
   }
 }
@@ -907,30 +854,30 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   transform: scale(0.98) !important;
   box-shadow:
      0px  0px 0px rgba(255, 255, 255, 0),
-     0px  0px 0px rgba(169, 196, 175, 0.0),
+     0px  0px 0px rgba(0, 0, 0, 0),
     inset -2px -2px 5px rgba(255, 255, 255, 0.85),
-    inset  2px  2px 5px rgba(169, 196, 175, 0.38) !important;
+    inset  2px  2px 5px rgba(0, 0, 0, 0.16) !important;
 }
 [data-theme="neumorphism"] .sidebar-nav-btn.is-active {
-  background-color: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
   background-image: none !important;
   border: none !important;
-  color: var(--color-neu-primary-strong) !important;
+  color: #1E6B48 !important;
   border-radius: 16px !important;
   box-shadow:
      0px  0px 0px rgba(255, 255, 255, 0),
-     0px  0px 0px rgba(169, 196, 175, 0.0),
+     0px  0px 0px rgba(0, 0, 0, 0),
     inset -3px -3px 6px rgba(255, 255, 255, 0.95),
-    inset  3px  3px 6px rgba(90, 120, 175, 0.18) !important;
+    inset  3px  3px 6px rgba(13, 39, 80, 0.18) !important;
   transform: translateY(0) !important;
 }
 @media (hover: hover) and (pointer: fine) {
   [data-theme="neumorphism"] .sidebar-nav-btn.is-active:hover {
     box-shadow:
        0px  0px 0px rgba(255, 255, 255, 0),
-       0px  0px 0px rgba(169, 196, 175, 0.0),
+       0px  0px 0px rgba(0, 0, 0, 0),
       inset -3.5px -3.5px 7px rgba(255, 255, 255, 0.98),
-      inset  3.5px  3.5px 7px rgba(90, 120, 175, 0.22) !important;
+      inset  3.5px  3.5px 7px rgba(13, 39, 80, 0.22) !important;
   }
 }
 
@@ -946,8 +893,8 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   justify-content: center;
   border: 0;
   border-radius: 999px !important;
-  background-color: var(--color-neu-bg) !important;
-  color: var(--color-neu-expense) !important;
+  background-color: #E5E5E5 !important;
+  color: #A92E2E !important;
   box-shadow:
     3px 3px 7px rgba(166, 171, 189, 0.55),
     -3px -3px 7px rgba(255, 255, 255, 0.85),
@@ -960,8 +907,8 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 }
 @media (hover: hover) and (pointer: fine) {
   .pdf-action-btn:hover {
-    background-color: var(--color-neu-bg) !important;
-    color: var(--color-neu-expense) !important;
+    background-color: #E5E5E5 !important;
+    color: #C73838 !important;
     box-shadow:
       4px 4px 10px rgba(166, 171, 189, 0.68),
       -4px -4px 10px rgba(255, 255, 255, 0.95),
@@ -986,13 +933,13 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 .clay-chip {
   border-radius: var(--clay-r-chip);
   background-color: var(--color-surfaceContainerLowest);
-  background: var(--color-neu-raised);
+  background: linear-gradient(180deg, #ffffff 0%, #f3f6f4 100%);
   border: 1px solid rgba(255, 255, 255, 0.85);
   box-shadow:
     0 2.5px 0 var(--clay-lip-chip),
-    0 4px 10px rgba(169, 196, 175, 0.12),
+    0 4px 10px rgba(0, 0, 0, 0.05),
     inset 0 1px 1.5px rgba(255, 255, 255, 0.9),
-    inset 0 -1px 2px rgba(169, 196, 175, 0.12);
+    inset 0 -1px 2px rgba(0, 0, 0, 0.05);
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring),
@@ -1004,7 +951,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
     transform: translateY(-1px);
     box-shadow:
       0 3.5px 0 var(--clay-lip-chip),
-      0 6px 14px rgba(169, 196, 175, 0.17),
+      0 6px 14px rgba(0, 0, 0, 0.07),
       inset 0 1px 1.5px rgba(255, 255, 255, 0.95);
   }
 }
@@ -1012,8 +959,8 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   transform: translateY(2px);
   box-shadow:
     0 0.5px 0 var(--clay-lip-chip),
-    0 2px 4px rgba(169, 196, 175, 0.1),
-    inset 0 1.5px 3px rgba(169, 196, 175, 0.29);
+    0 2px 4px rgba(0, 0, 0, 0.04),
+    inset 0 1.5px 3px rgba(0, 0, 0, 0.12);
 }
 
 /* Filter chips — radius 8px (not full pill) */
@@ -1038,9 +985,9 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 /* Modifier is-active — scoped khusus untuk stat-pill-tab (Bulanan/Tahunan legacy)
    supaya tidak bocor ke elemen is-active lain di seluruh sistem. */
 .stat-pill-tab.is-active {
-  background-color: var(--color-neu-raised) !important;
-  color: var(--color-neu-income) !important;
-  box-shadow: 2px 2px 6px rgba(169, 196, 175, 0.24), -1px -1px 4px rgba(255, 255, 255, 0.9) !important;
+  background-color: #ffffff !important;
+  color: #1E6B48 !important;
+  box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.1), -1px -1px 4px rgba(255, 255, 255, 0.9) !important;
 }
 
 /* ===== CLAY SEGMENTED TOGGLE (Excavated Trench + 3D Raised Pill - Styleguide) ===== */
@@ -1050,9 +997,9 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   gap: 6px;
   padding: 5px;
   border-radius: 20px;
-  background: var(--color-neu-raised);
+  background: #ebf0ec;
   box-shadow:
-    inset 2.5px 2.5px 6px rgba(169, 196, 175, 0.19),
+    inset 2.5px 2.5px 6px rgba(0, 0, 0, 0.08),
     inset -2.5px -2.5px 6px rgba(255, 255, 255, 0.95);
 }
 .clay-segment-item {
@@ -1087,43 +1034,43 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   color: var(--color-textPrimary);
 }
 .clay-segment-item.is-active.is-expense {
-  background: var(--color-neu-expense);
-  color: var(--color-neu-raised) !important;
+  background: linear-gradient(180deg, #C73838 0%, #A92E2E 60%, #8F1D1D 100%);
+  color: #ffffff !important;
   box-shadow:
     0 3px 0 var(--clay-lip-btn-danger),
     0 6px 14px rgba(var(--clay-h-danger), 0.32),
     inset 0 1px 1.5px rgba(255, 255, 255, 0.40),
-    inset 0 -1px 2px rgba(169, 196, 175, 0.48) !important;
+    inset 0 -1px 2px rgba(0, 0, 0, 0.20) !important;
 }
 .clay-segment-item.is-active.is-income {
-  background: var(--color-neu-income);
-  color: var(--color-neu-raised) !important;
+  background: linear-gradient(180deg, #35795a 0%, #2d6a4f 60%, #1b4332 100%);
+  color: #ffffff !important;
   box-shadow:
     0 3px 0 var(--clay-lip-btn-primary),
     0 6px 14px rgba(var(--clay-h-primary), 0.32),
     inset 0 1px 1.5px rgba(255, 255, 255, 0.40),
-    inset 0 -1px 2px rgba(169, 196, 175, 0.48) !important;
+    inset 0 -1px 2px rgba(0, 0, 0, 0.20) !important;
 }
 .clay-segment-item.is-active:not(.is-expense):not(.is-income) {
-  background: var(--color-neu-raised);
-  color: var(--color-neu-income) !important;
+  background: #ffffff;
+  color: #1E6B48 !important;
   box-shadow:
     0 3px 0 var(--clay-lip-chip),
-    0 6px 14px rgba(169, 196, 175, 0.14),
+    0 6px 14px rgba(0, 0, 0, 0.06),
     inset 0 1px 1.5px rgba(255, 255, 255, 0.95),
-    inset 0 -1px 2px rgba(169, 196, 175, 0.12) !important;
+    inset 0 -1px 2px rgba(0, 0, 0, 0.05) !important;
 }
 
 /* ===== FAB (3D Physical Clay Dome) ===== */
 .clay-fab {
-  color: var(--color-neu-raised);
+  color: #fff;
   border-radius: 999px;
-  border: 3.5px solid var(--color-neu-raised);
+  border: 3.5px solid #ffffff;
   box-shadow:
     0 5px 0 var(--clay-lip-btn-primary),
     0 14px 26px rgba(var(--clay-h, var(--clay-h-primary)), 0.38),
     inset 0 2px 3px rgba(255, 255, 255, 0.45),
-    inset 0 -2px 4px rgba(169, 196, 175, 0.58);
+    inset 0 -2px 4px rgba(0, 0, 0, 0.24);
   transition: transform var(--motion-dur-fast) var(--motion-ease-spring), box-shadow var(--motion-dur-fast) var(--motion-ease-spring);
 }
 .clay-fab:hover {
@@ -1132,14 +1079,14 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
     0 6.5px 0 var(--clay-lip-btn-primary),
     0 18px 30px rgba(var(--clay-h, var(--clay-h-primary)), 0.42),
     inset 0 2px 3px rgba(255, 255, 255, 0.50),
-    inset 0 -2px 4px rgba(169, 196, 175, 0.58);
+    inset 0 -2px 4px rgba(0, 0, 0, 0.24);
 }
 .clay-fab:active {
   transform: translateY(3.5px) scale(0.96);
   box-shadow:
     0 1.5px 0 var(--clay-lip-btn-primary),
     0 4px 8px rgba(var(--clay-h, var(--clay-h-primary)), 0.28),
-    inset 0 2.5px 5px rgba(169, 196, 175, 0.84);
+    inset 0 2.5px 5px rgba(0, 0, 0, 0.35);
 }
 
 /* Sub-tab toggle Budget/Statistik (Rekening | Budget atau Bulanan | Tahunan):
@@ -1160,14 +1107,14 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   -webkit-backdrop-filter: blur(16px);
   border-radius: 28px 28px 0 0;
   box-shadow:
-    0 -10px 30px rgba(169, 196, 175, 0.19),
-    0 -1px 3px rgba(169, 196, 175, 0.1),
+    0 -10px 30px rgba(0, 0, 0, 0.08),
+    0 -1px 3px rgba(0, 0, 0, 0.04),
     inset 0 1px 2px rgba(255, 255, 255, 0.9);
   /* Notch: lubang setengah-lingkaran di tengah-atas tempat FAB "duduk".
      Radius disesuaikan dengan FAB 56px + celah 8px agar tepinya pas. */
   --notch-r: 36px;
-  -webkit-mask: radial-gradient(circle var(--notch-r) at 50% 0px, transparent 97%, var(--color-neu-text) 100%);
-  mask: radial-gradient(circle var(--notch-r) at 50% 0px, transparent 97%, var(--color-neu-text) 100%);
+  -webkit-mask: radial-gradient(circle var(--notch-r) at 50% 0px, transparent 97%, #000 100%);
+  mask: radial-gradient(circle var(--notch-r) at 50% 0px, transparent 97%, #000 100%);
 }
 
 /* Pill neumorphic di belakang tiap ikon nav (aktif = inset, nonaktif = raised) */
@@ -1185,16 +1132,16 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   transform: scale(0.92);
 }
 .nav-icon-wrap.nav-icon-inactive {
-  background: var(--color-neu-raised);
+  background: #f8fafc;
   box-shadow:
-    2px 2px 5px rgba(169, 196, 175, 0.14),
+    2px 2px 5px rgba(0, 0, 0, 0.06),
     -2px -2px 5px rgba(255, 255, 255, 0.9);
 }
 .nav-icon-wrap.nav-icon-active {
-  background: rgba(11, 110, 62, 0.12);
-  color: var(--color-neu-income);
+  background: rgba(45, 106, 79, 0.12);
+  color: #1E6B48;
   box-shadow:
-    inset 1.5px 1.5px 3.5px rgba(11, 110, 62, 0.22),
+    inset 1.5px 1.5px 3.5px rgba(45, 106, 79, 0.22),
     inset -1.5px -1.5px 3.5px rgba(255, 255, 255, 0.95);
 }
 /* Layar sangat sempit (<=360px): rapatkan sedikit agar 4 tab + FAB muat */
@@ -1243,10 +1190,10 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 /* ===== INPUT / INSET (Sumur Galian / Excavated Trench - Product UI Styleguide) ===== */
 .clay-field,
 .clay-inset {
-  background: var(--color-neu-raised) !important;
+  background: #ebf0ec !important;
   border-radius: var(--clay-r-input);
   box-shadow:
-    inset 3px 3px 6px rgba(169, 196, 175, 0.24),
+    inset 3px 3px 6px rgba(0, 0, 0, 0.10),
     inset -2px -2px 5px rgba(255, 255, 255, 0.95);
   border: none;
   outline: none;
@@ -1254,9 +1201,9 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 }
 .clay-field:focus,
 .clay-inset:focus {
-  background: var(--color-neu-raised) !important;
+  background: #ffffff !important;
   box-shadow:
-    inset 1.5px 1.5px 3px rgba(169, 196, 175, 0.14),
+    inset 1.5px 1.5px 3px rgba(0, 0, 0, 0.06),
     inset -1.5px -1.5px 3px rgba(255, 255, 255, 0.90),
     var(--clay-focus-ring) !important;
 }
@@ -1277,7 +1224,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
   border-radius: 999px;
   background: var(--color-surface) !important;
   background-image: none !important;
-  border: 1.5px solid rgba(82,112,94,0.45) !important;
+  border: 1.5px solid rgba(100,116,139,0.45) !important;
   box-shadow:
     3px 3px 5px rgba(var(--clay-h, var(--clay-h-primary)), 0.18),
     -3px -3px 5px rgba(255, 255, 255, 0.85);
@@ -1301,7 +1248,7 @@ button:active:where(:not(:disabled):not([aria-disabled="true"])) {
 
 /* ===== CHECKBOX (neumorphism: raised -> inset, sama gaya tekan neu-btn) =====
    Checkbox native + accent-color terasa asing di tema; semua checkbox app
-   memakai permukaan var(--color-neu-bg), bayangan timbul saat kosong, cekung + centang
+   memakai permukaan #E5E5E5, bayangan timbul saat kosong, cekung + centang
    saat terisi, dan mengecil saat ditekan seperti tombol neumorphic. */
 input[type="checkbox"] {
   appearance: none;
@@ -1313,12 +1260,12 @@ input[type="checkbox"] {
   width: 24px;
   height: 24px;
   margin: 0;
-  border: 1.5px solid rgba(82,112,94,0.45);
+  border: 1.5px solid rgba(100,116,139,0.45);
   border-radius: 7px;
-  background-color: var(--color-neu-bg);
+  background-color: #E5E5E5;
   box-shadow:
     -3px -3px 7px rgba(255, 255, 255, 0.85),
-     3px  3px 7px rgba(90, 120, 175, 0.18);
+     3px  3px 7px rgba(13, 39, 80, 0.18);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
@@ -1329,15 +1276,15 @@ input[type="checkbox"]::after {
   content: "";
   width: 11px;
   height: 6px;
-  border-left: 2.5px solid var(--neu-check, var(--color-neu-income));
-  border-bottom: 2.5px solid var(--neu-check, var(--color-neu-income));
+  border-left: 2.5px solid var(--neu-check, #1E6B48);
+  border-bottom: 2.5px solid var(--neu-check, #1E6B48);
   transform: rotate(-45deg) translate(0.5px, -1px) scale(0);
   transition: transform var(--motion-dur-fast) var(--motion-ease-spring);
 }
 input[type="checkbox"]:checked {
   box-shadow:
     inset -3px -3px 6px rgba(255, 255, 255, 0.85),
-    inset  3px  3px 6px rgba(90, 120, 175, 0.20);
+    inset  3px  3px 6px rgba(13, 39, 80, 0.20);
 }
 input[type="checkbox"]:checked::after {
   transform: rotate(-45deg) translate(0.5px, -1px) scale(1);
@@ -1346,19 +1293,19 @@ input[type="checkbox"]:active:not(:disabled) {
   transform: scale(0.92);
   box-shadow:
     inset -3px -3px 6px rgba(255, 255, 255, 0.85),
-    inset  3px  3px 6px rgba(90, 120, 175, 0.22);
+    inset  3px  3px 6px rgba(13, 39, 80, 0.22);
 }
 input[type="checkbox"]:focus-visible {
-  outline: 2px solid var(--color-neu-primary-strong);
+  outline: 2px solid #1E6B48;
   outline-offset: 2px;
   box-shadow:
     -3px -3px 7px rgba(255, 255, 255, 0.85),
-     3px  3px 7px rgba(90, 120, 175, 0.18) !important;
+     3px  3px 7px rgba(13, 39, 80, 0.18) !important;
 }
 input[type="checkbox"]:checked:focus-visible {
   box-shadow:
     inset -3px -3px 6px rgba(255, 255, 255, 0.85),
-    inset  3px  3px 6px rgba(90, 120, 175, 0.20) !important;
+    inset  3px  3px 6px rgba(13, 39, 80, 0.20) !important;
 }
 input[type="checkbox"]:disabled {
   cursor: not-allowed;
@@ -1389,16 +1336,16 @@ input[type="checkbox"]:disabled {
 .hero-card {
   position: relative;
   border-radius: 28px;
-  background: var(--color-neu-raised);
+  background: linear-gradient(180deg, #ffffff 0%, #f6f9f7 100%);
   border: 1.5px solid rgba(255, 255, 255, 0.98);
-  color: var(--color-neu-text);               /* slate-800: kontras 14.6:1 di putih */
+  color: #1e293b;               /* slate-800: kontras 14.6:1 di putih */
   overflow: hidden;
   /* Level 3 Elevation (Product UI Styleguide) - Murni Matte Clay tanpa noda lingkaran */
   box-shadow:
     0 4px 0 var(--clay-lip-card-raised),
-    14px 20px 36px -4px rgba(169, 196, 175, 0.24),
+    14px 20px 36px -4px rgba(160, 180, 200, 0.24),
     inset 5px 5px 10px rgba(255, 255, 255, 1),
-    inset -5px -5px 12px rgba(169, 196, 175, 0.15);
+    inset -5px -5px 12px rgba(160, 180, 200, 0.15);
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring);
@@ -1408,9 +1355,9 @@ input[type="checkbox"]:disabled {
   transform: translateY(-2px);
   box-shadow:
     0 5.5px 0 var(--clay-lip-card-raised),
-    16px 24px 42px -4px rgba(169, 196, 175, 0.28),
+    16px 24px 42px -4px rgba(160, 180, 200, 0.28),
     inset 5px 5px 10px rgba(255, 255, 255, 1),
-    inset -5px -5px 12px rgba(169, 196, 175, 0.16);
+    inset -5px -5px 12px rgba(160, 180, 200, 0.16);
 }
 
 .hero-primary { --clay-h: var(--clay-h-primary); }
@@ -1424,7 +1371,7 @@ input[type="checkbox"]:disabled {
 .card-3d-danger {
   position: relative;
   border-radius: 20px;
-  background-color: var(--color-neu-expense);
+  background-color: #b3261e;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
     0 10px 22px -12px rgba(140, 20, 20, 0.5);
@@ -1432,11 +1379,11 @@ input[type="checkbox"]:disabled {
 }
 
 /* ===== UTILITY ===== */
-.bg-surfaceContainerLowest { background-color: var(--color-neu-raised); }
-.bg-surfaceContainerLow { background-color: var(--color-neu-raised); }
+.bg-surfaceContainerLowest { background-color: #ffffff; }
+.bg-surfaceContainerLow { background-color: #f8faf9; }
 /* CATATAN: JANGAN tambahkan override `.text-textSecondary` di sini.
-   Token `--color-textSecondary` di @theme (var(--color-neu-muted), kontras 7.58:1) sudah
-   menghasilkan utility ini secara otomatis. Override manual dengan var(--color-neu-muted)
+   Token `--color-textSecondary` di @theme (#475569, kontras 7.58:1) sudah
+   menghasilkan utility ini secara otomatis. Override manual dengan #64748b
    (slate-500, 4.76:1) PERNAH ada di sini dan membuat 61 elemen kembali pucat
    tanpa disadari — persis gejala "teks putih/pudar di atas putih". */
 .hide-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
@@ -1446,16 +1393,16 @@ input[type="checkbox"]:disabled {
 .clay-input {
   border-radius: var(--clay-r-input) !important;
   border-color: transparent !important;
-  background: var(--color-neu-raised) !important;
+  background: #ebf0ec !important;
   box-shadow:
-    inset 3px 3px 6px rgba(169, 196, 175, 0.24),
+    inset 3px 3px 6px rgba(0, 0, 0, 0.10),
     inset -2px -2px 5px rgba(255, 255, 255, 0.95);
   transition: box-shadow var(--motion-dur-fast) var(--motion-ease-spring), background-color var(--motion-dur-fast) var(--motion-ease-spring);
 }
 .clay-input:focus {
-  background: var(--color-neu-raised) !important;
+  background: #ffffff !important;
   box-shadow:
-    inset 1.5px 1.5px 3px rgba(169, 196, 175, 0.14),
+    inset 1.5px 1.5px 3px rgba(0, 0, 0, 0.06),
     inset -1.5px -1.5px 3px rgba(255, 255, 255, 0.90),
     var(--clay-focus-ring) !important;
 }
@@ -1486,7 +1433,7 @@ input[type="checkbox"]:disabled {
   }
 }
 .clay-date-picker-field::placeholder { color: inherit; opacity: 0.55; }
-.clay-date-picker-field--accent { color: var(--color-neu-income); font-weight: 700; }
+.clay-date-picker-field--accent { color: #1E6B48; font-weight: 700; }
 
 /* ===== DROPDOWN / COMBOBOX CLAY (popup custom) ===== */
 .clay-select-trigger {
@@ -1515,13 +1462,13 @@ input[type="checkbox"]:disabled {
   touch-action: pan-y !important;
   overscroll-behavior: contain !important;
   border-radius: var(--clay-r-input);
-  background: var(--color-neu-raised);
+  background: #f7faf8;
   border: 1px solid rgba(255, 255, 255, 0.85);
   padding: 6px;
   scroll-padding-block: 6px;
   box-shadow:
     0 6px 0 var(--clay-lip-card-raised),
-    0 20px 40px -8px rgba(169, 196, 175, 0.34),
+    0 20px 40px -8px rgba(0, 0, 0, 0.14),
     inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.95);
   transform-origin: top center;
   animation: clayDropdownIn var(--motion-dur-fast) var(--motion-ease-spring) both;
@@ -1546,7 +1493,7 @@ input[type="checkbox"]:disabled {
   border-radius: calc(var(--clay-r-input) - 6px);
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--color-neu-text);
+  color: #334155;
   cursor: pointer;
   transition:
     transform var(--motion-dur-instant) var(--motion-ease-spring),
@@ -1565,21 +1512,21 @@ input[type="checkbox"]:disabled {
 }
 .clay-select-option.is-highlighted {
   background: rgba(var(--clay-h-primary), 0.14);
-  color: var(--color-neu-income);
+  color: #1E6B48;
 }
 .clay-select-option.is-selected {
-  background: var(--color-neu-primary-soft);
-  color: var(--color-neu-income);
+  background: #d8f3dc;
+  color: #1E6B48;
   font-weight: 700;
 }
 .clay-select-option.is-empty {
-  color: var(--color-neu-faint);
+  color: #94a3b8;
   cursor: default;
   font-style: italic;
 }
 .clay-select-option.is-empty:hover { background: transparent; }
 .clay-select-option.is-disabled {
-  color: var(--color-neu-faint);
+  color: #94a3b8;
   cursor: not-allowed;
   font-weight: 500;
   opacity: 0.55;
@@ -1590,7 +1537,7 @@ input[type="checkbox"]:disabled {
   margin-top: 1px;
   font-size: 0.6875rem;
   font-weight: 500;
-  color: var(--color-neu-muted);
+  color: #64748b;
   overflow-wrap: anywhere;
 }
 .clay-select-option.is-selected .clay-select-sublabel { color: inherit; opacity: 0.75; }
@@ -1610,7 +1557,7 @@ input[type="checkbox"]:disabled {
     transform: translateY(-2px);
     box-shadow:
       0 5.5px 0 var(--clay-lip-card),
-      0 16px 32px -4px rgba(169, 196, 175, 0.19),
+      0 16px 32px -4px rgba(0, 0, 0, 0.08),
       inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.98);
   }
 }
@@ -1619,8 +1566,8 @@ input[type="checkbox"]:disabled {
   background-color: rgba(var(--clay-h), 0.08) !important;
   box-shadow:
     0 1px 0 var(--clay-lip-card),
-    0 4px 10px rgba(169, 196, 175, 0.12),
-    inset 0 1px 2px rgba(169, 196, 175, 0.19);
+    0 4px 10px rgba(0, 0, 0, 0.05),
+    inset 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 .tx-card-revealed {
   box-shadow:
@@ -1631,7 +1578,7 @@ input[type="checkbox"]:disabled {
 
 /* Penanda khusus pembayaran utang/cicilan di daftar transaksi */
 .tx-card-utang {
-  background: var(--color-neu-raised);
+  background: linear-gradient(135deg, #ffffff 0%, #fff7ed 100%);
   border-color: rgba(249, 115, 22, 0.35);
   box-shadow:
     0 3.5px 0 rgba(249, 115, 22, 0.25),
@@ -1644,8 +1591,8 @@ input[type="checkbox"]:disabled {
   align-items: center;
   padding: 1px 7px;
   border-radius: 999px;
-  background: var(--color-neu-tukar-soft);
-  color: var(--color-neu-tukar);
+  background: linear-gradient(135deg, #9a3412, #c2410c);
+  color: #fff;
   font-size: 9px;
   line-height: 1.5;
   font-weight: 800;
@@ -1657,72 +1604,65 @@ input[type="checkbox"]:disabled {
 
 /* ===== INVESTASI — NEUMORPHISM + BEIGE EMAS COLOR HUNT (Boss 13 Des 2026) =====
    Palet pilihan Boss: colorhunt.co/palette/a79277d1bb9eead8c0fff2e1
-   var(--color-neu-invest-mid) var(--color-neu-invest-mid) var(--color-neu-invest-soft) var(--color-neu-invest-soft) — gradasi terang-gelap palet itu
+   #A79277 #D1BB9E #EAD8C0 #FFF2E1 — gradasi terang-gelap palet itu
    di koin/chip/tab, kilau near-white swipe pelan (mati saat
-   prefers-reduced-motion). Teks tetap emas tua var(--color-neu-invest) (AA di ujung
-   tergelap chip var(--color-neu-invest-mid) = 4,67:1); beige pudar tidak pernah jadi teks.
+   prefers-reduced-motion). Teks tetap emas tua #713F12 (AA di ujung
+   tergelap chip #D1BB9E = 4,67:1); beige pudar tidak pernah jadi teks.
    Satu gaya final; eksplorasi varian a/b/c + gaya 1/2/3 dihapus.
    Permukaan/bayangan/radius kartu TIDAK ditimpa di sini — kartu memakai
    token existing apa adanya, persis kartu lain: tema neumorphism latar
-   var(--color-neu-bg) sewarna kanvas, raised -8px -8px 20px rgba(255,255,255,.75) +
-   8px 8px 20px rgba(169, 196, 175, 0.38) (.tx-card-item/.neu-card), radius
+   #E5E5E5 sewarna kanvas, raised -8px -8px 20px rgba(255,255,255,.75) +
+   8px 8px 20px rgba(0,0,0,.16) (.tx-card-item/.neu-card), radius
    --clay-r-card (26px); ubin ikon -3/-3/7 .80 + 3/3/7 .14
    (.clay-icon-tile); chip pil -4/-4/10 .80 + 4/4/10 .14 (.clay-chip);
-   cekung inset -3/-3/6 .85 + inset 3/3/6 rgba(90,120,175,.18) (chip
-   aktif) dan inset -3/-3/7 .85 + inset 3/3/7 rgba(90,120,175,.14)
+   cekung inset -3/-3/6 .85 + inset 3/3/6 rgba(13,39,80,.18) (chip
+   aktif) dan inset -3/-3/7 .85 + inset 3/3/7 rgba(13,39,80,.14)
    (.neu-inset, kartu aset).
    Pembeda hanya aksen emas tua varian A yang disetujui Boss
-   (var(--color-neu-invest)→var(--color-neu-invest), tint var(--color-neu-warning-soft), garis var(--color-neu-invest-mid); tukar tembaga
-   var(--color-neu-tukar)→var(--color-neu-tukar), tint var(--color-neu-tukar-soft)): ikon koin emas di lingkaran
+   (#713F12→#854D0E, tint #FEF9C3, garis #E7C873; tukar tembaga
+   #7C2D12→#9A3412, tint #FFEDD5): ikon koin emas di lingkaran
    cekung + chip kecil BELI/JUAL/TUKAR inline + nominal emas/tembaga.
    Struktur+tinggi baris persis baris biasa (judul/subjudul satu
    baris truncate); TANPA garis aksen kiri, TANPA chip baris sendiri
    (rombak Boss 13 Des 2026). Nominal modal tanpa +/-, hijau/merah
-   hanya untung/rugi/fee. Kontras teks di var(--color-neu-bg) terukur: emas tua
-   6,88:1, tembaga 7,44:1, hijau var(--color-neu-income) 5,13:1, merah var(--color-neu-expense)
+   hanya untung/rugi/fee. Kontras teks di #E5E5E5 terukur: emas tua
+   6,88:1, tembaga 7,44:1, hijau #1E6B48 5,13:1, merah #A92E2E
    5,35:1 (AA). */
 :root {
-  --inv: var(--color-neu-invest); --inv2: var(--color-neu-invest); --inv-tint: var(--color-neu-warning-soft); --inv-garis: var(--color-neu-invest-mid);
-  --inv-tukar: var(--color-neu-tukar); --inv-tukar2: var(--color-neu-tukar); --inv-tukar-tint: var(--color-neu-tukar-soft);
+  --inv: #713F12; --inv2: #854D0E; --inv-tint: #FEF9C3; --inv-garis: #E7C873;
+  --inv-tukar: #7C2D12; --inv-tukar2: #9A3412; --inv-tukar-tint: #FFEDD5;
 }
 /* Pendaran tekan/revealed ikut hue emas/tembaga, bukan violet/teal. */
 .tx-card-investasi { --clay-h: 113, 63, 18; }
 .tx-card-tukar { --clay-h: 124, 45, 18; }
-/* Ubin ikon koin neumorphism sejati (koreksi Boss 13 Des 2026):
-   TANPA border/cincin tegas. Permukaan menyatu kartu var(--color-neu-bg), beige
-   Color Hunt hanya semburat radial halus di tengah yang memudar ke
-   tepi; bentuk dibaca dari shadow TIMBUL persis ubin ikon biasa
-   (-3/-3/7 putih .80 + 3/3/7 hitam .14) + inset highlight sangat
-   lembut. !important karena aturan ubin neumorphism di bawah
-   memakai !important. */
+/* Ubin ikon koin: lingkaran CEKUNG (token neu-inset existing persis:
+   inset -3/-3/7 .85 + inset 3/3/7 rgba(13,39,80,.14)) + cincin emas
+   tipis 1.5px. !important karena aturan ubin neumorphism di bawah
+   memakai !important (tokennya disalin persis). */
 div.tx-card-investasi .clay-icon-tile, div.tx-card-tukar .clay-icon-tile {
   position: relative; overflow: hidden; isolation: isolate;
   border-radius: 999px; clip-path: none; color: var(--inv);
-  border: none !important;
-  background-color: var(--color-neu-bg);
-  background-image: var(--color-neu-invest-soft) !important;
+  background-color: #EAD8C0;
+  background-image: linear-gradient(135deg, #A79277 0%, #FFF2E1 32%, #EAD8C0 55%, #D1BB9E 78%, #A79277 100%) !important;
   box-shadow:
-    -3px -3px 7px rgba(255, 255, 255, 0.80),
-     3px  3px 7px rgba(169, 196, 175, 0.34),
-    inset 1px 1px 2px rgba(255, 255, 255, 0.55),
-    inset -1px -1px 3px rgba(167, 146, 119, 0.35) !important;
+    inset 0 0 0 1.5px #A79277,
+    inset -3px -3px 7px rgba(255, 255, 255, 0.85),
+    inset  3px  3px 7px rgba(13, 39, 80, 0.14) !important;
 }
 div.tx-card-tukar .clay-icon-tile {
-  color: var(--inv-tukar); border: none !important;
-  background-color: var(--color-neu-bg);
-  background-image: var(--color-neu-tukar-soft) !important;
+  color: var(--inv-tukar); background-color: #C96F4A;
+  background-image: linear-gradient(135deg, #9A3412 0%, #FFEDD5 34%, #E8A87C 58%, #C96F4A 100%) !important;
   box-shadow:
-    -3px -3px 7px rgba(255, 255, 255, 0.80),
-     3px  3px 7px rgba(169, 196, 175, 0.34),
-    inset 1px 1px 2px rgba(255, 255, 255, 0.55),
-    inset -1px -1px 3px rgba(154, 52, 18, 0.28) !important;
+    inset 0 0 0 1.5px #9A3412,
+    inset -3px -3px 7px rgba(255, 255, 255, 0.85),
+    inset  3px  3px 7px rgba(13, 39, 80, 0.14) !important;
 }
 /* Kilau swipe near-white melintasi koin (referensi: shimmer swipe),
    pelan + jeda panjang; ikon tetap di atas kilau. */
 div.tx-card-investasi .clay-icon-tile::after, div.tx-card-tukar .clay-icon-tile::after,
 html .inv-panel .inv-aset-ikon::after, html [data-ringkasan-investasi] .inv-ringkasan-ikon::after {
   content: ""; position: absolute; inset: -20% -60%; z-index: 0; pointer-events: none;
-  
+  background: linear-gradient(105deg, transparent 42%, rgba(255,255,240,0.85) 50%, transparent 58%);
   transform: translateX(-70%);
   animation: inv-shimmer 5.5s ease-in-out infinite;
 }
@@ -1736,43 +1676,42 @@ html .inv-panel .inv-aset-ikon > *, html [data-ringkasan-investasi] .inv-ringkas
 }
 @media (prefers-reduced-motion: reduce) {
   div.tx-card-investasi .clay-icon-tile::after, div.tx-card-tukar .clay-icon-tile::after,
-  html .inv-panel .inv-aset-ikon::after, html [data-ringkasan-investasi] .inv-ringkasan-ikon::after {
-    animation: none !important;
-  }
+  html .inv-panel .inv-aset-ikon::after, html [data-ringkasan-investasi] .inv-ringkasan-ikon::after,
+  html .inv-panel .inv-cta { animation: none !important; }
 }
 /* Chip kecil BELI/JUAL/TUKAR/FEE/UNTUNG/RUGI inline di subjudul:
    pil neumorphic sewarna kanvas, beli/tukar timbul, jual cekung. */
 .tx-badge-investasi, .tx-badge-tukar {
   display: inline-flex; align-items: center; gap: 3px;
   padding: 1px 7px; border-radius: 999px;
-  /* Gradasi beige Color Hunt; ujung tergelap var(--color-neu-invest-mid) vs teks var(--color-neu-invest) = 4,67:1 AA. */
-  background: var(--color-neu-invest-soft);
+  /* Gradasi beige Color Hunt; ujung tergelap #D1BB9E vs teks #713F12 = 4,67:1 AA. */
+  background: linear-gradient(120deg, #FFF2E1, #EAD8C0 45%, #D1BB9E);
   color: var(--inv);
   font-size: 9px; line-height: 1.5; font-weight: 800;
   letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
   box-shadow:
     -4px -4px 10px rgba(255, 255, 255, 0.80),
-     4px  4px 10px rgba(169, 196, 175, 0.34);
+     4px  4px 10px rgba(0, 0, 0, 0.14);
 }
 .tx-badge-tukar {
   color: var(--inv-tukar);
-  /* Tembaga: ujung tergelap var(--color-neu-tukar-mid) vs var(--color-neu-tukar) = 4,61:1 AA. */
-  background: var(--color-neu-tukar-soft);
+  /* Tembaga: ujung tergelap #E8A87C vs #7C2D12 = 4,61:1 AA. */
+  background: linear-gradient(120deg, #FFEDD5, #F5C6A5 45%, #E8A87C);
 }
 .tx-badge-jual {
   box-shadow:
     inset -3px -3px 6px rgba(255, 255, 255, 0.85),
-    inset  3px  3px 6px rgba(90, 120, 175, 0.18);
+    inset  3px  3px 6px rgba(13, 39, 80, 0.18);
 }
-.tx-badge-fee, .tx-badge-hasil-rugi { color: var(--color-neu-expense); }
-.tx-badge-hasil-untung { color: var(--color-neu-income); }
+.tx-badge-fee, .tx-badge-hasil-rugi { color: #A92E2E; }
+.tx-badge-hasil-untung { color: #1E6B48; }
 /* Nominal modal (tanpa +/-) emas tua / tembaga. */
 .inv-nominal { color: var(--inv); }
 .inv-nominal-tukar { color: var(--inv-tukar); }
 /* Tab keempat: teks+ikon emas tua saat aktif. */
 [data-theme] .clay-segment-item[data-subtab="investasi"].is-active {
   color: var(--inv) !important;
-  background-image: var(--color-neu-invest-soft) !important;
+  background-image: linear-gradient(120deg, #FFF2E1, #EAD8C0 45%, #D1BB9E) !important;
 }
 /* Empat sub-tab SEBARIS kompak (Rekening/Anggaran/Kategori/Investasi),
    bukan grid 2x2: label 11px + ikon 15px di layar sempit, label
@@ -1791,43 +1730,59 @@ html .inv-panel .inv-aset-ikon > *, html [data-ringkasan-investasi] .inv-ringkas
     font-size: 16px; flex-shrink: 0;
   }
 }
-/* Label tab nonaktif digelapkan ke slate-600 (6,02:1 di var(--color-neu-bg), AA);
-   token segmented existing var(--color-neu-muted) hanya 3,78:1 untuk teks 11px. */
+/* Label tab nonaktif digelapkan ke slate-600 (6,02:1 di #E5E5E5, AA);
+   token segmented existing #64748B hanya 3,78:1 untuk teks 11px. */
 [data-theme="neumorphism"] .clay-segmented-track.subtab-4 .clay-segment-item:not(.is-active) {
-  color: var(--color-neu-muted) !important;
+  color: #475569 !important;
 }
 [data-theme="neumorphism"] .clay-segmented-track.subtab-4 .clay-segment-item.is-active {
   box-shadow:
     -4px -4px 10px rgba(255, 255, 255, 0.80),
-     4px  4px 10px rgba(169, 196, 175, 0.34) !important;
+     4px  4px 10px rgba(0, 0, 0, 0.14) !important;
 }
 /* Halaman Investasi + ringkasan Rekening: panel/kartu aset/ringkasan
    memakai neu-card/neu-inset existing; aksen emas di ikon, tautan,
-   chip beli-lagi. CTA memakai solid-primary existing app
-   (ponytail reuse, koreksi Boss 13 Des 2026) — tanpa gaya CTA sendiri. */
+   chip beli-lagi, dan CTA solid (pola tombol solid existing:
+   -5/-5/12 .70 + 6/6/14 hue .38, teks tint di emas tua 8,07:1). */
 html .inv-panel .inv-panel-ikon { color: var(--inv) !important; }
 html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-ikon {
   position: relative; overflow: hidden; isolation: isolate;
-  color: var(--inv); border: none !important;
-  background-color: var(--color-neu-bg);
-  background-image: var(--color-neu-invest-soft) !important;
+  color: var(--inv); background-color: #EAD8C0;
+  background-image: linear-gradient(135deg, #A79277 0%, #FFF2E1 32%, #EAD8C0 55%, #D1BB9E 78%, #A79277 100%) !important;
   box-shadow:
-    -3px -3px 7px rgba(255, 255, 255, 0.80),
-     3px  3px 7px rgba(169, 196, 175, 0.34),
-    inset 1px 1px 2px rgba(255, 255, 255, 0.55),
-    inset -1px -1px 3px rgba(167, 146, 119, 0.35) !important;
+    inset 0 0 0 1.5px #A79277,
+    inset -3px -3px 7px rgba(255, 255, 255, 0.85),
+    inset  3px  3px 7px rgba(13, 39, 80, 0.14) !important;
 }
 .inv-ringkasan-tautan { color: var(--inv) !important; }
 .inv-panel .clay-chip.clay-key-blue { color: var(--inv) !important; }
+html .inv-panel .inv-cta {
+  background-color: var(--inv) !important;
+  /* Emas gelap metalik: tengah #854D0E vs teks tint 6,38:1 AA;
+     lapisan kilau near-white menyapu pelan di atasnya. */
+  background-image:
+    linear-gradient(105deg, transparent 42%, rgba(255,255,240,0.28) 50%, transparent 58%),
+    linear-gradient(120deg, #713F12, #854D0E 45%, #713F12 72%, #713F12) !important;
+  background-size: 220% 100%, 100% 100% !important;
+  animation: inv-cta-shimmer 5.5s ease-in-out infinite;
+  color: var(--inv-tint) !important;
+  box-shadow:
+    -5px -5px 12px rgba(255, 255, 255, 0.70),
+     6px  6px 14px rgba(113, 63, 18, 0.38) !important;
+}
 
+@keyframes inv-cta-shimmer {
+  0%, 55% { background-position: 130% 0, 0 0; }
+  85%, 100% { background-position: -30% 0, 0 0; }
+}
 
 /* ===== MODE SELEKSI HAPUS MASSAL ===== */
 .bulk-selectable { border: 2px solid transparent; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
 .bulk-selectable.bulk-selected {
-  border-color: var(--color-neu-income);
-  box-shadow: 0 0 0 3px rgba(11, 110, 62, 0.18);
+  border-color: #1E6B48;
+  box-shadow: 0 0 0 3px rgba(30, 107, 72, 0.18);
 }
-.bulk-selectable.bulk-selected .bulk-check { border-color: var(--color-neu-income); background-color: var(--color-neu-income); }
+.bulk-selectable.bulk-selected .bulk-check { border-color: #1E6B48; background-color: #1E6B48; }
 .bulk-check .material-symbols-outlined { display: none; }
 .bulk-selectable.bulk-selected .bulk-check .material-symbols-outlined { display: inline-block; }
 
@@ -1850,7 +1805,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 .delete-btn-action:active {
   transform: scale(0.88);
   box-shadow:
-    inset 3px 3px 8px rgba(169, 196, 175, 1),
+    inset 3px 3px 8px rgba(0, 0, 0, 0.45),
     inset -3px -3px 8px rgba(255, 255, 255, 0.3);
 }
 
@@ -1868,7 +1823,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   box-shadow:
     3px 3px 8px rgba(var(--clay-h), 0.18),
     -3px -3px 8px rgba(255, 255, 255, 0.6),
-    inset 0 0 0 rgba(169, 196, 175, 0.0),
+    inset 0 0 0 rgba(0, 0, 0, 0),
     inset 0 0 0 rgba(255, 255, 255, 0) !important;
   border: none !important;
   transition:
@@ -1882,7 +1837,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     box-shadow:
       4px 4px 10px rgba(var(--clay-h), 0.24),
       -4px -4px 10px rgba(255, 255, 255, 0.85),
-      inset 0 0 0 rgba(169, 196, 175, 0.0),
+      inset 0 0 0 rgba(0, 0, 0, 0),
       inset 0 0 0 rgba(255, 255, 255, 0) !important;
   }
 }
@@ -1891,7 +1846,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   box-shadow:
     0 0 0 rgba(var(--clay-h), 0),
     0 0 0 rgba(255, 255, 255, 0),
-    inset 2px 2px 6px rgba(169, 196, 175, 0.48),
+    inset 2px 2px 6px rgba(0, 0, 0, 0.2),
     inset -2px -2px 6px rgba(255, 255, 255, 0.3) !important;
 }
 .clay-pagination-arrow:disabled { opacity: 0.35; pointer-events: none; }
@@ -1900,7 +1855,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 .riwayat-dot-spinner {
   --uib-size: 44px;
   --uib-speed: 0.9s;
-  --uib-color: rgba(11, 110, 62, 0.55);
+  --uib-color: rgba(45, 106, 79, 0.55);
   position: relative;
   display: flex;
   align-items: center;
@@ -1953,31 +1908,31 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 .flatpickr-day.selected.startRange,
 .flatpickr-day.startRange.startRange,
 .flatpickr-day.endRange.endRange {
-  background: var(--color-neu-income);
-  border-color: var(--color-neu-income);
-  color: var(--color-neu-raised);
+  background: #1E6B48;
+  border-color: #1E6B48;
+  color: #fff;
 }
 .flatpickr-day.inRange,
 .flatpickr-day.prevMonthDay.inRange,
 .flatpickr-day.nextMonthDay.inRange {
-  background: var(--color-neu-primary-soft);
-  border-color: var(--color-neu-primary-soft);
-  box-shadow: -5px 0 0 var(--color-neu-primary-soft), 5px 0 0 var(--color-neu-primary-soft);
+  background: #d8f3dc;
+  border-color: #d8f3dc;
+  box-shadow: -5px 0 0 #d8f3dc, 5px 0 0 #d8f3dc;
 }
-.flatpickr-day.today { border-color: var(--color-neu-income); }
+.flatpickr-day.today { border-color: #1E6B48; }
 .flatpickr-day.today:hover,
 .flatpickr-day.today:focus {
-  background: var(--color-neu-income);
-  border-color: var(--color-neu-income);
-  color: var(--color-neu-raised);
+  background: #1E6B48;
+  border-color: #1E6B48;
+  color: #fff;
 }
 .flatpickr-day:hover,
 .flatpickr-day:focus {
-  background: var(--color-neu-primary-soft);
-  border-color: var(--color-neu-primary-soft);
+  background: #d8f3dc;
+  border-color: #d8f3dc;
 }
 /* C01: hari di kalender flatpickr juga butuh indikator fokus yang terlihat. */
-.flatpickr-day:focus { outline: 2px solid var(--color-neu-primary-strong); outline-offset: 1px; box-shadow: none; }
+.flatpickr-day:focus { outline: 2px solid #1E6B48; outline-offset: 1px; box-shadow: none; }
 .flatpickr-months .flatpickr-prev-month:hover svg,
 .flatpickr-months .flatpickr-next-month:hover svg { fill: var(--color-primary); }
 
@@ -2208,15 +2163,15 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 @keyframes cardJustAddedGlow {
   0% {
     box-shadow:
-      0 0 0 2px rgba(111, 181, 140, 0.55),
+      0 0 0 2px rgba(54, 174, 124, 0.55),
       -8px -8px 20px rgba(255, 255, 255, 0.85),
-       8px  8px 20px rgba(111, 181, 140, 0.25);
+       8px  8px 20px rgba(54, 174, 124, 0.25);
   }
   100% {
     box-shadow:
-      0 0 0 0 rgba(111, 181, 140, 0),
+      0 0 0 0 rgba(54, 174, 124, 0),
       -8px -8px 20px rgba(255, 255, 255, 0.75),
-       8px  8px 20px rgba(169, 196, 175, 0.38);
+       8px  8px 20px rgba(0, 0, 0, 0.16);
   }
 }
 
@@ -2241,12 +2196,17 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   bottom: -14px;
   height: 14px;
   pointer-events: none;
-  background: var(--color-neu-bg);
+  background: linear-gradient(to bottom, var(--clay-bg, #E5E5E5) 0%, rgba(229, 229, 229, 0) 100%);
 }
 
 /* Neumorphic shimmer skeleton */
 .neu-skeleton-shimmer {
-  background: var(--color-neu-bg);
+  background: linear-gradient(
+    90deg,
+    rgba(203, 213, 225, 0.35) 25%,
+    rgba(255, 255, 255, 0.72) 50%,
+    rgba(203, 213, 225, 0.35) 75%
+  );
   background-size: 200% 100%;
   animation: neuShimmer 1.4s ease-in-out infinite;
 }
@@ -2277,8 +2237,8 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
    --------------------------------------------------------------- */
 .clay-chip-primary {
   border-radius: var(--clay-r-chip);
-  background-color: var(--color-neu-income);            /* primary solid: putih di atasnya = 6.39:1 */
-  color: var(--color-neu-raised);
+  background-color: #2d6a4f;            /* primary solid: putih di atasnya = 6.39:1 */
+  color: #ffffff;
   --clay-h: var(--clay-h-primary);
   box-shadow:
     3px 3px 9px rgba(var(--clay-h), 0.32),
@@ -2286,7 +2246,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 .clay-chip-primary:hover {
-  background-color: var(--color-neu-income);
+  background-color: #35795a;
   transform: translateY(-1px);
   box-shadow:
     4px 4px 12px rgba(var(--clay-h), 0.36),
@@ -2295,7 +2255,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 .clay-chip-primary:active {
   transform: scale(0.96) translateY(0);
   box-shadow:
-    inset 2px 2px 6px rgba(169, 196, 175, 0.53),
+    inset 2px 2px 6px rgba(0, 0, 0, 0.22),
     inset -2px -2px 6px rgba(255, 255, 255, 0.32);
 }
 
@@ -2318,19 +2278,19 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 
 /* Tombol solid (3D Extruded Shelf) */
 .clay-btn.solid-primary {
-  background-color: var(--color-neu-income);
-  /* A01: stop atas lama var(--color-neu-primary-mid) (3,83:1) gagal AA — ganti var(--color-neu-income) (5,21:1). */
-  background-image: var(--color-neu-income);
-  color: var(--color-neu-raised);
+  background-color: #2d6a4f;
+  /* A01: stop atas lama #40916c (3,83:1) gagal AA — ganti #35795a (5,21:1). */
+  background-image: linear-gradient(180deg, #35795a 0%, #2d6a4f 60%, #1b4332 100%);
+  color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow:
     0 4px 0 var(--clay-lip-btn-primary),
     0 8px 18px rgba(var(--clay-h-primary), 0.32),
     inset 0 1.5px 1.5px rgba(255, 255, 255, 0.35),
-    inset 0 -1.5px 2px rgba(169, 196, 175, 0.6);
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.25);
 }
 .clay-btn.solid-primary:hover {
-  background-color: var(--color-neu-income);
+  background-color: #35795a;
   transform: translateY(-1px);
   box-shadow:
     0 5px 0 var(--clay-lip-btn-primary),
@@ -2342,23 +2302,23 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   box-shadow:
     0 1px 0 var(--clay-lip-btn-primary),
     0 2px 5px rgba(var(--clay-h-primary), 0.24),
-    inset 0 2px 4px rgba(169, 196, 175, 0.84);
+    inset 0 2px 4px rgba(0, 0, 0, 0.35);
 }
 
 .clay-btn.solid-danger {
   /* A01: gradien lama gagal AA (lihat .clay-btn-danger). */
-  background-color: var(--color-neu-expense);
-  background-image: var(--color-neu-expense);
-  color: var(--color-neu-raised);
+  background-color: #A92E2E;
+  background-image: linear-gradient(180deg, #C73838 0%, #A92E2E 60%, #8F1D1D 100%);
+  color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow:
     0 4px 0 var(--clay-lip-btn-danger),
     0 8px 18px rgba(var(--clay-h-danger), 0.32),
     inset 0 1.5px 1.5px rgba(255, 255, 255, 0.35),
-    inset 0 -1.5px 2px rgba(169, 196, 175, 0.6);
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.25);
 }
 .clay-btn.solid-danger:hover {
-  background-color: var(--color-neu-expense);
+  background-color: #A92E2E;
   transform: translateY(-1px);
   box-shadow:
     0 5px 0 var(--clay-lip-btn-danger),
@@ -2370,23 +2330,23 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   box-shadow:
     0 1px 0 var(--clay-lip-btn-danger),
     0 2px 5px rgba(var(--clay-h-danger), 0.24),
-    inset 0 2px 4px rgba(169, 196, 175, 0.84);
+    inset 0 2px 4px rgba(0, 0, 0, 0.35);
 }
 
 .clay-btn.solid-blue {
-  background-color: var(--color-neu-info);
-  /* A01: stop atas lama var(--color-neu-info-mid) (3,02:1) gagal AA — ganti var(--color-neu-info) (5,26:1). */
-  background-image: var(--color-neu-info);
-  color: var(--color-neu-raised);
+  background-color: #187498;
+  /* A01: stop atas lama #4B9EBF (3,02:1) gagal AA — ganti #187498 (5,26:1). */
+  background-image: linear-gradient(180deg, #187498 0%, #14617F 60%, #125773 100%);
+  color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow:
     0 4px 0 var(--clay-lip-btn-blue),
     0 8px 18px rgba(var(--clay-h-blue), 0.32),
     inset 0 1.5px 1.5px rgba(255, 255, 255, 0.35),
-    inset 0 -1.5px 2px rgba(169, 196, 175, 0.6);
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.25);
 }
 .clay-btn.solid-blue:hover {
-  background-color: var(--color-neu-info);
+  background-color: #187498;
   transform: translateY(-1px);
   box-shadow:
     0 5px 0 var(--clay-lip-btn-blue),
@@ -2398,100 +2358,100 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   box-shadow:
     0 1px 0 var(--clay-lip-btn-blue),
     0 2px 5px rgba(var(--clay-h-blue), 0.24),
-    inset 0 2px 4px rgba(169, 196, 175, 0.84);
+    inset 0 2px 4px rgba(0, 0, 0, 0.35);
 }
 
 /* Kartu solid (untuk panel ringkasan) */
 .clay-card.solid-primary {
-  background-color: var(--color-neu-income);
-  background-image: var(--color-neu-income);
-  color: var(--color-neu-raised);
+  background-color: #2d6a4f;
+  background-image: linear-gradient(145deg, #35795a 0%, #2d6a4f 60%, #1b4332 100%);
+  color: #ffffff;
   --clay-r: 8px;
   --clay-blur: 18px;
   box-shadow:
     var(--clay-r) var(--clay-r) var(--clay-blur) rgba(var(--clay-h), 0.32),
     inset calc(var(--clay-r) * -0.7) calc(var(--clay-r) * -0.7) var(--clay-blur)
-      rgba(169, 196, 175, 0.58),
+      rgba(0, 0, 0, 0.24),
     inset calc(var(--clay-r) * 0.5) calc(var(--clay-r) * 0.5) var(--clay-blur)
       rgba(255, 255, 255, 0.24);
 }
 .clay-card.solid-danger {
-  background-color: var(--color-neu-expense);
-  background-image: var(--color-neu-expense);
-  color: var(--color-neu-raised);
+  background-color: #b3261e;
+  background-image: linear-gradient(145deg, #d94a42 0%, #b3261e 60%, #8c1d18 100%);
+  color: #ffffff;
   --clay-r: 8px;
   --clay-blur: 18px;
   box-shadow:
     var(--clay-r) var(--clay-r) var(--clay-blur) rgba(var(--clay-h), 0.32),
     inset calc(var(--clay-r) * -0.7) calc(var(--clay-r) * -0.7) var(--clay-blur)
-      rgba(169, 196, 175, 0.62),
+      rgba(0, 0, 0, 0.26),
     inset calc(var(--clay-r) * 0.5) calc(var(--clay-r) * 0.5) var(--clay-blur)
       rgba(255, 255, 255, 0.22);
 }
 .clay-card.solid-blue {
-  background-color: var(--color-neu-info);
-  background-image: var(--color-neu-info);
-  color: var(--color-neu-raised);
+  background-color: #187498;
+  background-image: linear-gradient(145deg, #187498 0%, #14617F 60%, #125773 100%);
+  color: #ffffff;
   --clay-r: 8px;
   --clay-blur: 18px;
   box-shadow:
     var(--clay-r) var(--clay-r) var(--clay-blur) rgba(var(--clay-h), 0.32),
     inset calc(var(--clay-r) * -0.7) calc(var(--clay-r) * -0.7) var(--clay-blur)
-      rgba(169, 196, 175, 0.62),
+      rgba(0, 0, 0, 0.26),
     inset calc(var(--clay-r) * 0.5) calc(var(--clay-r) * 0.5) var(--clay-blur)
       rgba(255, 255, 255, 0.24);
 }
 .clay-card.solid-green {
-  background-color: var(--color-neu-income);
-  background-image: var(--color-neu-income);
-  color: var(--color-neu-raised);
+  background-color: #2d6a4f;
+  background-image: linear-gradient(145deg, #35795a 0%, #2d6a4f 60%, #1b4332 100%);
+  color: #ffffff;
   --clay-r: 8px;
   --clay-blur: 18px;
   box-shadow:
     var(--clay-r) var(--clay-r) var(--clay-blur) rgba(var(--clay-h), 0.32),
     inset calc(var(--clay-r) * -0.7) calc(var(--clay-r) * -0.7) var(--clay-blur)
-      rgba(169, 196, 175, 0.53),
+      rgba(0, 0, 0, 0.22),
     inset calc(var(--clay-r) * 0.5) calc(var(--clay-r) * 0.5) var(--clay-blur)
       rgba(255, 255, 255, 0.26);
 }
 
 /* Icon tile solid */
 .clay-icon-tile.solid-primary {
-  background-color: var(--color-neu-income);
-  background-image: var(--color-neu-income);
-  color: var(--color-neu-raised);
+  background-color: #2d6a4f;
+  background-image: linear-gradient(145deg, #35795a 0%, #2d6a4f 100%);
+  color: #ffffff;
   --clay-r: 5px;
   --clay-blur: 12px;
   box-shadow:
     var(--clay-r) var(--clay-r) var(--clay-blur) rgba(var(--clay-h), 0.32),
     inset calc(var(--clay-r) * -0.7) calc(var(--clay-r) * -0.7) var(--clay-blur)
-      rgba(169, 196, 175, 0.48),
+      rgba(0, 0, 0, 0.20),
     inset calc(var(--clay-r) * 0.5) calc(var(--clay-r) * 0.5) var(--clay-blur)
       rgba(255, 255, 255, 0.28);
 }
 .clay-icon-tile.solid-blue {
-  background-color: var(--color-neu-info);
-  background-image: var(--color-neu-info);
-  color: var(--color-neu-raised);
+  background-color: #187498;
+  background-image: linear-gradient(145deg, #187498 0%, #125773 100%);
+  color: #ffffff;
   --clay-r: 5px;
   --clay-blur: 12px;
   box-shadow:
     var(--clay-r) var(--clay-r) var(--clay-blur) rgba(var(--clay-h), 0.32),
     inset calc(var(--clay-r) * -0.7) calc(var(--clay-r) * -0.7) var(--clay-blur)
-      rgba(169, 196, 175, 0.53),
+      rgba(0, 0, 0, 0.22),
     inset calc(var(--clay-r) * 0.5) calc(var(--clay-r) * 0.5) var(--clay-blur)
       rgba(255, 255, 255, 0.28);
 }
 .clay-icon-tile.solid-danger {
-  background-color: var(--color-neu-expense);
-  background-image: var(--color-neu-expense);
-  color: var(--color-neu-raised);
+  background-color: #A92E2E;
+  background-image: linear-gradient(145deg, #C73838 0%, #A92E2E 100%);
+  color: #ffffff;
   --clay-r: 5px;
   --clay-blur: 12px;
   box-shadow:
     var(--clay-r) var(--clay-r) var(--clay-blur) rgba(var(--clay-h-danger), 0.32),
     inset calc(var(--clay-r) * -0.7) calc(var(--clay-r) * -0.7) var(--clay-blur)
-      rgba(169, 196, 175, 0.53),
+      rgba(0, 0, 0, 0.22),
     inset calc(var(--clay-r) * 0.5) calc(var(--clay-r) * 0.5) var(--clay-blur)
       rgba(255, 255, 255, 0.28);
 }
@@ -2502,15 +2462,14 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 .clay-fab.solid-danger { --clay-h: var(--clay-h-danger); }
 
 .clay-fab.solid-primary:not(.fab-dial-btn) {
-  background-color: var(--color-neu-primary-strong);
-  background-image: var(--color-neu-primary);
-  color: var(--color-neu-on-primary);
-  border: 3.5px solid var(--color-neu-raised);
+  background-color: #2d6a4f;
+  background-image: linear-gradient(180deg, #35795a 0%, #2d6a4f 55%, #1b4332 100%);
+  border: 3.5px solid #ffffff;
   box-shadow:
     0 5px 0 var(--clay-lip-btn-primary),
     0 14px 26px rgba(var(--clay-h-primary), 0.38),
     inset 0 2px 3px rgba(255, 255, 255, 0.45),
-    inset 0 -2px 4px rgba(169, 196, 175, 0.58);
+    inset 0 -2px 4px rgba(0, 0, 0, 0.24);
 }
 .clay-fab.solid-primary:not(.fab-dial-btn):hover {
   transform: translateY(-1.5px);
@@ -2524,18 +2483,18 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   box-shadow:
     0 1.5px 0 var(--clay-lip-btn-primary),
     0 4px 8px rgba(var(--clay-h-primary), 0.28),
-    inset 0 2.5px 5px rgba(169, 196, 175, 0.84);
+    inset 0 2.5px 5px rgba(0, 0, 0, 0.35);
 }
 
 .clay-fab.solid-blue:not(.fab-dial-btn) {
-  background-color: var(--color-neu-info);
-  background-image: var(--color-neu-info);
-  border: 3.5px solid var(--color-neu-raised);
+  background-color: #187498;
+  background-image: linear-gradient(180deg, #187498 0%, #14617F 55%, #125773 100%);
+  border: 3.5px solid #ffffff;
   box-shadow:
     0 5px 0 var(--clay-lip-btn-blue),
     0 14px 26px rgba(var(--clay-h-blue), 0.38),
     inset 0 2px 3px rgba(255, 255, 255, 0.45),
-    inset 0 -2px 4px rgba(169, 196, 175, 0.58);
+    inset 0 -2px 4px rgba(0, 0, 0, 0.24);
 }
 .clay-fab.solid-blue:not(.fab-dial-btn):hover {
   transform: translateY(-1.5px);
@@ -2549,18 +2508,18 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   box-shadow:
     0 1.5px 0 var(--clay-lip-btn-blue),
     0 4px 8px rgba(var(--clay-h-blue), 0.28),
-    inset 0 2.5px 5px rgba(169, 196, 175, 0.84);
+    inset 0 2.5px 5px rgba(0, 0, 0, 0.35);
 }
 
 .clay-fab.solid-danger:not(.fab-dial-btn) {
-  background-color: var(--color-neu-expense);
-  background-image: var(--color-neu-expense);
-  border: 3.5px solid var(--color-neu-raised);
+  background-color: #A92E2E;
+  background-image: linear-gradient(180deg, #C73838 0%, #A92E2E 55%, #8F1D1D 100%);
+  border: 3.5px solid #ffffff;
   box-shadow:
     0 5px 0 var(--clay-lip-btn-danger),
     0 14px 26px rgba(var(--clay-h-danger), 0.38),
     inset 0 2px 3px rgba(255, 255, 255, 0.45),
-    inset 0 -2px 4px rgba(169, 196, 175, 0.58);
+    inset 0 -2px 4px rgba(0, 0, 0, 0.24);
 }
 .clay-fab.solid-danger:not(.fab-dial-btn):hover {
   transform: translateY(-1.5px);
@@ -2574,21 +2533,21 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   box-shadow:
     0 1.5px 0 var(--clay-lip-btn-danger),
     0 4px 8px rgba(var(--clay-h-danger), 0.28),
-    inset 0 2.5px 5px rgba(169, 196, 175, 0.84);
+    inset 0 2.5px 5px rgba(0, 0, 0, 0.35);
 }
 
 /* Chip solid (3D Extruded Pill) */
 .clay-chip-active-danger {
   --clay-h: var(--clay-h-danger);
-  background-color: var(--color-neu-expense);
-  background-image: var(--color-neu-expense);
-  color: var(--color-neu-raised);
+  background-color: #A92E2E;
+  background-image: linear-gradient(180deg, #C73838 0%, #A92E2E 100%);
+  color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow:
     0 2.5px 0 var(--clay-lip-btn-danger),
     0 4px 10px rgba(var(--clay-h-danger), 0.30),
     inset 0 1px 1.5px rgba(255, 255, 255, 0.40),
-    inset 0 -1px 2px rgba(169, 196, 175, 0.48);
+    inset 0 -1px 2px rgba(0, 0, 0, 0.20);
 }
 .clay-chip-active-danger:hover { transform: translateY(-1px); }
 .clay-chip-active-danger:active {
@@ -2596,21 +2555,21 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   box-shadow:
     0 0.5px 0 var(--clay-lip-btn-danger),
     0 1px 3px rgba(var(--clay-h-danger), 0.20),
-    inset 0 1.5px 3px rgba(169, 196, 175, 0.72);
+    inset 0 1.5px 3px rgba(0, 0, 0, 0.30);
 }
 
 .neu-chip.solid-primary,
 .neu-inset.solid-primary,
 .clay-chip.solid-primary {
-  background-color: var(--color-neu-primary-strong);
-  background-image: var(--color-neu-primary);
-  color: var(--color-neu-raised);
+  background-color: #2d6a4f;
+  background-image: linear-gradient(180deg, #35795a 0%, #2d6a4f 60%, #1b4332 100%);
+  color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.40);
   box-shadow:
     0 2.5px 0 var(--clay-lip-btn-primary),
     0 4px 10px rgba(var(--clay-h-primary), 0.28),
     inset 0 1px 1.5px rgba(255, 255, 255, 0.60),
-    inset 0 -1px 2px rgba(169, 196, 175, 0.36);
+    inset 0 -1px 2px rgba(0, 0, 0, 0.15);
 }
 .clay-chip.solid-primary:hover { transform: translateY(-1px); }
 .clay-chip.solid-primary:active {
@@ -2618,19 +2577,19 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   box-shadow:
     0 0.5px 0 var(--clay-lip-btn-primary),
     0 1px 3px rgba(var(--clay-h-primary), 0.20),
-    inset 0 1.5px 3px rgba(169, 196, 175, 0.6);
+    inset 0 1.5px 3px rgba(0, 0, 0, 0.25);
 }
 
 .clay-chip.solid-danger {
-  background-color: var(--color-neu-expense);
-  background-image: var(--color-neu-expense);
-  color: var(--color-neu-raised);
+  background-color: #A92E2E;
+  background-image: linear-gradient(180deg, #C73838 0%, #A92E2E 100%);
+  color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.40);
   box-shadow:
     0 2.5px 0 var(--clay-lip-btn-danger),
     0 4px 10px rgba(var(--clay-h-danger), 0.28),
     inset 0 1px 1.5px rgba(255, 255, 255, 0.60),
-    inset 0 -1px 2px rgba(169, 196, 175, 0.36);
+    inset 0 -1px 2px rgba(0, 0, 0, 0.15);
 }
 .clay-chip.solid-danger:hover { transform: translateY(-1px); }
 .clay-chip.solid-danger:active {
@@ -2638,24 +2597,24 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   box-shadow:
     0 0.5px 0 var(--clay-lip-btn-danger),
     0 1px 3px rgba(var(--clay-h-danger), 0.20),
-    inset 0 1.5px 3px rgba(169, 196, 175, 0.6);
+    inset 0 1.5px 3px rgba(0, 0, 0, 0.25);
 }
 
 /* FIX BUG: chip filter aktif di RiwayatMutasiModal memakai
    `clay-chip ... solid-blue text-white` tetapi varian biru TIDAK PERNAH
    ada -> background tetap putih, teks putih -> tulisan filter hilang
-   (kontras 1.0). Titik terang gradient dijaga gelap (var(--color-neu-info)) supaya
+   (kontras 1.0). Titik terang gradient dijaga gelap (#187498) supaya
    putih di atasnya tetap >= 4.7:1. */
 .clay-chip.solid-blue {
-  background-color: var(--color-neu-info);
-  background-image: var(--color-neu-info);
-  color: var(--color-neu-raised);
+  background-color: #187498;
+  background-image: linear-gradient(180deg, #187498 0%, #14617F 65%, #125773 100%);
+  color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow:
     0 2.5px 0 var(--clay-lip-btn-blue),
     0 4px 10px rgba(var(--clay-h-blue), 0.30),
     inset 0 1px 1.5px rgba(255, 255, 255, 0.40),
-    inset 0 -1px 2px rgba(169, 196, 175, 0.53);
+    inset 0 -1px 2px rgba(0, 0, 0, 0.22);
 }
 .clay-chip.solid-blue:hover {
   filter: brightness(1.06);
@@ -2666,7 +2625,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   box-shadow:
     0 0.5px 0 var(--clay-lip-btn-blue),
     0 1px 3px rgba(var(--clay-h-blue), 0.20),
-    inset 0 1.5px 3px rgba(169, 196, 175, 0.72);
+    inset 0 1.5px 3px rgba(0, 0, 0, 0.30);
 }
 
 /* ============================================================
@@ -2685,13 +2644,13 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   --clay-r: 8px;
   --clay-blur: 16px;
   border-radius: var(--clay-r-icon);
-  background-color: var(--color-neu-income);
-  background-image: var(--color-neu-income);
-  color: var(--color-neu-raised);
+  background-color: #2d6a4f;
+  background-image: linear-gradient(145deg, #35795a 0%, #2d6a4f 55%, #1b4332 100%);
+  color: #ffffff;
   box-shadow:
     var(--clay-r) var(--clay-r) var(--clay-blur) rgba(var(--clay-h), 0.40),
     inset calc(var(--clay-r) * -0.7) calc(var(--clay-r) * -0.7) var(--clay-blur)
-      rgba(169, 196, 175, 0.53),
+      rgba(0, 0, 0, 0.22),
     inset calc(var(--clay-r) * 0.5) calc(var(--clay-r) * 0.5) var(--clay-blur)
       rgba(255, 255, 255, 0.28);
 }
@@ -2699,8 +2658,8 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 /* Kartu info (saran rekening baru) — biru lembut, teks tetap gelap */
 .clay-key-info {
   --clay-h: var(--clay-h-info);
-  background-color: var(--color-neu-info-soft);
-  color: var(--color-neu-info);
+  background-color: #eff6ff;
+  color: #0C3C50;
   box-shadow:
     4px 4px 12px rgba(var(--clay-h), 0.16),
     inset 2px 2px 5px rgba(255, 255, 255, 0.85),
@@ -2711,8 +2670,8 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 .clay-btn-primary-soft {
   --clay-h: var(--clay-h-blue);
   border-radius: var(--clay-r-button);
-  background-color: var(--color-neu-info-soft);
-  color: var(--color-neu-info);
+  background-color: #dbeafe;
+  color: #187498;
   box-shadow:
     4px 4px 12px rgba(var(--clay-h), 0.22),
     -3px -3px 10px rgba(255, 255, 255, 0.7),
@@ -2827,12 +2786,12 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   height: 44px;
   flex: 0 0 44px;
   border-radius: 20px;
-  color: var(--color-neu-raised);
-  background-color: var(--color-neu-income);
-  background-image: var(--color-neu-income);
+  color: #ffffff;
+  background-color: #2d6a4f;
+  background-image: linear-gradient(145deg, #35795a 0%, #2d6a4f 60%, #1b4332 100%);
   box-shadow:
     5px 5px 14px rgba(var(--clay-h-primary), 0.34),
-    inset -3px -3px 8px rgba(169, 196, 175, 0.58),
+    inset -3px -3px 8px rgba(0, 0, 0, 0.24),
     inset 3px 3px 8px rgba(255, 255, 255, 0.26);
 }
 
@@ -2840,12 +2799,12 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 .mutasi-hero {
   border-radius: 20px;
   padding: 14px 16px 15px;
-  color: var(--color-neu-raised);
-  background-color: var(--color-neu-income);
-  background-image: var(--color-neu-income);
+  color: #ffffff;
+  background-color: #2d6a4f;
+  background-image: linear-gradient(145deg, #35795a 0%, #2d6a4f 55%, #1b4332 100%);
   box-shadow:
     6px 6px 16px rgba(var(--clay-h-primary), 0.35),
-    inset -4px -4px 10px rgba(169, 196, 175, 0.62),
+    inset -4px -4px 10px rgba(0, 0, 0, 0.26),
     inset 4px 4px 10px rgba(255, 255, 255, 0.22);
 }
 .mutasi-hero__label {
@@ -2864,8 +2823,8 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   white-space: nowrap;
   padding: 4px 10px;
   border-radius: 999px;
-  background-color: rgba(169, 196, 175, 0.72);
-  color: var(--color-neu-raised);
+  background-color: rgba(0, 0, 0, 0.3);
+  color: #ffffff;
   font-size: 9px;
   line-height: 1.5;
   font-weight: 800;
@@ -2877,8 +2836,8 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.02em;
-  color: var(--color-neu-raised);
-  text-shadow: 0 1px 2px rgba(169, 196, 175, 0.72);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 .mutasi-eyebrow {
@@ -2932,12 +2891,12 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     inset 2px 2px 6px rgba(255, 255, 255, 0.75);
 }
 .mutasi-tab.is-aktif {
-  background-color: var(--color-neu-income);
-  background-image: var(--color-neu-income);
-  color: var(--color-neu-raised);
+  background-color: #2d6a4f;
+  background-image: linear-gradient(145deg, #35795a 0%, #2d6a4f 60%, #1b4332 100%);
+  color: #ffffff;
   font-weight: 800;
   box-shadow:
-    inset 3px 3px 8px rgba(169, 196, 175, 0.72),
+    inset 3px 3px 8px rgba(0, 0, 0, 0.3),
     inset -3px -3px 8px rgba(255, 255, 255, 0.26),
     2px 3px 9px rgba(var(--clay-h-primary), 0.35);
 }
@@ -2948,7 +2907,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 .mutasi-tab:active {
   transform: scale(0.95);
   box-shadow:
-    inset 3px 3px 8px rgba(169, 196, 175, 0.72),
+    inset 3px 3px 8px rgba(0, 0, 0, 0.3),
     inset -2px -2px 6px rgba(255, 255, 255, 0.22);
 }
 
@@ -2987,7 +2946,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   border-radius: 999px;
   box-shadow:
     4px 4px 10px rgba(var(--clay-h-neutral), 0.18),
-    inset -2px -2px 6px rgba(169, 196, 175, 0.24),
+    inset -2px -2px 6px rgba(0, 0, 0, 0.1),
     inset 2px 2px 6px rgba(255, 255, 255, 0.75);
 }
 .mutasi-item__judul {
@@ -3017,7 +2976,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   align-items: center;
   padding: 3px 8px;
   border-radius: 999px;
-  background-color: var(--color-neu-inset);
+  background-color: #eef2f6;
   color: var(--color-textSecondary);
   font-size: 9px;
   line-height: 1.5;
@@ -3031,11 +2990,11 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 }
 .mutasi-badge.is-masuk {
   background-color: var(--color-success-light);
-  color: var(--color-neu-income);
+  color: #1E6B48;
 }
 .mutasi-badge.is-keluar {
   background-color: var(--color-danger-light);
-  color: var(--color-neu-expense);
+  color: #A92E2E;
 }
 
 .mutasi-item__tanggal {
@@ -3051,14 +3010,14 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   white-space: nowrap;
   font-size: 11px;
   font-style: italic;
-  color: var(--color-neu-muted);
+  color: #64748b;
 }
 .mutasi-item__saldo {
   margin-top: 6px;
   text-align: right;
   font-size: 11px;
   font-weight: 600;
-  color: var(--color-neu-muted);
+  color: #64748b;
   font-variant-numeric: tabular-nums;
 }
 
@@ -3084,11 +3043,11 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   width: 64px;
   height: 64px;
   border-radius: 999px;
-  color: var(--color-neu-income);
+  color: #1E6B48;
   background-color: var(--color-success-light);
   box-shadow:
     4px 4px 12px rgba(var(--clay-h-primary), 0.25),
-    inset -3px -3px 8px rgba(11, 110, 62, 0.16),
+    inset -3px -3px 8px rgba(45, 106, 79, 0.16),
     inset 3px 3px 8px rgba(255, 255, 255, 0.9);
 }
 .mutasi-kosong__judul {
@@ -3106,7 +3065,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   padding: 5px 12px;
   border-radius: 999px;
   background-color: var(--color-success-light);
-  color: var(--color-neu-income);
+  color: #1E6B48;
   font-size: 11px;
   font-weight: 800;
 }
@@ -3115,62 +3074,62 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 
 @layer components {
 /* ==========================================================================
-   GAYA NEUMORPHISM MODERN (PURE NEUMORPHISM SOFT UI var(--color-neu-bg))
+   GAYA NEUMORPHISM MODERN (PURE NEUMORPHISM SOFT UI #E5E5E5)
    --------------------------------------------------------------------------
    Diterapkan saat documentElement memiliki atribut [data-theme="neumorphism"].
    Mengimplementasikan spesifikasi kanvas FigCraft:
-     - Latar permukaan kanvas: var(--color-neu-bg)
+     - Latar permukaan kanvas: #E5E5E5
      - Palet 4-warna terstandarisasi:
-         Primary/Pemasukan:  var(--color-neu-primary-mid) (Mint Teal)
-         Danger/Pengeluaran: var(--color-neu-expense-mid) (Coral Red)
-         Blue/Pindah Saldo:  var(--color-neu-info) (Ocean Blue)
-         Warning/Streak:     var(--color-neu-warning-mid) (Sunny Yellow)
+         Primary/Pemasukan:  #36AE7C (Mint Teal)
+         Danger/Pengeluaran: #EB5353 (Coral Red)
+         Blue/Pindah Saldo:  #187498 (Ocean Blue)
+         Warning/Streak:     #F9D923 (Sunny Yellow)
      - Dual-directional soft lighting:
-         Raised: -8px -8px 20px rgba(255,255,255,0.75), 8px 8px 20px rgba(169, 196, 175, 0.38)
-         Sunken: inset -4px -4px 8px rgba(255,255,255,0.80), inset 4px 4px 8px rgba(90,120,175,0.16)
-         Embossed Text: -1px -1px 2px rgba(255,255,255,0.90), 2px 2px 3px rgba(169, 196, 175, 0.53), 4px 4px 6px rgba(169, 196, 175, 0.29)
+         Raised: -8px -8px 20px rgba(255,255,255,0.75), 8px 8px 20px rgba(0,0,0,0.16)
+         Sunken: inset -4px -4px 8px rgba(255,255,255,0.80), inset 4px 4px 8px rgba(13,39,80,0.16)
+         Embossed Text: -1px -1px 2px rgba(255,255,255,0.90), 2px 2px 3px rgba(0,0,0,0.22), 4px 4px 6px rgba(0,0,0,0.12)
    ========================================================================== */
 
 [data-theme="neumorphism"] {
-  --clay-bg: var(--color-neu-bg);
-  --color-surface: var(--color-neu-bg);
-  --color-surfaceContainerLowest: var(--color-neu-bg);
-  --color-surfaceContainerLow: var(--color-neu-bg);
+  --clay-bg: #E5E5E5;
+  --color-surface: #E5E5E5;
+  --color-surfaceContainerLowest: #E5E5E5;
+  --color-surfaceContainerLow: #E5E5E5;
 
   /* Standardized 4-Color Tokens */
-  --color-primary: var(--color-neu-primary);
-  --color-primary-dark: var(--color-neu-primary-strong);
-  --color-primary-light: var(--color-neu-primary-soft);
-  --color-income: var(--color-neu-primary-mid);
-  /* Fase 4 re-audit (R-04): var(--color-neu-income) = 3,86:1 di atas kanvas (gagal AA).
-     Nilai di @theme sudah var(--color-neu-income) (5,13:1) sejak A01, tapi blok tema ini
+  --color-primary: #36AE7C;
+  --color-primary-dark: #2B8C63;
+  --color-primary-light: #4EC593;
+  --color-income: #36AE7C;
+  /* Fase 4 re-audit (R-04): #26805B = 3,86:1 di atas kanvas (gagal AA).
+     Nilai di @theme sudah #1E6B48 (5,13:1) sejak A01, tapi blok tema ini
      menimpanya kembali — itulah yang selama ini benar-benar dipakai. */
-  --color-incomeText: var(--color-neu-income);
+  --color-incomeText: #1E6B48;
 
-  --color-danger: var(--color-neu-expense-mid);
-  --color-danger-light: var(--color-neu-expense-soft);
-  --color-expense: var(--color-neu-expense-mid);
-  /* Fase 4 re-audit (R-04): var(--color-neu-expense) = 4,12:1 (gagal AA); var(--color-neu-expense) = 5,35:1. */
-  --color-expenseText: var(--color-neu-expense);
+  --color-danger: #EB5353;
+  --color-danger-light: #FDEDED;
+  --color-expense: #EB5353;
+  /* Fase 4 re-audit (R-04): #C73838 = 4,12:1 (gagal AA); #A92E2E = 5,35:1. */
+  --color-expenseText: #A92E2E;
 
-  --color-info: var(--color-neu-info);
-  --color-info-light: var(--color-neu-info-soft);
+  --color-info: #187498;
+  --color-info-light: #E2F1F8;
 
-  --color-warning: var(--color-neu-warning);
-  --color-warning-light: var(--color-neu-warning-soft);
+  --color-warning: #D4AF0D;
+  --color-warning-light: #FEF9D9;
 
   /* RGB Triples for alpha calculations */
-  --clay-h-primary: 111, 185, 140;
-  --clay-h-danger: 217, 138, 141;
-  --clay-h-amber: 227, 200, 120;
-  --clay-h-neutral: 130, 165, 140;
-  --clay-h-blue: 80, 140, 175;
-  --clay-h-info: 80, 140, 175;
+  --clay-h-primary: 54, 174, 124;
+  --clay-h-danger: 235, 83, 83;
+  --clay-h-amber: 249, 217, 35;
+  --clay-h-neutral: 140, 150, 165;
+  --clay-h-blue: 24, 116, 152;
+  --clay-h-info: 24, 116, 152;
 }
 
 [data-theme="neumorphism"] body {
-  background-color: var(--color-neu-bg) !important;
-  color: var(--color-neu-text);
+  background-color: #E5E5E5 !important;
+  color: #1E293B;
 }
 
 /* 1. ARCHETYPE 2: RAISED DROP SHADOW (Cards, Sheets, Modals, Buttons) */
@@ -3184,14 +3143,14 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] .neu-sheet,
 [data-theme="neumorphism"] .clay-lvl-2,
 [data-theme="neumorphism"] .clay-lvl-3 {
-  background-color: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
   background-image: none !important;
   border: none !important;
   box-shadow:
     -8px -8px 20px rgba(255, 255, 255, 0.75),
-     8px  8px 20px rgba(169, 196, 175, 0.38),
+     8px  8px 20px rgba(0, 0, 0, 0.16),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
-    inset  0px  0px 0px rgba(90, 120, 175, 0) !important;
+    inset  0px  0px 0px rgba(13, 39, 80, 0) !important;
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring),
@@ -3206,18 +3165,18 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     transform: translateY(-2px);
     box-shadow:
       -10px -10px 24px rgba(255, 255, 255, 0.90),
-       10px  10px 24px rgba(169, 196, 175, 0.48),
+       10px  10px 24px rgba(0, 0, 0, 0.20),
       inset  0px  0px 0px rgba(255, 255, 255, 0),
-      inset  0px  0px 0px rgba(90, 120, 175, 0) !important;
+      inset  0px  0px 0px rgba(13, 39, 80, 0) !important;
   }
   [data-theme="neumorphism"] .modal-backdrop-wrap .neu-card:hover,
   [data-theme="neumorphism"] .modal-backdrop-wrap .clay-card:hover {
     transform: none;
     box-shadow:
       -8px -8px 20px rgba(255, 255, 255, 0.75),
-       8px  8px 20px rgba(169, 196, 175, 0.38),
+       8px  8px 20px rgba(0, 0, 0, 0.16),
       inset  0px  0px 0px rgba(255, 255, 255, 0),
-      inset  0px  0px 0px rgba(90, 120, 175, 0) !important;
+      inset  0px  0px 0px rgba(13, 39, 80, 0) !important;
   }
 }
 
@@ -3225,9 +3184,9 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   transform: scale(0.988) translateY(1px) !important;
   box-shadow:
      0px  0px 0px rgba(255, 255, 255, 0),
-     0px  0px 0px rgba(169, 196, 175, 0.0),
+     0px  0px 0px rgba(0, 0, 0, 0),
     inset -3px -3px 6px rgba(255, 255, 255, 0.85),
-    inset  3px  3px 6px rgba(90, 120, 175, 0.16) !important;
+    inset  3px  3px 6px rgba(13, 39, 80, 0.16) !important;
 }
 
 [data-theme="neumorphism"] .tx-card-item.tx-card-revealed {
@@ -3252,18 +3211,18 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] .clay-sheet {
   box-shadow:
     -14px -14px 32px rgba(255, 255, 255, 0.80),
-     14px  14px 32px rgba(169, 196, 175, 0.53) !important;
+     14px  14px 32px rgba(0, 0, 0, 0.22) !important;
 }
 
 /* Sub-card & Soft Surface (Level 1 Elevation) */
 [data-theme="neumorphism"] .clay-lvl-1,
 [data-theme="neumorphism"] .clay-card-soft {
-  background-color: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
   background-image: none !important;
   border: none !important;
   box-shadow:
     -5px -5px 12px rgba(255, 255, 255, 0.75),
-     5px  5px 12px rgba(169, 196, 175, 0.31) !important;
+     5px  5px 12px rgba(0, 0, 0, 0.13) !important;
 }
 
 /* 2. ARCHETYPE 1: SUNKEN INNER SHADOW (Inputs, Sunken Wells, Active/Pressed) */
@@ -3275,21 +3234,21 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.flatpickr-input):not(.clay-date-picker-field):not(.bg-transparent):not(.numInput):not(.cur-year),
 [data-theme="neumorphism"] select:not(.flatpickr-monthDropdown-months),
 [data-theme="neumorphism"] textarea {
-  background-color: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
   border: none !important;
-  color: var(--color-neu-text) !important;
+  color: #1E293B !important;
   box-shadow:
     inset -4px -4px 8px rgba(255, 255, 255, 0.80),
-    inset  4px  4px 8px rgba(90, 120, 175, 0.16) !important;
+    inset  4px  4px 8px rgba(13, 39, 80, 0.16) !important;
 }
 
 [data-theme="neumorphism"] .neu-inset,
 [data-theme="neumorphism"] .neu-well {
-  background-color: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
   border: none !important;
   box-shadow:
     inset -3px -3px 7px rgba(255, 255, 255, 0.85),
-    inset  3px  3px 7px rgba(90, 120, 175, 0.14) !important;
+    inset  3px  3px 7px rgba(13, 39, 80, 0.14) !important;
 }
 
 [data-theme="neumorphism"] input:focus:not([type="checkbox"]):not([type="radio"]):not(.flatpickr-input):not(.clay-date-picker-field):not(.bg-transparent):not(.numInput):not(.cur-year),
@@ -3299,56 +3258,56 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] textarea:focus,
 [data-theme="neumorphism"] textarea:focus-visible {
   /* C01 (audit 25 Nov 2026): outline: none di sini mematikan indikator fokus
-     keyboard di tema default. Outline hijau tema var(--color-neu-income) = 5,13:1 terhadap
+     keyboard di tema default. Outline hijau tema #1E6B48 = 5,13:1 terhadap
      kanvas (WCAG 2.4.11 butuh 3:1) — jangan pernah dihapus lagi. */
-  outline: 3px solid var(--color-neu-income) !important;
+  outline: 3px solid #1E6B48 !important;
   outline-offset: 2px;
   box-shadow:
     inset -4px -4px 8px rgba(255, 255, 255, 0.90),
-    inset  4px  4px 8px rgba(90, 120, 175, 0.16) !important;
+    inset  4px  4px 8px rgba(13, 39, 80, 0.16) !important;
 }
 
 /* Explicit Dynamic Nominal Colors */
 [data-theme="neumorphism"] input.tx-nominal-expense,
 [data-theme="neumorphism"] .tx-nominal-expense {
-  /* A01: var(--color-neu-expense-mid) = 2,83:1. var(--color-neu-expense) = 5,35:1. */
-  color: var(--color-neu-expense) !important;
+  /* A01: #EB5353 = 2,83:1. #A92E2E = 5,35:1. */
+  color: #A92E2E !important;
 }
 
 [data-theme="neumorphism"] input.tx-nominal-expense:focus,
 [data-theme="neumorphism"] input.tx-nominal-expense:focus-visible {
   /* C01: jangan matikan outline fokus (lihat blok input:focus di atas). */
-  outline: 3px solid var(--color-neu-income) !important;
+  outline: 3px solid #1E6B48 !important;
   outline-offset: 2px;
   box-shadow:
     inset -4px -4px 8px rgba(255, 255, 255, 0.90),
-    inset  4px  4px 8px rgba(217, 138, 141, 0.30) !important;
+    inset  4px  4px 8px rgba(235, 83, 83, 0.30) !important;
 }
 
 [data-theme="neumorphism"] input.tx-nominal-income,
 [data-theme="neumorphism"] .tx-nominal-income {
-  /* A01: var(--color-neu-primary-mid) = 2,22:1. var(--color-neu-income) = 5,13:1. */
-  color: var(--color-neu-income) !important;
+  /* A01: #36AE7C = 2,22:1. #1E6B48 = 5,13:1. */
+  color: #1E6B48 !important;
 }
 
 [data-theme="neumorphism"] input.tx-nominal-income:focus,
 [data-theme="neumorphism"] input.tx-nominal-income:focus-visible {
   /* C01: jangan matikan outline fokus (lihat blok input:focus di atas). */
-  outline: 3px solid var(--color-neu-income) !important;
+  outline: 3px solid #1E6B48 !important;
   outline-offset: 2px;
   box-shadow:
     inset -4px -4px 8px rgba(255, 255, 255, 0.90),
-    inset  4px  4px 8px rgba(111, 181, 140, 0.30) !important;
+    inset  4px  4px 8px rgba(54, 174, 124, 0.30) !important;
 }
 
 /* Segmented Control Track & Active Pills */
 [data-theme="neumorphism"] .clay-segmented-track {
-  background-color: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
   border-radius: 9999px !important;
   padding: 4px !important;
   box-shadow:
     inset -3px -3px 6px rgba(255, 255, 255, 0.85),
-    inset  3px  3px 6px rgba(90, 120, 175, 0.16) !important;
+    inset  3px  3px 6px rgba(13, 39, 80, 0.16) !important;
 }
 
 [data-theme="neumorphism"] .clay-segment-item {
@@ -3356,12 +3315,12 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   background-image: none !important;
   border: none !important;
   border-radius: 9999px !important;
-  color: var(--color-neu-muted) !important;
+  color: #64748B !important;
   box-shadow:
      0px  0px 0px rgba(255, 255, 255, 0),
-     0px  0px 0px rgba(169, 196, 175, 0.0),
+     0px  0px 0px rgba(0, 0, 0, 0),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
-    inset  0px  0px 0px rgba(90, 120, 175, 0) !important;
+    inset  0px  0px 0px rgba(13, 39, 80, 0) !important;
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring),
@@ -3373,35 +3332,35 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 }
 
 [data-theme="neumorphism"] .clay-segment-item.is-active {
-  background-color: var(--color-neu-bg) !important;
-  color: var(--color-neu-text) !important;
+  background-color: #E5E5E5 !important;
+  color: #0F172A !important;
   font-weight: 800 !important;
   box-shadow:
      0px  0px 0px rgba(255, 255, 255, 0),
-     0px  0px 0px rgba(169, 196, 175, 0.0),
+     0px  0px 0px rgba(0, 0, 0, 0),
     inset -2.5px -2.5px 5px rgba(255, 255, 255, 0.92),
-    inset  2.5px  2.5px 5px rgba(90, 120, 175, 0.18) !important;
+    inset  2.5px  2.5px 5px rgba(13, 39, 80, 0.18) !important;
   border-radius: 9999px !important;
 }
 
 [data-theme="neumorphism"] .clay-segment-item.is-active.is-expense {
-  background: var(--color-neu-expense) !important;
-  color: var(--color-neu-raised) !important;
+  background: #A92E2E !important;
+  color: #FFFFFF !important;
   box-shadow:
     -3px -3px 8px rgba(255, 255, 255, 0.70),
-     4px  4px 10px rgba(217, 138, 141, 0.38),
+     4px  4px 10px rgba(235, 83, 83, 0.38),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
-    inset  0px  0px 0px rgba(169, 196, 175, 0.0) !important;
+    inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
 }
 
 [data-theme="neumorphism"] .clay-segment-item.is-active.is-income {
-  background: var(--color-neu-income) !important;
-  color: var(--color-neu-raised) !important;
+  background: #1E6B48 !important;
+  color: #FFFFFF !important;
   box-shadow:
     -3px -3px 8px rgba(255, 255, 255, 0.70),
-     4px  4px 10px rgba(111, 181, 140, 0.40),
+     4px  4px 10px rgba(54, 174, 124, 0.40),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
-    inset  0px  0px 0px rgba(169, 196, 175, 0.0) !important;
+    inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
 }
 
 /* 3. NEUMORPHIC BUTTONS, CHIPS & PRESS STATES (4-slot smooth shadow interpolation) */
@@ -3409,15 +3368,15 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] .clay-btn-soft,
 [data-theme="neumorphism"] .clay-btn-secondary,
 [data-theme="neumorphism"] .neu-btn {
-  background-color: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
   background-image: none !important;
   border: none !important;
-  color: var(--color-neu-text) !important;
+  color: #1E293B !important;
   box-shadow:
     -5px -5px 12px rgba(255, 255, 255, 0.80),
-     5px  5px 12px rgba(169, 196, 175, 0.36),
+     5px  5px 12px rgba(0, 0, 0, 0.15),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
-    inset  0px  0px 0px rgba(90, 120, 175, 0) !important;
+    inset  0px  0px 0px rgba(13, 39, 80, 0) !important;
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring),
@@ -3433,9 +3392,9 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     transform: translateY(-1.5px) !important;
     box-shadow:
       -7px -7px 16px rgba(255, 255, 255, 0.92),
-       7px  7px 16px rgba(169, 196, 175, 0.43),
+       7px  7px 16px rgba(0, 0, 0, 0.18),
       inset  0px  0px 0px rgba(255, 255, 255, 0),
-      inset  0px  0px 0px rgba(90, 120, 175, 0) !important;
+      inset  0px  0px 0px rgba(13, 39, 80, 0) !important;
   }
 }
 
@@ -3447,9 +3406,9 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] .neu-btn:active:not(:disabled):not([aria-disabled="true"]) {
   box-shadow:
      0px  0px 0px rgba(255, 255, 255, 0),
-     0px  0px 0px rgba(169, 196, 175, 0.0),
+     0px  0px 0px rgba(0, 0, 0, 0),
     inset -4px -4px 8px rgba(255, 255, 255, 0.85),
-    inset  4px  4px 8px rgba(90, 120, 175, 0.18) !important;
+    inset  4px  4px 8px rgba(13, 39, 80, 0.18) !important;
   transform: scale(0.975) translateY(1px) !important;
 }
 
@@ -3457,15 +3416,15 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] .clay-chip,
 [data-theme="neumorphism"] .chip-btn,
 [data-theme="neumorphism"] .neu-chip {
-  background-color: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
   background-image: none !important;
   border: none !important;
-  color: var(--color-neu-text) !important;
+  color: #334155 !important;
   box-shadow:
     -4px -4px 10px rgba(255, 255, 255, 0.80),
-     4px  4px 10px rgba(169, 196, 175, 0.34),
+     4px  4px 10px rgba(0, 0, 0, 0.14),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
-    inset  0px  0px 0px rgba(90, 120, 175, 0) !important;
+    inset  0px  0px 0px rgba(13, 39, 80, 0) !important;
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring),
@@ -3480,9 +3439,9 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     transform: translateY(-1px) !important;
     box-shadow:
       -5px -5px 13px rgba(255, 255, 255, 0.92),
-       5px  5px 13px rgba(169, 196, 175, 0.41),
+       5px  5px 13px rgba(0, 0, 0, 0.17),
       inset  0px  0px 0px rgba(255, 255, 255, 0),
-      inset  0px  0px 0px rgba(90, 120, 175, 0) !important;
+      inset  0px  0px 0px rgba(13, 39, 80, 0) !important;
   }
 }
 
@@ -3492,9 +3451,9 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] button.neu-chip:active:not(:disabled):not([aria-disabled="true"]) {
   box-shadow:
      0px  0px 0px rgba(255, 255, 255, 0),
-     0px  0px 0px rgba(169, 196, 175, 0.0),
+     0px  0px 0px rgba(0, 0, 0, 0),
     inset -3px -3px 6px rgba(255, 255, 255, 0.85),
-    inset  3px  3px 6px rgba(90, 120, 175, 0.18) !important;
+    inset  3px  3px 6px rgba(13, 39, 80, 0.18) !important;
   transform: scale(0.96) translateY(1px) !important;
 }
 
@@ -3504,23 +3463,23 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] .clay-nav,
 [data-theme="neumorphism"] .bottom-bar,
 [data-theme="neumorphism"] nav.fixed.bottom-0 {
-  background-color: var(--color-neu-bg) !important;
-  background: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
+  background: #E5E5E5 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border-top: none !important;
   box-shadow:
     -6px -6px 18px rgba(255, 255, 255, 0.85),
-     6px  6px 18px rgba(169, 196, 175, 0.38) !important;
+     6px  6px 18px rgba(0, 0, 0, 0.16) !important;
 }
 
 [data-theme="neumorphism"] .nav-icon-wrap.nav-icon-active,
 [data-theme="neumorphism"] .nav-icon-wrap.is-active {
-  background-color: var(--color-neu-bg) !important;
-  color: var(--color-neu-income) !important;
+  background-color: #E5E5E5 !important;
+  color: #1E6B48 !important;
   box-shadow:
     inset -2.5px -2.5px 5px rgba(255, 255, 255, 0.90),
-    inset  2.5px  2.5px 5px rgba(90, 120, 175, 0.18) !important;
+    inset  2.5px  2.5px 5px rgba(13, 39, 80, 0.18) !important;
   transition: box-shadow var(--motion-dur-fast) var(--motion-ease-spring), transform var(--motion-dur-fast) var(--motion-ease-spring), color var(--motion-dur-fast) ease;
 }
 
@@ -3528,8 +3487,8 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   background: transparent !important;
   box-shadow:
     inset 0 0 0 rgba(255, 255, 255, 0),
-    inset 0 0 0 rgba(90, 120, 175, 0) !important;
-  color: var(--color-neu-muted) !important;
+    inset 0 0 0 rgba(13, 39, 80, 0) !important;
+  color: #64748B !important;
   transition: box-shadow var(--motion-dur-fast) var(--motion-ease-spring), transform var(--motion-dur-fast) var(--motion-ease-spring), color var(--motion-dur-fast) ease;
 }
 
@@ -3541,36 +3500,36 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 
 [data-theme="neumorphism"] .clay-fab.clay-key-primary:not(.fab-dial-btn),
 [data-theme="neumorphism"] .clay-fab:not(.fab-dial-btn) {
-  background-color: var(--color-neu-income) !important;
-  background-image: var(--color-neu-income) !important;
+  background-color: #1E6B48 !important;
+  background-image: linear-gradient(145deg, #35795a 0%, #1b4332 100%) !important;
   box-shadow:
     -6px -6px 14px rgba(255, 255, 255, 0.75),
      7px  7px 18px rgba(46, 151, 107, 0.40),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
-    inset  0px  0px 0px rgba(169, 196, 175, 0.0) !important;
+    inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring) !important;
 }
 
 [data-theme="neumorphism"] .clay-fab.clay-key-danger:not(.fab-dial-btn) {
-  background-color: var(--color-neu-expense) !important;
-  background-image: var(--color-neu-expense) !important;
+  background-color: #A92E2E !important;
+  background-image: linear-gradient(145deg, #C73838 0%, #A92E2E 60%, #8F1D1D 100%) !important;
   box-shadow:
     -6px -6px 14px rgba(255, 255, 255, 0.75),
-     7px  7px 18px rgba(217, 138, 141, 0.40),
+     7px  7px 18px rgba(235, 83, 83, 0.40),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
-    inset  0px  0px 0px rgba(169, 196, 175, 0.0) !important;
+    inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
 }
 
 [data-theme="neumorphism"] .clay-fab.clay-key-blue:not(.fab-dial-btn) {
-  background-color: var(--color-neu-info) !important;
-  background-image: var(--color-neu-info) !important;
+  background-color: #187498 !important;
+  background-image: linear-gradient(145deg, #187498 0%, #125773 100%) !important;
   box-shadow:
     -6px -6px 14px rgba(255, 255, 255, 0.75),
-     7px  7px 18px rgba(127, 168, 196, 0.40),
+     7px  7px 18px rgba(24, 116, 152, 0.40),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
-    inset  0px  0px 0px rgba(169, 196, 175, 0.0) !important;
+    inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -3582,15 +3541,15 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] .clay-fab:not(.fab-dial-btn):active {
   box-shadow:
      0px  0px 0px rgba(255, 255, 255, 0),
-     0px  0px 0px rgba(169, 196, 175, 0.0),
+     0px  0px 0px rgba(0, 0, 0, 0),
     inset -2px -2px 5px rgba(255, 255, 255, 0.40),
-    inset  3px  3px 7px rgba(169, 196, 175, 0.72) !important;
+    inset  3px  3px 7px rgba(0, 0, 0, 0.30) !important;
   transform: scale(0.95) !important;
 }
 
-/* Koin Speed-Dial FAB: berada di @layer components agar !important menang bersih dari utility, dengan ikon berwarna kontras di atas var(--color-neu-bg) */
+/* Koin Speed-Dial FAB: berada di @layer components agar !important menang bersih dari utility, dengan ikon berwarna kontras di atas #E5E5E5 */
 [data-theme="neumorphism"] .fab-dial-btn {
-  background-color: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
   background-image: none !important;
   border: none !important;
   border-radius: 9999px !important;
@@ -3605,13 +3564,13 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring) !important;
 }
 [data-theme="neumorphism"] .fab-dial-btn.solid-primary {
-  color: var(--color-neu-primary-mid) !important;
+  color: #2B8C63 !important;
 }
 [data-theme="neumorphism"] .fab-dial-btn.solid-danger {
-  color: var(--color-neu-expense) !important;
+  color: #A92E2E !important;
 }
 [data-theme="neumorphism"] .fab-dial-btn.solid-blue {
-  color: var(--color-neu-info) !important;
+  color: #187498 !important;
 }
 @media (hover: hover) and (pointer: fine) {
   [data-theme="neumorphism"] .fab-speed-dial.open .fab-dial-btn:hover {
@@ -3634,11 +3593,11 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 
 /* Coin-well icon tiles */
 [data-theme="neumorphism"] .clay-icon-tile {
-  background-color: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
   border: none !important;
   box-shadow:
     -3px -3px 7px rgba(255, 255, 255, 0.80),
-     3px  3px 7px rgba(169, 196, 175, 0.34) !important;
+     3px  3px 7px rgba(0, 0, 0, 0.14) !important;
 }
 
 /* 4. 3D TACTILE ENGRAVED & EMBOSSED TYPOGRAPHY ACROSS ALL HEADERS & TEXT (HIGH CONTRAST) */
@@ -3667,12 +3626,12 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] label,
 [data-theme="neumorphism"] legend,
 [data-theme="neumorphism"] th {
-  color: var(--color-neu-text) !important;
+  color: #0F172A !important;
   font-weight: 800 !important;
   letter-spacing: -0.015em;
   text-shadow:
     1px  1px 1px rgba(255, 255, 255, 0.95),
-   -1px -1px 1px rgba(169, 196, 175, 0.19) !important;
+   -1px -1px 1px rgba(0, 0, 0, 0.08) !important;
 }
 
 /* 3D Tactile Embossed for General Body Text, List Items & Navigation Labels */
@@ -3687,7 +3646,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] .card-subtext {
   text-shadow:
     1px  1px 1px rgba(255, 255, 255, 0.90),
-   -1px -1px 1px rgba(169, 196, 175, 0.14);
+   -1px -1px 1px rgba(0, 0, 0, 0.06);
 }
 
 /* Explicit exemption: Icons, White Text on Solid Buttons, & Form Controls must stay clean */
@@ -3711,12 +3670,12 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] .embossed-blue,
 [data-theme="neumorphism"] .text-blue-600,
 [data-theme="neumorphism"] .text-info {
-  /* A01: var(--color-neu-info) sebagai teks = 4,18:1 di atas kanvas (gagal 4,5). var(--color-neu-info) = 6,32:1. */
-  color: var(--color-neu-info) !important;
+  /* A01: #187498 sebagai teks = 4,18:1 di atas kanvas (gagal 4,5). #125773 = 6,32:1. */
+  color: #125773 !important;
   text-shadow:
     -1px -1px 2px rgba(255, 255, 255, 0.85),
-     2px  2px 3px rgba(169, 196, 175, 0.53),
-     3px  4px 6px rgba(169, 196, 175, 0.34) !important;
+     2px  2px 3px rgba(0, 0, 0, 0.22),
+     3px  4px 6px rgba(0, 0, 0, 0.14) !important;
 }
 
 [data-theme="neumorphism"] .brand-title-embossed.embossed-green,
@@ -3726,12 +3685,12 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] .text-emerald-600,
 [data-theme="neumorphism"] .text-primary,
 [data-theme="neumorphism"] .tx-nominal-income {
-  /* A01: var(--color-neu-primary-mid) sebagai teks = 2,22:1 di atas kanvas. var(--color-neu-income) = 5,13:1. */
-  color: var(--color-neu-income) !important;
+  /* A01: #36AE7C sebagai teks = 2,22:1 di atas kanvas. #1E6B48 = 5,13:1. */
+  color: #1E6B48 !important;
   text-shadow:
     -1px -1px 2px rgba(255, 255, 255, 0.85),
-     2px  2px 3px rgba(169, 196, 175, 0.53),
-     3px  4px 6px rgba(169, 196, 175, 0.34) !important;
+     2px  2px 3px rgba(0, 0, 0, 0.22),
+     3px  4px 6px rgba(0, 0, 0, 0.14) !important;
 }
 
 [data-theme="neumorphism"] .brand-title-embossed.embossed-red,
@@ -3741,12 +3700,12 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] .text-red-600,
 [data-theme="neumorphism"] .text-danger,
 [data-theme="neumorphism"] .tx-nominal-expense {
-  /* A01: var(--color-neu-expense-mid) sebagai teks = 2,83:1 di atas kanvas. var(--color-neu-expense) = 5,35:1. */
-  color: var(--color-neu-expense) !important;
+  /* A01: #EB5353 sebagai teks = 2,83:1 di atas kanvas. #A92E2E = 5,35:1. */
+  color: #A92E2E !important;
   text-shadow:
     -1px -1px 2px rgba(255, 255, 255, 0.85),
-     2px  2px 3px rgba(169, 196, 175, 0.53),
-     3px  4px 6px rgba(169, 196, 175, 0.34) !important;
+     2px  2px 3px rgba(0, 0, 0, 0.22),
+     3px  4px 6px rgba(0, 0, 0, 0.14) !important;
 }
 
 [data-theme="neumorphism"] .brand-title-embossed.embossed-amber,
@@ -3754,23 +3713,23 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] .text-amber-600,
 [data-theme="neumorphism"] .text-amber-700,
 [data-theme="neumorphism"] .text-warning {
-  /* A01: var(--color-neu-warning) sebagai teks = 1,68:1 di atas kanvas. var(--color-neu-warning) = 4,96:1. */
-  color: var(--color-neu-warning) !important;
+  /* A01: #D4AF0D sebagai teks = 1,68:1 di atas kanvas. #7A5C00 = 4,96:1. */
+  color: #7A5C00 !important;
   text-shadow:
     -1px -1px 2px rgba(255, 255, 255, 0.85),
-     2px  2px 3px rgba(169, 196, 175, 0.53),
-     3px  4px 6px rgba(169, 196, 175, 0.34) !important;
+     2px  2px 3px rgba(0, 0, 0, 0.22),
+     3px  4px 6px rgba(0, 0, 0, 0.14) !important;
 }
 
 /* Fase 4 re-audit (R-04): teks sekunder slate gagal AA di atas kanvas
-   (var(--color-neu-muted) = 3,78:1; var(--color-neu-faint) = 2,04:1). Dipetakan ke abu gelap yang lolos:
-   slate-500 -> var(--color-neu-muted) (6,02:1), slate-400 -> var(--color-neu-muted) (4,74:1) — hierarki
+   (#64748B = 3,78:1; #94A3B8 = 2,04:1). Dipetakan ke abu gelap yang lolos:
+   slate-500 -> #475569 (6,02:1), slate-400 -> #52657D (4,74:1) — hierarki
    terang-gelap dipertahankan, keduanya >= 4,5:1. */
 [data-theme="neumorphism"] .text-slate-500 {
-  color: var(--color-neu-muted) !important;
+  color: #475569 !important;
 }
 [data-theme="neumorphism"] .text-slate-400 {
-  color: var(--color-neu-muted) !important;
+  color: #52657D !important;
 }
 
 /* Color Variants on Neumorphic Action Buttons (+ .neu-btn-primary & .neu-btn-danger lengkap) */
@@ -3782,15 +3741,15 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] .neu-btn-primary,
 [data-theme="neumorphism"] .btn-primary,
 [data-theme="neumorphism"] .solid-primary:not(.fab-dial-btn):not(.clay-fab) {
-  /* A01: var(--color-neu-primary-mid) dengan teks putih = 2,80:1 (gagal AA). var(--color-neu-income) = 6,46:1. */
-  background-color: var(--color-neu-primary) !important;
-  background-image: var(--color-neu-primary) !important;
-  color: var(--color-neu-on-primary) !important;
+  /* A01: #36AE7C dengan teks putih = 2,80:1 (gagal AA). #1E6B48 = 6,46:1. */
+  background-color: #1E6B48 !important;
+  background-image: none !important;
+  color: #FFFFFF !important;
   box-shadow:
     -5px -5px 12px rgba(255, 255, 255, 0.70),
-     6px  6px 14px rgba(11, 110, 62, 0.40),
+     6px  6px 14px rgba(30, 107, 72, 0.40),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
-    inset  0px  0px 0px rgba(169, 196, 175, 0.0) !important;
+    inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring),
@@ -3804,15 +3763,15 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] .btn-danger,
 [data-theme="neumorphism"] .clay-chip.solid-danger,
 [data-theme="neumorphism"] .solid-danger:not(.fab-dial-btn):not(.clay-fab) {
-  /* A01: var(--color-neu-expense-mid) dengan teks putih = 3,56:1 (gagal AA). var(--color-neu-expense) = 6,74:1. */
-  background-color: var(--color-neu-expense-cta) !important;
-  background-image: var(--color-neu-expense-soft) !important;
-  color: var(--color-neu-on-expense) !important;
+  /* A01: #EB5353 dengan teks putih = 3,56:1 (gagal AA). #A92E2E = 6,74:1. */
+  background-color: #A92E2E !important;
+  background-image: none !important;
+  color: #FFFFFF !important;
   box-shadow:
     -5px -5px 12px rgba(255, 255, 255, 0.70),
      6px  6px 14px rgba(169, 46, 46, 0.38),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
-    inset  0px  0px 0px rgba(169, 196, 175, 0.0) !important;
+    inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring),
@@ -3825,14 +3784,14 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] .neu-btn-primary.solid-blue,
 [data-theme="neumorphism"] .btn-blue,
 [data-theme="neumorphism"] .solid-blue:not(.fab-dial-btn):not(.clay-fab) {
-  background-color: var(--color-neu-info-cta) !important;
-  background-image: var(--color-neu-info-soft) !important;
-  color: var(--color-neu-on-info) !important;
+  background-color: #187498 !important;
+  background-image: none !important;
+  color: #FFFFFF !important;
   box-shadow:
     -5px -5px 12px rgba(255, 255, 255, 0.70),
-     6px  6px 14px rgba(127, 168, 196, 0.38),
+     6px  6px 14px rgba(24, 116, 152, 0.38),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
-    inset  0px  0px 0px rgba(169, 196, 175, 0.0) !important;
+    inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring),
@@ -3847,13 +3806,13 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   [data-theme="neumorphism"] .neu-btn-primary:hover:not(:disabled),
   [data-theme="neumorphism"] .solid-primary:not(.fab-dial-btn):not(.clay-fab):hover:not(:disabled) {
     transform: translateY(-1.5px) !important;
-    /* A01: hover lama var(--color-neu-primary-mid) (3,49:1) gagal AA. var(--color-neu-income) = 4,86:1. */
-    background-color: var(--color-neu-income) !important;
+    /* A01: hover lama #2E9B6D (3,49:1) gagal AA. #26805B = 4,86:1. */
+    background-color: #26805B !important;
     box-shadow:
       -6px -6px 15px rgba(255, 255, 255, 0.80),
        8px  8px 18px rgba(43, 140, 99, 0.48),
       inset  0px  0px 0px rgba(255, 255, 255, 0),
-      inset  0px  0px 0px rgba(169, 196, 175, 0.0) !important;
+      inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
   }
   [data-theme="neumorphism"] .clay-btn.clay-key-danger:hover:not(:disabled),
   [data-theme="neumorphism"] .clay-btn-danger:hover:not(:disabled),
@@ -3861,25 +3820,25 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   [data-theme="neumorphism"] .clay-chip.solid-danger:hover:not(:disabled),
   [data-theme="neumorphism"] .solid-danger:not(.fab-dial-btn):not(.clay-fab):hover:not(:disabled) {
     transform: translateY(-1.5px) !important;
-    /* A01: hover lama var(--color-neu-expense) (4,34:1) gagal AA. var(--color-neu-expense) = 7,41:1. */
-    background-color: var(--color-neu-expense) !important;
+    /* A01: hover lama #D94343 (4,34:1) gagal AA. #9E2B2B = 7,41:1. */
+    background-color: #9E2B2B !important;
     box-shadow:
       -6px -6px 15px rgba(255, 255, 255, 0.80),
-       8px  8px 18px rgba(217, 138, 141, 0.48),
+       8px  8px 18px rgba(235, 83, 83, 0.48),
       inset  0px  0px 0px rgba(255, 255, 255, 0),
-      inset  0px  0px 0px rgba(169, 196, 175, 0.0) !important;
+      inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
   }
   [data-theme="neumorphism"] .clay-btn.clay-key-blue:hover:not(:disabled),
   [data-theme="neumorphism"] .clay-chip.solid-blue:hover:not(:disabled),
   [data-theme="neumorphism"] .neu-btn-primary.solid-blue:hover:not(:disabled),
   [data-theme="neumorphism"] .solid-blue:not(.fab-dial-btn):not(.clay-fab):hover:not(:disabled) {
     transform: translateY(-1.5px) !important;
-    background-color: var(--color-neu-info) !important;
+    background-color: #146484 !important;
     box-shadow:
       -6px -6px 15px rgba(255, 255, 255, 0.80),
-       8px  8px 18px rgba(127, 168, 196, 0.48),
+       8px  8px 18px rgba(24, 116, 152, 0.48),
       inset  0px  0px 0px rgba(255, 255, 255, 0),
-      inset  0px  0px 0px rgba(169, 196, 175, 0.0) !important;
+      inset  0px  0px 0px rgba(0, 0, 0, 0) !important;
   }
 }
 
@@ -3900,9 +3859,9 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   transform: scale(0.975) translateY(1px) !important;
   box-shadow:
      0px  0px 0px rgba(255, 255, 255, 0),
-     0px  0px 0px rgba(169, 196, 175, 0.0),
+     0px  0px 0px rgba(0, 0, 0, 0),
     inset -2px -2px 5px rgba(255, 255, 255, 0.25),
-    inset  3px  3px 7px rgba(169, 196, 175, 0.67) !important;
+    inset  3px  3px 7px rgba(0, 0, 0, 0.28) !important;
 }
 
 /* Global Card & Sheet background overrides to ensure ZERO white bleed */
@@ -3912,7 +3871,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] .bg-surface,
 [data-theme="neumorphism"] .bg-surfaceContainerLowest,
 [data-theme="neumorphism"] .bg-surfaceContainerLow {
-  background-color: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
   background-image: none !important;
   border-color: transparent !important;
 }
@@ -3921,65 +3880,65 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 
 /* Neumorphic Splash Screen */
 [data-theme="neumorphism"] .splash-screen {
-  background: var(--color-neu-bg) !important;
-  color: var(--color-neu-text) !important;
+  background: #E5E5E5 !important;
+  color: #1E293B !important;
 }
 
 [data-theme="neumorphism"] .splash-logo {
-  background-color: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
   border-radius: 28px !important;
   box-shadow:
     -8px -8px 20px rgba(255, 255, 255, 0.85),
-     8px  8px 20px rgba(169, 196, 175, 0.38) !important;
+     8px  8px 20px rgba(0, 0, 0, 0.16) !important;
 }
 
 [data-theme="neumorphism"] .splash-title {
-  color: var(--color-neu-text) !important;
+  color: #1E293B !important;
   text-shadow:
     -1px -1px 2px rgba(255, 255, 255, 0.90),
-     2px  2px 3px rgba(169, 196, 175, 0.53),
-     4px  4px 6px rgba(169, 196, 175, 0.29) !important;
+     2px  2px 3px rgba(0, 0, 0, 0.22),
+     4px  4px 6px rgba(0, 0, 0, 0.12) !important;
 }
 
 [data-theme="neumorphism"] .splash-tagline {
-  color: var(--color-neu-income) !important;
+  color: #1E6B48 !important;
   font-weight: 700 !important;
 }
 
 [data-theme="neumorphism"] .splash-sub {
-  color: var(--color-neu-muted) !important;
+  color: #64748B !important;
 }
 
 [data-theme="neumorphism"] .splash-dot {
-  /* A01 ronde 2: var(--color-neu-primary-mid) di kanvas 2,22:1 — titik dekoratif pun butuh 3:1. */
-  background: var(--color-neu-income) !important;
+  /* A01 ronde 2: #36AE7C di kanvas 2,22:1 — titik dekoratif pun butuh 3:1. */
+  background: #1E6B48 !important;
 }
 
 [data-theme="claymorphism"] {
-  --clay-bg: var(--color-neu-bg);
-  --clay-h-primary: 111, 185, 140;
-  --clay-h-danger: 217, 138, 141;
-  --clay-h-amber: 227, 200, 120;
-  --clay-h-neutral: 130, 165, 140;
-  --clay-h-blue: 80, 140, 175;
-  --clay-h-info: 80, 140, 175;
-  --clay-h-orange: 232, 168, 124;
-  --clay-h-violet: 167, 146, 119;
-  --clay-h-teal: 111, 185, 140;
+  --clay-bg: #f0f3f0;
+  --clay-h-primary: 16, 185, 129;
+  --clay-h-danger: 195, 53, 53;
+  --clay-h-amber: 208, 134, 9;
+  --clay-h-neutral: 100, 116, 139;
+  --clay-h-blue: 31, 84, 200;
+  --clay-h-info: 29, 78, 216;
+  --clay-h-orange: 249, 115, 22;
+  --clay-h-violet: 91, 33, 182;
+  --clay-h-teal: 17, 94, 89;
 }
 
 /* Fase 4 re-audit (R-05): override kontras token SEMULA hanya ada di tema
    Neumorphism — ganti ke Claymorphism, teks semantik kembali ke warna mentah
-   yang gagal AA (var(--color-neu-primary-mid) = 2,22:1; var(--color-neu-expense-mid) = 2,83:1; var(--color-neu-warning) = 1,68:1 di
-   atas kanvas var(--color-neu-bg)). Warna yang dipakai sama dengan Neumorphism (semua
+   yang gagal AA (#36AE7C = 2,22:1; #EB5353 = 2,83:1; #D4AF0D = 1,68:1 di
+   atas kanvas #E5E5E5). Warna yang dipakai sama dengan Neumorphism (semua
    >= 4,5:1), tanpa text-shadow emboss — tema Clay punya bahasa kedalamannya
-   sendiri. Kanvas Clay tetap var(--color-neu-bg), jadi rasio yang sama berlaku. */
+   sendiri. Kanvas Clay tetap #E5E5E5, jadi rasio yang sama berlaku. */
 [data-theme="claymorphism"] .hero-card.hero-blue .stat-card-val,
 [data-theme="claymorphism"] .hero-card.hero-blue .font-mono,
 [data-theme="claymorphism"] .embossed-blue,
 [data-theme="claymorphism"] .text-blue-600,
 [data-theme="claymorphism"] .text-info {
-  color: var(--color-neu-info) !important;
+  color: #125773 !important;
 }
 
 [data-theme="claymorphism"] .hero-card.hero-primary .stat-card-val,
@@ -3989,7 +3948,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="claymorphism"] .text-primary,
 [data-theme="claymorphism"] .text-incomeText,
 [data-theme="claymorphism"] .tx-nominal-income {
-  color: var(--color-neu-income) !important;
+  color: #1E6B48 !important;
 }
 
 [data-theme="claymorphism"] .hero-card.hero-danger .stat-card-val,
@@ -3999,49 +3958,49 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="claymorphism"] .text-danger,
 [data-theme="claymorphism"] .text-expenseText,
 [data-theme="claymorphism"] .tx-nominal-expense {
-  color: var(--color-neu-expense) !important;
+  color: #A92E2E !important;
 }
 
 [data-theme="claymorphism"] .embossed-amber,
 [data-theme="claymorphism"] .text-amber-600,
 [data-theme="claymorphism"] .text-amber-700,
 [data-theme="claymorphism"] .text-warning {
-  color: var(--color-neu-warning) !important;
+  color: #7A5C00 !important;
 }
 
 /* Fase 4 re-audit (R-04): teks sekunder slate di tema Clay — sama seperti
-   Neumorphism (slate-500 -> var(--color-neu-muted) = 6,02:1; slate-400 -> var(--color-neu-muted) = 4,74:1). */
+   Neumorphism (slate-500 -> #475569 = 6,02:1; slate-400 -> #52657D = 4,74:1). */
 [data-theme="claymorphism"] .text-slate-500 {
-  color: var(--color-neu-muted) !important;
+  color: #475569 !important;
 }
 [data-theme="claymorphism"] .text-slate-400 {
-  color: var(--color-neu-muted) !important;
+  color: #52657D !important;
 }
 
 /* Right Aside Panels & Cards in Neumorphism */
 [data-theme="neumorphism"] aside .clay.clay-key-neutral,
 [data-theme="neumorphism"] aside .bg-surfaceContainerLowest {
-  background-color: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
   box-shadow:
     -6px -6px 16px rgba(255, 255, 255, 0.80),
-     6px  6px 16px rgba(169, 196, 175, 0.29) !important;
+     6px  6px 16px rgba(0, 0, 0, 0.12) !important;
   border: none !important;
 }
 
 [data-theme="neumorphism"] aside .clay-card.clay-key-neutral {
-  background-color: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
   box-shadow:
     -4px -4px 10px rgba(255, 255, 255, 0.85),
-     4px  4px 10px rgba(169, 196, 175, 0.24) !important;
+     4px  4px 10px rgba(0, 0, 0, 0.10) !important;
   border: none !important;
 }
 
 /* Category Breakdown Hover: Soft Inset Depth (No harsh white wash) */
 [data-theme="neumorphism"] .kategori-breakdown-row:hover,
 [data-theme="neumorphism"] .kategori-item-hover:hover {
-  background-color: rgba(169, 196, 175, 0.07) !important;
+  background-color: rgba(0, 0, 0, 0.03) !important;
   box-shadow:
-    inset  2px  2px 4px rgba(169, 196, 175, 0.19),
+    inset  2px  2px 4px rgba(0, 0, 0, 0.08),
     inset -2px -2px 4px rgba(255, 255, 255, 0.70) !important;
 }
 
@@ -4050,9 +4009,9 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 [data-theme="neumorphism"] aside button:not(.solid-primary):not(.solid-danger):not(.solid-blue):not(.neu-btn-primary):not(.neu-btn-danger):not(:disabled):not([aria-disabled="true"]):active {
   transform: scale(0.975) !important;
   box-shadow:
-     0px  0px 0px rgba(169, 196, 175, 0.0),
+     0px  0px 0px rgba(0, 0, 0, 0),
      0px  0px 0px rgba(255, 255, 255, 0),
-    inset  2.5px  2.5px 5px rgba(169, 196, 175, 0.53),
+    inset  2.5px  2.5px 5px rgba(0, 0, 0, 0.22),
     inset -2.5px -2.5px 5px rgba(255, 255, 255, 0.70) !important;
 }
 
@@ -4063,7 +4022,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   .flatpickr-calendar {
     width: 312px !important;
     max-width: 312px !important;
-    background: var(--color-neu-bg) !important;
+    background: #E5E5E5 !important;
     border: none !important;
     border-radius: 24px !important;
     box-shadow:
@@ -4071,7 +4030,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
       -8px -8px 20px rgba(255, 255, 255, 0.85) !important;
     padding: 12px 8px !important;
     font-family: inherit !important;
-    color: var(--color-neu-text) !important;
+    color: #1E293B !important;
     box-sizing: border-box !important;
     overflow: hidden !important;
   }
@@ -4103,8 +4062,8 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     flex-direction: row !important;
     align-items: center !important;
     justify-content: center !important;
-    color: var(--color-neu-text) !important;
-    fill: var(--color-neu-text) !important;
+    color: #0F172A !important;
+    fill: #0F172A !important;
     overflow: visible !important;
   }
   [data-theme="neumorphism"] .flatpickr-calendar .flatpickr-current-month,
@@ -4122,7 +4081,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     height: 38px !important;
     font-size: 15px !important;
     font-weight: 800 !important;
-    color: var(--color-neu-text) !important;
+    color: #0F172A !important;
     transform: none !important;
     left: auto !important;
     right: auto !important;
@@ -4133,7 +4092,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     display: inline-block !important;
     font-weight: 800 !important;
     font-size: 15px !important;
-    color: var(--color-neu-text) !important;
+    color: #0F172A !important;
     margin: 0 !important;
     padding: 0 !important;
     white-space: nowrap !important;
@@ -4145,7 +4104,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     width: auto !important;
     font-size: 15px !important;
     font-weight: 800 !important;
-    color: var(--color-neu-text) !important;
+    color: #0F172A !important;
     cursor: pointer !important;
     appearance: none !important;
     background: transparent !important;
@@ -4169,7 +4128,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     display: inline-block !important;
     font-size: 15px !important;
     font-weight: 800 !important;
-    color: var(--color-neu-text) !important;
+    color: #0F172A !important;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
@@ -4196,7 +4155,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     width: 32px !important;
     height: 32px !important;
     border-radius: 9999px !important;
-    background: var(--color-neu-bg) !important;
+    background: #E5E5E5 !important;
     box-shadow:
       2px 2px 5px rgba(166, 171, 189, 0.45),
       -2px -2px 5px rgba(255, 255, 255, 0.85),
@@ -4225,7 +4184,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   .flatpickr-months .flatpickr-next-month svg {
     width: 14px !important;
     height: 14px !important;
-    fill: var(--color-neu-muted) !important;
+    fill: #475569 !important;
   }
   [data-theme="neumorphism"] .flatpickr-calendar .flatpickr-innerContainer,
   .flatpickr-calendar .flatpickr-innerContainer,
@@ -4281,7 +4240,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     align-items: center !important;
     justify-content: center !important;
     width: 100% !important;
-    color: var(--color-neu-muted) !important;
+    color: #64748B !important;
     font-size: 11px !important;
     font-weight: 800 !important;
     text-transform: uppercase !important;
@@ -4318,7 +4277,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    color: var(--color-neu-text) !important;
+    color: #1E293B !important;
     font-weight: 700 !important;
     border-radius: 12px !important;
     border: 1px solid transparent !important;
@@ -4328,7 +4287,7 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     max-width: 36px !important;
     margin: 2px 0 !important;
     box-shadow:
-      0 0 0 rgba(111, 181, 140, 0),
+      0 0 0 rgba(54, 174, 124, 0),
       0 0 0 rgba(255, 255, 255, 0),
       inset 0 0 0 rgba(166, 171, 189, 0),
       inset 0 0 0 rgba(255, 255, 255, 0);
@@ -4341,10 +4300,10 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   @media (hover: hover) and (pointer: fine) {
     [data-theme="neumorphism"] .flatpickr-calendar .flatpickr-day:hover,
     .flatpickr-calendar .flatpickr-day:hover {
-      background: var(--color-neu-bg) !important;
+      background: #E5E5E5 !important;
       border-color: transparent !important;
       box-shadow:
-        0 0 0 rgba(111, 181, 140, 0),
+        0 0 0 rgba(54, 174, 124, 0),
         0 0 0 rgba(255, 255, 255, 0),
         inset 2px 2px 4px rgba(166, 171, 189, 0.5),
         inset -2px -2px 4px rgba(255, 255, 255, 0.8) !important;
@@ -4356,11 +4315,11 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   }
   [data-theme="neumorphism"] .flatpickr-calendar .flatpickr-day.today,
   .flatpickr-calendar .flatpickr-day.today {
-    border-color: var(--color-neu-income) !important;
-    background: var(--color-neu-bg) !important;
-    color: var(--color-neu-income) !important;
+    border-color: #1E6B48 !important;
+    background: #E5E5E5 !important;
+    color: #1E6B48 !important;
     box-shadow:
-      0 0 0 rgba(111, 181, 140, 0),
+      0 0 0 rgba(54, 174, 124, 0),
       0 0 0 rgba(255, 255, 255, 0),
       inset 1.5px 1.5px 3px rgba(166, 171, 189, 0.35),
       inset -1.5px -1.5px 3px rgba(255, 255, 255, 0.75) !important;
@@ -4377,12 +4336,12 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   .flatpickr-calendar .flatpickr-day.startRange:hover,
   .flatpickr-calendar .flatpickr-day.endRange,
   .flatpickr-calendar .flatpickr-day.endRange:hover {
-    background: var(--color-neu-income) !important;
-    border-color: var(--color-neu-income) !important;
-    color: var(--color-neu-raised) !important;
+    background: #1E6B48 !important;
+    border-color: #1E6B48 !important;
+    color: #FFFFFF !important;
     font-weight: 800 !important;
     box-shadow:
-      3px 3px 8px rgba(111, 181, 140, 0.45),
+      3px 3px 8px rgba(54, 174, 124, 0.45),
       -2px -2px 6px rgba(255, 255, 255, 0.8),
       inset 0 0 0 rgba(166, 171, 189, 0),
       inset 0 0 0 rgba(255, 255, 255, 0) !important;
@@ -4391,14 +4350,14 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   [data-theme="neumorphism"] .flatpickr-calendar .flatpickr-day.nextMonthDay,
   .flatpickr-calendar .flatpickr-day.prevMonthDay,
   .flatpickr-calendar .flatpickr-day.nextMonthDay {
-    color: var(--color-neu-faint) !important;
+    color: #94A3B8 !important;
     opacity: 0.45 !important;
   }
 
   /* ===== DROPDOWNS & SELECT LISTS IN NEUMORPHISM ===== */
   [data-theme="neumorphism"] .clay-select-list {
-    background-color: var(--color-neu-bg) !important;
-    background: var(--color-neu-bg) !important;
+    background-color: #E5E5E5 !important;
+    background: #E5E5E5 !important;
     border: 1px solid rgba(255, 255, 255, 0.70) !important;
     border-radius: 20px !important;
     padding: 6px !important;
@@ -4435,10 +4394,10 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     border-radius: 12px !important;
     font-size: 0.875rem !important;
     font-weight: 600 !important;
-    color: var(--color-neu-text) !important;
+    color: #1E293B !important;
     padding: 10px 14px !important;
     box-shadow:
-      0 0 0 rgba(111, 181, 140, 0),
+      0 0 0 rgba(54, 174, 124, 0),
       0 0 0 rgba(255, 255, 255, 0),
       inset 0 0 0 rgba(166, 171, 189, 0),
       inset 0 0 0 rgba(255, 255, 255, 0) !important;
@@ -4450,21 +4409,21 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   }
   [data-theme="neumorphism"] .clay-select-option:hover:not(.is-disabled):not(.is-empty),
   [data-theme="neumorphism"] .clay-select-option.is-highlighted:not(.is-disabled):not(.is-empty) {
-    background-color: rgba(169, 196, 175, 0.1) !important;
-    color: var(--color-neu-text) !important;
+    background-color: rgba(0, 0, 0, 0.04) !important;
+    color: #0F172A !important;
     transform: translateX(2px);
     box-shadow:
-      0 0 0 rgba(111, 181, 140, 0),
+      0 0 0 rgba(54, 174, 124, 0),
       0 0 0 rgba(255, 255, 255, 0),
       inset 1.5px 1.5px 3px rgba(166, 171, 189, 0.40),
       inset -1.5px -1.5px 3px rgba(255, 255, 255, 0.80) !important;
   }
   [data-theme="neumorphism"] .clay-select-option.is-selected {
-    background-color: var(--color-neu-income) !important;
-    color: var(--color-neu-raised) !important;
+    background-color: #1E6B48 !important;
+    color: #FFFFFF !important;
     font-weight: 800 !important;
     box-shadow:
-      2px 2px 6px rgba(111, 181, 140, 0.40),
+      2px 2px 6px rgba(54, 174, 124, 0.40),
       -1.5px -1.5px 4px rgba(255, 255, 255, 0.75),
       inset 0 0 0 rgba(166, 171, 189, 0),
       inset 0 0 0 rgba(255, 255, 255, 0) !important;
@@ -4472,8 +4431,8 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 
   [data-theme="neumorphism"] .clay-select-option.is-disabled,
   [data-theme="neumorphism"] .clay-select-option.is-disabled.is-selected {
-    background-color: rgba(169, 196, 175, 0.07) !important;
-    color: var(--color-neu-faint) !important;
+    background-color: rgba(0, 0, 0, 0.03) !important;
+    color: #94A3B8 !important;
     font-weight: 500 !important;
     opacity: 0.55;
     cursor: not-allowed;
@@ -4557,110 +4516,110 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     box-shadow: none !important;
     -webkit-box-shadow: none !important;
     /* C01: field tanggal juga butuh indikator fokus yang terlihat. */
-    outline: 3px solid var(--color-neu-income) !important;
+    outline: 3px solid #1E6B48 !important;
     outline-offset: 2px;
     border: none !important;
   }
 
 /* ===== RIWAYAT MUTASI REKENING NEUMORPHIC THEME ===== */
 [data-theme="neumorphism"] .mutasi-sheet {
-  background-color: var(--color-neu-bg) !important;
-  background: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
+  background: #E5E5E5 !important;
 }
 [data-theme="neumorphism"] .mutasi-identitas {
-  background: var(--color-neu-bg) !important;
+  background: #E5E5E5 !important;
   background-image: none !important;
-  /* A01: var(--color-neu-primary-mid) = 2,22:1. var(--color-neu-income) = 5,13:1. */
-  color: var(--color-neu-income) !important;
+  /* A01: #36AE7C = 2,22:1. #1E6B48 = 5,13:1. */
+  color: #1E6B48 !important;
   box-shadow:
     -5px -5px 12px rgba(255, 255, 255, 0.85),
-     5px  5px 12px rgba(169, 196, 175, 0.38) !important;
+     5px  5px 12px rgba(0, 0, 0, 0.16) !important;
 }
 [data-theme="neumorphism"] .mutasi-hero {
-  background: var(--color-neu-bg) !important;
+  background: #E5E5E5 !important;
   background-image: none !important;
-  color: var(--color-neu-text) !important;
+  color: #0F172A !important;
   box-shadow:
     -6px -6px 16px rgba(255, 255, 255, 0.85),
-     6px  6px 16px rgba(169, 196, 175, 0.38) !important;
+     6px  6px 16px rgba(0, 0, 0, 0.16) !important;
 }
 [data-theme="neumorphism"] .mutasi-hero__label {
-  color: var(--color-neu-muted) !important;
+  color: #64748B !important;
 }
 [data-theme="neumorphism"] .mutasi-hero__tipe {
-  background: var(--color-neu-bg) !important;
-  color: var(--color-neu-info) !important;
+  background: #E5E5E5 !important;
+  color: #187498 !important;
   box-shadow:
     inset -2px -2px 5px rgba(255, 255, 255, 0.85),
-    inset  2px  2px 5px rgba(90, 120, 175, 0.14) !important;
+    inset  2px  2px 5px rgba(13, 39, 80, 0.14) !important;
 }
 [data-theme="neumorphism"] .mutasi-hero__saldo {
-  color: var(--color-neu-text) !important;
+  color: #0F172A !important;
   text-shadow:
     -1px -1px 2px rgba(255, 255, 255, 0.90),
-     2px  2px 3px rgba(169, 196, 175, 0.53),
-     3px  4px 6px rgba(169, 196, 175, 0.34) !important;
+     2px  2px 3px rgba(0, 0, 0, 0.22),
+     3px  4px 6px rgba(0, 0, 0, 0.14) !important;
 }
 [data-theme="neumorphism"] .mutasi-tab {
-  background: var(--color-neu-bg) !important;
+  background: #E5E5E5 !important;
   background-image: none !important;
-  color: var(--color-neu-muted) !important;
+  color: #64748B !important;
   box-shadow:
     -3px -3px 8px rgba(255, 255, 255, 0.85),
-     3px  3px 8px rgba(169, 196, 175, 0.34),
+     3px  3px 8px rgba(0, 0, 0, 0.14),
     inset  0px  0px 0px rgba(255, 255, 255, 0),
-    inset  0px  0px 0px rgba(90, 120, 175, 0) !important;
+    inset  0px  0px 0px rgba(13, 39, 80, 0) !important;
   transition:
     transform var(--motion-dur-fast) var(--motion-ease-spring),
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring),
     color var(--motion-dur-fast) ease !important;
 }
 [data-theme="neumorphism"] .mutasi-tab.is-aktif {
-  background: var(--color-neu-bg) !important;
+  background: #E5E5E5 !important;
   background-image: none !important;
-  color: var(--color-neu-income) !important;
+  color: #1E6B48 !important;
   font-weight: 800 !important;
   box-shadow:
      0px  0px 0px rgba(255, 255, 255, 0),
-     0px  0px 0px rgba(169, 196, 175, 0.0),
+     0px  0px 0px rgba(0, 0, 0, 0),
     inset -3px -3px 7px rgba(255, 255, 255, 0.85),
-    inset  3px  3px 7px rgba(90, 120, 175, 0.14) !important;
+    inset  3px  3px 7px rgba(13, 39, 80, 0.14) !important;
 }
 [data-theme="neumorphism"] .mutasi-item {
-  background: var(--color-neu-bg) !important;
+  background: #E5E5E5 !important;
   border: 1px solid rgba(255, 255, 255, 0.6) !important;
   box-shadow:
     -3px -3px 8px rgba(255, 255, 255, 0.7),
-     3px  3px 8px rgba(169, 196, 175, 0.24) !important;
+     3px  3px 8px rgba(0, 0, 0, 0.1) !important;
 }
 [data-theme="neumorphism"] .mutasi-item__nominal.is-masuk {
-  color: var(--color-neu-income) !important;
+  color: #1E6B48 !important;
 }
 [data-theme="neumorphism"] .mutasi-item__nominal.is-keluar {
-  color: var(--color-neu-expense) !important;
+  color: #A92E2E !important;
 }
 [data-theme="neumorphism"] .mutasi-badge.is-transfer {
-  background-color: rgba(127, 168, 196, 0.12) !important;
-  color: var(--color-neu-info) !important;
+  background-color: rgba(24, 116, 152, 0.12) !important;
+  color: #187498 !important;
 }
 [data-theme="neumorphism"] .mutasi-badge.is-masuk {
-  background-color: rgba(111, 181, 140, 0.12) !important;
-  color: var(--color-neu-income) !important;
+  background-color: rgba(54, 174, 124, 0.12) !important;
+  color: #1E6B48 !important;
 }
 [data-theme="neumorphism"] .mutasi-badge.is-keluar {
-  background-color: rgba(217, 138, 141, 0.12) !important;
-  color: var(--color-neu-expense) !important;
+  background-color: rgba(235, 83, 83, 0.12) !important;
+  color: #A92E2E !important;
 }
 
 [data-theme="neumorphism"] .mutasi-item__saldo {
   margin-top: 6px;
-  color: var(--color-neu-muted) !important;
+  color: #64748B !important;
 }
 [data-theme="neumorphism"] .mutasi-item__saldo span:last-child {
-  color: var(--color-neu-info) !important;
+  color: #187498 !important;
   text-shadow:
     1px  1px 1px rgba(255, 255, 255, 0.95),
-   -1px -1px 1px rgba(169, 196, 175, 0.19) !important;
+   -1px -1px 1px rgba(0, 0, 0, 0.08) !important;
 }
 
 /* ===== BULK SELECTION & CHECKMARK NEUMORPHIC THEME ===== */
@@ -4668,9 +4627,9 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   width: 24px;
   height: 24px;
   border-radius: 9999px;
-  background-color: var(--color-neu-bg);
+  background-color: #E5E5E5;
   box-shadow:
-    inset 2px 2px 4px rgba(90, 120, 175, 0.14),
+    inset 2px 2px 4px rgba(13, 39, 80, 0.14),
     inset -2px -2px 4px rgba(255, 255, 255, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.75);
   transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
@@ -4679,13 +4638,13 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   display: none;
   font-size: 14px;
   font-weight: 800;
-  color: var(--color-neu-raised);
+  color: #FFFFFF;
 }
 .bulk-selectable.bulk-selected .bulk-check {
   border: none !important;
-  background-color: var(--color-neu-income) !important;
+  background-color: #1E6B48 !important;
   box-shadow:
-    2px 2px 6px rgba(111, 181, 140, 0.45),
+    2px 2px 6px rgba(54, 174, 124, 0.45),
     -1px -1px 3px rgba(255, 255, 255, 0.8),
     inset 1px 1px 2px rgba(255, 255, 255, 0.40) !important;
 }
@@ -4702,24 +4661,24 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
     box-shadow var(--motion-dur-fast) var(--motion-ease-spring);
 }
 [data-theme="neumorphism"] .bulk-selectable.bulk-selected {
-  border: 1.5px solid rgba(111, 181, 140, 0.50) !important;
+  border: 1.5px solid rgba(54, 174, 124, 0.50) !important;
   box-shadow:
     -5px -5px 14px rgba(255, 255, 255, 0.85),
-     5px  5px 14px rgba(169, 196, 175, 0.29),
-    inset 0 0 0 1px rgba(111, 181, 140, 0.20),
-    inset 0 0 0 rgba(169, 196, 175, 0.0) !important;
+     5px  5px 14px rgba(0, 0, 0, 0.12),
+    inset 0 0 0 1px rgba(54, 174, 124, 0.20),
+    inset 0 0 0 rgba(0, 0, 0, 0) !important;
   transform: scale(0.995);
 }
 
 /* ===== NEUMORPHIC RADIO BUTTON THEME (4-slot smooth morphing) ===== */
 [data-theme="neumorphism"] .clay-radio {
-  background-color: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
   background-image: none !important;
   border: 1px solid rgba(255, 255, 255, 0.8) !important;
   box-shadow:
     -2.5px -2.5px 6px rgba(255, 255, 255, 0.90),
-     2.5px  2.5px 6px rgba(90, 120, 175, 0.15),
-    inset  0px  0px 0px rgba(90, 120, 175, 0),
+     2.5px  2.5px 6px rgba(13, 39, 80, 0.15),
+    inset  0px  0px 0px rgba(13, 39, 80, 0),
     inset  0px  0px 0px rgba(255, 255, 255, 0) !important;
   width: 20px !important;
   height: 20px !important;
@@ -4737,12 +4696,12 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   transform: scale(0.9);
 }
 [data-theme="neumorphism"] .clay-radio:checked {
-  background-color: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
   border: none !important;
   box-shadow:
      0px  0px 0px rgba(255, 255, 255, 0),
-     0px  0px 0px rgba(90, 120, 175, 0),
-    inset  2.5px  2.5px 5px rgba(90, 120, 175, 0.18),
+     0px  0px 0px rgba(13, 39, 80, 0),
+    inset  2.5px  2.5px 5px rgba(13, 39, 80, 0.18),
     inset -2.5px -2.5px 5px rgba(255, 255, 255, 0.90) !important;
 }
 [data-theme="neumorphism"] .clay-radio:checked::after {
@@ -4750,8 +4709,8 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   width: 8px !important;
   height: 8px !important;
   border-radius: 9999px !important;
-  background-color: var(--color-neu-income) !important;
-  box-shadow: 0 0 4px rgba(111, 181, 140, 0.5) !important;
+  background-color: #1E6B48 !important;
+  box-shadow: 0 0 4px rgba(54, 174, 124, 0.5) !important;
   animation: checkPop var(--motion-dur-fast) var(--motion-ease-spring) both;
 }
 
@@ -4762,14 +4721,14 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
 .neu-card.is-lunas,
 .clay-card.is-lunas,
 div.is-lunas {
-  background-color: var(--color-neu-bg) !important;
-  background: var(--color-neu-bg) !important;
+  background-color: #E5E5E5 !important;
+  background: #E5E5E5 !important;
   background-image: none !important;
-  border: 1.5px solid rgba(111, 181, 140, 0.45) !important;
+  border: 1.5px solid rgba(54, 174, 124, 0.45) !important;
   box-shadow:
     -8px -8px 20px rgba(255, 255, 255, 0.85),
-     8px  8px 20px rgba(169, 196, 175, 0.29),
-     0 0 16px rgba(111, 181, 140, 0.15) !important;
+     8px  8px 20px rgba(0, 0, 0, 0.12),
+     0 0 16px rgba(54, 174, 124, 0.15) !important;
 }
 
 /* Kunci pola: getar halus saat pola salah (reduced-motion global mematikan) */
@@ -4785,155 +4744,3 @@ div.is-lunas {
    bikin lag di HP. Umpan balik cukup titik dalam (transform). */
 button.pola-titik { transition: none !important; }
 button.pola-titik:active { transform: none !important; box-shadow: none !important; }
-
-@layer components {
-/* ===== PASTEL NEUMORPHISM PENUH (Boss 13 Des 2026) =====
-   Lapis terakhir: permukaan solid lama (gradien gelap + teks putih) menjadi
-   pastel dengan teks gelap AA, tanpa border tegas; bentuk dari shadow
-   terang kiri-atas + gelap mint kanan-bawah turunan latar. */
-html[data-theme] .solid-primary.solid-primary, html[data-theme] .clay-btn.solid-primary.solid-primary, html[data-theme] .clay-card.solid-primary.solid-primary,
-html[data-theme] .clay-icon-tile.solid-primary.solid-primary, html[data-theme] .clay-fab.solid-primary.solid-primary, html[data-theme] .neu-chip.solid-primary.solid-primary, html[data-theme] .neu-btn-primary.solid-primary.solid-primary {
-  background-color: var(--color-neu-primary) !important;
-  background-image: var(--color-neu-primary) !important;
-  color: var(--color-neu-on-primary) !important;
-  border: none !important;
-}
-html[data-theme] .solid-danger.solid-danger, html[data-theme] .clay-btn.solid-danger.solid-danger, html[data-theme] .clay-card.solid-danger.solid-danger,
-html[data-theme] .clay-icon-tile.solid-danger.solid-danger, html[data-theme] .clay-fab.solid-danger.solid-danger {
-  background-color: var(--color-neu-expense-cta) !important;
-  background-image: var(--color-neu-expense-soft) !important;
-  color: var(--color-neu-on-expense) !important;
-  border: none !important;
-}
-html[data-theme] .solid-blue.solid-blue, html[data-theme] .clay-btn.solid-blue.solid-blue, html[data-theme] .clay-card.solid-blue.solid-blue,
-html[data-theme] .clay-icon-tile.solid-blue.solid-blue, html[data-theme] .clay-fab.solid-blue.solid-blue {
-  background-color: var(--color-neu-info-cta) !important;
-  background-image: var(--color-neu-info-soft) !important;
-  color: var(--color-neu-on-info) !important;
-  border: none !important;
-}
-html[data-theme] .solid-danger.solid-danger .text-white, html[data-theme] .solid-blue.solid-blue .text-white,
-html[data-theme] .solid-danger.solid-danger.text-white, html[data-theme] .solid-blue.solid-blue.text-white { color: inherit !important; }
-html[data-theme] .clay-fab.solid-primary.solid-primary:not(.fab-dial-btn) { border: none !important; }
-::selection { background: var(--color-neu-primary); color: var(--color-neu-on-primary); }
-.flatpickr-calendar {
-  background: var(--color-neu-bg) !important; color: var(--color-neu-text) !important;
-  border: none !important; border-radius: 20px !important;
-  box-shadow: -8px -8px 20px rgba(255,255,255,.85), 8px 8px 20px rgba(169, 196, 175, 0.84) !important;
-}
-.flatpickr-day { color: var(--color-neu-text) !important; border: none !important; }
-.flatpickr-day.selected, .flatpickr-day.selected:hover {
-  background: var(--color-neu-primary) !important; color: var(--color-neu-on-primary) !important;
-  border: none !important; box-shadow: inset 2px 2px 5px rgba(169, 196, 175, 1), inset -2px -2px 5px rgba(255,255,255,.8) !important;
-}
-.flatpickr-day.today { border: none !important; box-shadow: inset 0 0 0 2px var(--color-neu-primary-strong) !important; }
-.flatpickr-months .flatpickr-month, .flatpickr-current-month .flatpickr-monthDropdown-months,
-.flatpickr-weekday { color: var(--color-neu-text) !important; fill: var(--color-neu-text) !important; }
-html[data-theme] .text-primary { color: var(--color-neu-income) !important; }
-html[data-theme] .text-danger, .text-expense { color: var(--color-neu-expense) !important; }
-html[data-theme] .text-info { color: var(--color-neu-info) !important; }
-html[data-theme] .text-warning { color: var(--color-neu-warning) !important; }
-html[data-theme] .text-success { color: var(--color-neu-income) !important; }
-
-
-html[data-theme] .neu-btn-primary.neu-btn-primary { background-color: var(--color-neu-primary) !important; background-image: var(--color-neu-primary) !important; color: var(--color-neu-on-primary) !important; border: none !important; }
-html[data-theme] .neu-btn-danger.neu-btn-danger { background-color: var(--color-neu-expense-cta) !important; background-image: var(--color-neu-expense-soft) !important; color: var(--color-neu-on-expense) !important; border: none !important; }
-html[data-theme] .neu-btn-blue.neu-btn-blue { background-color: var(--color-neu-info-cta) !important; background-image: var(--color-neu-info-soft) !important; color: var(--color-neu-on-info) !important; border: none !important; }
-
-html[data-theme] .clay-segment-item.is-active { background-color: var(--color-neu-primary) !important; background-image: var(--color-neu-primary) !important; color: var(--color-neu-on-primary) !important; border: none !important; }
-html[data-theme] .clay-segment-item.is-active.is-expense { background-color: var(--color-neu-expense-cta) !important; background-image: var(--color-neu-expense-soft) !important; color: var(--color-neu-on-expense) !important; }
-}
-/* Biru gradasi (Boss 13 Des 2026): teks di atas gradasi biru putih AA */
-html[data-theme] button.solid-primary.solid-primary, html[data-theme] button.solid-primary.solid-primary.text-white,
-html[data-theme] .clay-fab.solid-primary.solid-primary { color: var(--color-neu-on-primary) !important; }
-html[data-theme] .clay-fab.solid-primary.solid-primary:not(.fab-dial-btn) { background-color: var(--color-neu-primary-strong) !important; background-image: var(--color-neu-primary) !important; }
-
-@layer components {
-/* ===== NEUMORPHISM.IO TUNING MANUAL + STYLEGUIDE (Boss 13 Des 2026) =====
-   Generator neumorphism.io: satu warna dasar, cahaya kiri-atas,
-   dark = channel x (1-intensity), light = min(255, channel x (1+intensity)),
-   blur ~2-2,6x distance, shape flat/pressed, radius besar, tanpa border.
-   Warna dasar putih pastel #F7FAF7: light mentok #FFFFFF, dark ditint hijau
-   #A9C4AF (intensity efektif ~30%) supaya timbul kelihatan di latar terang.
-   Parameter diatur manual per ukuran elemen (bukan satu rumus untuk semua):
-     kartu besar/modal : radius 29-32, distance 12-16, blur 30-40, flat
-     baris/kartu kecil : radius 24,    distance 9,     blur 22,    flat
-     tombol pill       : radius 999,   distance 6,     blur 14,    flat
-     chip/ikon/nav     : radius 999/16,distance 4-5,   blur 10-12, flat
-     input/search/track: radius 999/24,distance 6,     blur 14,    pressed
-     chip/segment aktif: radius 999,   distance 4,     blur 10,    pressed
-   Permukaan netral SEWARNA latar; aksen flat hijau pastel satu warna.
-   Spesifisitas html[data-theme="neumorphism"] body + !important: blok tema lama memakai
-   shadow alpha 0,38 !important yang menimpa override solid sebelumnya. */
-html[data-theme="neumorphism"] body .clay.clay, html[data-theme="neumorphism"] body .clay-lvl-2.clay-lvl-2, html[data-theme="neumorphism"] body .clay-card.clay-card,
-html[data-theme="neumorphism"] body .neu-card.neu-card, html[data-theme="neumorphism"] body .tx-card-item.tx-card-item, html[data-theme="neumorphism"] body .rek-card-item.rek-card-item {
-  background-color: var(--color-neu-bg) !important; background-image: none !important;
-  border: none !important; border-radius: 24px;
-  box-shadow: 9px 9px 22px var(--color-neu-shadow-dark), -9px -9px 22px #FFFFFF !important;
-}
-html[data-theme="neumorphism"] body .hero-card.hero-card, html[data-theme="neumorphism"] body .clay-lvl-3.clay-lvl-3 {
-  background-color: var(--color-neu-bg) !important; background-image: none !important;
-  border: none !important; border-radius: 29px;
-  box-shadow: 12px 12px 30px var(--color-neu-shadow-dark), -12px -12px 30px #FFFFFF !important;
-}
-html[data-theme="neumorphism"] body .clay-lvl-1.clay-lvl-1, html[data-theme="neumorphism"] body .clay-card-soft.clay-card-soft {
-  background-color: var(--color-neu-bg) !important; background-image: none !important;
-  border: none !important; border-radius: 20px;
-  box-shadow: 7px 7px 18px var(--color-neu-shadow-dark), -7px -7px 18px #FFFFFF !important;
-}
-html[data-theme="neumorphism"] body .clay-sheet.clay-sheet, html[data-theme="neumorphism"] body .neu-sheet.neu-sheet, html[data-theme="neumorphism"] body .mutasi-sheet.mutasi-sheet,
-html[data-theme="neumorphism"] body .clay-select-list.clay-select-list, html[data-theme="neumorphism"] body .flatpickr-calendar.flatpickr-calendar {
-  background-color: var(--color-neu-bg) !important; background-image: none !important;
-  border: none !important; border-radius: 32px;
-  box-shadow: 16px 16px 40px var(--color-neu-shadow-dark), -16px -16px 40px #FFFFFF !important;
-}
-html[data-theme="neumorphism"] body .clay-btn.clay-btn, html[data-theme="neumorphism"] body .neu-btn.neu-btn, html[data-theme="neumorphism"] body .sidebar-nav-btn.sidebar-nav-btn,
-html[data-theme="neumorphism"] body .solid-primary.solid-primary, html[data-theme="neumorphism"] body .solid-danger.solid-danger, html[data-theme="neumorphism"] body .solid-blue.solid-blue {
-  border: none !important; border-radius: 999px;
-  box-shadow: 6px 6px 14px var(--color-neu-shadow-dark), -6px -6px 14px #FFFFFF !important;
-}
-html[data-theme="neumorphism"] body .clay-btn.clay-btn:active, html[data-theme="neumorphism"] body .neu-btn.neu-btn:active,
-html[data-theme="neumorphism"] body .sidebar-nav-btn.sidebar-nav-btn:active, html[data-theme="neumorphism"] body .tx-card-item.tx-card-item:active {
-  box-shadow: inset 5px 5px 12px var(--color-neu-shadow-dark), inset -5px -5px 12px #FFFFFF !important;
-}
-html[data-theme="neumorphism"] body .sidebar-nav-btn.sidebar-nav-btn:not(.is-active.is-active) {
-  background-color: var(--color-neu-bg) !important; background-image: none !important;
-}
-html[data-theme="neumorphism"] body .clay-chip.clay-chip, html[data-theme="neumorphism"] body .neu-chip.neu-chip, html[data-theme="neumorphism"] body .stat-pill-tab.stat-pill-tab {
-  border: none !important; border-radius: 999px;
-  box-shadow: 4px 4px 10px var(--color-neu-shadow-dark), -4px -4px 10px #FFFFFF !important;
-}
-html[data-theme="neumorphism"] body .clay-icon-tile.clay-icon-tile, html[data-theme="neumorphism"] body .nav-icon-wrap.nav-icon-wrap, html[data-theme="neumorphism"] body .clay-radio.clay-radio,
-html[data-theme="neumorphism"] body .clay-pagination-arrow.clay-pagination-arrow, html[data-theme="neumorphism"] body .fab-dial-btn.fab-dial-btn {
-  border: none !important;
-  box-shadow: 5px 5px 12px var(--color-neu-shadow-dark), -5px -5px 12px #FFFFFF !important;
-}
-html[data-theme="neumorphism"] body .clay-icon-tile { border-radius: 16px; }
-html[data-theme="neumorphism"] body .clay-fab.clay-fab {
-  border: none !important; border-radius: 999px;
-  box-shadow: 7px 7px 16px var(--color-neu-shadow-dark), -7px -7px 16px #FFFFFF !important;
-}
-html[data-theme="neumorphism"] body input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']),
-html[data-theme="neumorphism"] body select, html[data-theme="neumorphism"] body textarea,
-html[data-theme="neumorphism"] body .clay-field.clay-field, html[data-theme="neumorphism"] body .clay-input.clay-input, html[data-theme="neumorphism"] body .clay-inset.clay-inset,
-html[data-theme="neumorphism"] body .clay-select-trigger.clay-select-trigger, html[data-theme="neumorphism"] body .clay-segmented-track.clay-segmented-track, html[data-theme="neumorphism"] body .neu-inset.neu-inset {
-  background-color: var(--color-neu-bg) !important; background-image: none !important;
-  border: none !important; border-radius: 999px;
-  box-shadow: inset 6px 6px 14px var(--color-neu-shadow-dark), inset -6px -6px 14px #FFFFFF !important;
-}
-html[data-theme="neumorphism"] body .clay-segmented-track { border-radius: 999px; }
-html[data-theme="neumorphism"] body .clay-segment-item { border-radius: 999px; }
-html[data-theme="neumorphism"] body .clay-segment-item.clay-segment-item.is-active.is-active, html[data-theme="neumorphism"] body .clay-chip-active.clay-chip-active,
-html[data-theme="neumorphism"] body .stat-pill-tab.stat-pill-tab.is-active.is-active, html[data-theme="neumorphism"] body .nav-icon-wrap.nav-icon-wrap.nav-icon-active.nav-icon-active,
-html[data-theme="neumorphism"] body .clay-radio.clay-radio:checked {
-  box-shadow: inset 4px 4px 10px var(--color-neu-primary-mid), inset -4px -4px 10px #FFFFFF !important;
-}
-html[data-theme="neumorphism"] body .clay-nav.clay-nav {
-  background-color: var(--color-neu-bg) !important; background-image: none !important;
-  border: none !important;
-  box-shadow: 0 -9px 22px var(--color-neu-shadow-dark), inset 0 6px 12px #FFFFFF !important;
-}
-html[data-theme="neumorphism"] body .splash-logo.splash-logo, html[data-theme="neumorphism"] body .auth-logo.auth-logo {
-  box-shadow: 12px 12px 30px var(--color-neu-shadow-dark), -12px -12px 30px #FFFFFF !important;
-}
-}

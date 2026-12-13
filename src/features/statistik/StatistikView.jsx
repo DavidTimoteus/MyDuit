@@ -597,18 +597,17 @@ export default function StatistikView({ user, indikatorSync = null }) {
         : "id-ID";
 
     // Reverse Engineering Neumorphism Chart (Image 2: Soft Capsule Pillar Slots + Smooth Wave Spline)
-    const tokenWarna = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
     const gradIn = ctx.createLinearGradient(0, 0, 0, 260);
-    gradIn.addColorStop(0, "rgba(169, 217, 188, 0.98)");
-    gradIn.addColorStop(1, "rgba(111, 181, 140, 0.75)");
+    gradIn.addColorStop(0, "rgba(78, 197, 147, 0.98)");
+    gradIn.addColorStop(1, "rgba(54, 174, 124, 0.75)");
 
     const gradOut = ctx.createLinearGradient(0, 0, 0, 260);
-    gradOut.addColorStop(0, "rgba(242, 193, 190, 0.98)");
-    gradOut.addColorStop(1, "rgba(217, 138, 141, 0.75)");
+    gradOut.addColorStop(0, "rgba(243, 130, 130, 0.98)");
+    gradOut.addColorStop(1, "rgba(235, 83, 83, 0.75)");
 
     const gradSaldo = ctx.createLinearGradient(0, 0, 0, 280);
-    gradSaldo.addColorStop(0, "rgba(127, 168, 196, 0.20)");
-    gradSaldo.addColorStop(1, "rgba(127, 168, 196, 0.00)");
+    gradSaldo.addColorStop(0, "rgba(24, 116, 152, 0.20)");
+    gradSaldo.addColorStop(1, "rgba(24, 116, 152, 0.00)");
 
     // Plugin menggambar slot kapsul Neumorphic di belakang setiap batang
     const neumorphicTrackPlugin = {
@@ -623,7 +622,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
         for (let i = 0; i < count; i++) {
           const xPos = x.getPixelForTick(i);
           const barW = Math.min(24, (chartArea.width / Math.max(1, count)) * 0.75);
-          c.fillStyle = "rgba(96, 138, 110, 0.025)";
+          c.fillStyle = "rgba(0, 0, 0, 0.025)";
           if (typeof c.roundRect === "function") {
             c.beginPath();
             c.roundRect(xPos - barW / 2, topY, barW, h, 10);
@@ -645,7 +644,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
             metricKey: "in",
             data: tren.dataIn,
             backgroundColor: gradIn,
-            hoverBackgroundColor: "rgba(111, 181, 140, 1.0)",
+            hoverBackgroundColor: "rgba(54, 174, 124, 1.0)",
             borderRadius: 12,
             borderSkipped: false,
             maxBarThickness: isMobileScreen ? 14 : 16,
@@ -659,7 +658,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
             metricKey: "out",
             data: tren.dataOut.map((v) => -Math.abs(v)),
             backgroundColor: gradOut,
-            hoverBackgroundColor: "rgba(217, 138, 141, 1.0)",
+            hoverBackgroundColor: "rgba(235, 83, 83, 1.0)",
             borderRadius: 12,
             borderSkipped: false,
             maxBarThickness: isMobileScreen ? 14 : 16,
@@ -674,15 +673,15 @@ export default function StatistikView({ user, indikatorSync = null }) {
                   label: tr("saldo"),
                   metricKey: "saldo",
                   data: tren.dataSaldo,
-                  borderColor: tokenWarna("--color-neu-info"),
+                  borderColor: "#187498",
                   backgroundColor: gradSaldo,
                   fill: true,
                   tension: 0.45,
                   borderWidth: 3,
                   pointRadius: 4.5,
                   pointHoverRadius: 7,
-                  pointBackgroundColor: tokenWarna("--color-neu-raised"),
-                  pointBorderColor: tokenWarna("--color-neu-info"),
+                  pointBackgroundColor: "#FFFFFF",
+                  pointBorderColor: "#187498",
                   pointBorderWidth: 2.5,
                   order: 1,
                 },
@@ -704,11 +703,11 @@ export default function StatistikView({ user, indikatorSync = null }) {
             mode: "index",
             intersect: false,
             position: "nearest",
-            backgroundColor: "rgba(234, 243, 236, 0.96)",
+            backgroundColor: "rgba(229, 229, 229, 0.96)",
             borderColor: "rgba(255, 255, 255, 0.9)",
             borderWidth: 1.5,
-            titleColor: tokenWarna("--color-neu-text"),
-            bodyColor: tokenWarna("--color-neu-text"),
+            titleColor: "#0F172A",
+            bodyColor: "#334155",
             padding: 10,
             cornerRadius: 12,
             titleFont: { size: 12, weight: "700" },
@@ -736,7 +735,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
             grid: { display: false },
             border: { display: false },
             ticks: {
-              color: tokenWarna("--color-neu-muted"),
+              color: "#64748B",
               font: { size: 10, weight: "600" },
               autoSkip: false,
               maxRotation: 0,
@@ -752,13 +751,13 @@ export default function StatistikView({ user, indikatorSync = null }) {
             grid: {
               color: (context) =>
                 context.tick?.value === 0
-                  ? "rgba(84, 104, 92, 0.35)"
-                  : "rgba(96, 138, 110, 0.04)",
+                  ? "rgba(100, 116, 139, 0.35)"
+                  : "rgba(0, 0, 0, 0.04)",
               lineWidth: (context) => (context.tick?.value === 0 ? 1.5 : 1),
             },
             border: { display: false },
             ticks: {
-              color: tokenWarna("--color-neu-muted"),
+              color: "#64748B",
               font: { size: 10, weight: "600" },
               maxTicksLimit: 5,
               precision: 0,
@@ -969,12 +968,12 @@ export default function StatistikView({ user, indikatorSync = null }) {
 
         {/* Periode bar — segmented (Bulanan|Tahunan) + stepper */}
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-          <div className="neu-inset flex items-center p-1 rounded-2xl bg-[var(--color-neu-bg)]">
+          <div className="neu-inset flex items-center p-1 rounded-2xl bg-[#E5E5E5]">
             <button
               type="button"
               onClick={() => setMode("bulanan")}
               className={`flex flex-1 items-center justify-center py-2 px-4 text-xs font-extrabold rounded-xl transition-all duration-200 md:flex-none touch-manipulation ${
-                mode === "bulanan" ? "neu-btn bg-[var(--color-neu-bg)] text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700 bg-transparent"
+                mode === "bulanan" ? "neu-btn bg-[#E5E5E5] text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700 bg-transparent"
               }`}
             >
               {tr("bulanan")}
@@ -983,7 +982,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
               type="button"
               onClick={() => setMode("tahunan")}
               className={`flex flex-1 items-center justify-center py-2 px-4 text-xs font-extrabold rounded-xl transition-all duration-200 md:flex-none touch-manipulation ${
-                mode === "tahunan" ? "neu-btn bg-[var(--color-neu-bg)] text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700 bg-transparent"
+                mode === "tahunan" ? "neu-btn bg-[#E5E5E5] text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700 bg-transparent"
               }`}
             >
               {tr("tahunan")}
@@ -994,7 +993,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
               onClick={() => navigate(-1)}
               disabled={!bisaMundur}
               aria-label={tr("periode_sebelumnya")}
-              className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-neu-bg)] text-slate-700 active:scale-95 transition-all disabled:opacity-40"
+              className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-700 active:scale-95 transition-all disabled:opacity-40"
             >
               <span className="material-symbols-outlined icon-md text-slate-600">
                 chevron_left
@@ -1007,7 +1006,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
               onClick={() => navigate(1)}
               disabled={!bisaMaju}
               aria-label={tr("periode_berikutnya")}
-              className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-neu-bg)] text-slate-700 active:scale-95 transition-all disabled:opacity-40"
+              className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-700 active:scale-95 transition-all disabled:opacity-40"
             >
               <span className="material-symbols-outlined icon-md text-slate-600">
                 chevron_right
@@ -1082,13 +1081,13 @@ export default function StatistikView({ user, indikatorSync = null }) {
         />
 
         {/* TREND CHART (Image 2 Reference Style) */}
-        <div data-reveal="" className="neu-card rounded-2xl bg-[var(--color-neu-bg)] p-5">
+        <div data-reveal="" className="neu-card rounded-2xl bg-[#E5E5E5] p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-base font-extrabold text-slate-800 tracking-tight">{trendTitle}</h3>
             <div className="flex items-center gap-2 text-xs">
-              <LegendDot color="bg-[var(--color-neu-primary-mid)]" label={tr("pemasukan")} />
-              <LegendDot color="bg-[var(--color-neu-expense-mid)]" label={tr("pengeluaran")} />
-              {!isMobileScreen && <LegendDot color="bg-[var(--color-neu-info)]" label={tr("saldo")} />}
+              <LegendDot color="bg-[#36AE7C]" label={tr("pemasukan")} />
+              <LegendDot color="bg-[#EB5353]" label={tr("pengeluaran")} />
+              {!isMobileScreen && <LegendDot color="bg-[#187498]" label={tr("saldo")} />}
             </div>
           </div>
           <div className="neu-well relative rounded-2xl p-3 h-64 md:h-72">
@@ -1148,7 +1147,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
 
         {/* BREAKDOWN KATEGORI */}
         <div className="flex flex-wrap items-center justify-between gap-1 px-1">
-          {/* slate-400 hanya 2.51:1 di surface var(--color-neu-raised) — di bawah WCAG AA 4.5:1.
+          {/* slate-400 hanya 2.51:1 di surface #f8faf9 — di bawah WCAG AA 4.5:1.
               slate-500 terukur 4.76:1. Ukuran 10px -> 11px (batas minimum
               teks kecil di skill UI/UX). */}
           <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -1357,7 +1356,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
               return (
                 <li
                   key={idx}
-                  className={`neu-inset min-w-0 rounded-2xl bg-[var(--color-neu-bg)] p-3 ${utama ? "lg:col-span-2" : ""}`}
+                  className={`neu-inset min-w-0 rounded-2xl bg-[#E5E5E5] p-3 ${utama ? "lg:col-span-2" : ""}`}
                 >
                   <div className="flex items-center gap-2.5">
                     <span
@@ -1407,7 +1406,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
           onClick={() => setDetail(null)}
         >
           <div
-            className="neu-card flex max-h-[85vh] w-full max-w-md flex-col rounded-3xl bg-[var(--color-neu-bg)] p-5 shadow-2xl"
+            className="neu-card flex max-h-[85vh] w-full max-w-md flex-col rounded-3xl bg-[#E5E5E5] p-5 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex min-w-0 shrink-0 items-start justify-between gap-3 border-b border-black/5 pb-3">
@@ -1422,7 +1421,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
               <button
                 onClick={() => setDetail(null)}
                 aria-label={tr("tutup_detail_kategori")}
-                className="neu-btn flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-neu-bg)] text-slate-600 hover:text-slate-900"
+                className="neu-btn flex h-8 w-8 items-center justify-center rounded-full bg-[#E5E5E5] text-slate-600 hover:text-slate-900"
               >
                 <span className="material-symbols-outlined icon-md">close</span>
               </button>
@@ -1460,7 +1459,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
               )}
             </div>
             {/* Total Footer - Neumorphic Inset Well (No ugly white background) */}
-            <div className="neu-inset mt-2 flex shrink-0 items-center justify-between rounded-2xl bg-[var(--color-neu-bg)] px-4 py-3">
+            <div className="neu-inset mt-2 flex shrink-0 items-center justify-between rounded-2xl bg-[#E5E5E5] px-4 py-3">
               <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
                 {tr(detail.jenis === "pemasukan" ? "total_pemasukan" : "total_pengeluaran")}
               </span>
@@ -1493,7 +1492,7 @@ function SummaryCard({ icon, label, value, pct, cls, aksenCls, banding }) {
     // R-03 re-audit: prop `cls` dulu bernama `_cls` di definisi tapi tidak
     // pernah dipakai — kelas hero-* dari call site tidak pernah sampai ke DOM,
     // jadi pewarnaan .stat-card-val di index.css tidak pernah aktif.
-    <div data-reveal="" className={`neu-card hero-card rounded-2xl bg-[var(--color-neu-bg)] p-4 ${cls ?? ""}`}>
+    <div data-reveal="" className={`neu-card hero-card rounded-2xl bg-[#E5E5E5] p-4 ${cls ?? ""}`}>
       <div className="mb-2 flex items-center gap-2">
         <span
           className={`material-symbols-outlined icon-md ${aksenCls}`}
@@ -1522,7 +1521,7 @@ function SummaryCard({ icon, label, value, pct, cls, aksenCls, banding }) {
 
 function LegendDot({ color, label }) {
   return (
-    <span className="neu-chip flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold text-slate-700 bg-[var(--color-neu-bg)]">
+    <span className="neu-chip flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold text-slate-700 bg-[#E5E5E5]">
       <span className={`h-2.5 w-2.5 rounded-full ${color}`}></span>
       {label}
     </span>
@@ -1543,7 +1542,7 @@ function KategoriCard({
   const empty = items.length === 0;
   const max = Math.max(1, ...items.map((i) => i.total));
   return (
-    <div data-reveal="" className="neu-card rounded-[22px] bg-[var(--color-neu-bg)] p-4">
+    <div data-reveal="" className="neu-card rounded-[22px] bg-[#E5E5E5] p-4">
       <div className="mb-3 flex items-center gap-2">
         <span className={`material-symbols-outlined icon-md ${iconColor}`}>
           {icon}
@@ -1571,7 +1570,7 @@ function KategoriCard({
                 key={it.id}
                 onClick={() => onDblClick(jenis, it)}
                 onDoubleClick={() => onDblClick(jenis, it)}
-                className="cursor-pointer rounded-xl px-2.5 py-2 transition-all hover:bg-black/[0.03] hover:shadow-[inset_2px_2px_4px_rgba(96,138,110,0.08),inset_-2px_-2px_4px_rgba(255,255,255,0.70)] active:scale-[0.98] active:shadow-[inset_3px_3px_6px_rgba(96,138,110,0.12),inset_-3px_-3px_6px_rgba(255,255,255,0.85)] select-none touch-manipulation"
+                className="cursor-pointer rounded-xl px-2.5 py-2 transition-all hover:bg-black/[0.03] hover:shadow-[inset_2px_2px_4px_rgba(0,0,0,0.08),inset_-2px_-2px_4px_rgba(255,255,255,0.70)] active:scale-[0.98] active:shadow-[inset_3px_3px_6px_rgba(0,0,0,0.12),inset_-3px_-3px_6px_rgba(255,255,255,0.85)] select-none touch-manipulation"
                 title={tr("ketuk_kategori_rincian")}
               >
                 <div className="flex min-w-0 items-center justify-between text-[11px] font-semibold">

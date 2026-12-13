@@ -328,12 +328,12 @@ export default function InvestasiPanel({ uid, akunList }) {
       <div className="modal-backdrop-wrap fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
         onClick={() => setForm(null)}>
       <form onSubmit={simpan} onClick={(e) => e.stopPropagation()}
-        className="neu-card max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-3xl border border-white/50 bg-[var(--color-neu-bg)] p-6 shadow-2xl"
+        className="neu-card max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-3xl border border-white/50 bg-[#E5E5E5] p-6 shadow-2xl"
         data-form-investasi={form.mode}>
         <div className="mb-4 flex items-center justify-between">
           <h4 className="text-base font-extrabold tracking-tight text-slate-800">{judulForm}</h4>
           <button type="button" aria-label={tr('batal')} onClick={() => setForm(null)}
-            className="neu-btn flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-neu-bg)] text-slate-600 transition-all hover:text-slate-900 active:scale-95">
+            className="neu-btn flex h-8 w-8 items-center justify-center rounded-full bg-[#E5E5E5] text-slate-600 transition-all hover:text-slate-900 active:scale-95">
             <span className="material-symbols-outlined icon-md" aria-hidden="true">close</span>
           </button>
         </div>
@@ -438,7 +438,7 @@ export default function InvestasiPanel({ uid, akunList }) {
                 onChange={(v) => setIsian({ ...isian, tanggal: v })} maksHariIni />
             </div>
             {nilai > 0 && (
-              <p className="neu-inset mb-3.5 flex items-center justify-between rounded-xl bg-[var(--color-neu-bg)] px-3.5 py-2 text-xs font-semibold text-slate-600">
+              <p className="neu-inset mb-3.5 flex items-center justify-between rounded-xl bg-[#E5E5E5] px-3.5 py-2 text-xs font-semibold text-slate-600">
                 <span>{formatRupiah(nilai)}</span>
                 {Number(isian.fee) > 0 && <span>+ {tr('investasi_fee_label', { nominal: formatRupiah(Number(isian.fee)) })}</span>}
               </p>
@@ -462,7 +462,7 @@ export default function InvestasiPanel({ uid, akunList }) {
 
   return (
     <section aria-label={tr('investasi_judul')} data-investasi-total={ringkas.totalNilai}
-      className="inv-panel neu-card mt-2 rounded-2xl bg-[var(--color-neu-bg)] p-3 md:p-4">
+      className="inv-panel neu-card mt-2 rounded-2xl bg-[#E5E5E5] p-3 md:p-4">
       {/* Kartu total kompak seperti Rekening: nilai kiri, modal+untung
           kanan, penjelasan panjang dilipat di tombol info. */}
       <div className="flex items-start justify-between gap-3">
@@ -474,7 +474,7 @@ export default function InvestasiPanel({ uid, akunList }) {
             <h3 className="whitespace-nowrap text-[11px] font-bold uppercase tracking-wide text-slate-600 sm:text-xs">{tr('investasi_judul')}</h3>
             <button type="button" aria-expanded={infoBuka} aria-label={tr('investasi_info')}
               title={tr('investasi_info')} onClick={() => setInfoBuka(!infoBuka)}
-              className="neu-btn flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-neu-bg)] text-slate-500">
+              className="neu-btn flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E5E5E5] text-slate-500">
               <span className="material-symbols-outlined icon-sm" aria-hidden="true">info</span>
             </button>
           </div>
@@ -575,14 +575,14 @@ export default function InvestasiPanel({ uid, akunList }) {
                                 aria-label={tr('investasi_edit_aria', { label: `${t.tanggal} ${t.tipe}` })}
                                 title={tr('investasi_edit_transaksi')}
                                 onClick={() => bukaEditTransaksi(aset, t)}
-                                className="neu-btn flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-neu-bg)] text-slate-600">
+                                className="neu-btn flex h-7 w-7 items-center justify-center rounded-full bg-[#E5E5E5] text-slate-600">
                                 <span className="material-symbols-outlined icon-sm" aria-hidden="true">edit</span>
                               </button>
                               <button type="button" data-hapus-investasi={t.id}
                                 aria-label={tr('investasi_hapus_aria', { label: `${t.tanggal} ${t.tipe}` })}
                                 title={tr('investasi_hapus_transaksi')}
                                 onClick={() => { setGalat(''); setKonfirmasiHapus({ jenis: 'transaksi', aset, transaksi: t }) }}
-                                className="neu-btn flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-neu-bg)] text-danger">
+                                className="neu-btn flex h-7 w-7 items-center justify-center rounded-full bg-[#E5E5E5] text-danger">
                                 <span className="material-symbols-outlined icon-sm" aria-hidden="true">delete</span>
                               </button>
                             </span>
@@ -644,7 +644,7 @@ export default function InvestasiPanel({ uid, akunList }) {
             aria-label={tr(konfirmasiHapus.jenis === 'aset'
               ? 'investasi_konfirmasi_hapus_aset_judul' : 'investasi_konfirmasi_hapus_judul')}
             onClick={(e) => e.stopPropagation()}
-            className="neu-card w-full max-w-sm rounded-3xl border border-white/50 bg-[var(--color-neu-bg)] p-6 shadow-2xl">
+            className="neu-card w-full max-w-sm rounded-3xl border border-white/50 bg-[#E5E5E5] p-6 shadow-2xl">
             <h4 className="text-base font-extrabold tracking-tight text-slate-800">
               {tr(konfirmasiHapus.jenis === 'aset'
                 ? 'investasi_konfirmasi_hapus_aset_judul' : 'investasi_konfirmasi_hapus_judul')}

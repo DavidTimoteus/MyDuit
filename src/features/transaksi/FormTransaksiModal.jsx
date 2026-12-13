@@ -872,9 +872,9 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                       setCalcOpen(false)
                     }
                   }}
-                  className="accordion-slide-down neu-inset mt-1.5 space-y-2 rounded-2xl bg-[var(--color-neu-bg)] p-2.5 outline-none"
+                  className="accordion-slide-down neu-inset mt-1.5 space-y-2 rounded-2xl bg-[#E5E5E5] p-2.5 outline-none"
                 >
-                  <div className="neu-well flex items-center justify-between gap-2 rounded-xl bg-[var(--color-neu-bg)] px-3 py-1.5">
+                  <div className="neu-well flex items-center justify-between gap-2 rounded-xl bg-[#E5E5E5] px-3 py-1.5">
                     <span className="min-w-0 truncate font-mono text-xs font-bold text-slate-600">
                       {formatEkspresiPreview(calcExpr) || '0'}
                     </span>
@@ -958,7 +958,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
           {/* Pindai Struk / Foto — HANYA mode tambah pengeluaran (GAS menyembunyikannya saat edit / pemasukan).
               Di web (sm:) ditata 1 baris ringkas agar modal muat 1 layar tanpa scrolling. */}
           {mode === 'add' && !isPemasukan && (
-            <div className="neu-inset flex flex-col gap-2 rounded-2xl p-2.5 sm:px-3 sm:py-2 bg-[var(--color-neu-bg)]">
+            <div className="neu-inset flex flex-col gap-2 rounded-2xl p-2.5 sm:px-3 sm:py-2 bg-[#E5E5E5]">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="material-symbols-outlined icon-sm shrink-0 text-danger">document_scanner</span>
@@ -980,7 +980,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                       Gundam {Math.round(scanHasil.confidence)}%
                     </span>
                   ) : scanHasil?.confidence > 0 ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-primary-light px-2 py-0.5 text-[10px] font-bold text-[var(--color-neu-income)]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary-light px-2 py-0.5 text-[10px] font-bold text-[#1E6B48]">
                       <span className="material-symbols-outlined icon-2xs">bolt</span>
                       {Math.round(scanHasil.confidence)}%
                     </span>
@@ -990,7 +990,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                     onClick={() => setShowOcrConfig((s) => !s)}
                     title={tr('ocr_pengaturan_mesin')}
                     aria-label={tr('ocr_pengaturan_mesin')}
-                    className={`neu-btn ml-auto sm:ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-neu-bg)] transition-transform active:scale-95 ${
+                    className={`neu-btn ml-auto sm:ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E5E5E5] transition-transform active:scale-95 ${
                       showOcrConfig ? 'text-primary' : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
@@ -1022,7 +1022,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
 
               {/* Panel Pengaturan Mesin OCR */}
               {showOcrConfig && (
-                <div className="accordion-slide-down neu-card flex flex-col gap-2.5 rounded-2xl bg-[var(--color-neu-bg)] p-3.5 text-[11px] text-slate-700 border border-white/60">
+                <div className="accordion-slide-down neu-card flex flex-col gap-2.5 rounded-2xl bg-[#E5E5E5] p-3.5 text-[11px] text-slate-700 border border-white/60">
                   <div className="flex items-center justify-between font-bold text-slate-800">
                     <span>{tr('ocr_pilihan_mesin')}</span>
                     <span className="text-[10px] text-slate-500 font-medium">
@@ -1031,7 +1031,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                         : tr('ocr_mesin_lokal_desc')}
                     </span>
                   </div>
-                  <div className="neu-inset grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--color-neu-bg)]">
+                  <div className="neu-inset grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#E5E5E5]">
                     {[
                       { id: 'local', label: tr('ocr_lokal') },
                       { id: 'gemini', label: 'Gemini AI' },
@@ -1045,7 +1045,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                         }}
                         className={`rounded-lg py-1.5 text-center text-[10.5px] font-bold transition-all ${
                           ocrEnginePref === opt.id
-                            ? 'neu-btn bg-[var(--color-neu-bg)] text-primary shadow-sm font-extrabold'
+                            ? 'neu-btn bg-[#E5E5E5] text-primary shadow-sm font-extrabold'
                             : 'text-slate-600 hover:text-slate-900 bg-transparent'
                         }`}
                       >
@@ -1073,13 +1073,13 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                         placeholder={tr('gemini_tempel_kunci')}
                         value={geminiKeyInput}
                         onChange={(e) => setGeminiKeyInput(e.target.value)}
-                        className="neu-inset flex-1 rounded-xl bg-[var(--color-neu-bg)] px-3 py-1.5 text-[11px] font-semibold text-slate-800 placeholder:text-slate-400 outline-none"
+                        className="neu-inset flex-1 rounded-xl bg-[#E5E5E5] px-3 py-1.5 text-[11px] font-semibold text-slate-800 placeholder:text-slate-400 outline-none"
                       />
                       <button
                         type="button"
                         onClick={simpanDanUjiGeminiKey}
                         disabled={geminiTesting}
-                        className="neu-btn px-3 py-1.5 rounded-xl bg-[var(--color-neu-bg)] text-primary font-extrabold text-[11px] transition-all hover:text-emerald-700 active:scale-95 disabled:opacity-50"
+                        className="neu-btn px-3 py-1.5 rounded-xl bg-[#E5E5E5] text-primary font-extrabold text-[11px] transition-all hover:text-emerald-700 active:scale-95 disabled:opacity-50"
                       >
                         {geminiTesting ? '...' : tr('simpan')}
                       </button>
@@ -1087,7 +1087,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                         <button
                           type="button"
                           onClick={hapusKey}
-                          className="neu-btn px-3 py-1.5 rounded-xl bg-[var(--color-neu-bg)] text-danger font-extrabold text-[11px] active:scale-95"
+                          className="neu-btn px-3 py-1.5 rounded-xl bg-[#E5E5E5] text-danger font-extrabold text-[11px] active:scale-95"
                         >
                           {tr('hapus')}
                         </button>
@@ -1148,7 +1148,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                   <button
                     type="button"
                     onClick={terapkanUlang}
-                    className="ml-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-neu-income)] hover:bg-primary-light"
+                    className="ml-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-[#1E6B48] hover:bg-primary-light"
                   >
                     <span className="material-symbols-outlined icon-xs">refresh</span>
                     {tr('ocr_terapkan_ulang')}
@@ -1441,7 +1441,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
 
               <div className="space-y-2">
                 <div className="flex items-start gap-2">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-[var(--color-neu-income)]">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-[#1E6B48]">
                     1
                   </span>
                   <div>
@@ -1451,7 +1451,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                       href="https://aistudio.google.com/apikey"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-1 inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-[10.5px] font-bold text-[var(--color-neu-income)] hover:bg-primary/20"
+                      className="mt-1 inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-[10.5px] font-bold text-[#1E6B48] hover:bg-primary/20"
                     >
                       <span className="material-symbols-outlined icon-xs">open_in_new</span>
                       {tr('gemini_buka_link')}
@@ -1460,7 +1460,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 </div>
 
                 <div className="flex items-start gap-2">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-[var(--color-neu-income)]">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-[#1E6B48]">
                     2
                   </span>
                   <div>
@@ -1470,7 +1470,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 </div>
 
                 <div className="flex items-start gap-2">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-[var(--color-neu-income)]">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-[#1E6B48]">
                     3
                   </span>
                   <div>
@@ -1482,7 +1482,7 @@ export default function FormTransaksiModal({ uid, open, onClose, onSalin, onAkun
                 </div>
 
                 <div className="flex items-start gap-2">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-[var(--color-neu-income)]">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-[#1E6B48]">
                     4
                   </span>
                   <div>

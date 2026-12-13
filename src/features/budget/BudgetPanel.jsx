@@ -39,8 +39,8 @@ export default function BudgetPanel({
     <div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {budgets.length === 0 ? (
-          <div className="col-span-full flex flex-col items-center justify-center p-8 text-center neu-card rounded-2xl bg-[var(--color-neu-bg)] w-full my-4">
-            <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl neu-inset bg-[var(--color-neu-bg)] text-info">
+          <div className="col-span-full flex flex-col items-center justify-center p-8 text-center neu-card rounded-2xl bg-[#E5E5E5] w-full my-4">
+            <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl neu-inset bg-[#E5E5E5] text-info">
               <span className="material-symbols-outlined icon-2xl" style={{ fontVariationSettings: "'FILL' 0" }}>savings</span>
             </div>
             <p className="text-sm font-bold text-slate-800">{tr('belum_ada_budget')}</p>
@@ -68,9 +68,9 @@ export default function BudgetPanel({
               : status === 'waspada'
                 ? 'text-warning bg-amber-50'
                 : 'text-info bg-blue-50'
-            const barFill = status === 'lewat' ? 'bg-[var(--color-neu-expense-mid)]' : status === 'waspada' ? 'bg-[var(--color-neu-warning)]' : 'bg-[var(--color-neu-info)]'
+            const barFill = status === 'lewat' ? 'bg-[#EB5353]' : status === 'waspada' ? 'bg-[#D4AF0D]' : 'bg-[#187498]'
             return (
-              <div key={b.id} data-reveal="" className="neu-card rounded-2xl p-4.5 bg-[var(--color-neu-bg)] relative">
+              <div key={b.id} data-reveal="" className="neu-card rounded-2xl p-4.5 bg-[#E5E5E5] relative">
                 <div className="flex min-w-0 items-start justify-between gap-2 mb-2">
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-[15px] font-extrabold leading-snug text-slate-800" title={kategoriNama}>{kategoriNama}</p>
@@ -88,10 +88,10 @@ export default function BudgetPanel({
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
-                    <button onClick={() => setModal({ open: true, edit: b })} aria-label={tr('edit_budget_aria', { nama: kategoriNama })} className="neu-btn flex h-7.5 w-7.5 items-center justify-center rounded-xl bg-[var(--color-neu-bg)] text-slate-600 transition-all hover:text-slate-900 active:scale-95">
+                    <button onClick={() => setModal({ open: true, edit: b })} aria-label={tr('edit_budget_aria', { nama: kategoriNama })} className="neu-btn flex h-7.5 w-7.5 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-all hover:text-slate-900 active:scale-95">
                       <span className="material-symbols-outlined icon-xs">edit</span>
                     </button>
-                    <button onClick={() => setHapusTarget(b)} aria-label={tr('hapus_budget_aria', { nama: kategoriNama })} className="neu-btn flex h-7.5 w-7.5 items-center justify-center rounded-xl bg-[var(--color-neu-bg)] text-slate-600 transition-all hover:text-danger active:scale-95">
+                    <button onClick={() => setHapusTarget(b)} aria-label={tr('hapus_budget_aria', { nama: kategoriNama })} className="neu-btn flex h-7.5 w-7.5 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-all hover:text-danger active:scale-95">
                       <span className="material-symbols-outlined icon-xs">delete</span>
                     </button>
                   </div>
@@ -107,7 +107,7 @@ export default function BudgetPanel({
                 </div>
 
                 <div className="mt-3">
-                  <div className="neu-inset h-2 w-full overflow-hidden rounded-full bg-[var(--color-neu-bg)]">
+                  <div className="neu-inset h-2 w-full overflow-hidden rounded-full bg-[#E5E5E5]">
                     <div className={`progress-bar-fill h-full rounded-full ${barFill}`} style={{ width: `${lebarBar}%` }} />
                   </div>
                   <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
