@@ -83,8 +83,8 @@ cek('css: cincin fokus hijau tema terpasang pada focus-visible', cincinFokusHija
 
 // 13. Periksa index.css: Sumur galian input (excavated trench) terpasang pada .clay-field & .clay-input
 const sumurGalianInput =
-  fileCss.includes('inset 5px 5px 10px var(--color-neu-shadow-dark)') &&
-  fileCss.includes('inset -5px -5px 10px #FFFFFF')
+  fileCss.includes('inset 6px 6px 14px var(--color-neu-shadow-dark)') &&
+  fileCss.includes('inset -6px -6px 14px #FFFFFF')
 cek('css: sumur galian input (excavated trench) terpasang pada .clay-field & .clay-input', sumurGalianInput)
 
 // 14. Periksa index.css: Tombol 3D extruded shelf terpasang pada .clay-btn-primary
