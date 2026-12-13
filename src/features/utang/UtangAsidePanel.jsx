@@ -65,13 +65,13 @@ export default function UtangAsidePanel({ uid }) {
         <div className="clay-card clay-key-neutral flex shrink-0 items-center gap-4 rounded-[22px] bg-surfaceContainerLowest p-4">
           <div className="relative shrink-0" style={{ width: 64, height: 64 }}>
             <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90">
-              <circle cx="32" cy="32" r="27" fill="none" stroke="var(--color-neu-inset)" strokeWidth="6" />
+              <circle cx="32" cy="32" r="27" fill="none" stroke="#e2e8f0" strokeWidth="6" />
               <circle
                 cx="32"
                 cy="32"
                 r="27"
                 fill="none"
-                stroke="var(--color-neu-primary-mid)"
+                stroke="#36AE7C"
                 strokeWidth="6"
                 strokeLinecap="round"
                 strokeDasharray={C}
