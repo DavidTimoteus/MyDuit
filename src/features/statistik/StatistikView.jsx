@@ -644,7 +644,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
             metricKey: "in",
             data: tren.dataIn,
             backgroundColor: gradIn,
-            hoverBackgroundColor: "rgba(54, 174, 124, 1.0)",
+            hoverBackgroundColor: "rgba(111, 185, 140, 1.0)",
             borderRadius: 12,
             borderSkipped: false,
             maxBarThickness: isMobileScreen ? 14 : 16,
@@ -673,7 +673,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
                   label: tr("saldo"),
                   metricKey: "saldo",
                   data: tren.dataSaldo,
-                  borderColor: "#187498",
+                  borderColor: "#A9C7E8",
                   backgroundColor: gradSaldo,
                   fill: true,
                   tension: 0.45,
@@ -681,7 +681,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
                   pointRadius: 4.5,
                   pointHoverRadius: 7,
                   pointBackgroundColor: "#FFFFFF",
-                  pointBorderColor: "#187498",
+                  pointBorderColor: "#A9C7E8",
                   pointBorderWidth: 2.5,
                   order: 1,
                 },
@@ -968,12 +968,12 @@ export default function StatistikView({ user, indikatorSync = null }) {
 
         {/* Periode bar — segmented (Bulanan|Tahunan) + stepper */}
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-          <div className="neu-inset flex items-center p-1 rounded-2xl bg-[#E5E5E5]">
+          <div className="neu-inset flex items-center p-1 rounded-2xl bg-[#E9EEF2]">
             <button
               type="button"
               onClick={() => setMode("bulanan")}
               className={`flex flex-1 items-center justify-center py-2 px-4 text-xs font-extrabold rounded-xl transition-all duration-200 md:flex-none touch-manipulation ${
-                mode === "bulanan" ? "neu-btn bg-[#E5E5E5] text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700 bg-transparent"
+                mode === "bulanan" ? "neu-btn bg-[#E9EEF2] text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700 bg-transparent"
               }`}
             >
               {tr("bulanan")}
@@ -982,7 +982,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
               type="button"
               onClick={() => setMode("tahunan")}
               className={`flex flex-1 items-center justify-center py-2 px-4 text-xs font-extrabold rounded-xl transition-all duration-200 md:flex-none touch-manipulation ${
-                mode === "tahunan" ? "neu-btn bg-[#E5E5E5] text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700 bg-transparent"
+                mode === "tahunan" ? "neu-btn bg-[#E9EEF2] text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700 bg-transparent"
               }`}
             >
               {tr("tahunan")}
@@ -993,7 +993,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
               onClick={() => navigate(-1)}
               disabled={!bisaMundur}
               aria-label={tr("periode_sebelumnya")}
-              className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-700 active:scale-95 transition-all disabled:opacity-40"
+              className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E9EEF2] text-slate-700 active:scale-95 transition-all disabled:opacity-40"
             >
               <span className="material-symbols-outlined icon-md text-slate-600">
                 chevron_left
@@ -1006,7 +1006,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
               onClick={() => navigate(1)}
               disabled={!bisaMaju}
               aria-label={tr("periode_berikutnya")}
-              className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-700 active:scale-95 transition-all disabled:opacity-40"
+              className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E9EEF2] text-slate-700 active:scale-95 transition-all disabled:opacity-40"
             >
               <span className="material-symbols-outlined icon-md text-slate-600">
                 chevron_right
@@ -1081,13 +1081,13 @@ export default function StatistikView({ user, indikatorSync = null }) {
         />
 
         {/* TREND CHART (Image 2 Reference Style) */}
-        <div data-reveal="" className="neu-card rounded-2xl bg-[#E5E5E5] p-5">
+        <div data-reveal="" className="neu-card rounded-2xl bg-[#E9EEF2] p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-base font-extrabold text-slate-800 tracking-tight">{trendTitle}</h3>
             <div className="flex items-center gap-2 text-xs">
-              <LegendDot color="bg-[#36AE7C]" label={tr("pemasukan")} />
-              <LegendDot color="bg-[#EB5353]" label={tr("pengeluaran")} />
-              {!isMobileScreen && <LegendDot color="bg-[#187498]" label={tr("saldo")} />}
+              <LegendDot color="bg-[#A9D9BC]" label={tr("pemasukan")} />
+              <LegendDot color="bg-[#F3B8B8]" label={tr("pengeluaran")} />
+              {!isMobileScreen && <LegendDot color="bg-[#A9C7E8]" label={tr("saldo")} />}
             </div>
           </div>
           <div className="neu-well relative rounded-2xl p-3 h-64 md:h-72">
@@ -1356,7 +1356,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
               return (
                 <li
                   key={idx}
-                  className={`neu-inset min-w-0 rounded-2xl bg-[#E5E5E5] p-3 ${utama ? "lg:col-span-2" : ""}`}
+                  className={`neu-inset min-w-0 rounded-2xl bg-[#E9EEF2] p-3 ${utama ? "lg:col-span-2" : ""}`}
                 >
                   <div className="flex items-center gap-2.5">
                     <span
@@ -1406,7 +1406,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
           onClick={() => setDetail(null)}
         >
           <div
-            className="neu-card flex max-h-[85vh] w-full max-w-md flex-col rounded-3xl bg-[#E5E5E5] p-5 shadow-2xl"
+            className="neu-card flex max-h-[85vh] w-full max-w-md flex-col rounded-3xl bg-[#E9EEF2] p-5 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex min-w-0 shrink-0 items-start justify-between gap-3 border-b border-black/5 pb-3">
@@ -1421,7 +1421,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
               <button
                 onClick={() => setDetail(null)}
                 aria-label={tr("tutup_detail_kategori")}
-                className="neu-btn flex h-8 w-8 items-center justify-center rounded-full bg-[#E5E5E5] text-slate-600 hover:text-slate-900"
+                className="neu-btn flex h-8 w-8 items-center justify-center rounded-full bg-[#E9EEF2] text-slate-600 hover:text-slate-900"
               >
                 <span className="material-symbols-outlined icon-md">close</span>
               </button>
@@ -1459,7 +1459,7 @@ export default function StatistikView({ user, indikatorSync = null }) {
               )}
             </div>
             {/* Total Footer - Neumorphic Inset Well (No ugly white background) */}
-            <div className="neu-inset mt-2 flex shrink-0 items-center justify-between rounded-2xl bg-[#E5E5E5] px-4 py-3">
+            <div className="neu-inset mt-2 flex shrink-0 items-center justify-between rounded-2xl bg-[#E9EEF2] px-4 py-3">
               <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
                 {tr(detail.jenis === "pemasukan" ? "total_pemasukan" : "total_pengeluaran")}
               </span>
@@ -1492,7 +1492,7 @@ function SummaryCard({ icon, label, value, pct, cls, aksenCls, banding }) {
     // R-03 re-audit: prop `cls` dulu bernama `_cls` di definisi tapi tidak
     // pernah dipakai — kelas hero-* dari call site tidak pernah sampai ke DOM,
     // jadi pewarnaan .stat-card-val di index.css tidak pernah aktif.
-    <div data-reveal="" className={`neu-card hero-card rounded-2xl bg-[#E5E5E5] p-4 ${cls ?? ""}`}>
+    <div data-reveal="" className={`neu-card hero-card rounded-2xl bg-[#E9EEF2] p-4 ${cls ?? ""}`}>
       <div className="mb-2 flex items-center gap-2">
         <span
           className={`material-symbols-outlined icon-md ${aksenCls}`}
@@ -1521,7 +1521,7 @@ function SummaryCard({ icon, label, value, pct, cls, aksenCls, banding }) {
 
 function LegendDot({ color, label }) {
   return (
-    <span className="neu-chip flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold text-slate-700 bg-[#E5E5E5]">
+    <span className="neu-chip flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold text-slate-700 bg-[#E9EEF2]">
       <span className={`h-2.5 w-2.5 rounded-full ${color}`}></span>
       {label}
     </span>
@@ -1542,7 +1542,7 @@ function KategoriCard({
   const empty = items.length === 0;
   const max = Math.max(1, ...items.map((i) => i.total));
   return (
-    <div data-reveal="" className="neu-card rounded-[22px] bg-[#E5E5E5] p-4">
+    <div data-reveal="" className="neu-card rounded-[22px] bg-[#E9EEF2] p-4">
       <div className="mb-3 flex items-center gap-2">
         <span className={`material-symbols-outlined icon-md ${iconColor}`}>
           {icon}

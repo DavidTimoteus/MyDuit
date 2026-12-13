@@ -131,26 +131,26 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
 
   return portalBody(
     <div className="modal-backdrop-wrap fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" onClick={onClose}>
-      <form ref={refDialog} role="dialog" aria-modal="true" aria-label={tr(edit ? (arah === 'piutang' ? 'edit_piutang' : 'edit_utang') : (arah === 'piutang' ? 'tambah_piutang' : 'tambah_utang'))} tabIndex={-1} onClick={(e) => e.stopPropagation()} onSubmit={submit} className="neu-card max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-3xl bg-[#E5E5E5] p-6 shadow-2xl border border-white/50">
+      <form ref={refDialog} role="dialog" aria-modal="true" aria-label={tr(edit ? (arah === 'piutang' ? 'edit_piutang' : 'edit_utang') : (arah === 'piutang' ? 'tambah_piutang' : 'tambah_utang'))} tabIndex={-1} onClick={(e) => e.stopPropagation()} onSubmit={submit} className="neu-card max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-3xl bg-[#E9EEF2] p-6 shadow-2xl border border-white/50">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-800">
             <span className={`material-symbols-outlined ${arah === 'piutang' ? 'text-primary' : 'text-danger'}`}>account_balance_wallet</span>
             {tr(edit ? (arah === 'piutang' ? 'edit_piutang' : 'edit_utang') : (arah === 'piutang' ? 'tambah_piutang' : 'tambah_utang'))}
           </h3>
-          <button type="button" onClick={onClose} aria-label={tr('tutup_form_utang')} className="neu-btn flex h-8 w-8 items-center justify-center rounded-full bg-[#E5E5E5] text-slate-600 hover:text-slate-900 active:scale-95 transition-all">
+          <button type="button" onClick={onClose} aria-label={tr('tutup_form_utang')} className="neu-btn flex h-8 w-8 items-center justify-center rounded-full bg-[#E9EEF2] text-slate-600 hover:text-slate-900 active:scale-95 transition-all">
             <span className="material-symbols-outlined icon-md">close</span>
           </button>
         </div>
 
         {/* Segmented Toggle Tipe Utang vs Cicilan */}
         <div className="mb-3.5">
-          <div className="neu-inset flex items-center p-1 rounded-2xl bg-[#E5E5E5]">
+          <div className="neu-inset flex items-center p-1 rounded-2xl bg-[#E9EEF2]">
             <button
               type="button"
               onClick={() => setTipe('Utang')}
               className={`flex flex-1 items-center justify-center gap-1.5 py-2 px-3 text-xs font-extrabold rounded-xl transition-all duration-200 touch-manipulation ${
                 tipe === 'Utang'
-                  ? `neu-btn bg-[#E5E5E5] shadow-sm ${arah === 'piutang' ? 'text-primary' : 'text-danger'}`
+                  ? `neu-btn bg-[#E9EEF2] shadow-sm ${arah === 'piutang' ? 'text-primary' : 'text-danger'}`
                   : 'text-slate-600 hover:text-slate-900 bg-transparent'
               }`}
             >
@@ -162,7 +162,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
               onClick={() => { setTipe('Cicilan'); if (!tgl) setTgl(isoTambahHari(30)) }}
               className={`flex flex-1 items-center justify-center gap-1.5 py-2 px-3 text-xs font-extrabold rounded-xl transition-all duration-200 touch-manipulation ${
                 tipe === 'Cicilan'
-                  ? 'neu-btn bg-[#E5E5E5] text-info shadow-sm'
+                  ? 'neu-btn bg-[#E9EEF2] text-info shadow-sm'
                   : 'text-slate-600 hover:text-slate-900 bg-transparent'
               }`}
             >
@@ -394,15 +394,15 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
 
   return portalBody(
     <div className="modal-backdrop-wrap fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" onClick={onClose}>
-      <form ref={refDialogBayar} role="dialog" aria-modal="true" aria-label={`${tr(lunasin ? (piutang ? 'terima_pelunasan' : utang.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin') : piutang ? 'terima' : utang.tipe === 'Cicilan' ? 'bayar_cicilan' : 'bayar')} — ${utang.namaPihak}`} tabIndex={-1} onClick={(e) => e.stopPropagation()} onSubmit={submit} className="neu-card max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-3xl bg-[#E5E5E5] p-6 shadow-2xl border border-white/50">
+      <form ref={refDialogBayar} role="dialog" aria-modal="true" aria-label={`${tr(lunasin ? (piutang ? 'terima_pelunasan' : utang.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin') : piutang ? 'terima' : utang.tipe === 'Cicilan' ? 'bayar_cicilan' : 'bayar')} — ${utang.namaPihak}`} tabIndex={-1} onClick={(e) => e.stopPropagation()} onSubmit={submit} className="neu-card max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-3xl bg-[#E9EEF2] p-6 shadow-2xl border border-white/50">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-base font-extrabold text-slate-800 tracking-tight">{tr(lunasin ? (piutang ? 'terima_pelunasan' : utang.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin') : piutang ? 'terima' : utang.tipe === 'Cicilan' ? 'bayar_cicilan' : 'bayar')} — {utang.namaPihak}</h3>
-          <button type="button" onClick={onClose} aria-label={tr('tutup_pembayaran')} className="neu-btn flex h-8 w-8 items-center justify-center rounded-full bg-[#E5E5E5] text-slate-600 hover:text-slate-900 active:scale-95 transition-all">
+          <button type="button" onClick={onClose} aria-label={tr('tutup_pembayaran')} className="neu-btn flex h-8 w-8 items-center justify-center rounded-full bg-[#E9EEF2] text-slate-600 hover:text-slate-900 active:scale-95 transition-all">
             <span className="material-symbols-outlined icon-md">close</span>
           </button>
         </div>
 
-        <div className="neu-inset mb-3.5 flex items-center justify-between rounded-xl bg-[#E5E5E5] px-3.5 py-2 text-xs font-semibold text-slate-600">
+        <div className="neu-inset mb-3.5 flex items-center justify-between rounded-xl bg-[#E9EEF2] px-3.5 py-2 text-xs font-semibold text-slate-600">
           <span>{tr('sisa_saat_ini')}</span>
           <strong className="font-mono text-sm font-black text-slate-800 tabular-nums">{formatRupiah(utang.sisa || 0)}</strong>
         </div>
@@ -450,7 +450,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
         </div>
 
         {n > 0 && (
-          <div className="neu-inset mb-4 flex items-center justify-between rounded-xl bg-[#E5E5E5] px-3.5 py-2 text-xs font-bold text-primary">
+          <div className="neu-inset mb-4 flex items-center justify-between rounded-xl bg-[#E9EEF2] px-3.5 py-2 text-xs font-bold text-primary">
             <span>{piutang ? `${tr('sisa_setelah_terima')}: ${formatRupiah(sisaBaru)}` : tr('sisa_setelah_bayar', { nominal: formatRupiah(sisaBaru) })}</span>
             <span>{sisaBaru === 0 ? tr('lunas_badge') : ''}</span>
           </div>
@@ -462,7 +462,7 @@ export function BayarUtangModal({ open, onClose, uid, utang, akunList, lunasin }
             <button
               type="button"
               onClick={() => setJumlah(formatInputTampil(utang.sisa || 0))}
-              className="neu-btn btn-lg min-w-0 rounded-2xl bg-[#E5E5E5] px-2 text-center text-slate-700 font-extrabold text-xs leading-tight transition-all active:scale-95"
+              className="neu-btn btn-lg min-w-0 rounded-2xl bg-[#E9EEF2] px-2 text-center text-slate-700 font-extrabold text-xs leading-tight transition-all active:scale-95"
             >
               {tr(piutang ? 'terima_pelunasan' : utang.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin')}
             </button>

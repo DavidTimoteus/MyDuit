@@ -159,7 +159,7 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
   return (
     <div
       data-reveal=""
-      className={`neu-card relative flex h-full flex-col rounded-2xl bg-[#E5E5E5] p-5 ${lunas ? 'is-lunas' : ''}`}
+      className={`neu-card relative flex h-full flex-col rounded-2xl bg-[#E9EEF2] p-5 ${lunas ? 'is-lunas' : ''}`}
     >
       {/* Header: nama + badge status + edit/hapus, satu baris sejajar */}
       <div className="flex min-w-0 items-center gap-2">
@@ -168,10 +168,10 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
           {lunas && <span className="material-symbols-outlined text-[12px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>}
           {labelStatus}
         </span>
-        <button onClick={() => onEdit?.(t)} aria-label={tr(piutang ? 'edit_piutang_aria' : 'edit_utang_aria')} className="neu-btn flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-[color,transform,box-shadow] duration-150 hover:text-slate-900 active:scale-95">
+        <button onClick={() => onEdit?.(t)} aria-label={tr(piutang ? 'edit_piutang_aria' : 'edit_utang_aria')} className="neu-btn flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-xl bg-[#E9EEF2] text-slate-600 transition-[color,transform,box-shadow] duration-150 hover:text-slate-900 active:scale-95">
           <span className="material-symbols-outlined icon-xs">edit</span>
         </button>
-        <button onClick={() => onHapus?.(t)} aria-label={tr(piutang ? 'hapus_piutang_aria' : 'hapus_utang_aria')} className="neu-btn flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-[color,transform,box-shadow] duration-150 hover:text-danger active:scale-95">
+        <button onClick={() => onHapus?.(t)} aria-label={tr(piutang ? 'hapus_piutang_aria' : 'hapus_utang_aria')} className="neu-btn flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-xl bg-[#E9EEF2] text-slate-600 transition-[color,transform,box-shadow] duration-150 hover:text-danger active:scale-95">
           <span className="material-symbols-outlined icon-xs">delete</span>
         </button>
       </div>
@@ -194,9 +194,9 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
 
       {/* Progres */}
       <div className="mt-4">
-        <div className="neu-inset h-1.5 w-full overflow-hidden rounded-full bg-[#E5E5E5]">
+        <div className="neu-inset h-1.5 w-full overflow-hidden rounded-full bg-[#E9EEF2]">
           <div
-            className={`progress-bar-fill h-full w-full rounded-full ${lunas ? 'bg-[#36AE7C]' : terlambat ? 'bg-red-500' : 'bg-blue-500'}`}
+            className={`progress-bar-fill h-full w-full rounded-full ${lunas ? 'bg-[#A9D9BC]' : terlambat ? 'bg-red-500' : 'bg-blue-500'}`}
             style={{ transform: `scaleX(${Math.min(1, Math.max(0, persen / 100))}` }}
           />
         </div>
@@ -212,7 +212,7 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
         </span>
         {!lunas && (
           <div className="flex shrink-0 items-center gap-2">
-            <button onClick={() => onLunasin?.(t)} className="neu-btn h-9 whitespace-nowrap rounded-xl bg-[#E5E5E5] px-3.5 text-xs font-bold text-slate-700 transition-[color,transform,box-shadow] duration-150 active:scale-95">{tr(piutang ? 'terima_pelunasan' : t.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin')}</button>
+            <button onClick={() => onLunasin?.(t)} className="neu-btn h-9 whitespace-nowrap rounded-xl bg-[#E9EEF2] px-3.5 text-xs font-bold text-slate-700 transition-[color,transform,box-shadow] duration-150 active:scale-95">{tr(piutang ? 'terima_pelunasan' : t.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin')}</button>
             <button onClick={() => onBayar?.(t)} className="neu-btn-primary solid-primary h-9 whitespace-nowrap rounded-xl px-4 text-xs font-bold text-white transition-[transform,box-shadow,filter] duration-150 active:scale-95">{tr(piutang ? 'terima' : t.tipe === 'Cicilan' ? 'bayar_cicilan' : 'bayar')}</button>
           </div>
         )}
@@ -333,36 +333,36 @@ export default function UtangView({ user, indikatorSync = null }) {
           jadi mengandalkan panel itu membuat Utang/Piutang tidak bisa dibuat
           pada lebar web 768-1279px. */}
       <div className="mb-4 flex flex-wrap justify-end gap-2 xl:hidden">
-        <button type="button" onClick={() => setFormModal({ open: true, edit: null, mode: 'utang' })} className="neu-btn min-h-11 rounded-xl bg-[#E5E5E5] px-4 text-xs font-bold text-danger">
+        <button type="button" onClick={() => setFormModal({ open: true, edit: null, mode: 'utang' })} className="neu-btn min-h-11 rounded-xl bg-[#E9EEF2] px-4 text-xs font-bold text-danger">
           + {tr('tambah_utang')}
         </button>
-        <button type="button" onClick={() => setFormModal({ open: true, edit: null, mode: 'cicilan' })} className="neu-btn min-h-11 rounded-xl bg-[#E5E5E5] px-4 text-xs font-bold text-danger">
+        <button type="button" onClick={() => setFormModal({ open: true, edit: null, mode: 'cicilan' })} className="neu-btn min-h-11 rounded-xl bg-[#E9EEF2] px-4 text-xs font-bold text-danger">
           + {tr('tambah_cicilan')}
         </button>
-        <button type="button" onClick={() => setFormModal({ open: true, edit: null, mode: 'piutang' })} className="neu-btn min-h-11 rounded-xl bg-[#E5E5E5] px-4 text-xs font-bold text-primary">
+        <button type="button" onClick={() => setFormModal({ open: true, edit: null, mode: 'piutang' })} className="neu-btn min-h-11 rounded-xl bg-[#E9EEF2] px-4 text-xs font-bold text-primary">
           + {tr('tambah_piutang')}
         </button>
       </div>
       {/* Ringkasan 3 kartu (desktop) */}
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div data-reveal="" className="neu-card rounded-2xl p-4 bg-[#E5E5E5]">
-          <div className="mb-2 flex items-center justify-between"><div className="flex items-center gap-2"><div className="clay-icon-tile flex h-8 w-8 items-center justify-center rounded-xl bg-[#E5E5E5] text-danger"><span className="material-symbols-outlined icon-md" style={{ fontVariationSettings: "'FILL' 1" }}>receipt_long</span></div><p className="text-xs font-bold uppercase tracking-wider text-slate-600">{tr('total_utang')}</p></div><span className="neu-inset text-[10px] font-bold px-2 py-0.5 rounded-full text-danger bg-[#E5E5E5]">{tr('item_aktif_count', { n: ringkasan.aktifCount })}</span></div>
+        <div data-reveal="" className="neu-card rounded-2xl p-4 bg-[#E9EEF2]">
+          <div className="mb-2 flex items-center justify-between"><div className="flex items-center gap-2"><div className="clay-icon-tile flex h-8 w-8 items-center justify-center rounded-xl bg-[#E9EEF2] text-danger"><span className="material-symbols-outlined icon-md" style={{ fontVariationSettings: "'FILL' 1" }}>receipt_long</span></div><p className="text-xs font-bold uppercase tracking-wider text-slate-600">{tr('total_utang')}</p></div><span className="neu-inset text-[10px] font-bold px-2 py-0.5 rounded-full text-danger bg-[#E9EEF2]">{tr('item_aktif_count', { n: ringkasan.aktifCount })}</span></div>
           <p className="font-mono text-xl font-black tracking-tight text-danger tabular-nums lg:text-2xl mt-1">{formatRupiah(ringkasan.totalSisa)}</p>
 
         </div>
-        <div data-reveal="" className="neu-card rounded-2xl p-4 bg-[#E5E5E5]">
-          <div className="mb-2 flex items-center justify-between"><div className="flex items-center gap-2"><div className="clay-icon-tile flex h-8 w-8 items-center justify-center rounded-xl bg-[#E5E5E5] text-primary"><span className="material-symbols-outlined icon-md" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span></div><p className="text-xs font-bold uppercase tracking-wider text-slate-600">{tr('lunas')}</p></div><span className="neu-inset text-[10px] font-bold px-2 py-0.5 rounded-full text-primary bg-[#E5E5E5]">{tr('item_lunas_count', { n: ringkasan.lunasCount })}</span></div>
+        <div data-reveal="" className="neu-card rounded-2xl p-4 bg-[#E9EEF2]">
+          <div className="mb-2 flex items-center justify-between"><div className="flex items-center gap-2"><div className="clay-icon-tile flex h-8 w-8 items-center justify-center rounded-xl bg-[#E9EEF2] text-primary"><span className="material-symbols-outlined icon-md" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span></div><p className="text-xs font-bold uppercase tracking-wider text-slate-600">{tr('lunas')}</p></div><span className="neu-inset text-[10px] font-bold px-2 py-0.5 rounded-full text-primary bg-[#E9EEF2]">{tr('item_lunas_count', { n: ringkasan.lunasCount })}</span></div>
           <p className="font-mono text-xl font-black tracking-tight text-primary tabular-nums lg:text-2xl mt-1">{formatRupiah(ringkasan.totalLunasNominal)}</p>
 
         </div>
-        <div data-reveal="" className="neu-card rounded-2xl p-4 bg-[#E5E5E5]">
-          <div className="mb-2 flex items-center justify-between"><div className="flex items-center gap-2"><div className="clay-icon-tile flex h-8 w-8 items-center justify-center rounded-xl bg-[#E5E5E5] text-info"><span className="material-symbols-outlined icon-md" style={{ fontVariationSettings: "'FILL' 1" }}>schedule</span></div><p className="text-xs font-bold uppercase tracking-wider text-slate-600">{tr('cicilan_aktif')}</p></div><span className="neu-inset text-[10px] font-bold px-2 py-0.5 rounded-full text-info bg-[#E5E5E5]">{formatRupiah(ringkasan.totalCicilanPerBulan)}{tr('per_bulan_singkat')}</span></div>
+        <div data-reveal="" className="neu-card rounded-2xl p-4 bg-[#E9EEF2]">
+          <div className="mb-2 flex items-center justify-between"><div className="flex items-center gap-2"><div className="clay-icon-tile flex h-8 w-8 items-center justify-center rounded-xl bg-[#E9EEF2] text-info"><span className="material-symbols-outlined icon-md" style={{ fontVariationSettings: "'FILL' 1" }}>schedule</span></div><p className="text-xs font-bold uppercase tracking-wider text-slate-600">{tr('cicilan_aktif')}</p></div><span className="neu-inset text-[10px] font-bold px-2 py-0.5 rounded-full text-info bg-[#E9EEF2]">{formatRupiah(ringkasan.totalCicilanPerBulan)}{tr('per_bulan_singkat')}</span></div>
           <p className="font-mono text-xl font-black tracking-tight text-info tabular-nums lg:text-2xl mt-1">{ringkasan.cicilanAktif}</p>
 
         </div>
       </div>
 
-      <div className="neu-card mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#E5E5E5] px-4 py-3">
+      <div className="neu-card mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#E9EEF2] px-4 py-3">
         <span className="text-xs font-bold uppercase tracking-wider text-primary">{tr('total_piutang')}</span>
         <span className="font-mono text-lg font-black text-primary">{formatRupiah(ringkasan.piutangSisa)}</span>
         <span className="text-[11px] font-bold text-slate-500">{tr('item_aktif_count', { n: ringkasan.piutangAktifCount })}</span>
@@ -375,7 +375,7 @@ export default function UtangView({ user, indikatorSync = null }) {
             <button
               key={f.id}
               onClick={() => setFilter(f.id)}
-              className={`h-8.5 px-3.5 text-xs font-bold rounded-xl transition-[color,transform,box-shadow] duration-150 ${active ? 'neu-well' : 'neu-btn bg-[#E5E5E5] hover:brightness-95 active:scale-95'}`}
+              className={`h-8.5 px-3.5 text-xs font-bold rounded-xl transition-[color,transform,box-shadow] duration-150 ${active ? 'neu-well' : 'neu-btn bg-[#E9EEF2] hover:brightness-95 active:scale-95'}`}
              
             >
               <span className={({ aktif: 'text-[#145E7A]', lunas: 'text-[#1E6B48]', terlambat: 'text-[#A92E2E]' }[f.id] || (active ? 'text-[#1E6B48]' : 'text-slate-600'))}>{tr(f.id)}</span>
@@ -437,14 +437,14 @@ export default function UtangView({ user, indikatorSync = null }) {
 
       {hapusTarget && portalBody(
         <div className="modal-backdrop-wrap fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" onClick={() => setHapusTarget(null)}>
-          <div className="neu-card w-full max-w-xs rounded-3xl bg-[#E5E5E5] p-5 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="neu-card w-full max-w-xs rounded-3xl bg-[#E9EEF2] p-5 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl neu-inset text-danger">
               <span className="material-symbols-outlined text-3xl">delete</span>
             </div>
             <p className="mt-3 text-sm font-extrabold text-slate-800">{tr('hapus_utang_konfirm', { nama: hapusTarget.namaPihak })}</p>
             <p className="mt-1 text-xs text-slate-500">{tr('riwayat_pembayaran_tetap')}</p>
             <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <button onClick={() => setHapusTarget(null)} className="neu-btn btn-md text-xs font-bold text-slate-700 bg-[#E5E5E5] rounded-xl active:scale-95">{tr('batal')}</button>
+              <button onClick={() => setHapusTarget(null)} className="neu-btn btn-md text-xs font-bold text-slate-700 bg-[#E9EEF2] rounded-xl active:scale-95">{tr('batal')}</button>
               <button onClick={konfirmHapus} className="neu-btn-danger btn-md text-xs font-bold rounded-xl active:scale-95">{tr('hapus')}</button>
             </div>
           </div>

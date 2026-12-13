@@ -71,7 +71,7 @@ export default function UtangAsidePanel({ uid }) {
                 cy="32"
                 r="27"
                 fill="none"
-                stroke="#36AE7C"
+                stroke="#A9D9BC"
                 strokeWidth="6"
                 strokeLinecap="round"
                 strokeDasharray={C}

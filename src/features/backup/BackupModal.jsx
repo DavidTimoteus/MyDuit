@@ -509,7 +509,7 @@ export default function BackupModal({ open, onClose, uid, userName }) {
               {loading && aksi === 'hapus' && progress?.total > 0 && (
                 <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-red-200/70">
                   <div
-                    className="progress-bar-fill h-full rounded-full bg-[#EB5353]"
+                    className="progress-bar-fill h-full rounded-full bg-[#F3B8B8]"
                     style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }}
                   />
                 </div>

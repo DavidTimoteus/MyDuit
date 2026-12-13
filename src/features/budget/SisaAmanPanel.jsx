@@ -124,7 +124,7 @@ export default function SisaAmanPanel({ uid, akunList: akunProp }) {
     <section
       aria-label={tr('sisa_aman_judul')}
       data-sisa-aman={hasil.sisaAman}
-      className="neu-card mt-2.5 rounded-2xl p-3.5 md:p-4 bg-[#E5E5E5]"
+      className="neu-card mt-2.5 rounded-2xl p-3.5 md:p-4 bg-[#E9EEF2]"
     >
       <div className="flex flex-col gap-2 min-[480px]:flex-row min-[480px]:items-start min-[480px]:justify-between min-[480px]:gap-3">
         <div className="min-w-0">
