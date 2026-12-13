@@ -116,7 +116,7 @@ function NavIkona({ t, active, onClick }) {
       aria-label={label}
       aria-current={active ? "page" : undefined}
       className={`nav-item group relative flex h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl py-0 transition-all active:scale-95 touch-manipulation ${
-        active ? "text-[var(--color-neu-income)]" : "text-textSecondary"
+        active ? "text-[var(--color-neu-grad-b)]" : "text-textSecondary"
       }`}
     >
       <span
@@ -1025,7 +1025,7 @@ export default function Shell({ user }) {
         >
           <div className="flex items-center gap-3 px-1 pb-4 pt-1">
             <div
-              className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--color-neu-primary-soft)] to-[var(--color-neu-primary)] text-[var(--color-neu-on-primary)] shadow-md shrink-0"
+              className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--color-neu-primary)] text-[var(--color-neu-on-primary)] shadow-md shrink-0"
             >
               <span
                 className="material-symbols-outlined icon-lg"
@@ -1524,11 +1524,11 @@ export default function Shell({ user }) {
               }
               className={`clay-fab group relative z-10 flex h-14 w-14 items-center justify-center rounded-full text-white touch-manipulation ${
                 tab === "budget"
-                  ? "clay-key-blue solid-blue bg-[var(--color-neu-info)]"
+                  ? "clay-key-primary solid-primary bg-[var(--color-neu-primary-mid)]"
                   : tab === "utang"
                     ? "clay-key-danger solid-danger bg-[var(--color-neu-expense-mid)]"
                     : tab === "statistik"
-                      ? "clay-key-blue solid-blue bg-[var(--color-neu-info)]"
+                      ? "clay-key-primary solid-primary bg-[var(--color-neu-primary-mid)]"
                       : "clay-key-primary solid-primary bg-[var(--color-neu-primary-mid)]"
               }`}
             >

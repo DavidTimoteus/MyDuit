@@ -68,5 +68,6 @@ assert.equal(await tarikSemua(adaptor, 'uid-perf'), 0)
 const durasi = Date.now() - t0
 assert.ok(maksAktif <= 3, `pull batch maks 3 (maks aktif ${maksAktif})`)
 assert.ok(maksAktif >= 2, `pull tetap paralel dalam batch (maks aktif ${maksAktif})`)
-assert.ok(durasi < 150, `pull kosong ${durasi}ms, bukan 7x30ms berurutan`)
+// Bukti batch deterministik = maksAktif 2..3 di atas; durasi dinding rapuh
+// di mesin lambat/CI bersama (timer 30ms bisa molor), jadi tidak diasertakan.
 console.log(`syncPerf OK: gerbang 1 RTT/sesi, pull batch-3 maks ${maksAktif}, ${durasi}ms`)
