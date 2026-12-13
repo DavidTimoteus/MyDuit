@@ -30,7 +30,7 @@ function statusKartu(t, tr = tTerjemah) {
     return {
       label: tr('lunas'),
       cls: 'text-primary',
-      aksen: 'bg-[#36AE7C]',
+      aksen: 'bg-[var(--color-neu-primary-mid)]',
       lunas,
       terlambat,
       hari,
@@ -39,7 +39,7 @@ function statusKartu(t, tr = tTerjemah) {
     return {
       label: tr('terlambat'),
       cls: 'text-danger',
-      aksen: 'bg-[#EB5353]',
+      aksen: 'bg-[var(--color-neu-expense-mid)]',
       lunas,
       terlambat,
       hari,
@@ -48,7 +48,7 @@ function statusKartu(t, tr = tTerjemah) {
     return {
       label: tr('segera'),
       cls: 'text-warning',
-      aksen: 'bg-[#D4AF0D]',
+      aksen: 'bg-[var(--color-neu-warning)]',
       lunas,
       terlambat,
       hari,
@@ -128,17 +128,17 @@ const BarisUtangMobile = memo(function BarisUtangMobile({ t, terbuka, onToggle, 
       {terbuka && (
         <div className="px-3 pb-3 pl-[22px]">
           <TeksTanggalDiberikan t={t} className="mb-1.5 block text-[11px] font-semibold text-slate-500" />
-          <div className="h-1.5 overflow-hidden rounded-full neu-inset bg-[#E5E5E5]" role="progressbar" aria-valuenow={persen} aria-valuemin={0} aria-valuemax={100} aria-label={`${piutang ? tr('diterima') : tr('terbayar')} ${persen}%`}>
-            <div className={`progress-bar-fill h-full w-full rounded-full ${st.lunas ? 'bg-[#36AE7C]' : st.terlambat ? 'bg-[#EB5353]' : 'bg-[#187498]'}`} style={{ transform: `scaleX(${Math.max(persen > 0 ? 0.03 : 0, Math.min(1, persen / 100))}` }} />
+          <div className="h-1.5 overflow-hidden rounded-full neu-inset bg-[var(--color-neu-bg)]" role="progressbar" aria-valuenow={persen} aria-valuemin={0} aria-valuemax={100} aria-label={`${piutang ? tr('diterima') : tr('terbayar')} ${persen}%`}>
+            <div className={`progress-bar-fill h-full w-full rounded-full ${st.lunas ? 'bg-[var(--color-neu-primary-mid)]' : st.terlambat ? 'bg-[var(--color-neu-expense-mid)]' : 'bg-[var(--color-neu-info)]'}`} style={{ transform: `scaleX(${Math.max(persen > 0 ? 0.03 : 0, Math.min(1, persen / 100))}` }} />
           </div>
           {t.tipe === 'Cicilan' && !st.lunas && <p className="mt-1 text-[11px] font-bold text-slate-600">{tr('sisa_persen_lunas', { persen: 100 - persen })}</p>}
           <div className="mt-2 flex items-center gap-1.5">
             {!st.lunas && <>
               <button onClick={() => onBayar?.(t)} className="neu-btn-primary solid-primary h-9 flex-1 rounded-xl px-3 text-xs font-bold text-white active:scale-95">{tr(piutang ? 'terima' : t.tipe === 'Cicilan' ? 'bayar_cicilan' : 'bayar')}</button>
-              <button onClick={() => onLunasin?.(t)} className="neu-btn h-9 flex-1 rounded-xl bg-[#E5E5E5] px-3 text-xs font-bold text-slate-700 active:scale-95">{tr(piutang ? 'terima_pelunasan' : t.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin')}</button>
+              <button onClick={() => onLunasin?.(t)} className="neu-btn h-9 flex-1 rounded-xl bg-[var(--color-neu-bg)] px-3 text-xs font-bold text-slate-700 active:scale-95">{tr(piutang ? 'terima_pelunasan' : t.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin')}</button>
             </>}
-            <button onClick={() => onEdit?.(t)} aria-label={tr('edit_utang_nama_aria', { nama: t.namaPihak })} className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 active:scale-95"><span className="material-symbols-outlined icon-xs">edit</span></button>
-            <button onClick={() => onHapus?.(t)} aria-label={tr('hapus_utang_nama_aria', { nama: t.namaPihak })} className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 hover:text-danger active:scale-95"><span className="material-symbols-outlined icon-xs">delete</span></button>
+            <button onClick={() => onEdit?.(t)} aria-label={tr('edit_utang_nama_aria', { nama: t.namaPihak })} className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-neu-bg)] text-slate-600 active:scale-95"><span className="material-symbols-outlined icon-xs">edit</span></button>
+            <button onClick={() => onHapus?.(t)} aria-label={tr('hapus_utang_nama_aria', { nama: t.namaPihak })} className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-neu-bg)] text-slate-600 hover:text-danger active:scale-95"><span className="material-symbols-outlined icon-xs">delete</span></button>
           </div>
         </div>
       )}
@@ -168,7 +168,7 @@ export default function UtangMobile({ indikatorSync = null, ringkasan, terurut, 
       </header>
 
       {/* Ringkasan 1 strip */}
-      <div className="neu-card grid grid-cols-3 divide-x divide-slate-300/50 rounded-2xl bg-[#E5E5E5] px-1 py-2">
+      <div className="neu-card grid grid-cols-3 divide-x divide-slate-300/50 rounded-2xl bg-[var(--color-neu-bg)] px-1 py-2">
         {ringkas.map((r) => (
           <div key={r.label} className="min-w-0 px-2 text-center">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">{r.label}</p>
@@ -183,7 +183,7 @@ export default function UtangMobile({ indikatorSync = null, ringkasan, terurut, 
         {FILTERS.map((f) => {
           const active = filter === f.id
           return (
-            <button key={f.id} onClick={() => setFilter(f.id)} aria-pressed={active} className={`h-8 whitespace-nowrap rounded-xl px-1 text-[11px] font-bold ${active ? 'neu-well' : 'neu-btn bg-[#E5E5E5] active:scale-95'}`}><span className={({ aktif: 'text-[#145E7A]', lunas: 'text-[#1E6B48]', terlambat: 'text-[#A92E2E]' }[f.id] || (active ? 'text-[#1E6B48]' : 'text-slate-600'))}>{tr(f.id)}</span></button>
+            <button key={f.id} onClick={() => setFilter(f.id)} aria-pressed={active} className={`h-8 whitespace-nowrap rounded-xl px-1 text-[11px] font-bold ${active ? 'neu-well' : 'neu-btn bg-[var(--color-neu-bg)] active:scale-95'}`}><span className={({ aktif: 'text-[var(--color-neu-info)]', lunas: 'text-[var(--color-neu-income)]', terlambat: 'text-[var(--color-neu-expense)]' }[f.id] || (active ? 'text-[var(--color-neu-income)]' : 'text-slate-600'))}>{tr(f.id)}</span></button>
           )
         })}
       </div>
@@ -194,13 +194,13 @@ export default function UtangMobile({ indikatorSync = null, ringkasan, terurut, 
       </label>
 
       {terurut.length === 0 ? (
-        <div className="neu-card mt-1 flex flex-col items-center justify-center rounded-2xl bg-[#E5E5E5] p-6 text-center">
+        <div className="neu-card mt-1 flex flex-col items-center justify-center rounded-2xl bg-[var(--color-neu-bg)] p-6 text-center">
           <span className="material-symbols-outlined text-3xl text-slate-500">payments</span>
           <p className="mt-1 text-sm font-extrabold text-slate-800">{tr('belum_ada_utang_cicilan_piutang')}</p>
           <p className="mt-1 text-xs text-slate-600">{tr('utang_kosong_mobile_desc')}</p>
         </div>
       ) : (
-        <ul className="neu-card divide-y divide-slate-300/50 overflow-hidden rounded-2xl bg-[#E5E5E5]">
+        <ul className="neu-card divide-y divide-slate-300/50 overflow-hidden rounded-2xl bg-[var(--color-neu-bg)]">
           {terurut.map((t) => <BarisUtangMobile key={t.id} t={t} terbuka={terbukaId === t.id} onToggle={(id) => setTerbukaId((kini) => (kini === id ? null : id))} onBayar={onBayar} onLunasin={onLunasin} onEdit={onEdit} onHapus={onHapus} />)}
         </ul>
       )}

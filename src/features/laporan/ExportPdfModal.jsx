@@ -84,7 +84,7 @@ export default function ExportPdfModal({ open, onClose, uid, userName }) {
             </p>
           )}
           <InfoLensaKurs mode="pdf" />
-          <div className="neu-inset flex min-h-[84px] items-center justify-between gap-4 rounded-2xl bg-[#E5E5E5] px-4 py-3">
+          <div className="neu-inset flex min-h-[84px] items-center justify-between gap-4 rounded-2xl bg-[var(--color-neu-bg)] px-4 py-3">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-slate-800 tracking-tight">{t('pdf_ai_judul')}</p>
               <p className="mt-0.5 max-w-[250px] text-xs leading-snug text-slate-500">
@@ -98,7 +98,7 @@ export default function ExportPdfModal({ open, onClose, uid, userName }) {
               aria-checked={pakaiAI}
               onClick={() => setPakaiAI((v) => !v)}
               className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                pakaiAI ? '!bg-[#36AE7C]' : '!bg-slate-300'
+                pakaiAI ? '!bg-[var(--color-neu-primary-mid)]' : '!bg-slate-300'
               }`}
             >
               <span

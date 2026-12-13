@@ -54,14 +54,14 @@ export default function KategoriPanel({ uid, kategoriList }) {
       <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder={tr('cari_kategori')}
         className="clay-input field-md mb-3 w-full rounded-2xl px-3.5 text-sm font-semibold text-slate-800" />
       {(kategoriList || []).length === 0 && (
-        <p className="rounded-2xl bg-[#E5E5E5] px-4 py-6 text-center text-sm font-semibold text-slate-500">
+        <p className="rounded-2xl bg-[var(--color-neu-bg)] px-4 py-6 text-center text-sm font-semibold text-slate-500">
           {tr('kategori_kosong')}
         </p>
       )}
 
       {kelompok.map(({ jenis, daftar }) =>
         daftar.length > 0 ? (
-          <div key={jenis} className="neu-card mb-3 rounded-2xl bg-[#E5E5E5] p-3">
+          <div key={jenis} className="neu-card mb-3 rounded-2xl bg-[var(--color-neu-bg)] p-3">
             <p className={`mb-1 flex items-center gap-1.5 px-1 text-[11px] font-extrabold uppercase tracking-wide ${jenis === 'pemasukan' ? 'text-incomeText' : 'text-expenseText'}`}>
               <span className="material-symbols-outlined icon-sm" aria-hidden="true">
                 {jenis === 'pemasukan' ? 'trending_up' : 'trending_down'}
@@ -84,7 +84,7 @@ export default function KategoriPanel({ uid, kategoriList }) {
                   type="button"
                   onClick={() => setModal({ open: true, edit: k, modeAwal: 'edit' })}
                   aria-label={tr('edit_kategori_aria', { nama: k.nama })}
-                  className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-all hover:text-slate-900 active:scale-95"
+                  className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-neu-bg)] text-slate-600 transition-all hover:text-slate-900 active:scale-95"
                 >
                   <span className="material-symbols-outlined icon-sm">edit</span>
                 </button>
@@ -92,7 +92,7 @@ export default function KategoriPanel({ uid, kategoriList }) {
                   type="button"
                   onClick={() => setModal({ open: true, edit: k, modeAwal: 'hapus' })}
                   aria-label={tr('hapus_kategori_aria', { nama: k.nama })}
-                  className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5E5E5] text-slate-600 transition-all hover:text-danger active:scale-95"
+                  className="neu-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-neu-bg)] text-slate-600 transition-all hover:text-danger active:scale-95"
                 >
                   <span className="material-symbols-outlined icon-sm">delete</span>
                 </button>

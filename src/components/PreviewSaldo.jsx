@@ -19,7 +19,7 @@ export default function PreviewSaldo({ akun, nominal, tambahan = 0, kata = 'baya
   if (!p) return null
   const rp = (v) => `Rp${v.toLocaleString('id-ID')}`
   return (
-    <div className="neu-inset mt-2 flex items-center gap-2.5 rounded-xl bg-[#E5E5E5] px-3 py-2">
+    <div className="neu-inset mt-2 flex items-center gap-2.5 rounded-xl bg-[var(--color-neu-bg)] px-3 py-2">
       <span className={`material-symbols-outlined icon-sm shrink-0 ${p.kurang ? 'text-danger' : 'text-primary'}`}>wallet</span>
       <span className="min-w-0 flex-1">
         <span className={`block text-xs font-extrabold tabular-nums ${p.kurang ? 'text-danger' : 'text-primary'}`}>

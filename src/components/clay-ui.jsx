@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import flatpickr from 'flatpickr'
+import { Indonesian } from 'flatpickr/dist/l10n/id.js'
 import { calculatePopupPos } from './popupPos.js'
 import { formatTanggalKetik } from '../lib/tanggalKetik.js'
 import { useBahasa } from '../lib/i18n.js'
@@ -366,7 +367,7 @@ export function parseRangeInput(str) {
 // ===== Field tanggal (flatpickr; mendukung pemilihan kalender & pengetikan langsung) =====
 // value: 'YYYY-MM-DD' (single) atau { start, end } (range). onChange mengirim format sama.
 export function ClayDateInput({ id, value, onChange, range = false, accent = false, placeholder, maksHariIni = false }) {
-  const { t: tr } = useBahasa()
+  const { t: tr, bahasa } = useBahasa()
   const wrapRef = useRef(null)
   const inputRef = useRef(null)
   const btnRef = useRef(null)
@@ -377,6 +378,9 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
   useEffect(() => {
     if (!inputRef.current) return
     const fp = flatpickr(inputRef.current, {
+      // Kalender ikut bahasa aplikasi (Boss 13 Des 2026): ID = locale
+      // flatpickr Indonesia, EN = bawaan. Berlaku semua form.
+      locale: bahasa === 'en' ? 'en' : Indonesian,
       mode: range ? 'range' : 'single',
       dateFormat: 'Y-m-d',
       altInput: true,
@@ -632,7 +636,7 @@ export function ClayDateInput({ id, value, onChange, range = false, accent = fal
       fp.destroy()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [range])
+  }, [range, bahasa])
 
   // Sinkronkan perubahan value dari luar (prefill edit / reset form) ke kalender.
   // Nilai dependensi diekstrak ke variabel sederhana: ekspresi ternary di dalam

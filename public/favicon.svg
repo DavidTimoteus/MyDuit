@@ -16,12 +16,12 @@
     </filter>
 
     <filter id="mintGlow" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#36AE7C" flood-opacity="0.45"/>
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#6FB58C" flood-opacity="0.45"/>
     </filter>
 
     <linearGradient id="mintGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#4ECCA3"/>
-      <stop offset="50%" stop-color="#36AE7C"/>
+      <stop offset="50%" stop-color="#6FB58C"/>
       <stop offset="100%" stop-color="#268B60"/>
     </linearGradient>
 
@@ -33,13 +33,13 @@
   </defs>
 
   <!-- Canvas Background -->
-  <rect width="512" height="512" rx="128" fill="#E5E5E5"/>
+  <rect width="512" height="512" rx="128" fill="#EAF3EC"/>
 
   <!-- Raised Neumorphic Squircle -->
-  <rect x="56" y="56" width="400" height="400" rx="96" fill="#E5E5E5" filter="url(#neuRaised)"/>
+  <rect x="56" y="56" width="400" height="400" rx="96" fill="#EAF3EC" filter="url(#neuRaised)"/>
 
   <!-- Sunken Circular Center Well -->
-  <circle cx="256" cy="260" r="148" fill="#E5E5E5" filter="url(#neuInset)"/>
+  <circle cx="256" cy="260" r="148" fill="#EAF3EC" filter="url(#neuInset)"/>
 
   <!-- Gold Coin Floating In -->
   <g filter="url(#mintGlow)">

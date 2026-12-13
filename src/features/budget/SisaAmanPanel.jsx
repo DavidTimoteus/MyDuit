@@ -90,7 +90,7 @@ function BarisTagihan({ entri, tr }) {
           <span>{teksTempo(entri, tr)}</span>
         </p>
       </div>
-      <div className="shrink-0 text-right">
+      <div className="shrink-0 text-left min-[480px]:text-right">
         <p className="font-mono text-sm font-black text-slate-900 tabular-nums">{formatRupiah(entri.nominal)}</p>
         {entri.sisa !== entri.nominal && (
           <p className="text-[11px] font-medium text-slate-500">
@@ -124,9 +124,9 @@ export default function SisaAmanPanel({ uid, akunList: akunProp }) {
     <section
       aria-label={tr('sisa_aman_judul')}
       data-sisa-aman={hasil.sisaAman}
-      className="neu-card mt-2.5 rounded-2xl p-3.5 md:p-4 bg-[#E5E5E5]"
+      className="neu-card mt-2.5 rounded-2xl p-3.5 md:p-4 bg-[var(--color-neu-bg)]"
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col gap-2 min-[480px]:flex-row min-[480px]:items-start min-[480px]:justify-between min-[480px]:gap-3">
         <div className="min-w-0">
           <div className="mb-1 flex items-center gap-2">
             <span className="material-symbols-outlined icon-md text-primary" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">
@@ -140,8 +140,8 @@ export default function SisaAmanPanel({ uid, akunList: akunProp }) {
             {minus ? `−${formatRupiah(Math.abs(hasil.sisaAman))}` : formatRupiah(hasil.sisaAman)}
           </p>
         </div>
-        <div className="shrink-0 text-right">
-          <p className="flex items-center justify-end gap-1 text-[11px] font-medium text-slate-500">
+        <div className="shrink-0 text-left min-[480px]:text-right">
+          <p className="flex items-center justify-start min-[480px]:justify-end gap-1 text-[11px] font-medium text-slate-500">
             <span className="material-symbols-outlined icon-xs" aria-hidden="true">today</span>
             {tr('jatah_aman_harian')}
           </p>

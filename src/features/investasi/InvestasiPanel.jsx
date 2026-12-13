@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { formatRupiah, isoHariIni, jamSekarang } from '../../lib/format.js'
 import { useBahasa } from '../../lib/i18n.js'
 import { IS_DEMO_UID } from '../../lib/mockData.js'
-import { ClaySelect } from '../../components/clay-ui.jsx'
+import { ClayDateInput, ClaySelect } from '../../components/clay-ui.jsx'
 import { facadeSupabase } from '../../lib/supabaseFacade.js'
 import { useInvestasiList } from './useInvestasiList.js'
 import {
@@ -301,8 +302,8 @@ export default function InvestasiPanel({ uid, akunList }) {
   }
 
   const labelSatuan = (s) => tr(`investasi_satuan_${s}`)
-  const inputCls = 'clay-input field-md w-full rounded-2xl px-3.5 text-sm font-semibold text-slate-800'
-  const labelCls = 'mb-0.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500'
+  const inputCls = 'clay-input field-lg w-full rounded-2xl px-3 text-sm font-semibold'
+  const labelCls = 'mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500'
 
   const renderForm = (aset) => {
     if (!form || (aset ? form.asetId !== aset.id : form.mode !== 'beli-baru')) return null
@@ -314,8 +315,28 @@ export default function InvestasiPanel({ uid, akunList }) {
     const satuanTujuanEdit = transaksiEdit?.asetTujuanId
       ? data.aset.find((a) => a.id === transaksiEdit.asetTujuanId)?.satuan : null
     const nilai = Math.round((Number(String(isian.jumlah).replace(',', '.')) || 0) * (Number(isian.harga) || 0))
-    return (
-      <form onSubmit={simpan} className="neu-inset mt-3 rounded-2xl p-3.5" data-form-investasi={form.mode}>
+    const judulForm = form.mode === 'edit-transaksi' ? tr('investasi_edit_transaksi')
+      : form.mode === 'edit-aset' ? tr('investasi_edit_aset')
+        : form.mode === 'jual' ? `${tr('investasi_jual')} ${aset?.nama || ''}`.trim()
+          : form.mode === 'tukar' ? `${tr('investasi_tukar')} ${aset?.nama || ''}`.trim()
+            : form.mode === 'harga' ? tr('investasi_perbarui_harga')
+              : form.mode === 'beli' ? `${tr('investasi_beli_lagi')} ${aset?.nama || ''}`.trim()
+                : tr('investasi_tambah')
+    // Portal ke body (pola ClaySelect existing): backdrop fixed tidak
+    // kepotong transform induk panel.
+    return createPortal(
+      <div className="modal-backdrop-wrap fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+        onClick={() => setForm(null)}>
+      <form onSubmit={simpan} onClick={(e) => e.stopPropagation()}
+        className="neu-card max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-3xl border border-white/50 bg-[var(--color-neu-bg)] p-6 shadow-2xl"
+        data-form-investasi={form.mode}>
+        <div className="mb-4 flex items-center justify-between">
+          <h4 className="text-base font-extrabold tracking-tight text-slate-800">{judulForm}</h4>
+          <button type="button" aria-label={tr('batal')} onClick={() => setForm(null)}
+            className="neu-btn flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-neu-bg)] text-slate-600 transition-all hover:text-slate-900 active:scale-95">
+            <span className="material-symbols-outlined icon-md" aria-hidden="true">close</span>
+          </button>
+        </div>
         {(form.mode === 'beli-baru' || form.mode === 'edit-aset') && (
           <>
             <label className={labelCls}>{tr('investasi_nama_aset')}</label>
@@ -412,33 +433,36 @@ export default function InvestasiPanel({ uid, akunList }) {
             <ClaySelect value={isian.rekeningId} onChange={(v) => setIsian({ ...isian, rekeningId: v })}
               options={akunOpsi} className="mb-3" />
             <label className={labelCls}>{tr('investasi_tanggal')}</label>
-            <input type="date" value={isian.tanggal || ''}
-              onChange={(e) => setIsian({ ...isian, tanggal: e.target.value })}
-              className={`${inputCls} mb-3`} />
+            <div className="mb-3">
+              <ClayDateInput id="investasi-tanggal" value={isian.tanggal || ''}
+                onChange={(v) => setIsian({ ...isian, tanggal: v })} maksHariIni />
+            </div>
             {nilai > 0 && (
-              <p className="mb-3 text-xs font-semibold text-slate-600">
-                {formatRupiah(nilai)}{Number(isian.fee) > 0 ? ` + ${tr('investasi_fee_label', { nominal: formatRupiah(Number(isian.fee)) })}` : ''}
+              <p className="neu-inset mb-3.5 flex items-center justify-between rounded-xl bg-[var(--color-neu-bg)] px-3.5 py-2 text-xs font-semibold text-slate-600">
+                <span>{formatRupiah(nilai)}</span>
+                {Number(isian.fee) > 0 && <span>+ {tr('investasi_fee_label', { nominal: formatRupiah(Number(isian.fee)) })}</span>}
               </p>
             )}
           </>
         )}
-        {galat && <p role="alert" className="mb-3 text-xs font-bold text-expenseText">{galat}</p>}
-        <div className="flex gap-2">
-          <button type="submit" disabled={menyimpan} className="clay-btn clay-key-blue solid-blue btn-md flex-1 px-4 text-xs font-extrabold text-white disabled:opacity-60">
+        {galat && <p role="alert" className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">{galat}</p>}
+        <div className="flex items-center gap-2">
+          <button type="submit" disabled={menyimpan} className="neu-btn-primary solid-primary btn-lg flex-1 rounded-2xl text-sm font-extrabold text-white shadow-md transition-all active:scale-95 disabled:opacity-60">
             {tr(form.mode === 'edit-transaksi' ? 'investasi_simpan_edit' : form.mode === 'edit-aset' ? 'investasi_simpan_aset' : form.mode === 'jual' ? 'investasi_simpan_jual' : form.mode === 'tukar' ? 'investasi_simpan_tukar' : form.mode === 'harga' ? 'investasi_simpan_harga' : 'investasi_simpan_beli')}
           </button>
           <button type="button" onClick={() => setForm(null)}
-            className="clay-chip clay-key-neutral rounded-full px-4 py-2 text-xs font-extrabold text-slate-700">
+            className="clay-chip clay-key-neutral inline-flex min-h-11 items-center rounded-full px-3.5 text-[11px] font-semibold text-slate-600">
             {tr('batal')}
           </button>
         </div>
       </form>
+      </div>, document.body,
     )
   }
 
   return (
     <section aria-label={tr('investasi_judul')} data-investasi-total={ringkas.totalNilai}
-      className="inv-panel neu-card mt-2 rounded-2xl bg-[#E5E5E5] p-3 md:p-4">
+      className="inv-panel neu-card mt-2 rounded-2xl bg-[var(--color-neu-bg)] p-3 md:p-4">
       {/* Kartu total kompak seperti Rekening: nilai kiri, modal+untung
           kanan, penjelasan panjang dilipat di tombol info. */}
       <div className="flex items-start justify-between gap-3">
@@ -450,7 +474,7 @@ export default function InvestasiPanel({ uid, akunList }) {
             <h3 className="whitespace-nowrap text-[11px] font-bold uppercase tracking-wide text-slate-600 sm:text-xs">{tr('investasi_judul')}</h3>
             <button type="button" aria-expanded={infoBuka} aria-label={tr('investasi_info')}
               title={tr('investasi_info')} onClick={() => setInfoBuka(!infoBuka)}
-              className="neu-btn flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E5E5E5] text-slate-500">
+              className="neu-btn flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-neu-bg)] text-slate-500">
               <span className="material-symbols-outlined icon-sm" aria-hidden="true">info</span>
             </button>
           </div>
@@ -512,7 +536,7 @@ export default function InvestasiPanel({ uid, akunList }) {
               </button>
 
               {buka && (
-                <div className="mt-3 border-t border-slate-300/60 pt-3">
+                <div className="mt-3 pt-1">
                   <dl className="grid grid-cols-2 gap-2 text-xs">
                     <div>
                       <dt className="font-medium text-slate-500">{tr('investasi_harga_sekarang', { satuan: labelSatuan(aset.satuan) })}</dt>
@@ -551,14 +575,14 @@ export default function InvestasiPanel({ uid, akunList }) {
                                 aria-label={tr('investasi_edit_aria', { label: `${t.tanggal} ${t.tipe}` })}
                                 title={tr('investasi_edit_transaksi')}
                                 onClick={() => bukaEditTransaksi(aset, t)}
-                                className="neu-btn flex h-7 w-7 items-center justify-center rounded-full bg-[#E5E5E5] text-slate-600">
+                                className="neu-btn flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-neu-bg)] text-slate-600">
                                 <span className="material-symbols-outlined icon-sm" aria-hidden="true">edit</span>
                               </button>
                               <button type="button" data-hapus-investasi={t.id}
                                 aria-label={tr('investasi_hapus_aria', { label: `${t.tanggal} ${t.tipe}` })}
                                 title={tr('investasi_hapus_transaksi')}
                                 onClick={() => { setGalat(''); setKonfirmasiHapus({ jenis: 'transaksi', aset, transaksi: t }) }}
-                                className="neu-btn flex h-7 w-7 items-center justify-center rounded-full bg-[#E5E5E5] text-danger">
+                                className="neu-btn flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-neu-bg)] text-danger">
                                 <span className="material-symbols-outlined icon-sm" aria-hidden="true">delete</span>
                               </button>
                             </span>
@@ -606,22 +630,22 @@ export default function InvestasiPanel({ uid, akunList }) {
       </ul>
 
       <button type="button" onClick={() => bukaForm('beli-baru', null)}
-        className="inv-cta clay-btn btn-md mt-2.5 flex w-full items-center justify-center gap-1.5 px-4 text-xs font-extrabold">
+        className="neu-btn-primary solid-primary btn-lg mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-2xl text-sm font-extrabold text-white shadow-md transition-all active:scale-95">
         <span className="material-symbols-outlined icon-sm" aria-hidden="true">add_circle</span>
         {tr('investasi_tambah')}
       </button>
       {renderForm(null)}
       {demo && <p className="mt-2 truncate text-[11px] italic text-slate-500">{tr('investasi_prototipe')}</p>}
       {galat && !form && <p role="alert" className="mt-2 text-xs font-bold text-expenseText">{galat}</p>}
-      {konfirmasiHapus && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center"
+      {konfirmasiHapus && createPortal(
+        <div className="modal-backdrop-wrap fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
           onClick={() => setKonfirmasiHapus(null)}>
           <div role="dialog" aria-modal="true"
             aria-label={tr(konfirmasiHapus.jenis === 'aset'
               ? 'investasi_konfirmasi_hapus_aset_judul' : 'investasi_konfirmasi_hapus_judul')}
             onClick={(e) => e.stopPropagation()}
-            className="neu-card w-full max-w-sm rounded-2xl bg-[#E5E5E5] p-4">
-            <h4 className="text-sm font-extrabold text-slate-800">
+            className="neu-card w-full max-w-sm rounded-3xl border border-white/50 bg-[var(--color-neu-bg)] p-6 shadow-2xl">
+            <h4 className="text-base font-extrabold tracking-tight text-slate-800">
               {tr(konfirmasiHapus.jenis === 'aset'
                 ? 'investasi_konfirmasi_hapus_aset_judul' : 'investasi_konfirmasi_hapus_judul')}
             </h4>
@@ -645,18 +669,18 @@ export default function InvestasiPanel({ uid, akunList }) {
                 </p>
               </>
             )}
-            <div className="mt-4 flex gap-2">
+            <div className="mt-4 flex items-center gap-2">
               <button type="button" disabled={menyimpan} onClick={jalankanHapus}
-                className="clay-btn clay-key-danger solid-danger btn-md flex-1 px-4 text-xs font-extrabold text-white disabled:opacity-60">
+                className="neu-btn-danger solid-danger btn-lg flex-1 rounded-2xl text-sm font-extrabold text-white shadow-md transition-all active:scale-95 disabled:opacity-60">
                 {tr('hapus')}
               </button>
               <button type="button" onClick={() => setKonfirmasiHapus(null)}
-                className="clay-chip clay-key-neutral rounded-full px-4 py-2 text-xs font-extrabold text-slate-700">
+                className="clay-chip clay-key-neutral inline-flex min-h-11 items-center rounded-full px-3.5 text-[11px] font-semibold text-slate-600">
                 {tr('batal')}
               </button>
             </div>
           </div>
-        </div>
+        </div>, document.body,
       )}
     </section>
   )
