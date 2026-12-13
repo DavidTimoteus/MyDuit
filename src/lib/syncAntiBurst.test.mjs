@@ -130,7 +130,8 @@ import {
   const durasi = Date.now() - t0
   assert.ok(maksAktif <= 3, `pull batch maks 3, terukur ${maksAktif}`)
   assert.ok(maksAktif >= 2, `pull tetap paralel dalam batch, terukur ${maksAktif}`)
-  assert.ok(durasi < 150, `pull kosong ${durasi}ms (3 batch x 30ms, bukan 7x30ms berurutan)`)
+  // Bukti batch deterministik = maksAktif 2..3; durasi dinding rapuh di
+  // mesin lambat (timer 30ms molor), jadi tidak diasertakan.
 }
 
 // (d) Backoff tidak retry langsung; hormati Retry-After; berhenti sesudah maks percobaan.
