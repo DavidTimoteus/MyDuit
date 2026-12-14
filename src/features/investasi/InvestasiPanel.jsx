@@ -328,15 +328,16 @@ export default function InvestasiPanel({ uid, akunList }) {
       <div className="modal-backdrop-wrap fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
         onClick={() => setForm(null)}>
       <form onSubmit={simpan} onClick={(e) => e.stopPropagation()}
-        className="neu-card max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-3xl border border-white/50 bg-[#E9EEF2] p-6 shadow-2xl"
+        className="neu-card flex max-h-[92dvh] w-full max-w-sm flex-col overflow-hidden rounded-3xl border border-white/50 bg-[#E9EEF2] shadow-2xl"
         data-form-investasi={form.mode}>
-        <div className="mb-4 flex items-center justify-between">
+        <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-5 pb-2 pt-4">
           <h4 className="text-base font-extrabold tracking-tight text-slate-800">{judulForm}</h4>
           <button type="button" aria-label={tr('batal')} onClick={() => setForm(null)}
             className="neu-btn flex h-8 w-8 items-center justify-center rounded-full bg-[#E9EEF2] text-slate-600 transition-all hover:text-slate-900 active:scale-95">
             <span className="material-symbols-outlined icon-md" aria-hidden="true">close</span>
           </button>
         </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4">
         {(form.mode === 'beli-baru' || form.mode === 'edit-aset') && (
           <>
             <label className={labelCls}>{tr('investasi_nama_aset')}</label>
@@ -446,8 +447,9 @@ export default function InvestasiPanel({ uid, akunList }) {
           </>
         )}
         {galat && <p role="alert" className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">{galat}</p>}
-        <div className="flex items-center gap-2">
-          <button type="submit" disabled={menyimpan} className="neu-btn-primary solid-primary btn-lg flex-1 rounded-2xl text-sm font-extrabold text-white shadow-md transition-all active:scale-95 disabled:opacity-60">
+        </div>
+        <div className="flex shrink-0 items-center gap-2 px-5 pb-5 pt-3">
+          <button type="submit" disabled={menyimpan} className="inv-cta btn-lg flex-1 rounded-2xl text-sm font-extrabold shadow-md transition-all active:scale-95 disabled:opacity-60">
             {tr(form.mode === 'edit-transaksi' ? 'investasi_simpan_edit' : form.mode === 'edit-aset' ? 'investasi_simpan_aset' : form.mode === 'jual' ? 'investasi_simpan_jual' : form.mode === 'tukar' ? 'investasi_simpan_tukar' : form.mode === 'harga' ? 'investasi_simpan_harga' : 'investasi_simpan_beli')}
           </button>
           <button type="button" onClick={() => setForm(null)}
@@ -630,7 +632,7 @@ export default function InvestasiPanel({ uid, akunList }) {
       </ul>
 
       <button type="button" onClick={() => bukaForm('beli-baru', null)}
-        className="neu-btn-primary solid-primary btn-lg mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-2xl text-sm font-extrabold text-white shadow-md transition-all active:scale-95">
+        className="inv-cta btn-lg mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-2xl text-sm font-extrabold shadow-md transition-all active:scale-95">
         <span className="material-symbols-outlined icon-sm" aria-hidden="true">add_circle</span>
         {tr('investasi_tambah')}
       </button>

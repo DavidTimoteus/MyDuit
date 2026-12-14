@@ -1635,7 +1635,7 @@ background: #F5C6A5;
 /* Pendaran tekan/revealed ikut hue emas/tembaga, bukan violet/teal. */
 .tx-card-investasi { --clay-h: 113, 63, 18; }
 .tx-card-tukar { --clay-h: 124, 45, 18; }
-/* Ubin ikon koin: lingkaran CEKUNG (token neu-inset existing persis:
+/* Ubin ikon koin: lingkaran TIMBUL (token neu-inset existing persis:
    inset -3/-3/7 .85 + inset 3/3/7 rgba(13,39,80,.14)) + cincin emas
    tipis 1.5px. !important karena aturan ubin neumorphism di bawah
    memakai !important (tokennya disalin persis). */
@@ -1644,16 +1644,20 @@ div.tx-card-investasi .clay-icon-tile, div.tx-card-tukar .clay-icon-tile {
   border-radius: 999px; clip-path: none; color: var(--inv);
   background-color: #E7D27C;
 background-color: #E7D27C !important;
+  /* Raised persis ikon lain (Boss 14 Des 2026): terang kiri-atas,
+     gelap kanan-bawah, bukan inset/ditekan. */
   box-shadow:
-    inset -3px -3px 7px rgba(255, 255, 255, 0.85),
-    inset  3px  3px 7px rgba(13, 39, 80, 0.14) !important;
+    -3px -3px 7px rgba(255, 255, 255, 0.80),
+     3px  3px 7px rgba(0, 0, 0, 0.14) !important;
 }
 div.tx-card-tukar .clay-icon-tile {
   color: var(--inv-tukar); background-color: #C96F4A;
 background-color: #F5C6A5 !important;
+  /* Raised persis ikon lain (Boss 14 Des 2026): terang kiri-atas,
+     gelap kanan-bawah, bukan inset/ditekan. */
   box-shadow:
-    inset -3px -3px 7px rgba(255, 255, 255, 0.85),
-    inset  3px  3px 7px rgba(13, 39, 80, 0.14) !important;
+    -3px -3px 7px rgba(255, 255, 255, 0.80),
+     3px  3px 7px rgba(0, 0, 0, 0.14) !important;
 }
 /* Kilau swipe near-white melintasi koin (referensi: shimmer swipe),
    pelan + jeda panjang; ikon tetap di atas kilau. */
@@ -1675,7 +1679,7 @@ html .inv-panel .inv-aset-ikon > *, html [data-ringkasan-investasi] .inv-ringkas
 @media (prefers-reduced-motion: reduce) {
   div.tx-card-investasi .clay-icon-tile::after, div.tx-card-tukar .clay-icon-tile::after,
   html .inv-panel .inv-aset-ikon::after, html [data-ringkasan-investasi] .inv-ringkasan-ikon::after,
-  html .inv-panel .inv-cta { animation: none !important; }
+  html .inv-cta { animation: none !important; }
 }
 /* Chip kecil BELI/JUAL/TUKAR/FEE/UNTUNG/RUGI inline di subjudul:
    pil neumorphic sewarna kanvas, beli/tukar timbul, jual cekung. */
@@ -1747,24 +1751,25 @@ html .inv-panel .inv-aset-ikon, html [data-ringkasan-investasi] .inv-ringkasan-i
   position: relative; overflow: hidden; isolation: isolate;
   color: var(--inv); background-color: #E7D27C;
 background-color: #E7D27C !important;
+  /* Raised persis ikon lain (Boss 14 Des 2026): terang kiri-atas,
+     gelap kanan-bawah, bukan inset/ditekan. */
   box-shadow:
-    inset -3px -3px 7px rgba(255, 255, 255, 0.85),
-    inset  3px  3px 7px rgba(13, 39, 80, 0.14) !important;
+    -3px -3px 7px rgba(255, 255, 255, 0.80),
+     3px  3px 7px rgba(0, 0, 0, 0.14) !important;
 }
 .inv-ringkasan-tautan { color: var(--inv) !important; }
 .inv-panel .clay-chip.clay-key-blue { color: var(--inv) !important; }
-html .inv-panel .inv-cta {
-  background-color: var(--inv) !important;
-  /* Emas gelap metalik: tengah #854D0E vs teks tint 6,38:1 AA;
-     lapisan kilau near-white menyapu pelan di atasnya. */
-background-image: transparent !important;
-  background-size: 220% 100%, 100% 100% !important;
-  animation: inv-cta-shimmer 5.5s ease-in-out infinite;
-  color: var(--inv-tint) !important;
+html .inv-cta {
+  /* CTA investasi flat Pastel Gold pilihan Boss 14 Des 2026;
+     teks emas tua #713F12 di #E7D27C = 5,74:1 AA. */
+  background-color: #E7D27C !important;
+  background-image: none !important;
+  color: var(--inv) !important;
   box-shadow:
     -5px -5px 12px rgba(255, 255, 255, 0.70),
      6px  6px 14px rgba(113, 63, 18, 0.38) !important;
 }
+html .inv-cta:hover:not(:disabled) { background-color: #DEC06A !important; }
 
 @keyframes inv-cta-shimmer {
   0%, 55% { background-position: 130% 0, 0 0; }
