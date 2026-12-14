@@ -1765,11 +1765,13 @@ html .inv-cta {
   background-color: #E7D27C !important;
   background-image: none !important;
   color: var(--inv) !important;
+  /* Shadow netral persis ikon/chip/tab gold lain (Boss 14 Des 2026:
+     gold CTA kelihatan beda karena shadow cokelat + hover lebih gelap). */
   box-shadow:
-    -5px -5px 12px rgba(255, 255, 255, 0.70),
-     6px  6px 14px rgba(113, 63, 18, 0.38) !important;
+    -5px -5px 12px rgba(255, 255, 255, 0.80),
+     5px  5px 12px rgba(0, 0, 0, 0.14) !important;
 }
-html .inv-cta:hover:not(:disabled) { background-color: #DEC06A !important; }
+html .inv-cta:hover:not(:disabled) { background-color: #E7D27C !important; }
 
 @keyframes inv-cta-shimmer {
   0%, 55% { background-position: 130% 0, 0 0; }
