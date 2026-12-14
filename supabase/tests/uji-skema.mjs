@@ -103,12 +103,12 @@ r = await db.query(`select saldo_cache from akun where id='${akun}'`)
 cek('saldo berkurang kas 227189', Number(r.rows[0].saldo_cache) === 1000000 - 227189)
 // Regresi 0045: pindah saldo jam 13:14 + catatan tersimpan persis di
 // server (dulu insert tanpa jam -> 00:00 sesudah sync).
-const akun2p='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', txPindah='ffffffff-ffff-ffff-ffff-ffffffffffff'
+const akun2p='45454545-4545-4545-4545-454545454545', txPindah45='45454545-4545-4545-4545-454545454546'
 await db.exec(`insert into akun(id,user_id,nama,saldo_cache) values('${akun2p}','${A}','Tujuan',0); update auth._sesi set uid='${A}'; set role authenticated;`)
-r = await db.query(`select pindah_saldo(gen_random_uuid(),'${txPindah}'::uuid,'${akun}'::uuid,'${akun2p}'::uuid,35000,'2026-12-14'::date,'13:14'::time,'tes pindah') h`)
+r = await db.query(`select pindah_saldo(gen_random_uuid(),'${txPindah45}'::uuid,'${akun}'::uuid,'${akun2p}'::uuid,35000,'2026-12-14'::date,'13:14'::time,'tes pindah') h`)
 cek('pindah_saldo 0045 ok', r.rows[0].h.status === 'ok')
 await db.exec(`reset role;`)
-r = await db.query(`select jam::text jam, catatan from transaksi where id='${txPindah}'`)
+r = await db.query(`select jam::text jam, catatan from transaksi where id='${txPindah45}'`)
 cek('pindah_saldo jam 13:14 tersimpan', r.rows[0].jam.startsWith('13:14'))
 cek('pindah_saldo catatan tersimpan', r.rows[0].catatan === 'tes pindah')
 r = await db.query(`select saldo_cache from akun where id='${akun2p}'`)
