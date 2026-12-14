@@ -50,11 +50,11 @@ export function konfigurasiSupabase(env = {
 // migrasi 0014-0033 memeriksa katalog). Tanpa gerbang ini, deploy
 // VITE_BACKEND=supabase sebelum migrasi terpasang menulis lewat RPC lama
 // yang belum tertutup insert/update langsungnya.
-export const VERSI_MIGRASI_MINIMUM = 44
+export const VERSI_MIGRASI_MINIMUM = 45
 const BUKTI_MIGRASI = [
   'guard_multi_tabel', 'status_utang_turunan', 'update_langsung_tertutup',
   'rebuild_tanpa_bump_palsu', 'kunci_basis_mata_uang', 'grant_berbahaya_tertutup',
-  'fungsi_internal_tertutup', 'delete_langsung_tertutup', 'guard_kategori_terpakai', 'guard_baris_aktif', 'guard_transaksi_aktif', 'guard_pembayaran_aktif', 'guard_utang_tertaut', 'guard_total_utang', 'guard_op_racun', 'guard_hapus_khusus', 'guard_tautkan_impor', 'guard_op_racun_umum', 'guard_op_tidak_diizinkan', 'impor_ulang_rekening', 'impor_ulang_pindah', 'jam_bayar_cicilan', 'guard_saldo_tidak_minus', 'investasi_0043', 'investasi_0044',
+  'fungsi_internal_tertutup', 'delete_langsung_tertutup', 'guard_kategori_terpakai', 'guard_baris_aktif', 'guard_transaksi_aktif', 'guard_pembayaran_aktif', 'guard_utang_tertaut', 'guard_total_utang', 'guard_op_racun', 'guard_hapus_khusus', 'guard_tautkan_impor', 'guard_op_racun_umum', 'guard_op_tidak_diizinkan', 'impor_ulang_rekening', 'impor_ulang_pindah', 'jam_bayar_cicilan', 'guard_saldo_tidak_minus', 'investasi_0043', 'investasi_0044', 'jam_pindah_0045',
 ]
 export function validasiPenandaMigrasi(penanda) {
   const versi = Number(penanda?.versi)
@@ -192,7 +192,7 @@ export function buatAdaptorSupabase({ url: urlMentah, anonKey, token, fetchFn = 
         body: JSON.stringify({
           p_op_id: p.opId, p_transaksi_id: p.transaksiId,
           p_dari_id: p.dariId, p_ke_id: p.keId,
-          p_jumlah: p.jumlah, p_tanggal: p.tanggal, p_device_id: p.deviceId || null,
+          p_jumlah: p.jumlah, p_tanggal: p.tanggal, p_jam: p.jam || '00:00', p_catatan: p.catatan || '', p_device_id: p.deviceId || null,
         }),
       })
     },

@@ -77,9 +77,14 @@ assert.equal(r.op.data.bulan, '2026-12')
 
 // Pindah saldo: satu op RPC, dua penyesuaian akun, baris transaksi pindah.
 r = rencanaPindahSaldo({
-  id: TX, dariId: AKUN, keId: AKUN2, jumlah: 10000, tanggal: '2026-12-09',
+  id: TX, dariId: AKUN, keId: AKUN2, jumlah: 10000, tanggal: '2026-12-09', jam: '13:14', catatan: 'tes',
 })
 assert.equal(r.op.tipe, 'pindah_saldo')
+// Regresi bug Boss 14 Des 2026: jam form 13:14 wajib ikut op ke server,
+// bukan hilang jadi 00:00 sesudah sync.
+assert.equal(r.op.data.jam, '13:14')
+assert.equal(r.op.data.catatan, 'tes')
+assert.equal(r.baris[0].data.jam, '13:14')
 assert.equal(r.baris[0].data.jenis, 'pindah')
 assert.deepEqual(r.penyesuaianAkun, [
   { akunId: AKUN, delta: -10000 }, { akunId: AKUN2, delta: 10000 },

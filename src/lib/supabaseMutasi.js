@@ -99,17 +99,20 @@ export function rencanaPindahSaldo({ id, dariId, keId, jumlah, tanggal, jam, cat
   if (dariId === keId) throw new Error(tr('err_pindah_asal_tujuan_beda'))
   const nominal = Math.round(jumlah)
   if (!(nominal > 0)) throw new Error(tr('err_pindah_harus_positif'))
+  const jamAman = /^([01]\d|2[0-3]):[0-5]\d$/.test(jam || '') ? jam : '00:00'
   return {
     op: {
       tipe: 'pindah_saldo',
-      data: { transaksiId: wajibUuid(id), dariId: wajibUuid(dariId, 'dariId'), keId: wajibUuid(keId, 'keId'), jumlah: nominal, tanggal },
+      // Jam + catatan wajib ikut op: server dulu tidak menerimanya,
+      // baris hasil pull jadi 00:00/catatan kosong (bug 14 Des 2026).
+      data: { transaksiId: wajibUuid(id), dariId: wajibUuid(dariId, 'dariId'), keId: wajibUuid(keId, 'keId'), jumlah: nominal, tanggal, jam: jamAman, catatan: catatan || '' },
     },
     baris: [{
       tabel: 'transaksi',
       data: {
         id, jenis: 'pindah', jumlah: nominal, akun_id: null, dari_id: dariId, ke_id: keId,
         kategori_id: null, utang_id: null, pembayaran_utang_id: null,
-        tanggal, jam: jam || '00:00', catatan: catatan || '',
+        tanggal, jam: jamAman, catatan: catatan || '',
         version: 1, updated_at: sekarang(), deleted_at: null,
       },
     }],
