@@ -9,7 +9,7 @@ import { useInvestasiList } from './useInvestasiList.js'
 import {
   JENIS_INVESTASI, SATUAN_INVESTASI,
   beliInvestasi, jualInvestasi, koreksiAsetInvestasi, koreksiInvestasi,
-  perbaruiHarga, ringkasAset, ringkasInvestasi, tukarInvestasi,
+  asetRupiah, hargaEfektif, perbaruiHarga, pratinjauTukar, ringkasAset, ringkasInvestasi, tukarInvestasi,
   tunaiDeltaInvestasi, urutInvestasiTransaksi,
 } from './investasi.js'
 
@@ -58,9 +58,10 @@ export default function InvestasiPanel({ uid, akunList }) {
     setForm({ mode, asetId: aset?.id || null })
     setIsian({
       nama: '', jenis: 'emas', satuan: aset?.satuan || 'gram',
-      jumlah: '', harga: aset && mode !== 'beli-baru' ? String(aset.hargaSekarang) : '',
+      jumlah: '', harga: aset && mode !== 'beli-baru' ? String(hargaEfektif(aset)) : '',
       fee: '0', rekeningId: akunOpsi[0]?.value || '',
-      tujuanId: '', namaTujuan: '', jenisTujuan: 'reksadana', satuanTujuan: 'unit',
+      tujuanId: mode === 'tukar' ? (data.aset.find((a) => !a.deleted && a.id !== aset?.id)?.id || '') : '',
+      namaTujuan: '', jenisTujuan: 'reksadana', satuanTujuan: 'unit',
       jumlahTujuan: '', hargaTujuan: '', tanggal: isoHariIni(),
     })
     if (aset) setDetailId(aset.id)
@@ -123,6 +124,23 @@ export default function InvestasiPanel({ uid, akunList }) {
     const jam = tanggal === isoHariIni() ? jamSekarang() : '00:00'
     const rekeningNama = akunOpsi.find((a) => a.value === isian.rekeningId)?.label || ''
     const aset = data.aset.find((a) => a.id === form.asetId)
+    // Tukar sederhana: harga dua sisi otomatis dari harga sekarang.
+    const tujuanTukar = form.mode === 'tukar'
+      ? data.aset.find((a) => a.id === isian.tujuanId) : null
+    const pratinjau = tujuanTukar ? pratinjauTukar(aset, tujuanTukar, jumlahSatuan) : null
+    if (form.mode === 'tukar' && (!tujuanTukar || !(pratinjau.jumlahTujuan > 0))) {
+      setGalat(tr('investasi_tukar_tanpa_tujuan')); return
+    }
+    // Guard harga lompat >10x: konfirmasi sekali lagi sebelum simpan.
+    if (form.mode === 'harga' && aset && !asetRupiah(aset) && hargaEfektif(aset) > 0
+      && (hargaPerSatuan > hargaEfektif(aset) * 10 || hargaPerSatuan < hargaEfektif(aset) / 10)
+      && !isian.konfirmasiHarga) {
+      setIsian({ ...isian, konfirmasiHarga: true })
+      setGalat(tr('investasi_harga_lompat', {
+        lama: formatRupiah(hargaEfektif(aset)), baru: formatRupiah(hargaPerSatuan),
+      }))
+      return
+    }
     try {
       setMenyimpan(true)
       if (!demo) {
@@ -149,12 +167,12 @@ export default function InvestasiPanel({ uid, akunList }) {
         } else if (form.mode === 'tukar') {
           await facadeSupabase.tukarInvestasi(uid, {
             asetId: aset.id,
-            asetTujuanId: isian.tujuanId || null,
-            namaTujuan: isian.namaTujuan.trim() || tr(`investasi_jenis_${isian.jenisTujuan}`),
-            jenisTujuan: isian.jenisTujuan, satuanTujuan: isian.satuanTujuan,
-            jumlah: jumlahSatuan, harga: hargaPerSatuan,
-            jumlahTujuan: Number(String(isian.jumlahTujuan).replace(',', '.')),
-            hargaTujuan: Number(isian.hargaTujuan), fee, akunId: isian.rekeningId,
+            asetTujuanId: tujuanTukar.id,
+            namaTujuan: tujuanTukar.nama,
+            jenisTujuan: tujuanTukar.jenis, satuanTujuan: tujuanTukar.satuan,
+            jumlah: jumlahSatuan, harga: pratinjau.hargaAsal,
+            jumlahTujuan: pratinjau.jumlahTujuan,
+            hargaTujuan: pratinjau.hargaTujuan, fee: 0, akunId: isian.rekeningId,
             tanggal, jam,
           })
         } else {
@@ -207,15 +225,12 @@ export default function InvestasiPanel({ uid, akunList }) {
           transaksi: [...data.transaksi, { id: `inv-${Date.now()}`, asetId: aset.id, akunId: isian.rekeningId, jam, createdAt: new Date().toISOString(), rekeningNama, ...hasil.transaksi }],
         })
       } else if (form.mode === 'tukar') {
-        const tujuanLama = data.aset.find((a) => a.id === isian.tujuanId)
-        const tujuanAwal = tujuanLama || {
-          id: `inv-${Date.now()}`, nama: isian.namaTujuan.trim() || tr(`investasi_jenis_${isian.jenisTujuan}`),
-          jenis: isian.jenisTujuan, satuan: isian.satuanTujuan, jumlah: 0, modalTotal: 0, hargaSekarang: 0,
-        }
+        const tujuanLama = tujuanTukar
+        const tujuanAwal = tujuanTukar
         const hasil = tukarInvestasi(aset, tujuanAwal, {
-          jumlahSatuan, hargaPerSatuan,
-          jumlahTujuan: Number(String(isian.jumlahTujuan).replace(',', '.')),
-          hargaTujuan: Number(isian.hargaTujuan), fee, rekeningId: isian.rekeningId, tanggal,
+          jumlahSatuan, hargaPerSatuan: pratinjau.hargaAsal,
+          jumlahTujuan: pratinjau.jumlahTujuan,
+          hargaTujuan: pratinjau.hargaTujuan, fee: 0, rekeningId: isian.rekeningId, tanggal,
         })
         simpanDemo({
           aset: [
@@ -357,14 +372,14 @@ export default function InvestasiPanel({ uid, akunList }) {
             </div>
           </>
         )}
-        {form.mode !== 'harga' && form.mode !== 'edit-aset' && (
+        {form.mode !== 'harga' && form.mode !== 'edit-aset' && form.mode !== 'tukar' && (
           <>
-            <label className={labelCls}>{tr('investasi_jumlah_satuan', { satuan: labelSatuan(satuan) })}</label>
+            <label className={labelCls}>{tr(form.mode === 'tukar' ? 'investasi_jumlah_pindah' : 'investasi_jumlah_satuan', { satuan: labelSatuan(satuan) })}</label>
             <input value={isian.jumlah} inputMode="decimal" placeholder="0,02"
               onChange={(e) => setIsian({ ...isian, jumlah: e.target.value })} className={`${inputCls} mb-3`} />
           </>
         )}
-        {form.mode !== 'edit-aset' && (
+        {form.mode !== 'edit-aset' && form.mode !== 'tukar' && (
           <>
             <label className={labelCls}>
               {tr(form.mode === 'harga' ? 'investasi_harga_sekarang' : 'investasi_harga_per_satuan', { satuan: labelSatuan(satuan) })}
@@ -388,44 +403,42 @@ export default function InvestasiPanel({ uid, akunList }) {
               onChange={(e) => setIsian({ ...isian, hargaTujuan: e.target.value.replace(/[^\d]/g, '') })} className={`${inputCls} mb-3`} />
           </>
         )}
-        {form.mode === 'tukar' && (
+        {form.mode === 'tukar' && (() => {
+          const tujuan = data.aset.find((a) => a.id === isian.tujuanId)
+          const jumlahPindah = Number(String(isian.jumlah).replace(',', '.')) || 0
+          const pratinjau = tujuan ? pratinjauTukar(aset, tujuan, jumlahPindah) : null
+          return (
           <>
+            <label className={labelCls}>{tr('investasi_dari_aset')}</label>
+            <p className="neu-inset mb-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-slate-700">
+              {aset?.nama} · {tr('investasi_dimiliki', { jumlah: fmtJumlah(aset?.jumlah || 0), satuan: labelSatuan(satuan) })}
+            </p>
             <label className={labelCls}>{tr('investasi_tukar_ke')}</label>
             <ClaySelect value={isian.tujuanId} onChange={(v) => setIsian({ ...isian, tujuanId: v })}
-              options={[
-                { value: '', label: tr('investasi_tukar_baru') },
-                ...data.aset.filter((a) => !a.deleted && a.id !== aset?.id)
-                  .map((a) => ({ value: a.id, label: a.nama })),
-              ]} className="mb-3" />
-            {!isian.tujuanId && (
-              <>
-                <label className={labelCls}>{tr('investasi_nama_aset')}</label>
-                <input value={isian.namaTujuan} onChange={(e) => setIsian({ ...isian, namaTujuan: e.target.value })}
-                  maxLength={60} className={`${inputCls} mb-3`} />
-                <div className="mb-3 grid grid-cols-2 gap-2">
-                  <div>
-                    <label className={labelCls}>{tr('investasi_jenis')}</label>
-                    <ClaySelect value={isian.jenisTujuan} onChange={(v) => setIsian({ ...isian, jenisTujuan: v })}
-                      options={JENIS_INVESTASI.map((j) => ({ value: j, label: tr(`investasi_jenis_${j}`) }))} />
-                  </div>
-                  <div>
-                    <label className={labelCls}>{tr('investasi_satuan')}</label>
-                    <ClaySelect value={isian.satuanTujuan} onChange={(v) => setIsian({ ...isian, satuanTujuan: v })}
-                      options={SATUAN_INVESTASI.map((s) => ({ value: s, label: labelSatuan(s) }))} />
-                  </div>
-                </div>
-              </>
+              options={data.aset.filter((a) => !a.deleted && a.id !== aset?.id)
+                .map((a) => ({ value: a.id, label: a.nama }))} className="mb-3" />
+            <label className={labelCls}>{tr('investasi_jumlah_pindah', { satuan: labelSatuan(satuan) })}</label>
+            <input value={isian.jumlah} inputMode="decimal" placeholder="57000"
+              onChange={(e) => setIsian({ ...isian, jumlah: e.target.value })} className={`${inputCls} mb-3`} />
+            {pratinjau && jumlahPindah > 0 && (
+              <p className="neu-inset mb-3 rounded-2xl bg-[#E9EEF2] px-3.5 py-2.5 text-sm font-bold text-slate-700" data-pratinjau-tukar>
+                {tr('investasi_terima_pratinjau', {
+                  jumlah: fmtJumlah(pratinjau.jumlahTujuan),
+                  satuan: labelSatuan(tujuan.satuan), nama: tujuan.nama,
+                  harga: formatRupiah(pratinjau.hargaTujuan),
+                  nilai: formatRupiah(pratinjau.nilai),
+                })}
+              </p>
             )}
-            <label className={labelCls}>{tr('investasi_jumlah_tujuan', { satuan: labelSatuan(data.aset.find((a) => a.id === isian.tujuanId)?.satuan || isian.satuanTujuan) })}</label>
-            <input value={isian.jumlahTujuan} inputMode="decimal" placeholder="300"
-              onChange={(e) => setIsian({ ...isian, jumlahTujuan: e.target.value })} className={`${inputCls} mb-3`} />
-            <label className={labelCls}>{tr('investasi_harga_tujuan', { satuan: labelSatuan(data.aset.find((a) => a.id === isian.tujuanId)?.satuan || isian.satuanTujuan) })}</label>
-            <input value={isian.hargaTujuan} inputMode="numeric" placeholder="1000"
-              onChange={(e) => setIsian({ ...isian, hargaTujuan: e.target.value.replace(/[^\d]/g, '') })} className={`${inputCls} mb-3`} />
-            <p className="mb-3 text-[11px] leading-snug text-slate-500">{tr('investasi_tukar_definisi')}</p>
+            <label className={labelCls}>{tr('investasi_tanggal')}</label>
+            <div className="mb-3">
+              <ClayDateInput id="investasi-tanggal-tukar" value={isian.tanggal || ''}
+                onChange={(v) => setIsian({ ...isian, tanggal: v })} maksHariIni />
+            </div>
           </>
-        )}
-        {form.mode !== 'harga' && form.mode !== 'edit-aset' && (
+          )
+        })()}
+        {form.mode !== 'harga' && form.mode !== 'edit-aset' && form.mode !== 'tukar' && (
           <>
             <label className={labelCls}>{tr('investasi_fee')}</label>
             <input value={isian.fee} inputMode="numeric"
@@ -542,7 +555,7 @@ export default function InvestasiPanel({ uid, akunList }) {
                   <dl className="grid grid-cols-2 gap-2 text-xs">
                     <div>
                       <dt className="font-medium text-slate-500">{tr('investasi_harga_sekarang', { satuan: labelSatuan(aset.satuan) })}</dt>
-                      <dd className="font-mono font-extrabold text-slate-800 tabular-nums">{formatRupiah(aset.hargaSekarang)}</dd>
+                      <dd className="font-mono font-extrabold text-slate-800 tabular-nums">{formatRupiah(hargaEfektif(aset))}</dd>
                     </div>
                     <div>
                       <dt className="font-medium text-slate-500">{tr('investasi_rata_modal', { nominal: '', satuan: labelSatuan(aset.satuan) }).trim()}</dt>
@@ -606,10 +619,12 @@ export default function InvestasiPanel({ uid, akunList }) {
                       className="clay-chip clay-key-neutral rounded-full px-3 py-1.5 text-xs font-extrabold text-slate-700">
                       {tr('investasi_tukar')}
                     </button>
+                    {!asetRupiah(aset) && (
                     <button type="button" onClick={() => bukaForm('harga', aset)}
                       className="clay-chip clay-key-neutral rounded-full px-3 py-1.5 text-xs font-extrabold text-slate-700">
                       {tr('investasi_perbarui_harga')}
                     </button>
+                    )}
                     <button type="button" data-edit-aset-investasi={aset.id}
                       onClick={() => bukaEditAset(aset)}
                       className="clay-chip clay-key-neutral rounded-full px-3 py-1.5 text-xs font-extrabold text-slate-700">

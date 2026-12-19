@@ -17,8 +17,18 @@ const angka = (v) => {
 }
 const rupiah = (v) => Math.round(angka(v))
 
+// Aset saldo rupiah (mis. "IDR Triv"): 1 unit = Rp1 selamanya. Harga
+// tersimpan yang menyimpang (kasus 19 Des 2026: harga USDT 18.528 masuk
+// ke aset IDR, nilai jadi Rp1,05 miliar) diabaikan di semua hitungan.
+export function asetRupiah(aset) {
+  return /\b(idr|rupiah)\b/i.test(String(aset?.nama || ''))
+}
+export function hargaEfektif(aset) {
+  return asetRupiah(aset) ? 1 : angka(aset?.hargaSekarang)
+}
+
 export function nilaiAset(aset) {
-  return rupiah(angka(aset?.jumlah) * angka(aset?.hargaSekarang))
+  return rupiah(angka(aset?.jumlah) * hargaEfektif(aset))
 }
 
 export function ringkasAset(aset) {
@@ -56,6 +66,7 @@ function validasiDasar({ jumlahSatuan, hargaPerSatuan, fee, rekeningId }) {
 // Beli: rekening sumber turun nilai+fee; aset naik jumlah+modal sebesar
 // nilai saja (fee terpisah dari modal, dicatat pengeluaran sendiri).
 export function beliInvestasi(aset, { jumlahSatuan, hargaPerSatuan, fee = 0, rekeningId, tanggal }) {
+  if (asetRupiah(aset)) hargaPerSatuan = 1
   validasiDasar({ jumlahSatuan, hargaPerSatuan, fee, rekeningId })
   const nilaiTransaksi = rupiah(angka(jumlahSatuan) * angka(hargaPerSatuan))
   const feeRp = rupiah(fee)
@@ -82,6 +93,7 @@ export function beliInvestasi(aset, { jumlahSatuan, hargaPerSatuan, fee = 0, rek
 
 // Jual sebagian/seluruhnya: modal terlepas proporsional rata-rata modal.
 export function jualInvestasi(aset, { jumlahSatuan, hargaPerSatuan, fee = 0, rekeningId, tanggal }) {
+  if (asetRupiah(aset)) hargaPerSatuan = 1
   validasiDasar({ jumlahSatuan, hargaPerSatuan, fee, rekeningId })
   const jumlahSebelum = angka(aset?.jumlah)
   const jumlahJual = angka(jumlahSatuan)
@@ -114,8 +126,21 @@ export function jualInvestasi(aset, { jumlahSatuan, hargaPerSatuan, fee = 0, rek
 }
 
 export function perbaruiHarga(aset, hargaSekarang) {
+  if (asetRupiah(aset)) return { ...aset, hargaSekarang: 1 }
   if (!(angka(hargaSekarang) > 0)) throw new Error('harga-tidak-valid')
   return { ...aset, hargaSekarang: angka(hargaSekarang) }
+}
+
+// Pratinjau tukar sederhana: cukup jumlah asal; harga dua sisi dari
+// harga sekarang masing-masing aset (IDR terkunci Rp1).
+export function pratinjauTukar(aset, asetTujuan, jumlahSatuan) {
+  const hargaAsal = hargaEfektif(aset)
+  const hargaTujuan = hargaEfektif(asetTujuan)
+  const nilai = rupiah(angka(jumlahSatuan) * hargaAsal)
+  return {
+    hargaAsal, hargaTujuan, nilai,
+    jumlahTujuan: hargaTujuan > 0 ? nilai / hargaTujuan : 0,
+  }
 }
 
 // Tukar antar-investasi: aset asal dianggap dijual pada harga tukar
@@ -125,6 +150,8 @@ export function perbaruiHarga(aset, hargaSekarang) {
 export function tukarInvestasi(aset, asetTujuan, {
   jumlahSatuan, hargaPerSatuan, jumlahTujuan, hargaTujuan, fee = 0, rekeningId, tanggal,
 }) {
+  if (asetRupiah(aset)) hargaPerSatuan = 1
+  if (asetRupiah(asetTujuan)) hargaTujuan = 1
   validasiDasar({ jumlahSatuan, hargaPerSatuan, fee, rekeningId })
   if (!(angka(jumlahTujuan) > 0)) throw new Error('jumlah-tidak-valid')
   if (!(angka(hargaTujuan) > 0)) throw new Error('harga-tidak-valid')

@@ -392,3 +392,29 @@ cek('koreksi aset: edit metadata; hapus hanya riwayat kosong', () => {
 }
 
 console.log(`\ninvestasi: ${total} tes lulus`)
+
+// Regresi 19 Des 2026: harga USDT masuk aset IDR + form tukar sederhana.
+{
+  const { asetRupiah, hargaEfektif, perbaruiHarga, pratinjauTukar, ringkasAset, tukarInvestasi } = await import('./investasi.js')
+  const idr = { id: 'idr', nama: 'IDR Triv', jenis: 'lainnya', satuan: 'unit', jumlah: 57000, modalTotal: 57000, hargaSekarang: 18528 }
+  const usdt = { id: 'usdt', nama: 'USDT', jenis: 'kripto', satuan: 'unit', jumlah: 2.692286, modalTotal: 49896, hargaSekarang: 18528 }
+  total++
+  assert.equal(asetRupiah(idr), true)
+  assert.equal(hargaEfektif(idr), 1)
+  assert.equal(ringkasAset(idr).nilaiSekarang, 57000)
+  assert.equal(ringkasAset(idr).untungRugiBelumTerealisasi, 0)
+  assert.equal(perbaruiHarga(idr, 18528).hargaSekarang, 1)
+  const pratinjau = pratinjauTukar(idr, usdt, 57000)
+  assert.equal(pratinjau.nilai, 57000)
+  assert.ok(Math.abs(pratinjau.jumlahTujuan - 3.0765) < 0.001, String(pratinjau.jumlahTujuan))
+  const hasil = tukarInvestasi(idr, usdt, {
+    jumlahSatuan: 57000, hargaPerSatuan: 18528,
+    jumlahTujuan: pratinjau.jumlahTujuan, hargaTujuan: 18528,
+    fee: 0, rekeningId: 'a1', tanggal: '2026-12-19',
+  })
+  assert.equal(hasil.aset.jumlah, 0)
+  assert.equal(hasil.aset.hargaSekarang, 1)
+  assert.equal(hasil.transaksi.nilaiTransaksi, 57000)
+  assert.equal(hasil.tunaiDelta, 0)
+  console.log('  ok    regresi IDR terkunci Rp1 + tukar IDR→USDT ±3,08')
+}
