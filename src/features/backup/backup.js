@@ -39,7 +39,7 @@ const ALLOWLIST_FIELDS = {
   budget: new Set(['kategoriId', 'limitNominal', 'bulan', 'tahun', 'deleted', 'deletedAt', 'createdAt', 'updatedAt']),
   utang: new Set([
     'namaPihak', 'deskripsi', 'total', 'sisa', 'status', 'tipe', 'arah',
-    'cicilanPerBulan', 'tglJatuhTempo', 'tglDiberikan', 'terakhirBayar',
+    'cicilanPerBulan', 'tglJatuhTempo', 'tglDiberikan', 'terakhirBayar', 'rincian',
     'deleted', 'deletedAt', 'createdAt', 'updatedAt',
   ]),
   pembayaranUtang: new Set(['utangId', 'transaksiId', 'akunId', 'jumlah', 'kredit', 'potongan', 'tanggal', 'kursSnapshot', 'deleted', 'deletedAt', 'createdAt', 'updatedAt']),
@@ -170,6 +170,13 @@ export function bersihkanDokumenRestore(koleksi, rawData) {
       }
       data.tipe = data.tipe === 'Cicilan' ? 'Cicilan' : 'Utang'
       if (data.deskripsi !== undefined) data.deskripsi = String(data.deskripsi ?? '').slice(0, 500)
+      data.rincian = Array.isArray(data.rincian) ? data.rincian.slice(0, 50).map((r) => ({
+        nama: String(r?.nama || '').trim().slice(0, 150),
+        nominal: Math.max(0, Math.round(parseAngkaEksternal(r?.nominal))),
+        kelompok: String(r?.kelompok || '').trim().slice(0, 50),
+        tenor: String(r?.tenor || '').trim().slice(0, 20),
+        status: String(r?.status || '').trim().slice(0, 50),
+      })).filter((r) => r.nama && r.nominal > 0) : []
       if (data.tglJatuhTempo) data.tglJatuhTempo = kanonikTanggal(data.tglJatuhTempo)
       data.tglDiberikan = data.arah === 'piutang' && data.tglDiberikan ? kanonikTanggal(data.tglDiberikan) : null
       break

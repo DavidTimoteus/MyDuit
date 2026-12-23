@@ -59,7 +59,15 @@ export const MOCK_BUDGET = [
 export const MOCK_UTANG = [
   { id: 'u1', namaPihak: 'Kredit Motor Honda', total: 18000000, sisa: 6000000, cicilanPerBulan: 1500000, tipe: 'Cicilan', tglJatuhTempo: '2026-12-15', status: 'aktif', deleted: false, createdAt: '2026-06-15T00:00:00' },
   { id: 'p1', namaPihak: 'Teman Kantor', total: 750000, sisa: 500000, cicilanPerBulan: 0, tipe: 'Utang', arah: 'piutang', tglJatuhTempo: '2026-12-20', tglDiberikan: '2026-12-05', status: 'aktif', deleted: false },
-  { id: 'u2', namaPihak: 'Spaylater', total: 1393878, sisa: 0, cicilanPerBulan: 0, tipe: 'Utang', tglJatuhTempo: '2026-10-10', status: 'Lunas', deleted: false },
+  { id: 'u2', namaPihak: 'Spaylater', total: 154146, sisa: 154146, cicilanPerBulan: 0, tipe: 'Utang', tglJatuhTempo: '2027-01-05', status: 'Belum Lunas', deleted: false, rincian: [
+    { nama: 'BPJS Kesehatan', nominal: 35280, kelompok: 'BNPL', tenor: '', status: '' },
+    { nama: 'KAB. SUMENEP', nominal: 47334, kelompok: 'BNPL', tenor: '', status: '' },
+    { nama: 'by.U 25.000', nominal: 22760, kelompok: 'BNPL', tenor: '', status: '' },
+    { nama: 'NEW LINKKK 06', nominal: 25533, kelompok: 'Installment', tenor: '[2/6]', status: '' },
+    { nama: 'BRAVHOM Pompa Galon Elektrik Otomatis Dapat Dilipat 2in1', nominal: 206, kelompok: 'Installment', tenor: '[3/3]', status: 'Partial Refunded' },
+    { nama: 'Dupa Hio 200 Stik Coklat Wangi Aromaterapi 32cm 39cm', nominal: 7373, kelompok: 'Installment', tenor: '[3/3]', status: '' },
+    { nama: 'ZHYO Vacuum Sealer Nirkabel 60kPa Portable | Mesin Vakum', nominal: 15660, kelompok: 'Installment', tenor: '[6/6]', status: '' },
+  ] },
 ];
 
 // Riwayat pembayaran demo: tempo cicilan dihitung dari alokasi pembayaran ini.

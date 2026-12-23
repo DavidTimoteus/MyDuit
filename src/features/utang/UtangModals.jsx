@@ -11,6 +11,8 @@ import { portalBody } from '../../lib/portal.js'
 import { useBahasa } from '../../lib/i18n.js'
 import { opsiAkunSaldo } from '../../lib/saldoAkun.js'
 import PreviewSaldo from '../../components/PreviewSaldo.jsx'
+import { EditorRincian } from './RincianUtang.jsx'
+import { normalisasiRincian } from './rincian.js'
 
 function isoTambahHari(n) {
   const d = new Date()
@@ -30,6 +32,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
   const [tglDiberikan, setTglDiberikan] = useState(isoHariIni())
   const [akunId, setAkunId] = useState('')
   const [deskripsi, setDeskripsi] = useState('')
+  const [rincian, setRincian] = useState([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const submittedRef = useRef(false)
@@ -64,6 +67,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
     setTglDiberikan(edit ? (edit.tglDiberikan ?? '') : isoHariIni())
     setAkunId(akunList[0]?.id ?? '')
     setDeskripsi(edit?.deskripsi ?? '')
+    setRincian(normalisasiRincian(edit?.rincian))
     setError('')
   }
 
@@ -94,6 +98,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
     const editSnap = edit
     const namaSnap = namaPihak.trim()
     const deskSnap = deskripsi.trim()
+    const rincianSnap = normalisasiRincian(rincian)
     const tipeSnap = tipe
     const arahSnap = arah
     const cicilanSnap = konversiKeBasis(parseInputTampil(cicilan))
@@ -112,6 +117,7 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
           id: editSnap?.id,
           namaPihak: namaSnap,
           deskripsi: deskSnap,
+          rincian: rincianSnap,
           total: n,
           tipe: tipeSnap,
           arah: arahSnap,
@@ -267,6 +273,8 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
           placeholder={tr('opsional')}
           className="clay-field mb-4 w-full rounded-xl px-3 py-2.5 text-sm font-semibold placeholder:font-normal placeholder:text-slate-500"
         />
+
+        <EditorRincian rincian={rincian} setRincian={setRincian} totalUtang={nominalBasis} />
 
         {error && <p className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">{error}</p>}
         <button type="submit" disabled={saving} className={`${arah === 'piutang' ? 'neu-btn-primary solid-primary' : 'neu-btn-danger solid-danger'} btn-lg w-full rounded-2xl text-white font-extrabold text-sm active:scale-95 transition-all shadow-md disabled:opacity-60`}>

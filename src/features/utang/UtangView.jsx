@@ -10,6 +10,7 @@ import { t as tTerjemah, useBahasa } from '../../lib/i18n.js'
 import { BayarUtangModal, FormUtangModal } from './UtangModals.jsx'
 import UtangMobile from './UtangMobile.jsx'
 import LabelJenisUtang, { TeksTanggalDiberikan } from './LabelJenisUtang.jsx'
+import { RincianUtang } from './RincianUtang.jsx'
 import { hitungJatuhTempoBulanan, opsiDariUtang, selisihHari } from './cicilan.js'
 import { useUtangList } from './useUtangList.js'
 
@@ -202,6 +203,8 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
         </div>
         <p className="mt-1.5 truncate text-[11px] font-medium text-slate-500">{tr(piutang ? 'diterima_nominal' : 'terbayar_nominal', { nominal: formatRupiah(terbayar), persen })}{t.tipe === 'Cicilan' && !lunas ? ` · ${tr('sisa_persen_lunas', { persen: 100 - persen })}` : ''}</p>
       </div>
+
+      <RincianUtang utang={t} />
 
       {/* Footer: tempo kiri, tombol kanan — selalu di dasar, sama tinggi semua kartu */}
       <div className="mt-auto flex min-h-9 items-center justify-between gap-2 pt-4">

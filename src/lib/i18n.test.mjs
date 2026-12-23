@@ -70,7 +70,7 @@ assert.equal(t('tips_1').length > 0, true)
 
 // Regresi 11 Des 2026: mode Inggris tidak boleh bocor Bahasa Indonesia.
 // Nilai identik hanya istilah yang memang sama di kedua bahasa.
-const IDENTIK_SAH = new Set(['pola_pilih_pin','surplus','tipe_ewallet','bulan_04','bulan_09','bulan_11','bulan_singkat_01','bulan_singkat_02','bulan_singkat_03','bulan_singkat_04','bulan_singkat_06','bulan_singkat_07','bulan_singkat_09','bulan_singkat_11','edit_utang_nama_aria','total_tipe','total','konflik_data','ocr_total','toast_judul_info'])
+const IDENTIK_SAH = new Set(['pola_pilih_pin','surplus','tipe_ewallet','bulan_04','bulan_09','bulan_11','bulan_singkat_01','bulan_singkat_02','bulan_singkat_03','bulan_singkat_04','bulan_singkat_06','bulan_singkat_07','bulan_singkat_09','bulan_singkat_11','edit_utang_nama_aria','total_tipe','total','konflik_data','ocr_total','toast_judul_info','rincian_status','rincian_tenor','rincian_tenor_contoh'])
 const identik = keysId.filter((k) => KAMUS.id[k] === KAMUS.en[k] && !IDENTIK_SAH.has(k))
 assert.deepEqual(identik, [], `Nilai EN masih identik dengan ID: ${identik.join(', ')}`)
 // Kata khas Indonesia tidak boleh ada di nilai EN (placeholder dan nama
