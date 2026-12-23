@@ -1369,7 +1369,7 @@ export function utangRef(uid, id) {
   return doc(db, 'users', uid, 'utang', id)
 }
 
-export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, arah, cicilanPerBulan, tglJatuhTempo, tglDiberikan, sisaLama, totalLama, sumberDanaId }) {
+export async function simpanUtang(uid, { id, namaPihak, deskripsi, rincian, total, tipe, arah, cicilanPerBulan, tglJatuhTempo, tglDiberikan, sisaLama, totalLama, sumberDanaId }) {
   const namaBersih = potongTeks(namaPihak, 150)
   if (!namaBersih) throw new Error(tr('nama_pihak_wajib'))
   const totalInt = wajibAngkaPositif(total, tr('total_utang'))
@@ -1385,10 +1385,11 @@ export async function simpanUtang(uid, { id, namaPihak, deskripsi, total, tipe, 
     ? (tglDiberikan ? kanonikTanggal(tglDiberikan) : (id ? null : isoHariIni()))
     : null
   if (tglDiberikanAman && tglDiberikanAman > isoHariIni()) throw new Error(tr('err_tanggal_diberikan_masa_depan'))
-  if (sbAktif(uid)) return facadeSupabase.simpanUtang(uid, { id, namaPihak: namaBersih, deskripsi: potongTeks(deskripsi, 500), total: totalInt, tipe: tipeAman, arah: arahAman, cicilanPerBulan: cicilanInt || null, tglJatuhTempo: tglJatuhTempo || null, tglDiberikan: tglDiberikanAman, sumberDanaId })
+  if (sbAktif(uid)) return facadeSupabase.simpanUtang(uid, { id, namaPihak: namaBersih, deskripsi: potongTeks(deskripsi, 500), rincian: rincian || [], total: totalInt, tipe: tipeAman, arah: arahAman, cicilanPerBulan: cicilanInt || null, tglJatuhTempo: tglJatuhTempo || null, tglDiberikan: tglDiberikanAman, sumberDanaId })
   const data = {
     namaPihak: namaBersih,
     deskripsi: potongTeks(deskripsi, 500),
+    rincian: rincian || [],
     total: totalInt,
     tipe: tipeAman,
     arah: arahAman,

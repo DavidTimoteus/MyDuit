@@ -215,7 +215,7 @@ export function buatFacadeSupabase(deps = {}) {
             id: utang.id, nama_pihak: utang.namaPihak, deskripsi: utang.deskripsi || '',
             arah: utang.arah, tipe: utang.tipe || 'Utang', total: Math.round(utang.total),
             sisa_cache: sisa, cicilan_per_bulan: utang.cicilanPerBulan ?? null,
-            tgl_jatuh_tempo: utang.tglJatuhTempo ?? null, tgl_diberikan: utang.tglDiberikan ?? null,
+            tgl_jatuh_tempo: utang.tglJatuhTempo ?? null, tgl_diberikan: utang.tglDiberikan ?? null, rincian: utang.rincian || [],
             status: sisa === 0 ? 'Lunas' : 'Belum Lunas',
             version: (utang.version || 0) + 1, updated_at: sekarang(), deleted_at: null,
           },

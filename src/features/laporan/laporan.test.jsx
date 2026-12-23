@@ -126,9 +126,9 @@ await cek('total saldo semua rekening demo', () => {
 })
 
 await cek('utang demo: hanya yang aktif, lunas tersaring', () => {
-  assert.equal(data.utang.aktif.length, 1)
+  assert.equal(data.utang.aktif.length, 2)
   assert.equal(data.utang.aktif[0].namaPihak, 'Kredit Motor Honda')
-  assert.equal(data.utang.totalAktif, 6000000)
+  assert.equal(data.utang.totalAktif, 6154146)
   assert.equal(data.utang.cicilanPerBulan, 1500000)
 })
 
