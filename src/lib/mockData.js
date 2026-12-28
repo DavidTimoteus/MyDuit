@@ -63,7 +63,7 @@ export const MOCK_UTANG = [
     { nama: 'BPJS Kesehatan', nominal: 35280, kelompok: 'BNPL', tenor: '', status: '' },
     { nama: 'KAB. SUMENEP', nominal: 47334, kelompok: 'BNPL', tenor: '', status: '' },
     { nama: 'by.U 25.000', nominal: 22760, kelompok: 'BNPL', tenor: '', status: '' },
-    { nama: 'NEW LINKKK 06', nominal: 25533, kelompok: 'Installment', tenor: '[2/6]', status: '' },
+    { nama: 'New Linkkk 06 - Parfum', nominal: 25533, kelompok: 'Installment', tenor: '2/6', status: '', totalInstallment: 153200 },
     { nama: 'BRAVHOM Pompa Galon Elektrik Otomatis Dapat Dilipat 2in1', nominal: 206, kelompok: 'Installment', tenor: '[3/3]', status: 'Partial Refunded' },
     { nama: 'Dupa Hio 200 Stik Coklat Wangi Aromaterapi 32cm 39cm', nominal: 7373, kelompok: 'Installment', tenor: '[3/3]', status: '' },
     { nama: 'ZHYO Vacuum Sealer Nirkabel 60kPa Portable | Mesin Vakum', nominal: 15660, kelompok: 'Installment', tenor: '[6/6]', status: '' },

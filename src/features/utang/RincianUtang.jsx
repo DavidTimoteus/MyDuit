@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { formatInputTampil, formatRupiah, konversiKeBasis, parseInputTampil, sanitizeKetikNominal } from '../../lib/format.js'
 import { useBahasa } from '../../lib/i18n.js'
-import { kelompokRincian, normalisasiRincian, totalRincian } from './rincian.js'
+import { isInstallment, kelompokRincian, nominalCicilan, normalisasiRincian, parseTenor, totalRincian } from './rincian.js'
 
 // Rincian item utang/piutang/cicilan (rombak desain 23 Des 2026, skill
 // ui-ux-pro-max: hierarki jelas, label form, target sentuh >=44px, chip
@@ -124,65 +124,100 @@ export function RincianUtang({ utang }) {
 const LABEL = 'mb-1 block break-words text-[10px] font-extrabold uppercase leading-snug tracking-widest text-slate-500'
 const INPUT = 'clay-input field-lg min-h-11 w-full min-w-0 rounded-2xl px-3.5! py-2.5! text-[13px] font-semibold placeholder:font-normal placeholder:text-slate-400'
 
-// Editor rincian di form tambah/edit: nama+nominal selalu tampil berlabel,
-// kelompok/tenor/status dilipat di "detail opsional" (terbuka bila terisi).
+// Editor rincian (Boss 28 Des 2026): kelompok jelas BNPL vs Installment.
+// BNPL = nama + nominal sekali tagih. Installment = nama + total produk +
+// tenor + cicilan keberapa; nominal per cicilan + terakhir dipratinjau
+// otomatis, bulan depan lanjutannya dibuat otomatis saat simpan.
 export function EditorRincian({ rincian, setRincian, totalUtang }) {
   const { t: tr } = useBahasa()
-  const [terbuka, setTerbuka] = useState(() => new Set())
   const ubah = (i, patch) => setRincian(rincian.map((r, j) => (j === i ? { ...r, ...patch } : r)))
   const total = totalRincian(rincian)
   const selisih = total - (Number(totalUtang) || 0)
-  const detailTampil = (r, i) => terbuka.has(i) || Boolean(r.kelompok || r.tenor || r.status)
-  const alihDetail = (i) => setTerbuka((s) => {
-    const n = new Set(s)
-    if (n.has(i)) n.delete(i); else n.add(i)
-    return n
-  })
+  const ubahInstallment = (i, r, patch) => {
+    const t = parseTenor(r.tenor) || { ke: 1, total: 1 }
+    const totalProduk = patch.totalInstallment ?? r.totalInstallment ?? 0
+    const tenorTotal = Math.min(60, Math.max(1, patch.tenorTotal ?? t.total))
+    const ke = Math.min(tenorTotal, Math.max(1, patch.ke ?? t.ke))
+    ubah(i, {
+      kelompok: 'Installment', totalInstallment: totalProduk,
+      tenor: `${ke}/${tenorTotal}`,
+      nominal: totalProduk ? nominalCicilan(totalProduk, tenorTotal, ke) : r.nominal,
+    })
+  }
   return (
     <div className="mb-4">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">{tr('rincian_item')}</label>
         {rincian.length > 0 && <span className="text-[11px] font-semibold text-slate-500">{tr('rincian_jumlah_item', { n: rincian.length })}</span>}
       </div>
-      {rincian.map((r, i) => (
+      {rincian.map((r, i) => {
+        const inst = isInstallment(r) || r.kelompok === 'Installment'
+        const t = parseTenor(r.tenor) || { ke: 1, total: 1 }
+        return (
         <div key={i} className="mb-2.5 rounded-3xl bg-[#E9EEF2] p-3" style={{ boxShadow: 'inset -3px -3px 7px rgba(255,255,255,0.85), inset 3px 3px 7px rgba(13,39,80,0.14)' }}>
-          <div className="flex items-start gap-2">
-            <span className="mt-2.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-500/15 font-mono text-[11px] font-black text-slate-600" aria-hidden="true">{i + 1}</span>
-            <div className="min-w-0 flex-1">
-              <label className={LABEL} htmlFor={`rincian-nama-${i}`}>{tr('rincian_nama')}</label>
-              <textarea id={`rincian-nama-${i}`} value={r.nama} maxLength={150} rows={r.nama.length > 40 ? 5 : 2} onChange={(e) => ubah(i, { nama: e.target.value })} placeholder={tr('rincian_nama_contoh')} style={{ height: 'auto' }} className={`${INPUT} resize-none break-words py-2.5 leading-snug`} />
+          <div className="flex items-center gap-2 pl-8">
+            <div className="neu-inset flex flex-1 items-center rounded-2xl bg-[#E9EEF2] p-1" role="group" aria-label={tr('rincian_kelompok')}>
+              {['BNPL', 'Installment'].map((k) => (
+                <button key={k} type="button" aria-pressed={(inst ? 'Installment' : 'BNPL') === k}
+                  onClick={() => (k === 'Installment' ? ubahInstallment(i, r, {}) : ubah(i, { kelompok: 'BNPL', tenor: '', totalInstallment: 0 }))}
+                  className={`min-h-11 flex-1 rounded-xl px-2 text-xs font-extrabold transition-all ${(inst ? 'Installment' : 'BNPL') === k ? 'neu-btn bg-[#E9EEF2] text-info' : 'text-slate-500'}`}>
+                  {k}
+                </button>
+              ))}
             </div>
-            <button type="button" onClick={() => setRincian(rincian.filter((_, j) => j !== i))} aria-label={tr('rincian_hapus_item')} className="neu-btn mt-5 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#E9EEF2] text-slate-500 hover:text-danger active:scale-95">
+            <button type="button" onClick={() => setRincian(rincian.filter((_, j) => j !== i))} aria-label={tr('rincian_hapus_item')} className="neu-btn flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#E9EEF2] text-slate-500 hover:text-danger active:scale-95">
               <span className="material-symbols-outlined text-[18px]">delete</span>
             </button>
           </div>
-          <div className="mt-2.5 pl-8">
-            <label className={LABEL} htmlFor={`rincian-nominal-${i}`}>{tr('rincian_nominal')}</label>
-            <input id={`rincian-nominal-${i}`} value={r.nominal ? formatInputTampil(r.nominal) : ''} onChange={(e) => ubah(i, { nominal: konversiKeBasis(parseInputTampil(sanitizeKetikNominal(e.target.value))) })} inputMode="decimal" placeholder="0" className={`${INPUT} font-mono font-black tabular-nums`} />
+          <div className="mt-2.5 flex items-start gap-2">
+            <span className="mt-2.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-500/15 font-mono text-[11px] font-black text-slate-600" aria-hidden="true">{i + 1}</span>
+            <div className="min-w-0 flex-1">
+              <label className={LABEL} htmlFor={`rincian-nama-${i}`}>{tr('rincian_nama')}</label>
+              <textarea id={`rincian-nama-${i}`} value={r.nama} maxLength={150} rows={r.nama.length > 40 ? 3 : 1} onChange={(e) => ubah(i, { nama: e.target.value })} placeholder={tr('rincian_nama_contoh')} style={{ height: 'auto' }} className={`${INPUT} resize-none break-words py-2.5 leading-snug`} />
+            </div>
           </div>
-          <button type="button" onClick={() => alihDetail(i)} aria-expanded={detailTampil(r, i)} className="mt-2 flex min-h-11 w-full items-center justify-start gap-1 pl-8 text-left text-xs font-extrabold leading-snug text-info active:scale-95">
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">{detailTampil(r, i) ? 'expand_less' : 'expand_more'}</span>
-            {tr('rincian_detail_opsional')}
-          </button>
-          {detailTampil(r, i) && (
-            <div className="grid grid-cols-1 gap-2 pl-8">
-              <div className="min-w-0">
-                <label className={LABEL} htmlFor={`rincian-kelompok-${i}`}>{tr('rincian_kelompok')}</label>
-                <input id={`rincian-kelompok-${i}`} value={r.kelompok} maxLength={50} onChange={(e) => ubah(i, { kelompok: e.target.value })} placeholder={tr('rincian_kelompok_contoh')} className={`${INPUT} text-xs!`} />
+          {!inst ? (
+            <div className="mt-2.5 pl-8">
+              <label className={LABEL} htmlFor={`rincian-nominal-${i}`}>{tr('rincian_nominal')}</label>
+              <input id={`rincian-nominal-${i}`} value={r.nominal ? formatInputTampil(r.nominal) : ''} onChange={(e) => ubah(i, { nominal: konversiKeBasis(parseInputTampil(sanitizeKetikNominal(e.target.value))) })} inputMode="decimal" placeholder="0" className={`${INPUT} font-mono font-black tabular-nums`} />
+              <p className="mt-1.5 text-[11px] font-semibold text-slate-500">{tr('rincian_bnpl_tanpa_lanjutan')}</p>
+            </div>
+          ) : (
+            <div className="mt-2.5 pl-8">
+              <label className={LABEL} htmlFor={`rincian-total-inst-${i}`}>{tr('rincian_total_installment')}</label>
+              <input id={`rincian-total-inst-${i}`} value={r.totalInstallment ? formatInputTampil(r.totalInstallment) : ''} onChange={(e) => ubahInstallment(i, r, { totalInstallment: konversiKeBasis(parseInputTampil(sanitizeKetikNominal(e.target.value))) })} inputMode="decimal" placeholder="153.200" className={`${INPUT} font-mono font-black tabular-nums`} />
+              <div className="mt-2.5 grid grid-cols-2 gap-2">
+                <div className="min-w-0">
+                  <label className={LABEL} htmlFor={`rincian-tenor-total-${i}`}>{tr('rincian_tenor_total')}</label>
+                  <input id={`rincian-tenor-total-${i}`} type="number" min="1" max="60" value={t.total} onChange={(e) => ubahInstallment(i, r, { tenorTotal: Number(e.target.value) || 1 })} className={`${INPUT} font-mono tabular-nums`} />
+                </div>
+                <div className="min-w-0">
+                  <label className={LABEL} htmlFor={`rincian-ke-${i}`}>{tr('rincian_cicilan_ke')}</label>
+                  <input id={`rincian-ke-${i}`} type="number" min="1" max={t.total} value={t.ke} onChange={(e) => ubahInstallment(i, r, { ke: Number(e.target.value) || 1 })} className={`${INPUT} font-mono tabular-nums`} />
+                </div>
               </div>
-              <div className="min-w-0">
-                <label className={LABEL} htmlFor={`rincian-tenor-${i}`}>{tr('rincian_tenor')}</label>
-                <input id={`rincian-tenor-${i}`} value={r.tenor} maxLength={20} onChange={(e) => ubah(i, { tenor: e.target.value })} placeholder={tr('rincian_tenor_contoh')} className={`${INPUT} font-mono tabular-nums`} />
-              </div>
-              <div className="min-w-0">
-                <label className={LABEL} htmlFor={`rincian-status-${i}`}>{tr('rincian_status')}</label>
-                <input id={`rincian-status-${i}`} value={r.status} maxLength={50} onChange={(e) => ubah(i, { status: e.target.value })} placeholder={tr('rincian_status_contoh')} className={INPUT} />
-              </div>
+              {r.totalInstallment > 0 && (
+                <div className="neu-inset mt-2.5 rounded-2xl bg-[#E9EEF2] px-3.5 py-2.5">
+                  <p className="break-words text-xs font-extrabold leading-snug text-slate-800">
+                    {tr('rincian_pratinjau_cicilan', { nominal: formatRupiah(nominalCicilan(r.totalInstallment, t.total, 1)), n: t.total - 1, terakhir: formatRupiah(nominalCicilan(r.totalInstallment, t.total, t.total)) })}
+                  </p>
+                  <p className="mt-0.5 break-words text-[11px] font-semibold leading-snug text-info">
+                    {t.ke < t.total
+                      ? tr('rincian_lanjutan_otomatis', { tenor: `${t.ke + 1}/${t.total}` })
+                      : `${t.ke}/${t.total}`}
+                  </p>
+                </div>
+              )}
             </div>
           )}
+          <div className="mt-2.5 pl-8">
+            <label className={LABEL} htmlFor={`rincian-status-${i}`}>{tr('rincian_status')} ({tr('opsional')})</label>
+            <input id={`rincian-status-${i}`} value={r.status} maxLength={50} onChange={(e) => ubah(i, { status: e.target.value })} placeholder={tr('rincian_status_contoh')} className={INPUT} />
+          </div>
         </div>
-      ))}
-      <button type="button" onClick={() => setRincian([...rincian, { nama: '', nominal: 0, kelompok: rincian.at(-1)?.kelompok || '', tenor: '', status: '' }])} className="neu-btn flex min-h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-[#E9EEF2] py-2.5 text-sm font-extrabold text-slate-700 active:scale-95">
+        )
+      })}
+      <button type="button" onClick={() => setRincian([...rincian, { nama: '', nominal: 0, kelompok: 'BNPL', tenor: '', status: '' }])} className="neu-btn flex min-h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-[#E9EEF2] py-2.5 text-sm font-extrabold text-slate-700 active:scale-95">
         <span className="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
         {tr('rincian_tambah_item')}
       </button>
