@@ -154,3 +154,12 @@ export function jenisUtang(t) {
   if (t?.arah === 'piutang') return 'piutang'
   return t?.tipe === 'Cicilan' ? 'cicilan' : 'utang'
 }
+
+// Nominal yang jatuh tempo pada grup bulan itu: utang/piutang = sisa penuh,
+// cicilan = pembayaran bulanan tempo itu (dibatasi sisa, cicilan terakhir
+// bisa lebih kecil). Menjumlah sisa penuh cicilan menggelembungkan total grup.
+export function nominalTempoGrup(t) {
+  const sisa = Math.max(0, Number(t?.sisa) || 0)
+  const perBulan = Number(t?.cicilanPerBulan) || 0
+  return t?.tipe === 'Cicilan' && perBulan > 0 ? Math.min(perBulan, sisa) : sisa
+}
