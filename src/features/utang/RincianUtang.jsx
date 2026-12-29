@@ -41,7 +41,7 @@ function BarTotal({ total, selisih }) {
 // Tampilan rincian berkelompok di detail utang/piutang/cicilan.
 // Default tertutup ringkas (jumlah item + total + chip cocok); header
 // diketuk untuk membuka/menutup list (Boss 28 Des 2026, web + mobile).
-export function RincianUtang({ utang }) {
+export function RincianUtang({ utang, padat = false }) {
   const { t: tr } = useBahasa()
   const [terbuka, setTerbuka] = useState(false)
   const idIsi = useId()
@@ -50,23 +50,26 @@ export function RincianUtang({ utang }) {
   const total = totalRincian(rincian)
   const selisih = total - (Number(utang.total) || 0)
   return (
-    <div className="neu-inset mt-2 rounded-3xl bg-[#E9EEF2] p-3">
+    <div className={`neu-inset overflow-hidden rounded-3xl bg-[#E9EEF2] ${padat ? 'mt-2' : 'mt-2'}`}>
       <button
         type="button"
         onClick={() => setTerbuka((v) => !v)}
         aria-expanded={terbuka}
         aria-controls={idIsi}
         aria-label={terbuka ? tr('rincian_tutup') : tr('rincian_lihat')}
-        className="block min-h-11 w-full text-left active:scale-[0.99]"
+        className="block min-h-11 w-full rounded-3xl px-3 py-2 text-left transition-[background-color,box-shadow] duration-150 hover:bg-white/50 hover:shadow-[inset_2px_2px_5px_rgba(163,177,198,0.35),inset_-2px_-2px_5px_rgba(255,255,255,0.8)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#36AE7C]/60 active:bg-white/30 active:shadow-[inset_3px_3px_7px_rgba(163,177,198,0.5),inset_-3px_-3px_7px_rgba(255,255,255,0.9)]"
       >
         <span className="flex items-center gap-2.5">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-danger-light text-expenseText" aria-hidden="true">
             <span className="material-symbols-outlined text-[16px]">receipt_long</span>
           </span>
-          <span className="min-w-0 flex-1 whitespace-nowrap text-[13px] font-extrabold leading-tight text-slate-900">{tr('rincian_item')}</span>
+          <span className="min-w-0 whitespace-nowrap text-[13px] font-extrabold leading-tight text-slate-900">{tr('rincian_item')}</span>
+          {padat && <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-slate-500">{tr('rincian_jumlah_item', { n: rincian.length })} · {formatRupiah(total)}</span>}
+          {!padat && <span className="flex-1" />}
           <ChipCocok selisih={selisih} />
+          {padat && <span className="flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[11px] font-extrabold text-info">{terbuka ? tr('rincian_tutup') : tr('rincian_lihat')}<span className={`material-symbols-outlined text-[18px] transition-transform duration-300 ${terbuka ? 'rotate-180' : ''}`} aria-hidden="true">expand_more</span></span>}
         </span>
-        <span className="mt-1.5 flex items-center justify-between gap-2 pl-[38px]">
+        <span className={padat ? 'hidden' : 'mt-1.5 flex items-center justify-between gap-2 pl-[38px]'}>
           <span className="min-w-0 break-words text-[11px] font-semibold leading-snug text-slate-500">
             {tr('rincian_jumlah_item', { n: rincian.length })} · {formatRupiah(total)}
           </span>
@@ -77,7 +80,7 @@ export function RincianUtang({ utang }) {
         </span>
       </button>
       <div id={idIsi} aria-hidden={!terbuka} className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${terbuka ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
-        <div className="min-h-0 overflow-hidden">
+        <div className="min-h-0 overflow-hidden px-3 pb-3">
       {kelompokRincian(rincian).map((g, gi) => {
         const gaya = GAYA_KELOMPOK[gi % GAYA_KELOMPOK.length]
         return (
