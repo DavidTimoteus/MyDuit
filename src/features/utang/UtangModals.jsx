@@ -12,7 +12,7 @@ import { useBahasa } from '../../lib/i18n.js'
 import { opsiAkunSaldo } from '../../lib/saldoAkun.js'
 import PreviewSaldo from '../../components/PreviewSaldo.jsx'
 import { EditorRincian } from './RincianUtang.jsx'
-import { normalisasiRincian, rencanaLanjutan } from './rincian.js'
+import { normalisasiRincian, rencanaRantai } from './rincian.js'
 
 function isoTambahHari(n) {
   const d = new Date()
@@ -128,13 +128,16 @@ export function FormUtangModal({ open, onClose, uid, edit, mode = 'utang', akunL
           sisaLama: editSnap?.sisa,
           totalLama: editSnap?.total,
         })
-        // Lanjutan Installment bulan depan otomatis (Boss 28 Des 2026):
-        // masuk tagihan jatuh tempo sama, beda = buat baru, anti-dobel.
-        const rencana = arahSnap === 'utang' && rencanaLanjutan(
-          { id: idTersimpan || editSnap?.id, namaPihak: namaSnap, arah: arahSnap, tipe: tipeSnap, tglJatuhTempo: tglSnap, rincian: rincianSnap },
-          utangList,
-        )
-        if (rencana) await simpanUtang(uid, rencana.utang)
+        // Rantai lanjutan Installment sampai full (Boss 28-29 Des 2026):
+        // cek tagihan existing tiap bulan, total tidak dobel, anti-dobel,
+        // simpan ulang menyembuhkan selisih duplikat lama.
+        if (arahSnap === 'utang') {
+          const rencana = rencanaRantai(
+            { id: idTersimpan || editSnap?.id, namaPihak: namaSnap, arah: arahSnap, tipe: tipeSnap, tglJatuhTempo: tglSnap, rincian: rincianSnap },
+            utangList,
+          )
+          for (const r of rencana) await simpanUtang(uid, r.utang)
+        }
       } catch (e2) {
         console.warn('[utang-simpan] gagal:', e2?.message ?? e2)
         window.dispatchEvent(new CustomEvent('myduit:toast', { detail: { type: 'error', msg: pesanErrorSimpan(tr('menyimpan_utang'), e2) } }))

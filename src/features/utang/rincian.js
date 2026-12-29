@@ -89,40 +89,81 @@ export function jatuhTempoBulanDepan(iso) {
 
 const kunciItem = (r) => `${r.nama.trim().toLowerCase()}|${parseTenor(r.tenor)?.ke}/${parseTenor(r.tenor)?.total}`
 
-// Rencana lanjutan dari satu utang: {tujuanId|null, utang} siap simpanUtang,
-// atau null bila tidak ada item yang berlanjut / semua sudah ada (anti-dobel).
-export function rencanaLanjutan(utang, semuaUtang) {
-  const lanjutan = normalisasiRincian(utang?.rincian).map(itemLanjutan).filter(Boolean)
-  const tglDepan = jatuhTempoBulanDepan(utang?.tglJatuhTempo)
-  if (!lanjutan.length || !tglDepan) return null
-  const pihak = String(utang.namaPihak || '').trim().toLowerCase()
-  const tujuan = (semuaUtang || []).find((u) =>
-    u && !u.deleted && u.id !== utang.id
-    && String(u.namaPihak || '').trim().toLowerCase() === pihak
-    && (u.arah || 'utang') === (utang.arah || 'utang')
-    && u.tglJatuhTempo === tglDepan)
-  if (tujuan) {
-    const sudah = new Set(normalisasiRincian(tujuan.rincian).map(kunciItem))
-    const baru = lanjutan.filter((r) => !sudah.has(kunciItem(r)))
-    if (!baru.length) return null
-    const rincian = [...normalisasiRincian(tujuan.rincian), ...baru]
-    const tambah = baru.reduce((s, r) => s + r.nominal, 0)
-    return {
-      tujuanId: tujuan.id,
-      utang: {
-        ...tujuan, rincian,
-        total: (Number(tujuan.total) || 0) + tambah,
-        sisaLama: tujuan.sisa, totalLama: tujuan.total,
-      },
+// Rencana rantai lanjutan sampai semua tenor full (Boss 29 Des 2026:
+// bug fatal Feb naik dobel 51.066 + rantai berhenti di 3/6).
+// Tiap bulan: cek tagihan existing jatuh tempo sama dulu.
+// - Item masuk rincian existing TANPA menambah total bila total existing
+//   sudah mencakupnya; total hanya naik sebesar kekurangan rincian
+//   terhadap total existing: totalBaru = max(totalExisting, totalRincian).
+// - Penyembuhan data rusak: item lanjutan sudah ada tapi selisih
+//   total-rincian persis sebesar nominal item itu (tanda total pernah
+//   ditambah dobel) -> total diturunkan ke total rincian. Idempoten:
+//   simpan ulang berikutnya selisih 0, tidak berubah lagi.
+// - Rantai jalan terus Feb 3/6 -> Mar 4/6 -> ... -> full, walau bulan
+//   tertentu sudah ada/tidak berubah. Anti-dobel nama+tenor per bulan.
+// Hasil: array {tujuanId|null, utang} siap simpanUtang berurutan.
+export function rencanaRantai(utang, semuaUtang) {
+  const pihak = String(utang?.namaPihak || '').trim().toLowerCase()
+  const sim = (semuaUtang || []).filter(Boolean).map((u) => ({ ...u }))
+  const rencana = []
+  let kini = utang
+  for (let langkah = 0; langkah < 60; langkah++) {
+    const lanjutan = normalisasiRincian(kini?.rincian).map(itemLanjutan).filter(Boolean)
+    const tglDepan = jatuhTempoBulanDepan(kini?.tglJatuhTempo)
+    if (!lanjutan.length || !tglDepan) break
+    const tujuan = sim.find((u) =>
+      !u.deleted && u.id !== kini.id
+      && String(u.namaPihak || '').trim().toLowerCase() === pihak
+      && (u.arah || 'utang') === (utang.arah || 'utang')
+      && u.tglJatuhTempo === tglDepan)
+    if (!tujuan) {
+      const total = lanjutan.reduce((s, r) => s + r.nominal, 0)
+      const baru = {
+        namaPihak: utang.namaPihak, deskripsi: '', rincian: lanjutan,
+        total, tipe: utang.tipe || 'Utang', arah: utang.arah || 'utang',
+        cicilanPerBulan: 0, tglJatuhTempo: tglDepan, tglDiberikan: null,
+      }
+      rencana.push({ tujuanId: null, utang: baru })
+      kini = { ...baru, id: `rantai-${tglDepan}`, sisa: total }
+      sim.push(kini)
+      continue
     }
+    // Item existing diperkaya totalInstallment dari lanjutan bila belum
+    // ada, supaya cicilan terakhir tetap nominal sisa pembulatan.
+    const rincianLama = normalisasiRincian(tujuan.rincian)
+    let berubah = false
+    const rincian = rincianLama.map((r) => {
+      const cocok = lanjutan.find((x) => kunciItem(x) === kunciItem(r))
+      if (cocok?.totalInstallment && !r.totalInstallment) {
+        berubah = true
+        return { ...r, totalInstallment: cocok.totalInstallment }
+      }
+      return r
+    })
+    const sudah = new Set(rincian.map(kunciItem))
+    const baru = lanjutan.filter((r) => !sudah.has(kunciItem(r)))
+    const hadir = lanjutan.filter((r) => sudah.has(kunciItem(r)))
+    const rincianAkhir = [...rincian, ...baru]
+    const totalRincianAkhir = rincianAkhir.reduce((s, r) => s + r.nominal, 0)
+    let totalExisting = Number(tujuan.total) || 0
+    const selisih = totalExisting - rincianLama.reduce((s, r) => s + r.nominal, 0)
+    const nominalHadir = hadir.reduce((s, r) => s + r.nominal, 0)
+    if (nominalHadir > 0 && selisih === nominalHadir) totalExisting -= selisih
+    const totalBaru = Math.max(totalExisting, totalRincianAkhir)
+    if (baru.length || berubah || totalBaru !== (Number(tujuan.total) || 0)) {
+      const hasil = {
+        ...tujuan, rincian: rincianAkhir, total: totalBaru,
+        sisaLama: tujuan.sisa, totalLama: tujuan.total,
+      }
+      rencana.push({ tujuanId: tujuan.id, utang: hasil })
+      Object.assign(tujuan, hasil)
+    }
+    kini = tujuan
   }
-  const total = lanjutan.reduce((s, r) => s + r.nominal, 0)
-  return {
-    tujuanId: null,
-    utang: {
-      namaPihak: utang.namaPihak, deskripsi: '', rincian: lanjutan,
-      total, tipe: utang.tipe || 'Utang', arah: utang.arah || 'utang',
-      cicilanPerBulan: 0, tglJatuhTempo: tglDepan, tglDiberikan: null,
-    },
-  }
+  return rencana
+}
+
+// Satu bulan pertama saja (kompatibilitas pemanggil lama/tes).
+export function rencanaLanjutan(utang, semuaUtang) {
+  return rencanaRantai(utang, semuaUtang)[0] || null
 }
