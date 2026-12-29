@@ -14,6 +14,13 @@ import { useInvestasiList } from '../investasi/useInvestasiList.js'
 const persen = (v) => (v === null || v === undefined ? '—' : `${(v * 100).toFixed(1).replace('.', ',')}%`)
 const desimal = (v) => (v === null || v === undefined ? '—' : v.toFixed(1).replace('.', ','))
 const rpTanda = (n) => (n < 0 ? `−${formatRupiah(Math.abs(n))}` : formatRupiah(n))
+// Rentang bulan awam: 3,6 -> ±3–4 bulan, bukan presisi semu desimal.
+const rentangBulan = (tr, v) => {
+  if (v === null || v === undefined) return tr('data_belum_cukup')
+  if (v < 1) return tr('bertahan_kurang_sebulan')
+  const a = Math.floor(v)
+  return a === Math.ceil(v) ? tr('bertahan_pas', { a }) : tr('bertahan_rentang', { a, b: Math.ceil(v) })
+}
 
 // Hierarki baca sekilas: label biasa, nilai komponen tebal mono;
 // warna nilai mengikuti makna (hijau masuk/positif, merah keluar/
@@ -34,7 +41,7 @@ function Kartu({ id, ikon, judul, angkaUtama, kelasAngka = 'text-slate-900', sub
       <div className="px-4 py-3.5">
         <div className="mb-1.5 flex items-center gap-2">
           <span className="material-symbols-outlined icon-md text-primary" aria-hidden="true">{ikon}</span>
-          <h4 className="font-display text-[13px] font-extrabold uppercase tracking-wider text-slate-700">{judul}</h4>
+          <h4 className="font-display text-[15px] font-extrabold leading-snug text-slate-800">{judul}</h4>
         </div>
         <p className={`font-mono text-[26px] font-black leading-tight tracking-tight tabular-nums ${kelasAngka}`}>{angkaUtama}</p>
         <p className="mt-0.5 text-xs font-bold text-slate-600">{subjudul}</p>
@@ -153,7 +160,9 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
 
         <Kartu
           id="arus" ikon="swap_horiz" judul={tr('arus_judul')}
-          angkaUtama={persen(arus.tren[3].rate)} kelasAngka={kelasTanda(arus.tren[3].rate)} subjudul={tr('savings_rate_label')}
+          angkaUtama={arus.tren[3].rate === null ? tr('data_belum_cukup') : `${persen(arus.tren[3].rate)} · ${rpTanda(arus.tren[3].pemasukan - arus.tren[3].konsumsi - arus.tren[3].biaya)}`}
+          kelasAngka={kelasTanda(arus.tren[3].rate)}
+          subjudul={arus.tren[3].rate === null ? tr('data_belum_cukup_detail') : tr('savings_rate_label')}
           buka={buka === 'arus'} onToggle={() => toggle('arus')} tr={tr}
           detail={(
             <>
@@ -210,8 +219,9 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
 
         <Kartu
           id="ketahanan" ikon="savings" judul={tr('ketahanan_judul')}
-          angkaUtama={ketahanan.bulan === null ? '—' : tr('dana_darurat_bulan', { n: desimal(ketahanan.bulan) })}
-          kelasAngka={ketahanan.bulan === null ? 'text-slate-500' : 'text-incomeText'} subjudul={tr('dana_darurat_label')}
+          angkaUtama={rentangBulan(tr, ketahanan.bulan)}
+          kelasAngka={ketahanan.bulan === null ? 'text-slate-500' : 'text-incomeText'}
+          subjudul={ketahanan.bulan === null ? tr('data_belum_cukup_detail') : tr('dana_darurat_label')}
           buka={buka === 'ketahanan'} onToggle={() => toggle('ketahanan')} tr={tr}
           detail={(
             <>
@@ -260,7 +270,11 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
 
         <Kartu
           id="beban" ikon="payments" judul={tr('beban_judul')}
-          angkaUtama={persen(beban.rasio)} kelasAngka={beban.rasio === null ? 'text-slate-500' : beban.rasio > 0.3 ? 'text-expenseText' : 'text-slate-900'} subjudul={tr('rasio_cicilan_label')}
+          angkaUtama={formatRupiah(beban.bebanBulanDepan)}
+          kelasAngka={beban.bebanBulanDepan > 0 ? 'text-expenseText' : 'text-slate-900'}
+          subjudul={beban.penghasilanRata > 0
+            ? `${tr('rasio_cicilan_label')} ${tr('tagihan_persen_pemasukan', { persen: persen(beban.bebanBulanDepan / beban.penghasilanRata) })}`
+            : `${tr('rasio_cicilan_label')} ${tr('tagihan_persen_belum')}`}
           buka={buka === 'beban'} onToggle={() => toggle('beban')} tr={tr}
           detail={(
             <>
@@ -323,14 +337,7 @@ export default function AnalisisKeuanganPanel({ uid, transaksi, akunList, utangL
               </ul>
             </>
           )}
-        >
-          <p className="mt-1 text-xs font-bold text-slate-600">
-            {tr('beban_bulan_depan_label')}:{' '}
-            <span className="font-mono font-extrabold tabular-nums text-expenseText">
-              {formatRupiah(beban.bebanBulanDepan)}
-            </span>
-          </p>
-        </Kartu>
+        />
       </div>
     </section>
   )

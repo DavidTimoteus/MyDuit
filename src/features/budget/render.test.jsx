@@ -13,7 +13,6 @@ import RiwayatMutasiModal from './RiwayatMutasiModal.jsx'
 import RekeningPanel from './RekeningPanel.jsx'
 import KategoriPanel from './KategoriPanel.jsx'
 import BudgetView from './BudgetView.jsx'
-import SisaAmanPanel from './SisaAmanPanel.jsx'
 import ZeroBasedPanel from './ZeroBasedPanel.jsx'
 import BudgetPanel from './BudgetPanel.jsx'
 import { hitungZeroBased } from './anggaranZero.js'
@@ -86,18 +85,9 @@ cek('budget view: sub-tab Rekening tersedia', htmlView, 'Rekening')
 cek('budget view: sub-tab Anggaran tersedia', htmlView, 'Anggaran')
 cek('budget view: sub-tab Kategori tersedia', htmlView, 'Kategori')
 
-// ===== 3b. Panel Sisa Aman Belanja (roadmap #4) =====
-// renderToString tidak menjalankan effect, jadi data hook kosong: panel
-// harus tetap jujur Rp0 + definisi + strip kosong, bukan NaN/blank.
-const htmlSisaAman = renderToString(h(SisaAmanPanel, { uid: 'u1', akunList: [] }))
-cek('sisa aman: judul tampil', htmlSisaAman, 'Sisa Aman Belanja')
-cek('sisa aman: jatah aman harian tampil', htmlSisaAman, 'Jatah harian di luar anggaran')
-cek('sisa aman: definisi di dalam rincian yang bisa dibuka', htmlSisaAman, 'Lihat rincian hitungan')
-cek('sisa aman: strip tagihan terdekat tampil', htmlSisaAman, 'Tagihan terdekat')
-cek('sisa aman: keadaan kosong jujur', htmlSisaAman, 'Tidak ada tagihan terjadwal.')
-cek('sisa aman: tombol rincian aria-expanded', htmlSisaAman, 'aria-expanded="false"')
-cek('sisa aman: tidak ada NaN', htmlSisaAman, (s) => !s.includes('NaN'))
-cek('panel rekening: sisa aman ikut terpasang', htmlPanel, 'Sisa Aman Belanja')
+// Sisa Aman Belanja dihapus dari UI atas perintah Boss 29 Des 2026;
+// hitungan sisaAman.js tetap dipakai analisis keuangan.
+cek('panel rekening: sisa aman tidak tampil lagi', htmlPanel, (s) => !s.includes('Sisa Aman Belanja'))
 
 // ===== 3c. Panel Zero-Based + kartu tersedia/rollover (roadmap #5) =====
 const zeroDemo = hitungZeroBased({

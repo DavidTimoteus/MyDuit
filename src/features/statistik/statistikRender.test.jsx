@@ -85,7 +85,7 @@ cek('kartu Posisi tampil', html, 'data-analisis-kartu="posisi"')
 cek('kartu Arus Kas tampil', html, 'data-analisis-kartu="arus"')
 cek('kartu Ketahanan tampil', html, 'data-analisis-kartu="ketahanan"')
 cek('kartu Beban Utang tampil', html, 'data-analisis-kartu="beban"')
-cek('label edukasi bukan nasihat tampil', html, 'bukan nasihat pribadi')
+cek('judul awam empat kartu tampil', html, (s) => ['Uangku sekarang berapa?','Nabungku berapa?','Kalau berhenti kerja, bertahan berapa lama?','Tagihan bulan depan berapa?'].every((j)=>s.includes(j)))
 cek('tidak ada badge vonis Hebat/Boros', html, (s) => !s.includes('>Hebat<') && !s.includes('>Boros<'))
 
 // Rapikan daftar temuan 12 Des 2026: hierarki tipografi per jenis temuan
@@ -125,14 +125,12 @@ cek('kunci label temuan ID+EN lengkap', sumberI18n,
     }))
   }
   const htmlId = renderPanel('id')
-  cek('beban ID: label cicilan + utang jatuh tempo tampil', htmlId,
-    'Cicilan + utang jatuh tempo dibanding pemasukan')
-  cek('beban ID: beban bulan depan tampil di kartu', htmlId, 'Beban bulan depan')
-  cek('beban ID: persen bulan ini 0,0% tanpa utang bulan depan', htmlId, '0,0%')
+  cek('tagihan ID: judul awam tampil', htmlId, 'Tagihan bulan depan berapa?')
+  cek('tagihan ID: angka utama 300rb bulan depan', htmlId, (s) => /300[.,]000/.test(s))
+  cek('tagihan ID: persen menyusul 30,0% pemasukan', htmlId, '30,0%')
   const htmlEn = renderPanel('en')
-  cek('beban EN: label installments + due debts tampil', htmlEn,
-    'Installments + due debts compared to income')
-  cek('beban EN: burden next month tampil di kartu', htmlEn, 'Burden next month')
+  cek('tagihan EN: judul awam tampil', htmlEn, 'How much is due next month?')
+  cek('tagihan EN: persen menyusul tampil', htmlEn, 'of average monthly income')
   delete globalThis.localStorage
   cek('kunci i18n beban bulan ini/depan ID+EN lengkap', sumberI18n,
     (s) => ['cicilan_bulan_ini_label', 'utang_jatuh_tempo_bulan_ini_label', 'beban_bulan_ini_label',
