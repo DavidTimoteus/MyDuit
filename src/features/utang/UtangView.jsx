@@ -233,6 +233,8 @@ export default function UtangView({ user, indikatorSync = null }) {
   const list = useUtangList(uid)
   const { akunList } = useAkunKategori(uid)
   const [filter, setFilter] = useState('semua')
+  const [cari, setCari] = useState('')
+  const [terbuka, setTerbuka] = useState(null)
   const [sembunyiLunas, setSembunyiLunas] = useState(() => { try { return localStorage.getItem('myduit:sembunyi-lunas') === '1' } catch { return false } })
   const ubahSembunyiLunas = (v) => { setSembunyiLunas(v); try { localStorage.setItem('myduit:sembunyi-lunas', v ? '1' : '0') } catch { /* abaikan */ } }
   const kursVer = useKursVersi()
@@ -258,6 +260,30 @@ export default function UtangView({ user, indikatorSync = null }) {
 
   const listEnriched = useMemo(() => perkayaUtangList(list, undefined, trStabil), [list, trStabil])
   const terurut = useMemo(() => filterDanUrutUtang(listEnriched, filter, sembunyiLunas), [listEnriched, filter, sembunyiLunas])
+
+  const grupUtang = useMemo(() => {
+    const q = cari.trim().toLowerCase()
+    const tampil = q ? terurut.filter((t) => (t.namaPihak || '').toLowerCase().includes(q)) : terurut
+    const now = new Date()
+    const ym = (d) => d.getFullYear() * 12 + d.getMonth()
+    const grup = [
+      { id: 'lewat', judul: trStabil('grup_lewat_tempo'), items: [] },
+      { id: 'bulan_ini', judul: trStabil('grup_bulan_ini'), items: [] },
+      { id: 'bulan_depan', judul: trStabil('grup_bulan_depan'), items: [] },
+      { id: 'nanti', judul: trStabil('grup_nanti'), items: [] },
+      { id: 'tanpa', judul: trStabil('grup_tanpa_tempo'), items: [] },
+      { id: 'lunas', judul: trStabil('lunas'), items: [] },
+    ]
+    for (const t of tampil) {
+      if (t._lunas) { grup[5].items.push(t); continue }
+      if (t._hari === null || t._hari === undefined) { grup[4].items.push(t); continue }
+      if (t._hari < 0) { grup[0].items.push(t); continue }
+      const tempo = new Date(now); tempo.setDate(tempo.getDate() + t._hari)
+      const selisihBulan = ym(tempo) - ym(now)
+      grup[selisihBulan <= 0 ? 1 : selisihBulan === 1 ? 2 : 3].items.push(t)
+    }
+    return grup.filter((g) => g.items.length).map((g) => ({ ...g, total: g.items.reduce((a, t) => a + Math.max(0, Number(t.sisa) || 0), 0) }))
+  }, [terurut, cari, trStabil])
 
   const ringkasan = useMemo(() => hitungRingkasanUtang(listEnriched), [listEnriched])
 
@@ -387,6 +413,7 @@ export default function UtangView({ user, indikatorSync = null }) {
         })}
       </div>
 
+      <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder={tr('cari_utang')} aria-label={tr('cari_utang')} className="neu-inset mb-3 h-11 w-full rounded-full bg-[#E9EEF2] px-5 text-sm font-semibold text-slate-700 outline-none" />
       <label className="mb-4 flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-700">
         <input type="checkbox" checked={sembunyiLunas} onChange={(e) => ubahSembunyiLunas(e.target.checked)} className="shrink-0" />
         {tr('sembunyikan_lunas')}
@@ -394,26 +421,41 @@ export default function UtangView({ user, indikatorSync = null }) {
       {/* Daftar utang (desktop): 2 kolom. Tampilan mobile ada di
           UtangMobile.jsx — sengaja dipisah karena di mobile memakai pager
           satu-kartu-per-halaman agar seluruh layar pas tanpa scroll. */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        {terurut.length === 0 ? (
-          <div className="clay-card-soft flex flex-col items-center px-6 py-14 text-center col-span-2">
+      <div className="flex flex-col gap-5">
+        {grupUtang.length === 0 ? (
+          <div className="clay-card-soft flex flex-col items-center px-6 py-14 text-center">
             <span className="material-symbols-outlined mb-2 text-5xl text-primary/30">payments</span>
             <p className="text-sm font-bold text-slate-700">{tr(filter === 'piutang' ? 'belum_ada_piutang' : 'belum_ada_utang')}</p>
             <p className="mt-1 text-xs text-slate-500">{tr('utang_empty_desc')}</p>
           </div>
-        ) : (
-          terurut.map((t) => (
-            <KartuUtang
-              key={t.id}
-              t={t}
-              currencyTag={kursVer}
-              onBayar={aksiKartu.onBayar}
-              onLunasin={aksiKartu.onLunasin}
-              onEdit={aksiKartu.onEdit}
-              onHapus={aksiKartu.onHapus}
-            />
-          ))
-        )}
+        ) : grupUtang.map((g) => (
+          <div key={g.id}>
+            <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
+              <h3 className={`text-xs font-black uppercase tracking-wider ${g.id === 'lewat' ? 'text-danger' : 'text-slate-600'}`}>{g.judul} · {g.items.length}</h3>
+              <span className="font-mono text-sm font-black tabular-nums text-slate-700">{formatRupiah(g.total)}</span>
+            </div>
+            <div className="neu-card overflow-hidden rounded-2xl bg-[#E9EEF2] px-2 py-1">
+              {g.items.map((t, i) => (
+                <div key={t.id} className={i ? 'border-t border-slate-300/40' : ''}>
+                  <button type="button" onClick={() => setTerbuka(terbuka === t.id ? null : t.id)} aria-expanded={terbuka === t.id} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-extrabold text-slate-800">{t.namaPihak}</span>
+                      <span className={`block truncate text-[11px] font-bold ${t._jatuh?.cls || 'text-slate-500'}`}>{t._lunas ? tr('sudah_lunas') : t._jatuh?.teks}</span>
+                    </span>
+                    <LabelJenisUtang t={t} />
+                    <span className="shrink-0 text-right font-mono text-sm font-black tabular-nums text-slate-800">{formatRupiah(t._lunas ? 0 : Math.max(0, Number(t.sisa) || 0))}</span>
+                    <span className="material-symbols-outlined shrink-0 text-slate-500">{terbuka === t.id ? 'expand_less' : 'expand_more'}</span>
+                  </button>
+                  {terbuka === t.id && (
+                    <div className="px-2 pb-3">
+                      <KartuUtang t={t} currencyTag={kursVer} onBayar={aksiKartu.onBayar} onLunasin={aksiKartu.onLunasin} onEdit={aksiKartu.onEdit} onHapus={aksiKartu.onHapus} />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
     </section>
 
