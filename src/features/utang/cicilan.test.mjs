@@ -1,6 +1,6 @@
 // Uji logika tempo cicilan: bayar di muka harus menggeser tagihan.
 // Jalankan: node src/features/utang/cicilan.test.mjs
-import { hitungJatuhTempoBulanan, jenisUtang, selisihHari, umurPiutangHari } from './cicilan.js'
+import { hitungJatuhTempoBulanan, jenisUtang, nominalTempoGrup, selisihHari, umurPiutangHari } from './cicilan.js'
 
 let lulus = 0
 const galat = []
@@ -83,6 +83,16 @@ cek('umur seminggu = 7', umurPiutangHari('2026-12-05', new Date('2026-12-12T00:0
 cek('umur kosong = null', umurPiutangHari('', new Date('2026-12-12T00:00:00')), null)
 cek('umur rusak = null', umurPiutangHari('bukan-tanggal', new Date('2026-12-12T00:00:00')), null)
 cek('umur masa depan = null', umurPiutangHari('2026-12-13', new Date('2026-12-12T00:00:00')), null)
+
+// Total grup tempo (29 Des 2026): cicilan dihitung nominal bulanan tempo itu,
+// bukan sisa penuh. Kasus Boss: Spaylater 233.146 + Spinjam cicilan
+// 229.689/bln sisa 918.756 -> total bulan depan 462.835, bukan 1.151.902.
+cek('utang grup = sisa penuh', nominalTempoGrup({ tipe: 'Utang', sisa: 233146 }), 233146)
+cek('cicilan grup = nominal bulanan', nominalTempoGrup({ tipe: 'Cicilan', sisa: 918756, cicilanPerBulan: 229689 }), 229689)
+cek('total grup kasus Boss', nominalTempoGrup({ tipe: 'Utang', sisa: 233146 }) + nominalTempoGrup({ tipe: 'Cicilan', sisa: 918756, cicilanPerBulan: 229689 }), 462835)
+cek('cicilan terakhir dibatasi sisa', nominalTempoGrup({ tipe: 'Cicilan', sisa: 100000, cicilanPerBulan: 229689 }), 100000)
+cek('cicilan tanpa nominal bulanan = sisa', nominalTempoGrup({ tipe: 'Cicilan', sisa: 918756, cicilanPerBulan: 0 }), 918756)
+cek('piutang grup = sisa penuh', nominalTempoGrup({ arah: 'piutang', tipe: 'Utang', sisa: 500000 }), 500000)
 
 console.log(`\n${galat.length ? 'GAGAL' : 'LULUS'}: ${lulus}/${lulus + galat.length} cek lolos`)
 if (galat.length) {

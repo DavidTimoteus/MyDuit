@@ -11,7 +11,7 @@ import { BayarUtangModal, FormUtangModal } from './UtangModals.jsx'
 import UtangMobile from './UtangMobile.jsx'
 import LabelJenisUtang, { TeksTanggalDiberikan } from './LabelJenisUtang.jsx'
 import { RincianUtang } from './RincianUtang.jsx'
-import { hitungJatuhTempoBulanan, opsiDariUtang, selisihHari } from './cicilan.js'
+import { hitungJatuhTempoBulanan, nominalTempoGrup, opsiDariUtang, selisihHari } from './cicilan.js'
 import { useUtangList } from './useUtangList.js'
 
 export { hitungJatuhTempoBulanan, selisihHari } from './cicilan.js'
@@ -290,7 +290,7 @@ export default function UtangView({ user, indikatorSync = null }) {
       const selisihBulan = ym(tempo) - ym(now)
       grup[selisihBulan <= 0 ? 1 : selisihBulan === 1 ? 2 : 3].items.push(t)
     }
-    return grup.filter((g) => g.items.length).map((g) => ({ ...g, total: g.items.reduce((a, t) => a + Math.max(0, Number(t.sisa) || 0), 0) }))
+    return grup.filter((g) => g.items.length).map((g) => ({ ...g, total: g.items.reduce((a, t) => a + nominalTempoGrup(t), 0) }))
   }, [terurut, cari, trStabil])
 
   const ringkasan = useMemo(() => hitungRingkasanUtang(listEnriched), [listEnriched])
