@@ -153,27 +153,27 @@ export default function UtangAsidePanel({ uid }) {
         <div className="mt-auto pt-2">
           <div className="h-px bg-slate-200/70"></div>
           <p className="mt-3 px-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">{tr('aksi_cepat')}</p>
-          <div className="mt-2 grid grid-cols-2 gap-1.5">
+          <div className="mt-2 flex flex-col gap-2">
             <button
               onClick={() => window.dispatchEvent(new CustomEvent('myduit:utang-add', { detail: { mode: 'utang' } }))}
-              className="clay-btn clay-key-danger solid-danger btn-md flex w-full items-center justify-center gap-1.5 rounded-2xl text-xs font-bold text-white"
+              className="neu-btn flex h-10 w-full items-center justify-start gap-2.5 rounded-2xl bg-[#E9EEF2] px-3.5 text-xs font-bold text-slate-700 transition-[transform,box-shadow,color] duration-150 hover:text-slate-900 active:scale-98"
             >
-              <span className="material-symbols-outlined icon-sm" style={{ fontVariationSettings: "'FILL' 1" }}>handshake</span>
-              + {tr('tambah_utang')}
+              <span className="material-symbols-outlined icon-md text-danger" style={{ fontVariationSettings: "'FILL' 1" }}>handshake</span>
+              {tr('tambah_utang')}
             </button>
             <button
               onClick={() => window.dispatchEvent(new CustomEvent('myduit:utang-add', { detail: { mode: 'cicilan' } }))}
-              className="clay-btn clay-key-danger solid-danger btn-md flex w-full items-center justify-center gap-1.5 rounded-2xl text-xs font-bold text-white"
+              className="neu-btn flex h-10 w-full items-center justify-start gap-2.5 rounded-2xl bg-[#E9EEF2] px-3.5 text-xs font-bold text-slate-700 transition-[transform,box-shadow,color] duration-150 hover:text-slate-900 active:scale-98"
             >
-              <span className="material-symbols-outlined icon-sm text-white" style={{ fontVariationSettings: "'FILL' 1" }}>payments</span>
-              + {tr('tambah_cicilan')}
+              <span className="material-symbols-outlined icon-md text-info" style={{ fontVariationSettings: "'FILL' 1" }}>payments</span>
+              {tr('tambah_cicilan')}
             </button>
             <button
               onClick={() => window.dispatchEvent(new CustomEvent('myduit:utang-add', { detail: { mode: 'piutang' } }))}
-              className="clay-btn clay-key-primary solid-primary btn-md col-span-2 flex w-full items-center justify-center gap-1.5 rounded-2xl text-xs font-bold text-white"
+              className="neu-btn flex h-10 w-full items-center justify-start gap-2.5 rounded-2xl bg-[#E9EEF2] px-3.5 text-xs font-bold text-slate-700 transition-[transform,box-shadow,color] duration-150 hover:text-slate-900 active:scale-98"
             >
-              <span className="material-symbols-outlined icon-sm text-white" style={{ fontVariationSettings: "'FILL' 1" }}>volunteer_activism</span>
-              + {tr('tambah_piutang')}
+              <span className="material-symbols-outlined icon-md text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>volunteer_activism</span>
+              {tr('tambah_piutang')}
             </button>
           </div>
         </div>

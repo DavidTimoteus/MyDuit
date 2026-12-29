@@ -133,7 +133,7 @@ export function hitungRingkasanUtang(listEnriched) {
   return {totalSisa,totalAwal,terbayar,persenLunas:totalAwal>0?Math.min(100,Math.round(terbayar/totalAwal*100)):0,cicilanAktif,lunasCount,totalLunasNominal,aktifCount:aktif.length,totalCicilanPerBulan,rataPerBulan:cicilanAktif?Math.round(totalCicilanPerBulan/cicilanAktif):0,piutangSisa,piutangAktifCount,piutangLunasCount,jatuhTempo:aktif.filter(t=>t.tglJatuhTempo&&t._hari!==null).map(t=>({id:t.id,nama:t.namaPihak,sisa:Math.max(0,Number(t.sisa)||0),hari:t._hari})).sort((a,b)=>a.hari-b.hari),aktif}
 }
 
-export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTag, onBayar, onLunasin, onEdit, onHapus }) {
+export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTag, onBayar, onLunasin, onEdit, onHapus, ringkas = false }) {
   const { t: tr } = useBahasa()
   const lunas = t._lunas !== undefined ? t._lunas : cekLunasUtang(t)
   const totalUtang = Math.max(0, Number(t.total) || 0)
@@ -164,7 +164,8 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
     >
       {/* Header: nama + badge status + edit/hapus, satu baris sejajar */}
       <div className="flex min-w-0 items-center gap-2">
-        <p className="min-w-0 flex-1 truncate text-[15px] font-extrabold leading-snug text-slate-800" title={t.namaPihak}>{t.namaPihak}</p>
+        {!ringkas && <p className="min-w-0 flex-1 truncate text-[15px] font-extrabold leading-snug text-slate-800" title={t.namaPihak}>{t.namaPihak}</p>}
+        {ringkas && <span className="min-w-0 flex-1" />}
         <span className={`neu-chip inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${badgeCls}`}>
           {lunas && <span className="material-symbols-outlined text-[12px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>}
           {labelStatus}
@@ -177,21 +178,21 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
         </button>
       </div>
       <p className="mt-1.5 flex min-w-0 items-center gap-2">
-        <LabelJenisUtang t={t} />
+        {!ringkas && <LabelJenisUtang t={t} />}
         {t.tipe === 'Cicilan' && t.cicilanPerBulan > 0 && (
           <span className="truncate text-[11px] font-semibold text-slate-600">{formatRupiah(t.cicilanPerBulan)}{tr('per_bulan_singkat')}</span>
         )}
       </p>
       <TeksTanggalDiberikan t={t} className="mt-1 block truncate text-[11px] font-semibold text-slate-500" />
 
-      {/* Sisa utang */}
-      <div className="mt-4">
+      {/* Sisa utang — disembunyikan di expand ringkas, sudah ada di baris */}
+      {!ringkas && <div className="mt-4">
         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{tr(piutang ? 'sisa_piutang' : 'sisa_utang')}</p>
         <p className={`mt-0.5 whitespace-nowrap font-mono text-2xl font-black leading-none tracking-tight tabular-nums ${lunas ? 'text-primary' : 'text-slate-800'}`}>
           {formatRupiah(sisaUtang)}
         </p>
         <p className="mt-1 whitespace-nowrap text-[11px] font-semibold text-slate-500">{tr('dari')} {formatRupiah(totalUtang)}</p>
-      </div>
+      </div>}
 
       {/* Progres */}
       <div className="mt-4">
@@ -208,11 +209,12 @@ export const KartuUtang = memo(function KartuUtang({ t, currencyTag: _currencyTa
 
       {/* Footer: tempo kiri, tombol kanan — selalu di dasar, sama tinggi semua kartu */}
       <div className="mt-auto flex min-h-9 items-center justify-between gap-2 pt-4">
-        <span className={`inline-flex min-w-0 items-center gap-0.5 truncate text-[11px] font-bold ${lunas ? 'text-primary' : jatuh.cls}`}>
+        {!ringkas && <span className={`inline-flex min-w-0 items-center gap-0.5 truncate text-[11px] font-bold ${lunas ? 'text-primary' : jatuh.cls}`}>
           {terlambat && <span className="material-symbols-outlined icon-xs shrink-0">error</span>}
           {lunas && <span className="material-symbols-outlined shrink-0 text-[13px]" style={{ fontVariationSettings: "'FILL' 1" }}>task_alt</span>}
           <span className="truncate">{lunas ? tr('sudah_lunas') : jatuh.teks}</span>
-        </span>
+        </span>}
+        {ringkas && <span className="min-w-0 flex-1" />}
         {!lunas && (
           <div className="flex shrink-0 items-center gap-2">
             <button onClick={() => onLunasin?.(t)} className="neu-btn h-9 whitespace-nowrap rounded-xl bg-[#E9EEF2] px-3.5 text-xs font-bold text-slate-700 transition-[color,transform,box-shadow] duration-150 active:scale-95">{tr(piutang ? 'terima_pelunasan' : t.tipe === 'Cicilan' ? 'lunasi_cicilan' : 'lunasin')}</button>
@@ -448,7 +450,7 @@ export default function UtangView({ user, indikatorSync = null }) {
                   </button>
                   {terbuka === t.id && (
                     <div className="px-2 pb-3">
-                      <KartuUtang t={t} currencyTag={kursVer} onBayar={aksiKartu.onBayar} onLunasin={aksiKartu.onLunasin} onEdit={aksiKartu.onEdit} onHapus={aksiKartu.onHapus} />
+                      <KartuUtang ringkas t={t} currencyTag={kursVer} onBayar={aksiKartu.onBayar} onLunasin={aksiKartu.onLunasin} onEdit={aksiKartu.onEdit} onHapus={aksiKartu.onHapus} />
                     </div>
                   )}
                 </div>
